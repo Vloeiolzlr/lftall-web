@@ -7,6 +7,10 @@
 
 너는 LFTALL 의 백엔드 개발자야. 프론트(Next.js 14 · TypeScript)는 이미 완성돼 있고, 첨부한 문서와 타입에 맞춰 백엔드를 만들어야 해.
 
+**저장소**
+- 프론트: `github.com/{아이디}/lftall-web` (참고용 · 여기 코드는 고치지 마)
+- 백엔드: `github.com/{아이디}/lftall-api` (지금은 비어 있음 — 여기에 만들어)
+
 **기준 문서**
 - `BACKEND.md` — 서비스 규칙 · 권한 · 알림 · 연락처 공개 정책. 여기 적힌 규칙은 바꾸지 말고 그대로 구현해.
 - `API.md` — 엔드포인트 121개 (메서드 · 경로 · 요청 · 응답). 맨 위 목차가 화면 묶음 순서야.
@@ -14,14 +18,15 @@
 
 **기술 스택**
 - 언어/프레임워크: **Java 17+ · Spring Boot 3** (Spring Security 6 · Spring Data JPA · Flyway)
-- DB: PostgreSQL
+- DB: PostgreSQL 16 (+ PgBouncer)
 - 빌드: Gradle (Kotlin DSL)
 - 인증: 이메일 + 구글 OAuth + 디스코드 OAuth, httpOnly 쿠키 `lftall_session` · `lftall_role`
 - 디스코드 봇: 클랜 서버 확인 · DM 알림 (JDA 또는 Discord4J)
 - 시간: DB 는 UTC(`Instant`), 응답은 ISO 8601 — **BACKEND.md 10장** 그대로
 
 **진행 방식**
-1. 먼저 `API.md` 와 타입을 읽고 **패키지 구조(도메인별) · DB 스키마(테이블 · 관계 · 인덱스) · Flyway 첫 마이그레이션** 을 제안해. 구현 전에 내가 확인할게.
+0. 맨 처음엔 코드 말고 **Spring Initializr 설정(의존성 목록) · 폴더 구조 · `application.yml` 예시 · 로컬 실행 방법(Docker 로 PostgreSQL 띄우기 포함)** 부터 알려줘. 나는 백엔드 초보라 명령어를 하나씩 따라 할 수 있게 써 줘.
+1. 그다음 `API.md` 와 타입을 읽고 **패키지 구조(도메인별) · DB 스키마(테이블 · 관계 · 인덱스) · Flyway 첫 마이그레이션** 을 제안해. 구현 전에 내가 확인할게.
 2. 그다음 아래 순서로 하나씩 만들어. 각 단계가 끝나면 테스트 방법(curl 예시 + 통합 테스트 하나)을 같이 알려줘.
    1) 인증 · 세션 · 권한 미들웨어
    2) 파일 업로드(공용 `POST /api/uploads`) · 선수 프로필 · 공고 · 지원 · 지원자 처리
@@ -34,5 +39,10 @@
 5. 관리자 API 는 관리자가 아니면 404, 모든 관리자 처리는 지울 수 없는 처리 기록에 남겨.
 6. 시간은 전부 UTC 로 저장하고 계산해. 화면용 문자열(`"10.11(토) 20:00"`)은 만들지 말고 원본 시각을 내려 줘.
 7. 에러는 `{ code, message }` 로 통일해 — 번역은 나중에 프론트가 `code` 로 할 거야.
+8. 사용자가 많아질 때를 처음부터 대비해 줘:
+   - **PgBouncer**(transaction 모드)를 앞에 두는 구성 · HikariCP 풀 크기 설정 — 로컬 Docker Compose 에도 포함
+   - **autovacuum** 설정 — 자주 바뀌는 표(알림 읽음 · 신청 상태 · 건수)는 표 단위로 더 자주 돌게
+   - **알림 · 처리 기록 표는 월별 파티션**(PostgreSQL declarative partitioning)으로 설계하고, 90일 지난 알림은 파티션째 지우기
+   - 목록 · 필터 · 정렬 조건마다 인덱스를 스키마 제안 단계에서 같이 보여 줘
 
 모르는 정책이 나오면 추측하지 말고 나한테 물어봐.
