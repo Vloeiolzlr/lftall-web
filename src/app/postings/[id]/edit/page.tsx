@@ -1,0 +1,47 @@
+import { notFound } from "next/navigation";
+import Link from "next/link";
+import { FormTitleBand } from "@/components/FormTitleBand";
+import { PostingEditor } from "@/components/postings/PostingEditor";
+import { mockPostings } from "@/lib/mock-data";
+import { mockPostingDetail } from "@/lib/mock-posting-detail";
+
+export const metadata = { title: "공고 수정 · LFTALL" };
+
+// ORG 소유자 전용 화면입니다.
+// TODO: 세션 orgId !== posting.org.orgId 이면 404 또는 /login 으로 보내세요.
+//       GET /api/postings/{id} 로 상세(sections 포함)를 받아 초기값으로 넘깁니다.
+export default async function EditPostingPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  // 상세 목업이 있는 공고는 sections 까지 채워진 쪽을 씁니다
+  const posting =
+    id === mockPostingDetail.postingId
+      ? mockPostingDetail
+      : mockPostings.find((p) => p.postingId === id);
+  if (!posting) notFound();
+
+  return (
+    <>
+      <FormTitleBand>
+        <nav className="mb-[18px] flex items-center gap-2 text-[13px] text-dim">
+          <Link href="/me/org" className="text-dim transition-colors duration-200 ease-lfall hover:text-accent">
+            구단 관리
+          </Link>
+          <span>›</span>
+          <span className="truncate text-ink">{posting.title}</span>
+        </nav>
+        <span className="inline-flex items-center rounded-badge bg-accent-soft px-2.5 py-1 text-[13px] font-semibold text-accent">
+          ORG 권한
+        </span>
+        <h1 className="mt-3 text-[32px] font-extrabold tracking-tighter text-ink">공고 수정</h1>
+        <p className="mt-1.5 text-[15px] text-dim">
+          {posting.org.name} · {posting.createdAt} 등록
+        </p>
+      </FormTitleBand>
+
+      {/* 모집 상태 · 공고 보기 · 마감/다시 모집 · 삭제는 폼 상태와 묶여 있어 본문 첫 카드에 둡니다 */}
+      <main className="mx-auto w-full max-w-[1280px] px-6 pb-24 pt-7">
+        <PostingEditor posting={posting} />
+      </main>
+    </>
+  );
+}

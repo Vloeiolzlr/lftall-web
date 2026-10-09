@@ -1,0 +1,525 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { cancelMyApplication, getMyApplication, MyApplication, setPostingClosed } from "@/lib/api";
+import { readSession } from "@/lib/session";
+import { JobPosting, JobPostingDetail } from "@/lib/types";
+import { ddayLabel, EMPTY_FILTERS, toQueryString } from "@/lib/postings";
+import { glow } from "@/lib/home";
+import { PageEntrance } from "@/components/PageEntrance";
+import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { ApplyCard } from "./ApplyCard";
+import { Applicant, ApplyDialog } from "./ApplyDialog";
+import { mockPlayer } from "@/lib/mock-player";
+import { ReportButton } from "@/components/ReportButton";
+import { EntityAvatar } from "@/components/EntityAvatar";
+
+// 지원하는 선수 — 실서비스: GET /api/me/profile + GET /api/me/settings(디스코드 연결 여부)
+const DEMO_APPLICANT: Applicant = {
+  playerId: mockPlayer.playerId,
+  nickname: mockPlayer.nickname,
+  gameTitle: mockPlayer.gameTitle,
+  position: mockPlayer.position,
+  currentTier: mockPlayer.currentTier,
+  region: mockPlayer.region,
+  level: mockPlayer.level,
+  discord: mockPlayer.discord,
+  email: "haewol.tank@gmail.com",
+  discordLinked: true,
+};
+
+type DemoView = "GUEST" | "PLAYER" | "PLAYER_INCOMPLETE" | "OTHER_ORG" | "ORG";
+
+const DEMO_VIEWS: { value: DemoView; label: string; note: string }[] = [
+  { value: "GUEST", label: "비로그인", note: "지원하기를 누르면 로그인 안내 창이 뜹니다. 연락처는 가려집니다." },
+  { value: "PLAYER", label: "선수", note: "프로필이 완성된 선수 — 바로 지원할 수 있습니다." },
+  { value: "PLAYER_INCOMPLETE", label: "선수 · 프로필 미완성", note: "프로필에 빈 항목이 있는 선수 — 프로필 완성으로 안내합니다." },
+  { value: "OTHER_ORG", label: "다른 구단", note: "다른 구단 계정 — 지원 버튼이 잠기고 연락처만 보입니다." },
+  { value: "ORG", label: "구단(작성자)", note: "작성한 구단이 볼 때 — 수정·마감 처리가 노출됩니다." },
+];
+
+const ddayTone = { urgent: "danger", closed: "neutral", neutral: "neutral" } as const;
+
+export function PostingDetail({
+  posting,
+  similar = [],
+  isOwner: initialOwner = false,
+}: {
+  posting: JobPostingDetail;
+  /** 같은 게임·포지션의 다른 구단 공고 (page.tsx 에서 pickSimilar 로 고름) */
+  similar?: JobPosting[];
+  /** 서버에서 소유자 판정이 되면 이 prop 으로 넘기고 데모 스위치는 제거하세요 */
+  isOwner?: boolean;
+}) {
+  // 데모 스위치 — 실제 배포에서는 세션에서 판정해 이 상태와 스위치를 제거하세요.
+  const [demoView, setDemoView] = useState<DemoView>(initialOwner ? "ORG" : "PLAYER");
+  const ownerView = demoView === "ORG";
+  const [closed, setClosed] = useState(posting.status === "CLOSED");
+  const [applyOpen, setApplyOpen] = useState(false);
+  const [discordLinked, setDiscordLinked] = useState(true);
+  const [toast, setToast] = useState<string | null>(null);
+  const [applied, setApplied] = useState<MyApplication | null>(null);
+
+  // 이미 지원한 공고인지 — 선수로 볼 때만 묻습니다
+  useEffect(() => {
+    if (demoView !== "PLAYER") return;
+    getMyApplication(readSession()?.accessToken ?? null, posting.postingId)
+      .then((a) => a && setApplied(a))
+      .catch(() => {});
+  }, [demoView, posting.postingId]);
+  const say = (t: string) => {
+    setToast(t);
+    window.setTimeout(() => setToast((cur) => (cur === t ? null : cur)), 1800);
+  };
+
+  const view: JobPosting = { ...posting, status: closed ? "CLOSED" : "OPEN" };
+  const dday = ddayLabel(view);
+  const org = posting.org;
+  const initials = org.name.slice(0, 3).toUpperCase();
+  const kindQ = posting.kind === "STAFF" ? { kind: "STAFF" as const } : {};
+  const gameHref = `/postings${toQueryString({ ...EMPTY_FILTERS, ...kindQ, game: posting.gameTitle })}`;
+  const positionHref = `/postings${toQueryString({ ...EMPTY_FILTERS, ...kindQ, game: posting.gameTitle, position: posting.position })}`;
+
+  const specs = [
+    { label: "게임", value: posting.gameTitle },
+    { label: posting.kind === "STAFF" ? "직무" : "포지션", value: posting.position },
+    {
+      label: posting.kind === "STAFF" ? "요구 경력" : "요구 티어",
+      value: posting.requiredTier ?? "무관",
+    },
+    { label: "고용형태", value: posting.employmentType },
+    { label: "지역", value: posting.region },
+    { label: "마감", value: posting.deadline ?? "상시모집" },
+  ];
+
+  const orgFacts = [
+    org.founded && { label: "창단", value: org.founded },
+    org.roster && { label: "로스터", value: org.roster },
+    org.titles && { label: "성적", value: org.titles },
+  ].filter(Boolean) as { label: string; value: string }[];
+
+  return (
+    <>
+      {/* 데모용 뷰 스위치 — 서버에서 소유자 판정이 붙으면 이 블록을 지우세요 */}
+      <div className="border-b border-hair bg-surface">
+        <div className="mx-auto flex max-w-[1280px] flex-wrap items-center gap-3 px-6 py-2.5">
+          <span className="text-[13px] text-dim">데모 · 보는 사람</span>
+          <div className="flex flex-wrap gap-1 rounded-control bg-surface-2 p-1">
+            {DEMO_VIEWS.map((o) => (
+              <button
+                key={o.value}
+                type="button"
+                onClick={() => setDemoView(o.value)}
+                className={`h-[30px] whitespace-nowrap rounded-control px-3 text-[13px] font-semibold transition-colors duration-200 ease-lfall ${
+                  demoView === o.value ? "bg-bg text-ink" : "text-dim"
+                }`}
+              >
+                {o.label}
+              </button>
+            ))}
+          </div>
+          <span className="text-[13px] text-dim">{DEMO_VIEWS.find((o) => o.value === demoView)?.note}</span>
+          {demoView === "PLAYER" && (
+            <button
+              type="button"
+              role="switch"
+              aria-checked={discordLinked}
+              onClick={() => setDiscordLinked((v) => !v)}
+              className="ml-auto inline-flex h-[30px] items-center gap-2 rounded-control border border-hair bg-bg px-2.5 text-[13px] font-semibold text-ink"
+            >
+              <span className={`relative block h-4 w-7 rounded-full transition-colors duration-200 ease-lfall ${discordLinked ? "bg-accent-fill" : "bg-[var(--border)]"}`}>
+                <span className={`absolute top-0.5 h-3 w-3 rounded-full bg-white transition-[left] duration-200 ease-lfall ${discordLinked ? "left-3.5" : "left-0.5"}`} />
+              </span>
+              디스코드 연결
+            </button>
+          )}
+          {demoView === "PLAYER" && (
+            <button
+              type="button"
+              role="switch"
+              aria-checked={!!applied}
+              onClick={() =>
+                setApplied((v) =>
+                  v ? null : { applicationId: "demo", appliedAt: "2026-09-09", message: "메인탱커 2년차입니다. 평일 저녁 스크림 가능하고, 트라이아웃 일정 맞출 수 있어요." }
+                )
+              }
+              className="inline-flex h-[30px] items-center gap-2 rounded-control border border-hair bg-bg px-2.5 text-[13px] font-semibold text-ink"
+            >
+              <span className={`relative block h-4 w-7 rounded-full transition-colors duration-200 ease-lfall ${applied ? "bg-accent-fill" : "bg-[var(--border)]"}`}>
+                <span className={`absolute top-0.5 h-3 w-3 rounded-full bg-white transition-[left] duration-200 ease-lfall ${applied ? "left-3.5" : "left-0.5"}`} />
+              </span>
+              지원 완료
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* 상단 띠 · 사이드 카드가 들어올 때 차례로 등장합니다 */}
+      <PageEntrance />
+
+      {/* 상단 띠 — accent 글로우 위에 경로 · 구단 · 제목 · 태그 · 마감 */}
+      <section className="relative overflow-hidden border-b border-hair bg-bg">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0"
+          style={glow("40% 120% at 8% 0%", "35% 100% at 92% 100%")}
+        />
+        <div className="relative mx-auto w-full max-w-[1280px] px-6 pb-9 pt-6">
+          <nav data-enter="0" className="mb-6 flex items-center gap-2 text-[13px] text-dim">
+            <Link href="/postings" className="text-dim transition-colors duration-200 ease-lfall hover:text-accent">
+              구인공고
+            </Link>
+            <span>›</span>
+            <Link href={gameHref} className="text-dim transition-colors duration-200 ease-lfall hover:text-accent">
+              {posting.gameTitle}
+            </Link>
+            <span>›</span>
+            <Link href={positionHref} className="text-ink transition-colors duration-200 ease-lfall hover:text-accent">
+              {posting.position}
+            </Link>
+          </nav>
+
+          <div className="flex flex-wrap items-start gap-5">
+            <EntityAvatar data-enter-pop="1" className="flex h-16 w-16 flex-none items-center justify-center rounded-card border border-hair bg-surface text-[15px] font-bold text-dim shadow-card dark:shadow-card-dark" src={org.logoUrl} game={posting.gameTitle} fallback={initials} />
+            <div className="min-w-0 flex-[1_1_480px]">
+              <div data-enter="1" className="mb-2 flex flex-wrap items-center gap-2">
+                <Link
+                  href={`/orgs/${org.orgId}`}
+                  className="text-[15px] font-semibold text-ink transition-colors duration-200 ease-lfall hover:text-accent"
+                >
+                  {org.name}
+                </Link>
+                {org.verified && (
+                  <span className="rounded-badge bg-accent-soft px-1.5 py-0.5 text-[13px] font-semibold text-accent">
+                    인증 구단
+                  </span>
+                )}
+              </div>
+              <h1 data-enter="2" className="text-[32px] font-extrabold leading-[1.25] tracking-tighter text-ink [text-wrap:pretty]">
+                {posting.title}
+              </h1>
+              <div data-enter-group="3" className="mt-3.5 flex flex-wrap gap-1.5">
+                <span
+                  className={`inline-flex items-center rounded-badge px-2.5 py-1 text-[13px] font-semibold ${
+                    posting.level === "PRO"
+                      ? "bg-accent-fill text-accent-fill-ink"
+                      : "border border-hair bg-surface-2 text-dim"
+                  }`}
+                >
+                  {posting.level === "PRO" ? "프로" : "아마추어"}
+                </span>
+                <Badge tone="accent">{posting.gameTitle}</Badge>
+                <span className="inline-flex items-center rounded-badge border border-hair bg-surface px-2.5 py-1 text-[13px] font-semibold text-dim">{posting.position}</span>
+                <span className="inline-flex items-center rounded-badge border border-hair bg-surface px-2.5 py-1 text-[13px] font-semibold text-dim">{posting.employmentType}</span>
+              </div>
+            </div>
+            <div data-enter-right="4" className="ml-auto flex flex-none flex-col items-end gap-2 text-right">
+              <Badge tone={ddayTone[dday.tone]} className="!px-3 !py-1.5 !text-[15px] !font-bold">
+                {dday.label}
+              </Badge>
+              <span className="tabular text-[13px] text-dim">{posting.createdAt} 등록</span>
+              {demoView === "PLAYER" && applied && (
+                <span
+                  className="inline-flex items-center gap-1.5 rounded-badge bg-accent-soft px-2.5 py-1 text-[13px] font-bold text-accent"
+                  style={{ animation: "lf-fade-a .3s cubic-bezier(0.4,0,0.2,1) both" }}
+                >
+                  <span className="block h-1.5 w-1.5 rounded-full bg-accent-fill" />
+                  지원 완료
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <main className="mx-auto w-full max-w-[1280px] px-6 pb-24 pt-7">
+        <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,336px)]">
+          <div className="grid min-w-0 gap-5">
+            <section className="rounded-card border border-hair bg-surface p-6 shadow-card dark:shadow-card-dark">
+              <h2 className="mb-4 text-[17px] font-bold tracking-tight text-ink">모집 조건</h2>
+              <dl className="grid border-t border-hair sm:grid-cols-2">
+                {specs.map((s) => (
+                  <div key={s.label} className="flex items-baseline gap-3 border-b border-hair py-3">
+                    <dt className="w-24 flex-none text-[13px] text-dim">{s.label}</dt>
+                    <dd className="m-0 text-[15px] font-semibold text-ink">{s.value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+
+            <section className="rounded-card border border-hair bg-surface p-6 shadow-card dark:shadow-card-dark">
+              <h2 className="mb-3.5 text-[17px] font-bold tracking-tight text-ink">상세 설명</h2>
+              <div className="grid gap-[18px]">
+                {posting.sections.map((b) => (
+                  <div key={b.heading}>
+                    <h3 className="mb-2 text-[15px] font-bold text-ink">{b.heading}</h3>
+                    {b.items ? (
+                      <ul className="m-0 grid list-disc gap-1.5 pl-[18px]">
+                        {b.items.map((it) => (
+                          <li key={it} className="text-[15px] leading-[1.7] text-dim">
+                            {it}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="m-0 text-[15px] leading-[1.75] text-dim">{b.body}</p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            {posting.otherPostings && posting.otherPostings.length > 0 && (
+              <section>
+                <div className="mb-3 flex items-baseline gap-2.5">
+                  <h2 className="text-[17px] font-bold tracking-tight text-ink">
+                    {org.name}의 다른 공고
+                  </h2>
+                  <Link href={`/orgs/${org.orgId}`} className="ml-auto text-[13px] font-semibold text-accent">
+                    전체 보기 →
+                  </Link>
+                </div>
+                <div className="overflow-hidden rounded-card border border-hair bg-surface shadow-card dark:shadow-card-dark">
+                  {posting.otherPostings.map((o) => {
+                    const od = ddayLabel(o as JobPosting);
+                    return (
+                      <Link
+                        key={o.postingId}
+                        href={`/postings/${o.postingId}`}
+                        className="flex items-center gap-3 border-b border-hair px-4 py-3.5 transition-[background-color] duration-200 ease-lfall last:border-b-0 hover:bg-surface-2"
+                      >
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-[15px] font-semibold text-ink">
+                            {o.title}
+                          </span>
+                          <span className="mt-1 block text-[13px] text-dim">
+                            {o.position} · {o.employmentType}
+                          </span>
+                        </span>
+                        <Badge tone={ddayTone[od.tone]} className="flex-none">
+                          {od.label}
+                        </Badge>
+                      </Link>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
+          </div>
+
+          <aside data-enter-rise="5" className="grid min-w-0 gap-4 lg:sticky lg:top-[88px]">
+            {!ownerView && (
+              <ApplyCard
+                postingId={posting.postingId}
+                postingTitle={posting.title}
+                viewer={demoView as Exclude<DemoView, "ORG">}
+                closed={closed || dday.tone === "closed"}
+                missingFields={demoView === "PLAYER_INCOMPLETE" ? ["포지션", "현재 티어"] : []}
+                discord={org.discord}
+                email={org.email}
+                onApply={() => setApplyOpen(true)}
+                applied={applied}
+                orgName={org.name}
+                applicantContact={{ email: DEMO_APPLICANT.email, discord: DEMO_APPLICANT.discord, discordLinked }}
+                onCancel={async () => {
+                  await cancelMyApplication(readSession()?.accessToken ?? null, posting.postingId);
+                  setApplied(null);
+                  say("지원을 취소했습니다");
+                }}
+              />
+            )}
+
+            {ownerView && (
+              <section className="rounded-card border border-accent-fill bg-surface p-5 shadow-card dark:shadow-card-dark">
+                <div className="flex items-center gap-2">
+                  <span className="rounded-badge bg-accent-soft px-1.5 py-0.5 text-[13px] font-semibold text-accent">
+                    내 공고
+                  </span>
+                  <span className="text-sm text-dim">{closed ? "마감 처리됨" : "모집 중"}</span>
+                </div>
+                <div className="mt-3.5 grid gap-2.5">
+                  <Link
+                    href={`/postings/${posting.postingId}/edit`}
+                    className="inline-flex h-10 items-center rounded-control bg-accent-fill px-3.5 text-[15px] font-bold text-accent-fill-ink"
+                  >
+                    공고 수정
+                  </Link>
+                  <Button
+                    variant="ghost"
+                    onClick={async () => {
+                      try {
+                        await setPostingClosed(readSession()?.accessToken ?? null, posting.postingId, !closed);
+                        setClosed((v) => !v);
+                        say(closed ? "다시 모집을 시작했어요" : "공고를 마감했어요 · 새 지원을 받지 않아요");
+                      } catch {
+                        say(closed ? "다시 모집하지 못했어요. 잠시 후 다시 시도해 주세요" : "마감하지 못했어요. 잠시 후 다시 시도해 주세요");
+                      }
+                    }}
+                    className="h-10 justify-start"
+                  >
+                    {closed ? "다시 모집하기" : "마감 처리"}
+                  </Button>
+                  <Link
+                    href="/postings/new"
+                    className="inline-flex h-10 items-center rounded-control border border-hair px-3.5 text-[15px] font-semibold text-ink transition-[border-color] duration-200 ease-lfall hover:border-accent-fill"
+                  >
+                    복제해서 새 공고
+                  </Link>
+                </div>
+                <p className="mt-3.5 text-[13px] leading-snug text-dim">
+                  지원이 오면 사이트 알림과 디스코드 DM으로 알려드려요. 합격 · 불합격은 지원자 목록에서 정해요.
+                </p>
+                <div className="mt-3 grid gap-2 border-t border-hair pt-3">
+                  {org.discord && (
+                    <div className="flex items-baseline gap-2">
+                      <span className="w-16 flex-none text-[13px] text-dim">디스코드</span>
+                      <span className="text-sm font-semibold text-ink">{org.discord}</span>
+                    </div>
+                  )}
+                  {org.email && (
+                    <div className="flex items-baseline gap-2">
+                      <span className="w-16 flex-none text-[13px] text-dim">이메일</span>
+                      <span className="break-all text-[13px] font-semibold text-ink">{org.email}</span>
+                    </div>
+                  )}
+                </div>
+              </section>
+            )}
+
+            <section className="rounded-card border border-hair bg-surface p-5 shadow-card dark:shadow-card-dark">
+              <h2 className="mb-3 text-[17px] font-bold text-ink">공고 현황</h2>
+              <div className="flex items-baseline gap-2.5 rounded-control bg-surface-2 p-3.5">
+                <span className="tabular text-2xl font-semibold text-ink">
+                  {posting.views.toLocaleString("ko-KR")}
+                </span>
+                <span className="text-sm text-dim">조회수</span>
+                <span className="ml-auto text-[13px] text-dim">{posting.createdAt} 등록</span>
+              </div>
+              <p className="mt-3 text-[13px] leading-snug text-dim">
+                {ownerView
+                  ? "최근 7일 누적 조회수입니다."
+                  : "최근 7일 누적 조회수 — 마감이 가까운 공고는 경쟁이 빠르게 붙습니다."}
+              </p>
+            </section>
+
+            <section className="rounded-card border border-hair bg-surface p-5 shadow-card dark:shadow-card-dark">
+              <h2 className="mb-3 text-[17px] font-bold text-ink">구단 정보</h2>
+              <div className="flex items-center gap-2.5">
+                <EntityAvatar className="flex h-10 w-10 items-center justify-center rounded-control border border-hair bg-surface-2 text-[13px] font-semibold text-dim" src={org.logoUrl} game={posting.gameTitle} fallback={initials} />
+                <span className="min-w-0">
+                  <span className="block text-[15px] font-bold text-ink">{org.name}</span>
+                  <span className="mt-0.5 block text-[13px] text-dim">
+                    {org.region} · {posting.gameTitle}
+                  </span>
+                </span>
+              </div>
+              <div className="mt-3.5 grid gap-2">
+                {orgFacts.map((fct) => (
+                  <div key={fct.label} className="flex items-baseline gap-2">
+                    <span className="w-[72px] flex-none text-[13px] text-dim">{fct.label}</span>
+                    <span className="text-sm font-semibold text-ink">{fct.value}</span>
+                  </div>
+                ))}
+              </div>
+              <Link
+                href={`/orgs/${org.orgId}`}
+                className="mt-3.5 inline-flex h-[38px] items-center rounded-control border border-hair px-3.5 text-[13px] font-semibold text-ink transition-[border-color] duration-200 ease-lfall hover:border-accent-fill"
+              >
+                구단 페이지 보기
+              </Link>
+            </section>
+            {!ownerView && <ReportButton kind="공고" targetId={posting.postingId} targetLabel={posting.title} />}
+          </aside>
+        </div>
+
+        {similar.length > 0 && (
+          <section className="mt-12 border-t border-hair pt-8">
+            <div className="mb-4 flex flex-wrap items-end gap-3">
+              <div>
+                <h2 className="text-[26px] font-extrabold tracking-tight text-ink">비슷한 공고</h2>
+                <p className="mt-1.5 text-[15px] text-dim">
+                  {posting.gameTitle} · {posting.position} 포지션을 모집 중인 다른 구단입니다.
+                </p>
+              </div>
+              <Link href={positionHref} className="ml-auto text-[15px] font-semibold text-accent">
+                더 보기 →
+              </Link>
+            </div>
+            <div className="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr))]">
+              {similar.map((p) => {
+                const sd = ddayLabel(p);
+                const pro = p.level === "PRO";
+                return (
+                  <Link
+                    key={p.postingId}
+                    href={`/postings/${p.postingId}`}
+                    className="flex flex-col gap-3 rounded-card border border-hair bg-surface p-[18px] shadow-card transition-[border-color,transform] duration-200 ease-lfall hover:-translate-y-0.5 hover:border-accent-fill dark:shadow-card-dark"
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <EntityAvatar className="flex h-9 w-9 flex-none items-center justify-center rounded-control border border-hair bg-surface-2 text-[13px] font-semibold text-dim" src={p.org.logoUrl} game={p.gameTitle} fallback={p.org.name.slice(0, 3).toUpperCase()} />
+                      <span className="flex min-w-0 flex-1 items-center gap-1.5">
+                        <span className="truncate text-[13px] font-semibold text-dim">{p.org.name}</span>
+                        {p.org.verified && (
+                          <span className="flex-none rounded-badge bg-accent-soft px-1.5 py-0.5 text-[13px] font-semibold text-accent">
+                            인증
+                          </span>
+                        )}
+                      </span>
+                      <Badge tone={ddayTone[sd.tone]} className="flex-none">
+                        {sd.label}
+                      </Badge>
+                    </div>
+                    <strong className="text-[17px] font-bold leading-snug text-ink [text-wrap:pretty]">{p.title}</strong>
+                    <div className="mt-auto flex flex-wrap gap-1.5">
+                      <span
+                        className={`inline-flex items-center rounded-badge px-2.5 py-1 text-[13px] font-semibold ${
+                          pro ? "bg-accent-fill text-accent-fill-ink" : "border border-hair bg-surface-2 text-dim"
+                        }`}
+                      >
+                        {pro ? "프로" : "아마추어"}
+                      </span>
+                      {p.requiredTier && <Badge>{p.requiredTier}</Badge>}
+                      <Badge>{p.region}</Badge>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          </section>
+        )}
+      </main>
+      {applyOpen && (
+        <ApplyDialog
+          posting={posting}
+          applicant={{ ...DEMO_APPLICANT, discordLinked }}
+          onClose={() => setApplyOpen(false)}
+          onApplied={(res) => {
+            setApplyOpen(false);
+            setApplied(res);
+            say("지원했습니다");
+          }}
+          onLinkDiscord={() => {
+            // 실서비스: window.location.href = discordConnectUrl() — 돌아오면 지원 창을 다시 엽니다
+            setDiscordLinked(true);
+            say("디스코드를 연결했습니다");
+          }}
+        />
+      )}
+
+      {toast && (
+        <div role="status" className="fixed bottom-7 left-1/2 z-[70] -translate-x-1/2">
+          <div
+            className="flex items-center gap-2 rounded-control bg-ink px-4 py-3 text-[15px] font-semibold text-bg shadow-[0_12px_32px_rgba(16,16,16,.25)]"
+            style={{ animation: "lf-fade-a .25s cubic-bezier(0.4,0,0.2,1) both" }}
+          >
+            <span className="block h-2 w-2 rounded-full bg-accent-fill" />
+            {toast}
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+

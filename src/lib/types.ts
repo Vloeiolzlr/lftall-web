@@ -1,0 +1,190 @@
+// 기획서(드래프트보드 스펙 v0.1) 데이터 모델 + 프로/아마추어 카테고리(level).
+export type OrgRole = "ORG";
+export type PlayerRole = "PLAYER";
+export type UserRole = OrgRole | PlayerRole | "ADMIN";
+
+export type GameTitle = "오버워치 2" | "발로란트" | "리그 오브 레전드";
+export type PostingLevel = "PRO" | "AMATEUR";
+/** 인게임 선수 공고와 스태프(감독·코치·분석가·매니저) 공고를 구분합니다. */
+export type PostingKind = "PLAYER" | "STAFF";
+export type EmploymentType = "정규" | "계약" | "트라이아웃";
+export type PostingStatus = "OPEN" | "CLOSED";
+
+export interface Organization {
+  orgId: string;
+  name: string;
+  gameTitles: string[];
+  region: string;
+  logoUrl?: string;
+  verified: boolean;
+  /* 상세 화면용 — 없으면 해당 줄을 렌더하지 않습니다 */
+  founded?: string;
+  roster?: string;
+  titles?: string;
+  /** 지원 문의 채널 (플랫폼 지원 기능은 Phase 2) */
+  discord?: string;
+  email?: string;
+}
+
+/** 소속 이력 한 줄 */
+export interface TeamHistoryEntry {
+  teamName: string;
+  period: string;
+  /** 그 팀에서의 역할 — 선수 · 감독 · 코치 · 분석가 · 매니저 */
+  role?: string;
+  note?: string;
+  /** 현 소속이면 true */
+  current?: boolean;
+}
+
+/** 주요 성적 — e스포츠에서는 "수상 경력"보다 진출 라운드·순위까지 담는 이 표현을 씁니다 */
+export interface PlayerAward {
+  year: string;
+  event: string;
+  team: string;
+  /** 예: "본선 8강", "준우승", "시즌 3 · 142위" */
+  result: string;
+  /** 입상·톱500 등 강조할 성과 */
+  highlight?: boolean;
+}
+
+export interface PlayerLink {
+  kind: string; // YouTube · Twitch · X 등
+  label: string;
+  url?: string;
+}
+
+export interface PlayerProfile {
+  playerId: string;
+  nickname: string;
+  realName?: string;
+  birthYear?: number;
+  gameTitle: GameTitle;
+  /** 선수로 뛰다 코치를 맡는 경우가 있어 중복 선택입니다 (기본 ["PLAYER"]) */
+  roles?: PostingKind[];
+  position: string;
+  /** 겸용 포지션 표기 (예: "메인탱커 · 오프탱 겸용") */
+  subPositions?: string;
+  /** 주 포지션 티어 이름 (예: "그랜드마스터") */
+  currentTier: string;
+  /** 주 포지션 티어 단계 (오버워치 5→1 · 발로란트 1→3 · 롤 4→1). 최상위 티어 등 단계가 없으면 비움 */
+  tierDivision?: string;
+  /** 다른 포지션 티어 — 오버워치처럼 포지션별 랭크가 있는 게임만 (선택) */
+  subTiers?: { position: string; tier: string; division?: string }[];
+  /** roles 에 STAFF 가 있을 때 — 티어 대신 경력으로 평가됩니다 */
+  staffPosition?: string;
+  staffCareer?: string;
+  staffNote?: string;
+  /** 주요 챔피언 · 요원 · 영웅 (선수 역할, 선택 입력 — 비우면 노출하지 않습니다) */
+  picks?: string;
+  peakTier?: string;
+  level: PostingLevel;
+  region: string;
+  career?: string;
+  bio?: string;
+  teamHistory: TeamHistoryEntry[];
+  awards: PlayerAward[];
+  links: PlayerLink[];
+  avatarUrl?: string;
+  highlightThumbUrl?: string;
+  /** 끄면 선수 찾기 목록에서 숨겨지고 연락 채널도 가려집니다. 새 프로필은 켜짐으로 시작합니다 */
+  openToOffers: boolean;
+  discord?: string;
+  views: number;
+  updatedAt: string;
+  /** 아직 한 번도 저장하지 않은 프로필 — GET /api/players/me 가 404 면 화면이 빈 프로필로 채웁니다.
+   *  선수 찾기 노출은 필수 항목(게임·포지션/직무·티어·지역)을 채워 저장한 뒤부터입니다 (서버 규칙). */
+  isNew?: boolean;
+  /** 소속 클랜 (대표 게임 기준 1개) — 프로필 머리말에 "[BSB] Busan Barrier · 운영진" 으로 표시 */
+  clan?: { clanId: string; tag: string; name: string; role: "LEADER" | "STAFF" | "MEMBER" };
+}
+
+export interface JobPosting {
+  postingId: string;
+  org: Pick<Organization, "orgId" | "name" | "logoUrl" | "verified">;
+  title: string;
+  gameTitle: GameTitle;
+  /** 없으면 "PLAYER" 로 취급합니다 */
+  kind?: PostingKind;
+  /** 선수는 포지션, 스태프는 직무 */
+  position: string;
+  /** 선수는 요구 티어, 스태프는 요구 경력 */
+  requiredTier?: string;
+  employmentType: EmploymentType;
+  level: PostingLevel;
+  region: string;
+  description: string;
+  status: PostingStatus;
+  deadline?: string; // ISO date, 상시모집이면 undefined
+  createdAt: string; // ISO date
+}
+
+/** 상세 설명 블록 — 문단 · 목록 · 이미지 세 가지 */
+export interface PostingSection {
+  heading: string;
+  kind?: "text" | "list" | "image";
+  /** kind 가 없으면 items → 목록, body → 문단으로 추론합니다 */
+  items?: string[];
+  body?: string;
+  /** kind: "image" — 업로드된 이미지 URL과 캡션 */
+  imageUrl?: string;
+  caption?: string;
+}
+
+/** GET /api/postings/{id} 응답 — 목록 항목 + 상세 전용 필드 */
+export interface JobPostingDetail extends JobPosting {
+  org: Organization;
+  sections: PostingSection[];
+  views: number;
+  /** 같은 구단의 다른 공고 (서버가 함께 내려주지 않으면 별도 조회) */
+  otherPostings?: Pick<JobPosting, "postingId" | "title" | "position" | "employmentType" | "deadline" | "status">[];
+}
+
+/** 선수 찾기 목록 카드 (GET /api/players) — 프로필 전체가 아니라 목록용 요약입니다 */
+export interface PlayerSummary {
+  playerId: string;
+  nickname: string;
+  /** 인게임 선수 / 코칭스태프 — 목록의 두 축입니다 */
+  kind: PostingKind;
+  level: PostingLevel;
+  gameTitle: GameTitle;
+  /** kind 가 STAFF 면 직무(감독·코치…) */
+  position: string;
+  /** kind 가 STAFF 면 경력 표기("경력 3년") */
+  tier: string;
+  region: string;
+  career: string;
+  /** 주요 챔피언 · 요원 · 영웅 / 스태프는 주요 업무 (선택) */
+  picks?: string;
+  openToOffers: boolean;
+}
+
+/** 구단 프로필 (GET /api/orgs/{id}) */
+export interface OrgProfile {
+  orgId: string;
+  name: string;
+  verified: boolean;
+  level: PostingLevel;
+  gameTitle: GameTitle;
+  /** 활동 지역 — KR · ASIA · NA · EU */
+  region: string;
+  founded: string;
+  /** 소속 리그 — TIER1 · TIER2 · AMATEUR */
+  league: string;
+  rosterSize: number;
+  staffSize: number;
+  intro: string;
+  /** 비로그인 응답에서는 제외됩니다 */
+  discord?: string;
+  email?: string;
+  logoUrl?: string;
+  sections: OrgSection[];
+  links: { kind: string; label: string; url?: string }[];
+}
+
+/** 구단 소개 블록 — items 가 있으면 목록, 없으면 body 문단 */
+export interface OrgSection {
+  heading: string;
+  body?: string;
+  items?: string[];
+}

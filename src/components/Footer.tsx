@@ -1,0 +1,56 @@
+import Link from "next/link";
+import { Logo } from "./Logo";
+
+const NAV = [
+  { href: "/postings", label: "공고" },
+  { href: "/players", label: "선수 찾기" },
+  { href: "/me/profile", label: "내 프로필" },
+  { href: "/me/org", label: "구단 관리" },
+  { href: "/notices", label: "공지사항" },
+];
+
+const LEGAL = [
+  { href: "/terms", label: "이용약관" },
+  { href: "/privacy", label: "개인정보처리방침" },
+];
+
+export function Footer() {
+  return (
+    <footer className="border-t border-hair bg-surface">
+      <div className="mx-auto flex w-full max-w-[1280px] flex-wrap items-start gap-x-8 gap-y-5 px-6 py-8">
+        <div className="min-w-[200px]">
+          <Logo size={16} />
+          <p className="mt-2 text-[13px] leading-relaxed text-dim">
+            게임·포지션으로 선수와 구단을 잇는 e스포츠 구인구직 플랫폼
+          </p>
+        </div>
+
+        <nav className="flex flex-col gap-2">
+          {NAV.map((n) => (
+            <Link key={n.href} href={n.href} className="text-[13px] text-dim transition-colors duration-200 ease-lfall hover:text-ink">
+              {n.label}
+            </Link>
+          ))}
+        </nav>
+
+        <nav className="flex flex-col gap-2">
+          {LEGAL.map((n) => (
+            <Link key={n.href} href={n.href} className="text-[13px] text-dim transition-colors duration-200 ease-lfall hover:text-ink">
+              {n.label}
+            </Link>
+          ))}
+        </nav>
+
+        <div className="ml-auto text-[13px] leading-relaxed text-dim">
+          <div>문의 · lftallcontact@gmail.com</div>
+          <div className="tabular mt-2">© 2026 LFTALL</div>
+        </div>
+
+        {/* 게임 상표 고지 — 로고·스크린샷을 쓰는 동안 유지합니다 */}
+        <p className="m-0 basis-full text-[13px] leading-relaxed text-dim">
+          LFTALL is not affiliated with or endorsed by Riot Games, Blizzard Entertainment, KRAFTON, or any other game publisher. League of Legends, VALORANT, Overwatch, PUBG: BATTLEGROUNDS, and related logos are trademarks or registered trademarks of their respective owners.
+        </p>
+      </div>
+    </footer>
+  );
+}

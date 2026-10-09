@@ -1,0 +1,889 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { ApiError, deletePosting, savePosting, setPostingClosed, uploadFile } from "@/lib/api";
+import { readSession } from "@/lib/session";
+import { GameTitle, PostingKind, PostingLevel } from "@/lib/types";
+import { CAREERS, EMPLOYMENT_TYPES, GAMES, POSITIONS, REGIONS, STAFF_POSITIONS, TIERS } from "@/lib/postings";
+import { Select } from "@/components/ui/Select";
+import { DatePicker, localDay, toIso } from "@/components/ui/DatePicker";
+import { Toggle } from "@/components/ui/Toggle";
+import { findErrorAnchor, smoothScrollToEl } from "@/lib/scroll";
+
+type BlockKind = "text" | "list" | "image";
+
+interface Block {
+  id: number;
+  kind: BlockKind;
+  heading: string;
+  body: string;
+  items: string[];
+  /** 이미지 블록 — 업로드 전에는 objectURL 미리보기 */
+  imageUrl?: string;
+  caption?: string;
+}
+
+type Errors = Partial<Record<"title" | "game" | "position" | "region" | "contact", string>>;
+
+let uid = 3;
+
+/** 등록·수정이 공유하는 폼 값입니다. 수정 화면은 GET /api/postings/{id} 응답을 이 형태로 넘깁니다. */
+export interface PostingFormValues {
+  title: string;
+  level: PostingLevel;
+  game: "all" | GameTitle;
+  kind: PostingKind;
+  position: string;
+  tier: string;
+  career: string;
+  employmentType: string;
+  region: string;
+  deadline: string;
+  always: boolean;
+  discord: string;
+  email: string;
+  blocks: Block[];
+}
+
+const DEFAULTS: PostingFormValues = {
+  title: "",
+  level: "PRO",
+  game: "all",
+  kind: "PLAYER",
+  position: "all",
+  tier: "all",
+  career: CAREERS[0],
+  employmentType: "정규",
+  region: "all",
+  deadline: "",
+  always: false,
+  discord: "",
+  email: "",
+  blocks: [
+    { id: 1, kind: "list", heading: "이런 선수를 찾습니다", body: "", items: ["", ""] },
+    { id: 2, kind: "text", heading: "전형 절차", body: "", items: [""] },
+  ],
+};
+
+const cloneBlocks = (blocks: Block[]) => blocks.map((b) => ({ ...b, items: [...b.items] }));
+
+/** 폼에서 실제로 편집되는 스칼라 필드 — 변경 여부 판정에 씁니다 */
+const SCALARS = [
+  "title", "level", "game", "kind", "position", "tier", "career",
+  "employmentType", "region", "deadline", "always", "discord", "email",
+] as const;
+
+export function PostingForm({
+  orgName = "T1 Overwatch",
+  mode = "create",
+  initial,
+  postingId,
+  initialStatus = "OPEN",
+}: {
+  orgName?: string;
+  mode?: "create" | "edit";
+  /** 수정 모드의 초기값 — 저장 기준선이 되기도 합니다 */
+  initial?: PostingFormValues;
+  postingId?: string;
+  initialStatus?: "OPEN" | "CLOSED";
+}) {
+  const isEdit = mode === "edit";
+  const base: PostingFormValues = initial ?? {
+    ...DEFAULTS,
+    deadline: toIso(new Date(Date.now() + 21 * 86400000)),
+  };
+
+  const [title, setTitle] = useState(base.title);
+  const [level, setLevel] = useState<PostingLevel>(base.level);
+  const [game, setGame] = useState<"all" | GameTitle>(base.game);
+  const [kind, setKind] = useState<PostingKind>(base.kind);
+  const [position, setPosition] = useState(base.position);
+  const [tier, setTier] = useState(base.tier);
+  const [career, setCareer] = useState(base.career);
+  const [employmentType, setEmploymentType] = useState<string>(base.employmentType);
+  const [region, setRegion] = useState(base.region);
+  const [deadline, setDeadline] = useState(base.deadline);
+  const [always, setAlways] = useState(base.always);
+  const [discord, setDiscord] = useState(base.discord);
+  const [email, setEmail] = useState(base.email);
+  const [warnGame, setWarnGame] = useState(false);
+  const [errors, setErrors] = useState<Errors>({});
+  const [scrollToErr, setScrollToErr] = useState<string | null>(null);
+  const [ready, setReady] = useState(false);
+  const [blocks, setBlocks] = useState<Block[]>(() => cloneBlocks(base.blocks));
+
+  // 저장된 값의 기준선 — 저장 성공 시 갱신되고 "변경 취소"의 기준이 됩니다
+  const [saved, setSaved] = useState<PostingFormValues>(() => ({ ...base, blocks: cloneBlocks(base.blocks) }));
+  const [status, setStatus] = useState(initialStatus);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleted, setDeleted] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const router = useRouter();
+  const token = () => readSession()?.accessToken ?? null;
+  const errText = (e: unknown) => (e instanceof ApiError ? e.message : "저장하지 못했어요. 잠시 후 다시 시도해 주세요");
+
+  const current: PostingFormValues = {
+    title, level, game, kind, position, tier, career,
+    employmentType, region, deadline, always, discord, email, blocks,
+  };
+
+  const dirty =
+    SCALARS.some((k) => current[k] !== saved[k]) ||
+    blocks.length !== saved.blocks.length ||
+    blocks.some((b, i) => {
+      const o = saved.blocks[i];
+      return (
+        b.kind !== o.kind ||
+        b.heading !== o.heading ||
+        (b.body ?? "") !== (o.body ?? "") ||
+        (b.imageUrl ?? "") !== (o.imageUrl ?? "") ||
+        b.items.join("\u0000") !== o.items.join("\u0000")
+      );
+    });
+
+  function apply(values: PostingFormValues) {
+    setTitle(values.title);
+    setLevel(values.level);
+    setGame(values.game);
+    setKind(values.kind);
+    setPosition(values.position);
+    setTier(values.tier);
+    setCareer(values.career);
+    setEmploymentType(values.employmentType);
+    setRegion(values.region);
+    setDeadline(values.deadline);
+    setAlways(values.always);
+    setDiscord(values.discord);
+    setEmail(values.email);
+    setBlocks(cloneBlocks(values.blocks));
+    setErrors({});
+    setReady(false);
+    setWarnGame(false);
+  }
+
+  // 에러 문구가 렌더된 뒤 첫 에러로 스크롤합니다
+  useEffect(() => {
+    if (!scrollToErr) return;
+    const el = findErrorAnchor(scrollToErr, "pf");
+    setScrollToErr(null);
+    if (el) smoothScrollToEl(el);
+  }, [scrollToErr]);
+
+  const isStaff = kind === "STAFF";
+  // 스태프 직무는 게임과 무관하게 같은 세트, 요구 조건은 티어가 아니라 경력입니다.
+  const positions = isStaff ? STAFF_POSITIONS : game === "all" ? [] : POSITIONS[game];
+  const tiers = game === "all" ? [] : TIERS[game];
+  const touched = () => {
+    setReady(false);
+    setWarnGame(false);
+  };
+
+  const patchBlock = (id: number, next: Partial<Block>) => {
+    setBlocks((prev) => prev.map((b) => (b.id === id ? { ...b, ...next } : b)));
+    setReady(false);
+  };
+
+  const dday = (() => {
+    if (always || !deadline) return { label: "상시모집", tone: "neutral" as const };
+    const now = new Date();
+    const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const diff = Math.round((localDay(deadline).getTime() - midnight.getTime()) / 86400000);
+    if (diff <= 0) return { label: "마감", tone: "closed" as const };
+    return { label: `D-${diff}`, tone: diff <= 7 ? ("urgent" as const) : ("neutral" as const) };
+  })();
+
+  function submit() {
+    const e: Errors = {};
+    if (!title.trim()) e.title = "공고 제목을 입력하세요";
+    if (game === "all") e.game = "게임을 선택하세요";
+    if (position === "all") e.position = isStaff ? "직무를 선택하세요" : "포지션을 선택하세요";
+    if (region === "all") e.region = "지역을 선택하세요";
+    if (!discord.trim() && !email.trim()) e.contact = "디스코드나 이메일 중 하나는 반드시 남겨주세요";
+    setErrors(e);
+    // 위에서부터 title → game → position → region → contact 순으로 검사하므로 첫 키가 최상단 에러입니다
+    const keys = Object.keys(e);
+    if (keys.length > 0) {
+      setScrollToErr(keys[0]);
+      return;
+    }
+
+    void persist();
+  }
+
+  // 이미지 블록은 먼저 올려 URL 로 바꾼 뒤 등록(POST) · 수정(PATCH) 합니다
+  async function persist() {
+    if (busy) return;
+    setBusy(true);
+    setSaveError(null);
+    try {
+      const withUrls = await Promise.all(
+        blocks.map(async (b) => {
+          const f = (b as Block & { file?: File }).file;
+          return f ? { ...b, imageUrl: await uploadFile(token(), f), file: undefined } : b;
+        })
+      );
+      const { postingId: id } = await savePosting(token(), { ...current, status, blocks: withUrls }, isEdit ? postingId : undefined);
+      if (isEdit) setSaved({ ...current, blocks: cloneBlocks(blocks) });
+      setReady(true);
+      if (!isEdit) router.push(`/postings/${id}`);
+    } catch (e) {
+      setSaveError(errText(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function removePosting() {
+    if (!postingId || busy) return;
+    setBusy(true);
+    setSaveError(null);
+    try {
+      await deletePosting(token(), postingId);
+      setDeleted(true);
+      setConfirmDelete(false);
+      router.push("/me/org");
+    } catch (e) {
+      setSaveError(errText(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function toggleClosed() {
+    if (!postingId || busy) return;
+    const next = status === "OPEN" ? "CLOSED" : "OPEN";
+    setBusy(true);
+    setSaveError(null);
+    try {
+      await setPostingClosed(token(), postingId, next === "CLOSED");
+      setStatus(next);
+      setReady(false);
+    } catch (e) {
+      setSaveError(errText(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const filledBlocks = blocks.filter((b) => {
+    if (!b.heading.trim()) return false;
+    if (b.kind === "text") return !!b.body.trim();
+    if (b.kind === "image") return !!b.imageUrl;
+    return b.items.some((i) => i.trim());
+  }).length;
+
+  const checklist = [
+    { ok: !!title.trim(), label: "제목 입력" },
+    { ok: game !== "all" && position !== "all", label: isStaff ? "게임 · 직무 선택" : "게임 · 포지션 선택" },
+    { ok: region !== "all", label: "지역 선택" },
+    { ok: filledBlocks > 0, label: `상세 설명 블록 (${filledBlocks}개 작성)` },
+    { ok: !!(discord.trim() || email.trim()), label: "문의 채널 1개 이상" },
+  ];
+
+  const previewTags = [
+    { label: level === "PRO" ? "프로" : "아마추어", tone: "fill" as const },
+    { label: game === "all" ? "게임 미정" : game, tone: "soft" as const },
+    { label: position === "all" ? "포지션 미정" : position, tone: "plain" as const },
+    {
+      label: isStaff ? `경력 ${career}` : tier === "all" ? "티어 무관" : `${tier} 이상`,
+      tone: "plain" as const,
+    },
+    { label: region === "all" ? "지역 미정" : region, tone: "plain" as const },
+    { label: employmentType, tone: "plain" as const },
+  ];
+
+  return (
+    <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,356px)]">
+      <div className="grid min-w-0 gap-5">
+        {isEdit && (
+          <section className="flex flex-wrap items-center gap-3 rounded-card border border-hair bg-surface p-4 shadow-card dark:shadow-card-dark">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span
+                className={`inline-flex items-center rounded-badge px-2.5 py-1 text-[13px] font-semibold ${
+                  status === "OPEN"
+                    ? "bg-accent-fill text-accent-fill-ink"
+                    : "border border-hair bg-surface-2 text-dim"
+                }`}
+              >
+                {status === "OPEN" ? "모집 중" : "마감"}
+              </span>
+              {dirty && (
+                <span className="inline-flex items-center rounded-badge bg-danger-soft px-2.5 py-1 text-[13px] font-semibold text-danger">
+                  저장하지 않은 변경
+                </span>
+              )}
+            </div>
+            <div className="ml-auto flex flex-wrap gap-2">
+              {postingId && (
+                <Link
+                  href={`/postings/${postingId}`}
+                  className="inline-flex h-10 items-center rounded-control border border-hair bg-bg px-3.5 text-[15px] font-semibold text-ink transition-[border-color] duration-200 ease-lfall hover:border-accent-fill"
+                >
+                  공고 보기
+                </Link>
+              )}
+              {/* TODO: PATCH /api/postings/{id}/close · /reopen */}
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void toggleClosed()}
+                className="inline-flex h-10 items-center rounded-control border border-hair bg-bg px-3.5 text-[15px] font-semibold text-ink transition-[border-color] duration-200 ease-lfall hover:border-accent-fill"
+              >
+                {status === "OPEN" ? "마감 처리" : "다시 모집"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(true)}
+                className="inline-flex h-10 items-center rounded-control border border-hair px-3.5 text-[15px] font-semibold text-dim transition-colors hover:border-danger hover:text-danger"
+              >
+                삭제
+              </button>
+            </div>
+          </section>
+        )}
+
+        {confirmDelete && (
+          <section className="flex flex-wrap items-center gap-3 rounded-card border border-danger bg-danger-soft px-5 py-4">
+            <div className="min-w-[240px] flex-1">
+              <div className="text-[15px] font-bold text-danger">이 공고를 삭제할까요?</div>
+              <div className="mt-1 text-[13px] leading-snug text-danger">
+                삭제하면 되돌릴 수 없습니다. 지원 문의를 더 받고 싶지 않다면 마감 처리를 권합니다.
+              </div>
+            </div>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(false)}
+                className="inline-flex h-10 items-center rounded-control border border-hair bg-bg px-3.5 text-[15px] font-semibold text-ink"
+              >
+                취소
+              </button>
+              {/* TODO: DELETE /api/postings/{id} — 성공 시 /me/org 로 이동 */}
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void removePosting()}
+                className="inline-flex h-10 items-center rounded-control bg-danger px-3.5 text-[15px] font-bold text-white"
+              >
+                삭제
+              </button>
+            </div>
+          </section>
+        )}
+
+        <section className="rounded-card border border-hair bg-surface p-6 shadow-card dark:shadow-card-dark">
+          <h2 className="mb-[18px] text-[17px] font-bold tracking-tight text-ink">기본 정보</h2>
+
+          <div className="grid gap-4">
+            <div>
+              <label htmlFor="pf-title" className="mb-1.5 block text-[15px] font-semibold text-ink">
+                공고 제목
+              </label>
+              <input
+                id="pf-title"
+                value={title}
+                maxLength={60}
+                onChange={(e) => {
+                  setTitle(e.target.value);
+                  setErrors((x) => ({ ...x, title: undefined }));
+                  touched();
+                }}
+                placeholder="예: 오버워치 2 로스터 메인탱커 영입"
+                className={`h-11 w-full rounded-control border bg-bg px-3 text-[15px] text-ink transition-[border-color] duration-200 ease-lfall hover:border-accent-fill ${
+                  errors.title ? "border-danger" : "border-hair"
+                }`}
+              />
+              <div className="mt-1.5 flex gap-2.5">
+                {errors.title && (
+                  <span data-err="title" className="text-[13px] font-medium text-danger">
+                    {errors.title}
+                  </span>
+                )}
+                <span className="tabular ml-auto text-[13px] text-dim">{title.length} / 60</span>
+              </div>
+            </div>
+
+            <div>
+              <div className="mb-2 text-[15px] font-semibold text-ink">카테고리</div>
+              <div className="grid gap-2.5 sm:grid-cols-2">
+                {([
+                  { v: "PRO", t: "프로", d: "구단 정식 로스터 · 계약 조건 명시" },
+                  { v: "AMATEUR", t: "아마추어", d: "클럽 · 대학 게임단 · 오픈 디비전" },
+                ] as const).map((o) => {
+                  const on = level === o.v;
+                  return (
+                    <button
+                      key={o.v}
+                      type="button"
+                      onClick={() => {
+                        setLevel(o.v);
+                        touched();
+                      }}
+                      className={`rounded-control border p-3.5 text-left transition-[border-color] duration-200 ease-lfall ${
+                        on ? "border-accent-fill bg-accent-soft" : "border-hair bg-bg hover:border-accent-fill"
+                      }`}
+                    >
+                      <div className={`text-[15px] font-bold ${on ? "text-accent" : "text-ink"}`}>{o.t}</div>
+                      <div className="mt-1 text-[13px] leading-snug text-dim">{o.d}</div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Select
+                tall
+                id="pf-game"
+                label="게임"
+                value={game}
+                dirty={game !== "all"}
+                onChange={(v) => {
+                  setGame(v as "all" | GameTitle);
+                  setPosition("all");
+                  setTier("all");
+                  setErrors((x) => ({ ...x, game: undefined }));
+                  touched();
+                }}
+                options={[{ value: "all", label: "게임 선택" }, ...GAMES.map((g) => ({ value: g, label: g }))]}
+              />
+              <Select
+                tall
+                id="pf-kind"
+                label="모집 구분"
+                value={kind}
+                unsetValue=""
+                onChange={(v) => {
+                  setKind(v as PostingKind);
+                  setPosition("all");
+                  setTier("all");
+                  setCareer(CAREERS[0]);
+                  touched();
+                }}
+                options={[
+                  { value: "PLAYER", label: "선수" },
+                  { value: "STAFF", label: "스태프 (감독 · 코치 등)" },
+                ]}
+              />
+              <Select
+                tall
+                id="pf-position"
+                label={isStaff ? "직무" : "포지션"}
+                value={position}
+                dirty={position !== "all"}
+                locked={!isStaff && game === "all"}
+                invalid={!!errors.position || (warnGame && !isStaff && game === "all")}
+                onLockedClick={() => setWarnGame(true)}
+                onChange={(v) => {
+                  setPosition(v);
+                  setErrors((x) => ({ ...x, position: undefined }));
+                  touched();
+                }}
+                options={[
+                  { value: "all", label: isStaff ? "직무 선택" : "포지션 선택" },
+                  ...positions.map((p) => ({ value: p, label: p })),
+                ]}
+              />
+              {isStaff ? (
+                <Select
+                  tall
+                  id="pf-career"
+                  label="요구 경력"
+                  value={career}
+                  unsetValue=""
+                  onChange={(v) => {
+                    setCareer(v);
+                    touched();
+                  }}
+                  options={CAREERS.map((c) => ({ value: c, label: c }))}
+                />
+              ) : (
+                <Select
+                  tall
+                  id="pf-tier"
+                  label="요구 티어"
+                  value={tier}
+                  dirty={tier !== "all"}
+                  locked={game === "all"}
+                  invalid={warnGame && game === "all"}
+                  onLockedClick={() => setWarnGame(true)}
+                  onChange={(v) => {
+                    setTier(v);
+                    touched();
+                  }}
+                  options={[
+                    { value: "all", label: "티어 무관" },
+                    ...tiers.map((t) => ({ value: t, label: `${t} 이상` })),
+                  ]}
+                />
+              )}
+              <Select
+                tall
+                id="pf-type"
+                label="고용형태"
+                value={employmentType}
+                unsetValue=""
+                onChange={(v) => {
+                  setEmploymentType(v);
+                  touched();
+                }}
+                options={EMPLOYMENT_TYPES.map((t) => ({ value: t, label: t }))}
+              />
+              <Select
+                tall
+                id="pf-region"
+                label="지역"
+                value={region}
+                dirty={region !== "all"}
+                invalid={!!errors.region}
+                onChange={(v) => {
+                  setRegion(v);
+                  setErrors((x) => ({ ...x, region: undefined }));
+                  touched();
+                }}
+                options={[{ value: "all", label: "지역 선택" }, ...REGIONS.map((r) => ({ value: r, label: r }))]}
+              />
+            </div>
+
+            {warnGame && (
+              <div className="flex items-center gap-2 rounded-control border border-danger bg-danger-soft px-3 py-2.5">
+                <span className="tabular flex-none text-[13px] font-semibold text-danger">!</span>
+                <span className="text-[13px] font-medium text-danger">게임을 먼저 선택해주세요</span>
+              </div>
+            )}
+
+            <div>
+              <div className="mb-2 text-[15px] font-semibold text-ink">마감일</div>
+              <div className="flex flex-wrap items-center gap-3">
+                <DatePicker
+                  value={deadline}
+                  disabled={always}
+                  hint={dday.label}
+                  onChange={(iso) => {
+                    setDeadline(iso);
+                    setAlways(false);
+                    touched();
+                  }}
+                />
+                <Toggle
+                  checked={always}
+                  onChange={(next) => {
+                    setAlways(next);
+                    touched();
+                  }}
+                  label="상시모집"
+                  hint="마감일 없음"
+                />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="rounded-card border border-hair bg-surface p-6 shadow-card dark:shadow-card-dark">
+          <div className="mb-1.5 flex flex-wrap items-baseline gap-2.5">
+            <h2 className="text-[17px] font-bold tracking-tight text-ink">상세 설명</h2>
+            <span className="text-[13px] text-dim">블록마다 문단 · 목록 · 이미지를 고를 수 있습니다</span>
+          </div>
+
+          <div className="mt-3.5 grid gap-3.5">
+            {blocks.map((b) => (
+              <div key={b.id} className="rounded-control border border-hair bg-bg p-4">
+                <div className="mb-3 flex flex-wrap items-center gap-2.5">
+                  <input
+                    value={b.heading}
+                    onChange={(e) => patchBlock(b.id, { heading: e.target.value })}
+                    placeholder="소제목 (예: 이런 선수를 찾습니다)"
+                    className="h-[38px] min-w-[180px] flex-1 rounded-control border border-hair bg-surface px-2.5 text-[15px] font-semibold text-ink"
+                  />
+                  <div className="flex gap-1 rounded-control bg-surface-2 p-[3px]">
+                    {([
+                      { k: "text", label: "문단" },
+                      { k: "list", label: "목록" },
+                      { k: "image", label: "이미지" },
+                    ] as const).map((o) => (
+                      <button
+                        key={o.k}
+                        type="button"
+                        onClick={() =>
+                          patchBlock(b.id, {
+                            kind: o.k,
+                            ...(o.k === "list" && b.items.length === 0 ? { items: [""] } : {}),
+                          })
+                        }
+                        className={`h-[30px] rounded-control px-3 text-[13px] font-semibold ${
+                          b.kind === o.k ? "bg-bg text-ink" : "text-dim"
+                        }`}
+                      >
+                        {o.label}
+                      </button>
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setBlocks((prev) => prev.filter((x) => x.id !== b.id));
+                      setReady(false);
+                    }}
+                    className="h-[30px] rounded-control border border-hair px-2.5 text-[13px] font-semibold text-dim transition-colors hover:border-danger hover:text-danger"
+                  >
+                    삭제
+                  </button>
+                </div>
+
+                {b.kind === "text" && (
+                  <textarea
+                    rows={4}
+                    value={b.body}
+                    onChange={(e) => patchBlock(b.id, { body: e.target.value })}
+                    placeholder="문단으로 설명을 적어주세요."
+                    className="w-full resize-y rounded-control border border-hair bg-surface px-3 py-2.5 text-[15px] leading-[1.7] text-ink"
+                  />
+                )}
+
+                {b.kind === "list" && (
+                  <div className="grid gap-2">
+                    {b.items.map((it, i) => (
+                      <div key={i} className="flex items-center gap-2">
+                        <span className="h-1.5 w-1.5 flex-none rounded-full bg-dim" />
+                        <input
+                          value={it}
+                          onChange={(e) =>
+                            patchBlock(b.id, { items: b.items.map((v, j) => (j === i ? e.target.value : v)) })
+                          }
+                          placeholder="항목을 적어주세요"
+                          className="h-[38px] min-w-0 flex-1 rounded-control border border-hair bg-surface px-2.5 text-[15px] text-ink"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => patchBlock(b.id, { items: b.items.filter((_, j) => j !== i) })}
+                          className="h-[38px] w-[38px] flex-none rounded-control border border-hair text-base text-dim transition-colors hover:border-danger hover:text-danger"
+                          aria-label="항목 삭제"
+                        >
+                          ×
+                        </button>
+                      </div>
+                    ))}
+                    <button
+                      type="button"
+                      onClick={() => patchBlock(b.id, { items: [...b.items, ""] })}
+                      className="h-9 justify-self-start rounded-control border border-dashed border-hair px-3 text-[13px] font-semibold text-dim transition-colors hover:border-accent-fill hover:text-accent"
+                    >
+                      + 항목 추가
+                    </button>
+                  </div>
+                )}
+
+                {b.kind === "image" && (
+                  <div className="grid gap-2.5">
+                    <label className="relative flex h-[200px] cursor-pointer items-center justify-center overflow-hidden rounded-control border border-dashed border-hair bg-surface transition-[border-color] duration-200 ease-lfall hover:border-accent-fill">
+                      {b.imageUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={b.imageUrl} alt="" className="h-full w-full object-cover" />
+                      ) : (
+                        <span className="px-6 text-center text-[13px] text-dim">
+                          이미지를 끌어다 놓거나 클릭해서 선택 — 전형 일정표, 로스터 사진 등
+                        </span>
+                      )}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="absolute inset-0 cursor-pointer opacity-0"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          // TODO: POST /api/uploads 로 올리고 응답 URL 로 교체
+                          if (file) patchBlock(b.id, { imageUrl: URL.createObjectURL(file) });
+                        }}
+                      />
+                    </label>
+                    <input
+                      value={b.caption ?? ""}
+                      onChange={(e) => patchBlock(b.id, { caption: e.target.value })}
+                      placeholder="이미지 설명 (선택) — 예: 2026 시즌 전형 일정표"
+                      className="h-[38px] rounded-control border border-hair bg-surface px-2.5 text-[15px] text-ink"
+                    />
+                    <p className="m-0 text-[13px] leading-snug text-dim">
+                      권장 가로 1200px 이상 · JPG·PNG. 업로드는 서버 연동 후 활성화됩니다.
+                    </p>
+                  </div>
+                )}
+              </div>
+            ))}
+
+            <button
+              type="button"
+              onClick={() => {
+                setBlocks((prev) => [
+                  ...prev,
+                  { id: ++uid, kind: "text", heading: "", body: "", items: [""] },
+                ]);
+                setReady(false);
+              }}
+              className="h-11 rounded-control border border-dashed border-hair text-[15px] font-semibold text-dim transition-colors hover:border-accent-fill hover:text-accent"
+            >
+              + 블록 추가
+            </button>
+          </div>
+        </section>
+
+        <section className="rounded-card border border-hair bg-surface p-6 shadow-card dark:shadow-card-dark">
+          <h2 className="mb-1.5 text-[17px] font-bold tracking-tight text-ink">지원 문의 채널</h2>
+          <p className="mb-4 text-[13px] leading-relaxed text-dim">
+            플랫폼 지원 기능은 Phase 2입니다. 그때까지 선수가 직접 연락할 채널을 남겨주세요.
+          </p>
+          <div className="grid gap-4 sm:grid-cols-2">
+            {([
+              { id: "pf-discord", label: "디스코드", value: discord, set: setDiscord, ph: "예: t1-ow-scout#4417" },
+              { id: "pf-email", label: "이메일", value: email, set: setEmail, ph: "예: scout.ow@t1.gg" },
+            ] as const).map((fld) => (
+              <div key={fld.id}>
+                <label htmlFor={fld.id} className="mb-1.5 block text-[15px] font-semibold text-ink">
+                  {fld.label}
+                </label>
+                <input
+                  id={fld.id}
+                  value={fld.value}
+                  onChange={(e) => {
+                    fld.set(e.target.value);
+                    setErrors((x) => ({ ...x, contact: undefined }));
+                    touched();
+                  }}
+                  placeholder={fld.ph}
+                  className={`h-11 w-full rounded-control border bg-bg px-3 text-[15px] text-ink transition-[border-color] duration-200 ease-lfall hover:border-accent-fill ${
+                    errors.contact ? "border-danger" : "border-hair"
+                  }`}
+                />
+              </div>
+            ))}
+          </div>
+          {errors.contact && (
+            <div data-err="contact" className="mt-2 text-[13px] font-medium text-danger">
+              {errors.contact}
+            </div>
+          )}
+        </section>
+
+        {saveError && (
+          <section role="alert" className="rounded-card border border-danger bg-danger-soft px-5 py-4 text-[15px] font-semibold text-danger">
+            {saveError}
+          </section>
+        )}
+        {(ready || deleted) && !saveError && (
+          <section role="status" className="rounded-card border border-accent-fill bg-accent-soft px-5 py-4">
+            <div className="text-[15px] font-bold text-accent">
+              {deleted ? "공고를 삭제했어요" : isEdit ? "변경사항을 저장했어요" : "공고를 등록했어요"}
+            </div>
+            <p className="mt-1 text-[13px] text-accent">{deleted ? "구단 관리로 이동해요." : isEdit ? "공고 상세에 바로 반영돼요." : "공고 상세로 이동해요."}</p>
+          </section>
+        )}
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={submit}
+            disabled={busy}
+            aria-busy={busy}
+            className={`inline-flex h-[46px] items-center rounded-control px-5 text-[15px] font-bold transition-[filter,background-color,border-color] duration-200 ease-lfall ${
+              isEdit && !dirty
+                ? "cursor-default border border-hair text-ink hover:border-accent-fill hover:bg-surface-2"
+                : "border border-transparent bg-accent-fill text-accent-fill-ink hover:brightness-95"
+            }`}
+          >
+            {isEdit ? "변경사항 저장" : "공고 등록"}
+          </button>
+          {isEdit ? (
+            <button
+              type="button"
+              onClick={() => apply(saved)}
+              className="inline-flex h-[46px] items-center rounded-control border border-hair px-5 text-[15px] font-semibold text-ink transition-[border-color,background-color] duration-200 ease-lfall hover:border-accent-fill hover:bg-surface-2"
+            >
+              변경 취소
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="inline-flex h-[46px] items-center rounded-control border border-hair px-5 text-[15px] font-semibold text-ink transition-[border-color] duration-200 ease-lfall hover:border-accent-fill"
+            >
+              임시 저장
+            </button>
+          )}
+          <Link href={isEdit ? "/me/org" : "/postings"} className="ml-auto text-[13px] font-semibold text-dim">
+            {isEdit ? "구단 관리로" : "취소"}
+          </Link>
+        </div>
+      </div>
+
+      <aside className="grid min-w-0 gap-3 lg:sticky lg:top-[88px]">
+        <div className="flex items-baseline gap-2">
+          <h2 className="text-[17px] font-bold text-ink">미리보기</h2>
+          <span className="text-[13px] text-dim">목록에 이렇게 보입니다</span>
+        </div>
+
+        <div className="rounded-card border border-hair bg-surface p-4 shadow-card dark:shadow-card-dark">
+          <div className="flex gap-3.5">
+            <span className="tabular flex h-11 w-11 flex-none items-center justify-center rounded-control border border-hair bg-surface-2 text-[13px] font-semibold text-dim">
+              {orgName.slice(0, 3).toUpperCase()}
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="mb-1 flex items-center gap-1.5">
+                <strong className={`truncate text-[17px] font-bold ${title.trim() ? "text-ink" : "text-dim"}`}>
+                  {title.trim() || "공고 제목이 여기에 표시됩니다"}
+                </strong>
+                <span className="flex-none rounded-badge bg-accent-soft px-1.5 py-0.5 text-[13px] font-semibold text-accent">
+                  인증
+                </span>
+              </div>
+              <div className="mb-2 text-[15px] text-dim">{orgName}</div>
+              <div className="flex flex-wrap gap-1.5">
+                {previewTags.map((t) => (
+                  <span
+                    key={t.label}
+                    className={`inline-flex items-center rounded-badge px-2.5 py-1 text-[13px] font-semibold ${
+                      t.tone === "fill"
+                        ? "bg-accent-fill text-accent-fill-ink"
+                        : t.tone === "soft"
+                          ? "bg-accent-soft text-accent"
+                          : "border border-hair bg-surface-2 text-dim"
+                    }`}
+                  >
+                    {t.label}
+                  </span>
+                ))}
+              </div>
+            </div>
+            <div className="flex flex-none flex-col items-end gap-2 text-right">
+              <span
+                className={`inline-flex items-center rounded-badge px-2.5 py-1 text-[13px] font-semibold ${
+                  dday.tone === "urgent" ? "bg-danger-soft text-danger" : "border border-hair bg-surface-2 text-dim"
+                }`}
+              >
+                {dday.label}
+              </span>
+              <span className="tabular text-[13px] text-dim">{always ? "#OPEN" : `${deadline} 마감`}</span>
+            </div>
+          </div>
+        </div>
+
+        <div className="rounded-card border border-hair bg-surface p-4 shadow-card dark:shadow-card-dark">
+          <div className="mb-2.5 text-[15px] font-bold text-ink">작성 체크리스트</div>
+          <div className="grid gap-2">
+            {checklist.map((c) => (
+              <div key={c.label} className="flex items-center gap-2">
+                <span
+                  className={`flex h-[18px] w-[18px] flex-none items-center justify-center rounded-badge text-[13px] font-bold ${
+                    c.ok ? "bg-accent-fill text-accent-fill-ink" : "border border-hair bg-surface-2 text-dim"
+                  }`}
+                >
+                  {c.ok ? "✓" : "·"}
+                </span>
+                <span className={`text-[13px] ${c.ok ? "text-ink" : "text-dim"}`}>{c.label}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </aside>
+    </div>
+  );
+}

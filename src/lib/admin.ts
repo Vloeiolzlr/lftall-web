@@ -1,0 +1,92 @@
+// 관리자 영역 — 메뉴 정의 · 대시보드 목업 · 처리 기록 형태.
+// 실서비스: GET /api/admin/me (등급) · GET /api/admin/dashboard?range=14|30
+
+export type AdminLevel = "SUPER" | "OPERATOR";
+export type AdminMe = { adminId: string; name: string; level: AdminLevel };
+
+export type AdminNavItem = { slug: string; label: string; desc: string; count?: number; urgent?: boolean; superOnly?: boolean };
+export type AdminNavGroup = { label: string; superOnly?: boolean; items: AdminNavItem[] };
+
+// slug "" = /admin (대시보드), 나머지는 /admin/{slug}
+export const ADMIN_NAV: AdminNavGroup[] = [
+  { label: "개요", items: [{ slug: "", label: "대시보드", desc: "" }] },
+  {
+    label: "심사 · 처리",
+    items: [
+      { slug: "verify", label: "구단 인증 심사", count: 4, /* TODO: GET /api/admin/counts */ desc: "제출된 서류를 보고 승인하거나, 사유를 골라 반려합니다. 반려하면 구단에 재제출 안내가 갑니다." },
+      { slug: "clans", label: "클랜 심사", count: 3, desc: "디스코드 자동 확인을 통과한 클랜 신청을 보고 승인하거나 반려합니다." },
+      { slug: "disputes", label: "대전 분쟁", count: 2, desc: "클랜대전 결과가 엇갈리거나 노쇼 신고가 들어온 대전을 양쪽 증빙을 보고 판정합니다." },
+      { slug: "reports", label: "신고 처리", count: 7, urgent: true, desc: "공고·프로필 신고를 모아 보고 숨김·경고·정지 중 하나로 처리합니다. 처리하면 신고자에게 결과가 안내됩니다." },
+    ],
+  },
+  {
+    label: "콘텐츠",
+    items: [
+      { slug: "postings", label: "공고 관리", desc: "전체 공고를 검색하고 숨김·강제 마감·삭제합니다." },
+      { slug: "banners", label: "배너 관리", desc: "홈 히어로·띠 배너와 목록 배너의 이미지·링크·노출 기간·순서를 바꿉니다." },
+      { slug: "notices", label: "서비스 공지", desc: "점검·약관 변경 같은 공지를 작성하고, 알림(이메일·디스코드 DM)으로 보낼지 정합니다." },
+    ],
+  },
+  { label: "사용자", items: [{ slug: "members", label: "회원 관리", desc: "선수·구단 회원을 검색하고 정지(기간 선택)·정지 해제·탈퇴 처리를 합니다." }] },
+  {
+    label: "시스템",
+    superOnly: true,
+    items: [
+      { slug: "admins", label: "관리자 계정", superOnly: true, desc: "관리자를 초대하고 최고관리자 / 운영자 등급을 정합니다. 최고관리자만 볼 수 있습니다." },
+      { slug: "audit", label: "처리 기록", superOnly: true, desc: "모든 관리자 처리 이력을 기간·관리자·처리 종류로 걸러 봅니다. 최고관리자만 볼 수 있습니다." },
+    ],
+  },
+];
+
+export const ADMIN_ITEMS = ADMIN_NAV.flatMap((g) => g.items);
+export const findAdminItem = (slug: string) => ADMIN_ITEMS.find((i) => i.slug === slug);
+
+/* ─────────── 대시보드 ─────────── */
+
+export type Metric = "signup" | "posting" | "apply";
+export type AuditTone = "approve" | "reject" | "suspend" | "hide" | "banner";
+
+export interface AdminDashboard {
+  today: string;
+  todos: { key: "verify" | "reports" | "members"; label: string; value: number; flag?: string; note: string; cta: string }[];
+  /** 최근 30일 일별 값 — 마지막이 오늘 */
+  series: Record<Metric, number[]>;
+  activePostings: { value: number; deltaPct: number };
+  verifyQueue: { orgId: string; initials: string; name: string; meta: string; ageDays: number }[];
+  reportQueue: { reportId: string; kind: "공고" | "프로필" | "구단" | "모집"; reason: string; urgent: boolean; meta: string; target: string }[];
+  audit: { id: string; time: string; actor: string; action: string; tone: AuditTone; target: string; note: string }[];
+}
+
+export const mockAdminMe: AdminMe = { adminId: "ad-1", name: "준호", level: "SUPER" };
+
+export const mockAdminDashboard: AdminDashboard = {
+  today: "2026.10.05 (월)",
+  todos: [
+    { key: "verify", label: "구단 인증 심사", value: 4, flag: "3일 경과 1", note: "가장 오래된 신청 · 10.02", cta: "심사하기" },
+    { key: "reports", label: "신고 처리", value: 7, flag: "긴급 2", note: "연락처 외부 유도 · 사칭 의심", cta: "검토하기" },
+    { key: "members", label: "정지 만료 예정", value: 2, note: "오늘 자정에 자동 해제됩니다", cta: "확인" },
+  ],
+  series: {
+    signup: [12, 9, 14, 11, 18, 22, 16, 13, 17, 21, 19, 26, 24, 28, 15, 18, 20, 23, 19, 25, 27, 22, 30, 26, 29, 31, 24, 33, 35, 32],
+    posting: [3, 2, 4, 3, 5, 6, 4, 3, 5, 4, 6, 7, 5, 8, 4, 5, 6, 5, 7, 6, 8, 7, 9, 6, 8, 10, 7, 9, 11, 9],
+    apply: [21, 18, 25, 22, 30, 34, 27, 24, 31, 36, 33, 41, 38, 44, 29, 32, 37, 35, 40, 43, 39, 46, 48, 42, 47, 52, 45, 51, 56, 53],
+  },
+  activePostings: { value: 86, deltaPct: 6 },
+  verifyQueue: [
+    { orgId: "o7", initials: "BSB", name: "Busan Barrier", meta: "오버워치 2 · 아마추어 · 서류 2개", ageDays: 3 },
+    { orgId: "o8", initials: "KOW", name: "KAIST Overwatch", meta: "오버워치 2 · 대학 동아리 · 서류 1개", ageDays: 1 },
+    { orgId: "o9", initials: "RDX", name: "Radiant X", meta: "발로란트 · 프로 · 서류 3개", ageDays: 0 },
+  ],
+  reportQueue: [
+    { reportId: "r1", kind: "공고", reason: "연락처 외부 유도", urgent: true, meta: "신고 3 · 2시간 전", target: "오버워치 2 대리 랭크 구합니다 (급구)" },
+    { reportId: "r2", kind: "프로필", reason: "사칭 의심", urgent: true, meta: "신고 2 · 5시간 전", target: "Faker_real · 리그 오브 레전드" },
+    { reportId: "r3", kind: "공고", reason: "허위 정보", urgent: false, meta: "신고 1 · 어제", target: "연봉 1억 보장 발로란트 프로팀 모집" },
+  ],
+  audit: [
+    { id: "l1", time: "10.05 14:22", actor: "운영자 민지", action: "승인", tone: "approve", target: "구단 인증 · Overclock Seoul", note: "사업자등록증 확인" },
+    { id: "l2", time: "10.05 13:08", actor: "운영자 민지", action: "숨김", tone: "hide", target: "공고 · 주말 대회 팀 서브탱커 구합니다", note: "신고 3건 · 연락처 외부 유도" },
+    { id: "l3", time: "10.05 11:40", actor: "최고관리자 준호", action: "정지 7일", tone: "suspend", target: "회원 · spam_ow", note: "반복 스팸 공고" },
+    { id: "l4", time: "10.04 18:15", actor: "운영자 서연", action: "반려", tone: "reject", target: "구단 인증 · Team Nightfall", note: "서류 식별 불가 — 재제출 요청" },
+    { id: "l5", time: "10.04 16:02", actor: "최고관리자 준호", action: "배너 교체", tone: "banner", target: "홈 히어로 2번", note: "OWCS 시즌 3 키비주얼 · 10.20까지" },
+  ],
+};

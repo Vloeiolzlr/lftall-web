@@ -1,0 +1,49 @@
+"use client";
+
+import { ReactNode, useEffect } from "react";
+
+// 공용 모달 — 바깥 클릭 · Esc 로 닫힙니다. 열려 있는 동안 페이지 스크롤을 잠급니다.
+export function Dialog({ onClose, children, maxWidth = 520, label }: { onClose: () => void; children: ReactNode; maxWidth?: number; label?: string }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prev;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [onClose]);
+
+  return (
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[rgba(16,16,16,.55)] px-4 py-6">
+      <div className="fixed inset-0" onClick={onClose} />
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={label}
+        className="relative max-h-[calc(100vh-48px)] w-full overflow-y-auto rounded-card border border-hair bg-bg p-6 shadow-[0_24px_64px_rgba(16,16,16,.28)]"
+        style={{ maxWidth, animation: "lf-in-a .25s cubic-bezier(0.4,0,0.2,1) both" }}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
+
+export function Toast({ text }: { text: string | null }) {
+  if (!text) return null;
+  return (
+    <div role="status" className="fixed bottom-7 left-1/2 z-[70] -translate-x-1/2">
+      <div
+        className="flex items-center gap-2 rounded-control bg-ink px-4 py-3 text-[15px] font-semibold text-bg shadow-[0_12px_32px_rgba(16,16,16,.25)]"
+        style={{ animation: "lf-in-a .25s cubic-bezier(0.4,0,0.2,1) both" }}
+      >
+        <span className="block h-2 w-2 rounded-full bg-accent-fill" />
+        {text}
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,69 @@
+import { UserRole } from "./types";
+
+export type AlertChannel = "email" | "dm";
+export type LoginMethod = "GOOGLE" | "DISCORD";
+
+export type AlertDef = { id: string; label: string; desc: string };
+export type AlertPref = { email: boolean; dm: boolean };
+
+export type DiscordLink = {
+  connected: boolean;
+  displayName?: string;
+  handle?: string;
+  /** YYYY-MM-DD */
+  connectedAt?: string;
+};
+
+/** GET /api/me/settings 응답 */
+export type AccountSettings = {
+  role: Exclude<UserRole, "ADMIN">;
+  loginMethod: LoginMethod;
+  email: string;
+  /** 화면에 보이는 역할 설명 — 구단이면 "구단 (T1 Overwatch 관리자)" */
+  roleLabel: string;
+  discord: DiscordLink;
+  alerts: Record<string, AlertPref>;
+};
+
+// 알림 스위치 = 알림 종류(src/lib/notifications.ts 의 NotificationKind)와 같은 id.
+// 사이트 알림은 스위치와 상관없이 항상 쌓이고, 여기서는 이메일 · 디스코드 DM 만 켜고 끕니다.
+export const ALERTS: Record<Exclude<UserRole, "ADMIN">, AlertDef[]> = {
+  PLAYER: [
+    { id: "APPLY", label: "받은 신청", desc: "내 글 · 내 클랜에 대전 · 용병 · 가입 신청이 오면 알려드려요. (클랜장 · 운영진 · 글쓴이)" },
+    { id: "RESULT", label: "신청 결과", desc: "내가 보낸 신청이 수락되거나 마감되면 알려드려요." },
+    { id: "WAR", label: "클랜대전", desc: "경기 확정 · 결과 입력 요청 · 확정 · 분쟁 판정을 알려드려요." },
+    { id: "POSTING", label: "공고 · 지원", desc: "지원한 공고의 결과(합격 · 마감)와 공고 변경을 알려드려요." },
+    { id: "NOTICE", label: "서비스 공지", desc: "점검, 약관 변경 같은 중요한 안내만 보내요." },
+    { id: "REPORT", label: "신고 결과", desc: "내가 한 신고가 처리되면 알려드려요." },
+  ],
+  ORG: [
+    { id: "POSTING", label: "공고 · 지원", desc: "내 공고에 새 지원자가 생기거나 마감 3일 전이 되면 알려드려요." },
+    { id: "NOTICE", label: "서비스 공지", desc: "점검, 약관 변경 같은 중요한 안내만 보내요." },
+    { id: "REPORT", label: "신고 결과", desc: "내가 한 신고가 처리되면 알려드려요." },
+  ],
+};
+
+export function mockSettings(role: Exclude<UserRole, "ADMIN">, loginMethod: LoginMethod = "GOOGLE"): AccountSettings {
+  const isOrg = role === "ORG";
+  return {
+    role,
+    loginMethod,
+    email: isOrg ? "manager@t1.gg" : "sora.tank@gmail.com",
+    roleLabel: isOrg ? "구단 (T1 Overwatch 관리자)" : "선수",
+    discord:
+      loginMethod === "DISCORD"
+        ? { connected: true, displayName: isOrg ? "T1 Overwatch 매니저" : "Sora", handle: isOrg ? "@t1_ow_manager" : "@sora_tank", connectedAt: "2026-09-14" }
+        : { connected: false },
+    // 기본값: 신청 · 결과 · 대전 · 지원은 DM 까지 켜고, 공지 · 신고 결과는 이메일만
+    alerts: isOrg
+      ? { POSTING: { email: true, dm: true }, NOTICE: { email: true, dm: false }, REPORT: { email: true, dm: false } }
+      : {
+          APPLY: { email: true, dm: true },
+          RESULT: { email: true, dm: true },
+          WAR: { email: false, dm: true },
+          POSTING: { email: true, dm: true },
+          NOTICE: { email: true, dm: false },
+          REPORT: { email: true, dm: false },
+        },
+  };
+}

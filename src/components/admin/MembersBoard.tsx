@@ -1,0 +1,594 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { suspendMember, unsuspendMember, warnMember, withdrawMember } from "@/lib/api";
+import {
+  addDays,
+  HistTone,
+  isExpiring,
+  matchFilter,
+  Member,
+  MEMBER_REASONS,
+  memberMessage,
+  MemberFilter,
+  MemberHistory,
+  MemberRole,
+  SUSPEND_LENGTHS,
+  SuspendLen,
+  WARN_LIMIT,
+} from "@/lib/admin-members";
+import { Dialog, Toast } from "@/components/ui/Dialog";
+import { useAdmin } from "./AdminShell";
+
+type ModalKind = "suspend" | "warn" | "unsuspend" | "withdraw" | null;
+
+const ROLES: ["ALL" | MemberRole, string][] = [
+  ["ALL", "전체"],
+  ["PLAYER", "선수"],
+  ["ORG", "구단"],
+];
+const FILTERS: [MemberFilter, string][] = [
+  ["ALL", "전체"],
+  ["ACTIVE", "정상"],
+  ["SUSPENDED", "정지"],
+  ["EXPIRING", "오늘 해제 예정"],
+  ["WITHDRAWING", "탈퇴 대기"],
+];
+const HIST: Record<HistTone, string> = {
+  warn: "bg-surface-2 text-ink",
+  suspend: "bg-danger-soft text-danger",
+  release: "bg-accent-soft text-accent",
+  neutral: "bg-surface-2 text-dim",
+};
+
+const h3 = "text-[17px] font-extrabold tracking-[-0.02em] text-ink";
+const ghost =
+  "inline-flex h-11 items-center rounded-control border border-hair bg-transparent px-[18px] text-[15px] font-bold text-ink transition-[border-color,background-color,color] duration-200 ease-lfall";
+const dangerBtn =
+  "inline-flex h-11 items-center rounded-control bg-danger px-5 text-[15px] font-extrabold text-white transition-[filter,opacity] duration-200 ease-lfall hover:brightness-90 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:brightness-100";
+const primary =
+  "inline-flex h-11 items-center rounded-control bg-accent-fill px-5 text-[15px] font-extrabold text-accent-fill-ink transition-[filter] duration-200 ease-lfall hover:brightness-95";
+const primaryShadow = { boxShadow: "0 0 0 1px var(--accent-fill), 0 8px 24px color-mix(in srgb, var(--accent-fill) 30%, transparent)" };
+const field =
+  "w-full rounded-control border border-hair bg-surface px-3 text-[15px] text-ink outline-none transition-[border-color,box-shadow] duration-200 ease-lfall placeholder:text-dim focus:border-accent-fill focus:shadow-[0_0_0_3px_var(--accent-soft)]";
+const pill = (on: boolean) =>
+  `inline-flex h-9 items-center rounded-control border px-3 text-[15px] font-semibold transition-[border-color,background-color,color] duration-200 ease-lfall ${
+    on ? "border-danger bg-danger-soft text-danger" : "border-hair bg-surface text-ink"
+  }`;
+
+const nowStamp = () => {
+  const d = new Date();
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${p(d.getMonth() + 1)}.${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+};
+const initialOf = (m: Member) => (m.role === "ORG" ? m.name.replace(/\s/g, "").slice(0, 2).toUpperCase() : m.name.slice(0, 1).toUpperCase());
+
+function statusOf(m: Member): [string, string] {
+  if (m.status === "SUSPENDED") return isExpiring(m) ? ["오늘 해제", "bg-accent-soft text-accent"] : ["정지", "bg-danger-soft text-danger"];
+  if (m.status === "WITHDRAWING") return ["탈퇴 대기", "bg-surface-2 text-dim"];
+  return ["정상", "bg-surface-2 text-ink"];
+}
+
+export function MembersBoard({ initial, initialFilter = "ALL" }: { initial: Member[]; initialFilter?: MemberFilter }) {
+  const { me, isSuper } = useAdmin();
+  const actor = `${isSuper ? "최고관리자" : "운영자"} ${me.name}`;
+
+  const [items, setItems] = useState(initial);
+  const [query, setQuery] = useState("");
+  const [role, setRole] = useState<"ALL" | MemberRole>("ALL");
+  const [filter, setFilter] = useState<MemberFilter>(initialFilter);
+  const [selId, setSelId] = useState<string | null>(null);
+  const [tick, setTick] = useState(0);
+  const [wide, setWide] = useState(true);
+
+  const [modal, setModal] = useState<ModalKind>(null);
+  const [reason, setReason] = useState<string | null>(null);
+  const [days, setDays] = useState<SuspendLen>("7");
+  const [msg, setMsg] = useState<string | null>(null);
+  const [memo, setMemo] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [reasonError, setReasonError] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
+  const toastT = useRef<ReturnType<typeof setTimeout>>();
+
+  useEffect(() => {
+    const m = () => setWide(window.innerWidth >= 1200);
+    m();
+    window.addEventListener("resize", m);
+    return () => {
+      window.removeEventListener("resize", m);
+      clearTimeout(toastT.current);
+    };
+  }, []);
+
+  const say = (t: string) => {
+    clearTimeout(toastT.current);
+    setToast(t);
+    toastT.current = setTimeout(() => setToast(null), 2000);
+  };
+
+  // TODO: 서버 검색으로 바꿀 때는 query·role·filter 를 URL 로 올리고 디바운스해서 재조회
+  const q = query.trim().toLowerCase();
+  const base = useMemo(
+    () => items.filter((m) => (role === "ALL" || m.role === role) && (!q || m.name.toLowerCase().includes(q) || m.email.toLowerCase().includes(q))),
+    [items, role, q]
+  );
+  const list = useMemo(() => base.filter((m) => matchFilter(m, filter)), [base, filter]);
+  const sel = list.find((m) => m.memberId === selId) ?? list[0];
+
+  const refocus = () => {
+    setSelId(null);
+    setTick((t) => t + 1);
+  };
+  const open = (k: Exclude<ModalKind, null>) => {
+    setReason(null);
+    setDays("7");
+    setMsg(null);
+    setMemo("");
+    setConfirm("");
+    setReasonError(false);
+    setModal(k);
+  };
+  const message = msg ?? (sel && (modal === "warn" || modal === "suspend") ? memberMessage(modal, sel.name, reason, days) : "");
+  const permBlocked = days === "PERM" && !isSuper;
+  const note = (b: string) => b + (memo.trim() ? ` · ${memo.trim()}` : "");
+
+  // 같은 회원에 머무르며 상세만 갱신합니다
+  const settle = (id: string, patch: Partial<Member>, hist: Omit<MemberHistory, "at" | "by">, text: string) => {
+    setItems((xs) => xs.map((m) => (m.memberId === id ? { ...m, ...patch, history: [{ ...hist, at: nowStamp(), by: actor }, ...m.history] } : m)));
+    setTick((t) => t + 1);
+    setModal(null);
+    say(text);
+  };
+
+  const run = async (fn: () => Promise<void>) => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await fn();
+    } catch {
+      say("처리하지 못했습니다. 잠시 후 다시 시도해 주세요");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const onSuspend = () =>
+    sel &&
+    !permBlocked &&
+    (reason
+      ? run(async () => {
+          await suspendMember(null, sel.memberId, { days, reason, message, memo: memo.trim() });
+          const label = days === "PERM" ? "영구 정지" : `정지 ${days}일`;
+          settle(
+            sel.memberId,
+            { status: "SUSPENDED", suspend: { days, until: days === "PERM" ? undefined : addDays(Number(days)), reason, by: actor } },
+            { action: label, tone: "suspend", note: note(reason) },
+            `${sel.name} 계정을 ${label} 처리했습니다`
+          );
+        })
+      : setReasonError(true));
+
+  const onWarn = () =>
+    sel &&
+    (reason
+      ? run(async () => {
+          await warnMember(null, sel.memberId, { reason, message, memo: memo.trim() });
+          const warns = sel.warns + 1;
+          const auto = warns >= WARN_LIMIT;
+          settle(
+            sel.memberId,
+            auto
+              ? { warns, status: "SUSPENDED", suspend: { days: "7", until: addDays(7), reason: `경고 ${WARN_LIMIT}회 누적`, by: "자동" } }
+              : { warns },
+            { action: auto ? "경고 · 자동 정지 7일" : "경고", tone: auto ? "suspend" : "warn", note: note(reason) },
+            auto ? `경고 ${WARN_LIMIT}회 누적으로 ${sel.name} 계정이 7일 정지됐습니다` : `${sel.name}에게 경고를 보냈습니다`
+          );
+        })
+      : setReasonError(true));
+
+  const onUnsuspend = () =>
+    sel &&
+    run(async () => {
+      await unsuspendMember(null, sel.memberId, memo.trim());
+      settle(sel.memberId, { status: "ACTIVE", suspend: undefined }, { action: "정지 해제", tone: "release", note: note("수동 해제") }, `${sel.name} 정지를 해제했습니다`);
+    });
+
+  const onWithdraw = () =>
+    sel &&
+    isSuper &&
+    confirm === sel.name &&
+    run(async () => {
+      await withdrawMember(null, sel.memberId, memo.trim());
+      settle(
+        sel.memberId,
+        { status: "WITHDRAWING", suspend: undefined, withdrawRequestedAt: addDays(0) },
+        { action: "탈퇴 처리", tone: "neutral", note: note("관리자 처리") },
+        `${sel.name} 계정을 탈퇴 대기로 바꿨습니다`
+      );
+    });
+
+  const roleIdx = ROLES.findIndex((r) => r[0] === role);
+  const st = sel ? statusOf(sel) : null;
+  const isOrg = sel?.role === "ORG";
+
+  const ReasonChips = (
+    <>
+      <div className="mt-1.5 flex flex-wrap gap-1.5">
+        {MEMBER_REASONS.map((r) => (
+          <button
+            key={r}
+            type="button"
+            aria-pressed={reason === r}
+            onClick={() => {
+              setReason(r);
+              setReasonError(false);
+            }}
+            className={pill(reason === r)}
+          >
+            {r}
+          </button>
+        ))}
+      </div>
+      {reasonError && <p className="mt-2 text-[13px] font-semibold text-danger">사유를 골라 주세요.</p>}
+    </>
+  );
+  const MsgBox = (
+    <label className="mt-4 block">
+      <span className="mb-1.5 block text-[13px] font-semibold text-dim">회원에게 보낼 안내</span>
+      <textarea value={message} onChange={(e) => setMsg(e.target.value.slice(0, 500))} rows={4} maxLength={500} className={`${field} block resize-y py-3 leading-relaxed`} />
+    </label>
+  );
+  const MemoBox = (ph: string) => (
+    <label className="mt-3 block">
+      <span className="mb-1.5 block text-[13px] font-semibold text-dim">내부 메모 (선택 · 처리 기록에만 남음)</span>
+      <input value={memo} onChange={(e) => setMemo(e.target.value)} placeholder={ph} className={`${field} h-11`} />
+    </label>
+  );
+  const Cancel = (
+    <button type="button" onClick={() => setModal(null)} className={`${ghost} hover:border-accent-fill hover:bg-surface-2`}>
+      취소
+    </button>
+  );
+
+  return (
+    <main className="grid w-full max-w-[1280px] gap-4 px-7 pb-24 pt-6">
+      <div className="grid gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <label className="relative block max-w-[420px] flex-[1_1_280px]">
+            <span aria-hidden className="absolute left-3 top-1/2 -translate-y-1/2 text-[15px] text-dim">
+              ⌕
+            </span>
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setTick((t) => t + 1);
+              }}
+              placeholder="닉네임 · 이메일로 찾기"
+              className={`${field} h-10 !bg-bg pl-[34px]`}
+            />
+          </label>
+          <div className="relative grid grid-cols-[repeat(3,minmax(64px,1fr))] rounded-control border border-hair bg-bg p-1">
+            <span
+              aria-hidden
+              className="absolute bottom-1 left-1 top-1 w-[calc((100%-8px)/3)] rounded-control bg-accent-soft transition-transform duration-[280ms] ease-lfall"
+              style={{ transform: `translateX(${roleIdx * 100}%)` }}
+            />
+            {ROLES.map(([v, label]) => (
+              <button
+                key={v}
+                type="button"
+                aria-pressed={role === v}
+                onClick={() => {
+                  if (v !== role) {
+                    setRole(v);
+                    refocus();
+                  }
+                }}
+                className={`relative inline-flex h-[30px] items-center justify-center whitespace-nowrap px-2.5 text-[15px] font-semibold transition-colors duration-200 ease-lfall ${
+                  role === v ? "text-accent" : "text-dim"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {FILTERS.map(([v, label]) => {
+            const on = filter === v;
+            return (
+              <button
+                key={v}
+                type="button"
+                aria-pressed={on}
+                onClick={() => {
+                  if (!on) {
+                    setFilter(v);
+                    refocus();
+                  }
+                }}
+                className={`inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-control border px-3 text-[13px] font-semibold transition-[border-color,background-color,color] duration-200 ease-lfall ${
+                  on ? "border-accent-fill bg-accent-soft text-accent" : "border-hair bg-bg text-ink hover:border-accent-fill"
+                }`}
+              >
+                {label}
+                <span className="tabular font-bold opacity-80">{base.filter((m) => matchFilter(m, v)).length}</span>
+              </button>
+            );
+          })}
+          <span className="tabular ml-auto text-[13px] text-dim">{list.length}명</span>
+        </div>
+      </div>
+
+      <div className={`grid items-start gap-4 ${wide ? "grid-cols-[300px_minmax(0,1fr)]" : "grid-cols-1"}`}>
+        <div className={`gap-2 ${wide ? "sticky top-[88px] grid pb-0.5" : "flex overflow-x-auto overflow-y-hidden pb-3 [scrollbar-width:thin]"}`}>
+          {list.map((m) => {
+            const on = sel?.memberId === m.memberId;
+            const s2 = statusOf(m);
+            const org = m.role === "ORG";
+            const badge =
+              m.status === "ACTIVE" ? (m.warns ? [`경고 ${m.warns}`, "bg-surface-2 text-ink"] : ["정상", "bg-transparent text-dim"]) : s2;
+            return (
+              <button
+                key={m.memberId}
+                type="button"
+                onClick={() => {
+                  setSelId(m.memberId);
+                  setTick((t) => t + 1);
+                }}
+                className={`flex flex-none items-center gap-3 rounded-card border bg-bg px-3.5 py-3 text-left transition-[border-color,box-shadow] duration-200 ease-lfall ${
+                  wide ? "w-full" : "w-[280px]"
+                } ${on ? "border-accent-fill shadow-[0_0_0_3px_var(--accent-soft)]" : "border-hair hover:border-accent-fill"}`}
+              >
+                <span className={`flex h-[38px] w-[38px] flex-none items-center justify-center bg-accent-soft text-[13px] font-extrabold text-accent ${org ? "rounded-control" : "rounded-full"}`}>
+                  {initialOf(m)}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-center gap-1.5">
+                    <span className="min-w-0 truncate text-[15px] font-bold text-ink">{m.name}</span>
+                    <span className="flex-none rounded-badge border border-hair px-1.5 text-[13px] font-semibold text-dim">{org ? "구단" : "선수"}</span>
+                  </span>
+                  <span className="tabular mt-0.5 block truncate text-[13px] text-dim">{m.email}</span>
+                </span>
+                <span className={`tabular flex-none rounded-badge px-[7px] py-0.5 text-[13px] font-bold ${badge[1]}`}>{badge[0]}</span>
+              </button>
+            );
+          })}
+          {list.length === 0 && (
+            <div className="rounded-card border border-dashed border-hair bg-bg px-5 py-7 text-center">
+              <div className="text-[15px] font-bold text-ink">조건에 맞는 회원이 없어요</div>
+              <p className="mt-1.5 text-[13px] text-dim">검색어나 필터를 바꿔 보세요.</p>
+            </div>
+          )}
+        </div>
+
+        {sel && st && (
+          <article
+            key={`${sel.memberId}-${tick}`}
+            className="grid overflow-hidden rounded-card border border-hair bg-bg shadow-card dark:shadow-card-dark"
+            style={{ animation: "lf-in-a .3s cubic-bezier(0.4,0,0.2,1) both" }}
+          >
+            <div className="flex flex-wrap items-start gap-3.5 border-b border-hair px-6 py-[22px]">
+              <span className={`flex h-14 w-14 flex-none items-center justify-center bg-accent-soft text-[17px] font-extrabold text-accent ${isOrg ? "rounded-control" : "rounded-full"}`}>
+                {initialOf(sel)}
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="text-[26px] font-extrabold tracking-[-0.03em] text-ink">{sel.name}</h2>
+                  <span className="rounded-badge bg-accent-soft px-[9px] py-[3px] text-[13px] font-bold text-accent">{isOrg ? "구단" : "선수"}</span>
+                  <span className={`rounded-badge px-[9px] py-[3px] text-[13px] font-bold ${st[1]}`}>{st[0]}</span>
+                </div>
+                <div className="tabular mt-1.5 text-[15px] text-dim">{sel.email}</div>
+              </div>
+              <Link
+                href={isOrg ? `/orgs/${sel.memberId}` : `/players/${sel.memberId}`}
+                target="_blank"
+                className="inline-flex h-9 flex-none items-center rounded-control border border-hair px-3 text-[13px] font-bold text-ink transition-[border-color] duration-200 ease-lfall hover:border-accent-fill"
+              >
+                {isOrg ? "구단 페이지" : "공개 프로필"} ↗
+              </Link>
+            </div>
+
+            <div className="grid gap-[22px] px-6 py-[22px]">
+              {sel.status === "SUSPENDED" && sel.suspend && (
+                <div className="grid gap-1 rounded-control border border-danger bg-danger-soft px-3.5 py-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <strong className="text-[15px] font-extrabold text-danger">{sel.suspend.days === "PERM" ? "영구 정지" : `${sel.suspend.days}일 정지 중`}</strong>
+                    <span className="tabular text-[13px] text-danger">
+                      {sel.suspend.days === "PERM" ? "해제 전까지" : `${sel.suspend.until} 자정 자동 해제${sel.suspend.expiresToday ? " · 오늘" : ""}`}
+                    </span>
+                  </div>
+                  <span className="text-[13px] text-ink">
+                    {sel.suspend.reason} · {sel.suspend.by}
+                  </span>
+                </div>
+              )}
+              {sel.status === "WITHDRAWING" && (
+                <div className="flex flex-wrap items-center gap-2 rounded-control border border-hair bg-surface-2 px-3.5 py-3 text-[13px] text-ink">
+                  <strong className="font-extrabold">탈퇴 대기</strong>
+                  <span className="tabular text-dim">{sel.withdrawRequestedAt} 요청 · 30일 뒤 개인정보 삭제</span>
+                </div>
+              )}
+
+              <section>
+                <h3 className={`${h3} mb-2.5`}>기본 정보</h3>
+                <dl className="grid border-t border-hair [grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))]">
+                  {[
+                    ["가입", sel.joinedAt],
+                    ["마지막 접속", sel.lastSeenAt],
+                    ["가입 방식", sel.loginMethod],
+                    ["디스코드", sel.discord],
+                    ["회원 ID", sel.memberId.toUpperCase()],
+                    isOrg ? ["구단 인증", sel.verified ? "인증 구단" : "미인증"] : ["알림", sel.discord === "미연결" ? "이메일만" : "이메일 · 디스코드 DM"],
+                  ].map(([k, v]) => (
+                    <div key={k} className="flex gap-3 border-b border-hair py-[11px]">
+                      <dt className="w-[84px] flex-none text-[13px] text-dim">{k}</dt>
+                      <dd className="tabular min-w-0 text-[15px] font-semibold text-ink [overflow-wrap:anywhere]">{v}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
+
+              <section>
+                <h3 className={`${h3} mb-2.5`}>활동</h3>
+                <div className="grid gap-2 [grid-template-columns:repeat(auto-fit,minmax(140px,1fr))]">
+                  {(
+                    [
+                      [isOrg ? "올린 공고" : "작성 공고", `${sel.postings}건`, false],
+                      ["지원", `${sel.applies}건`, false],
+                      ["받은 신고", `${sel.reportsReceived}건`, sel.reportsReceived >= 3],
+                      ["경고", `${sel.warns} / ${WARN_LIMIT}`, sel.warns >= WARN_LIMIT - 1],
+                    ] as const
+                  ).map(([k, v, hot]) => (
+                    <div key={k} className="rounded-control border border-hair bg-surface px-3.5 py-3">
+                      <div className="text-[13px] text-dim">{k}</div>
+                      <div className={`tabular mt-1 text-[17px] font-extrabold ${hot ? "text-danger" : "text-ink"}`}>{v}</div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+
+              <section>
+                <div className="mb-2.5 flex items-baseline gap-2">
+                  <h3 className={h3}>제재 · 처리 이력</h3>
+                  <span className="tabular text-[13px] text-dim">{sel.history.length}건</span>
+                </div>
+                {sel.history.length ? (
+                  <div className="grid border-t border-hair">
+                    {sel.history.map((h, i) => (
+                      <div key={i} className="grid grid-cols-[96px_minmax(0,1fr)] items-start gap-3 border-b border-hair py-3">
+                        <span className="tabular text-[13px] text-dim">{h.at}</span>
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className={`rounded-badge px-[7px] py-px text-[13px] font-bold ${HIST[h.tone]}`}>{h.action}</span>
+                            <span className="text-[15px] text-ink">{h.note}</span>
+                          </div>
+                          <div className="mt-[3px] text-[13px] text-dim">{h.by}</div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="rounded-control border border-dashed border-hair p-3.5 text-[13px] text-dim">받은 제재가 없습니다.</p>
+                )}
+              </section>
+            </div>
+
+            <div className="sticky bottom-0 flex flex-wrap items-center gap-2.5 border-t border-hair bg-surface px-6 py-3.5">
+              {isSuper && sel.status !== "WITHDRAWING" && (
+                <button type="button" onClick={() => open("withdraw")} className="inline-flex h-9 items-center px-1 text-[13px] font-bold text-dim transition-colors duration-200 ease-lfall hover:text-danger">
+                  탈퇴 처리
+                </button>
+              )}
+              <span className="flex-1" />
+              {sel.status === "ACTIVE" && (
+                <div className="flex flex-wrap gap-2.5">
+                  <button type="button" onClick={() => open("warn")} className={`${ghost} hover:border-danger hover:text-danger`}>
+                    경고
+                  </button>
+                  <button type="button" onClick={() => open("suspend")} className={dangerBtn}>
+                    정지
+                  </button>
+                </div>
+              )}
+              {sel.status === "SUSPENDED" && (
+                <button type="button" onClick={() => open("unsuspend")} className={primary} style={primaryShadow}>
+                  정지 해제
+                </button>
+              )}
+            </div>
+          </article>
+        )}
+      </div>
+
+      {modal === "suspend" && sel && (
+        <Dialog onClose={() => setModal(null)} label="회원 정지">
+          <h2 className={h3}>{sel.name} 정지</h2>
+          <p className="mt-2 text-[15px] leading-relaxed text-dim">정지 기간 동안 로그인·지원·공고 등록이 막히고, 공개 프로필과 공고가 숨겨집니다.</p>
+          <span className="mb-1.5 mt-4 block text-[13px] font-semibold text-dim">정지 기간</span>
+          <div className="flex flex-wrap gap-1.5">
+            {SUSPEND_LENGTHS.map(([v, label]) => (
+              <button key={v} type="button" aria-pressed={days === v} onClick={() => setDays(v)} className={`${pill(days === v)} px-3.5`}>
+                {label}
+              </button>
+            ))}
+          </div>
+          {days === "PERM" && <p className="mt-2 text-[13px] font-semibold text-danger">영구 정지는 최고관리자만 할 수 있고, 해제 전까지 같은 이메일로 다시 가입할 수 없습니다.</p>}
+          <span className="mt-4 block text-[13px] font-semibold text-dim">사유</span>
+          {ReasonChips}
+          {MsgBox}
+          {MemoBox("예) 신고 r1 처리 연장 · 반복 스팸")}
+          <div className="mt-5 flex flex-wrap gap-2.5">
+            <button type="button" disabled={permBlocked || busy} onClick={onSuspend} className={dangerBtn}>
+              {busy ? "처리 중…" : days === "PERM" ? "영구 정지" : `${days}일 정지`}
+            </button>
+            {Cancel}
+          </div>
+        </Dialog>
+      )}
+
+      {modal === "warn" && sel && (
+        <Dialog onClose={() => setModal(null)} label="경고">
+          <h2 className={h3}>{sel.name}에게 경고</h2>
+          <p className="mt-2 text-[15px] leading-relaxed text-dim">
+            지금 경고 <strong className="tabular text-ink">{sel.warns}회</strong>. {WARN_LIMIT}회가 되면 자동으로 7일 정지됩니다.
+          </p>
+          <div className="mt-3.5">{ReasonChips}</div>
+          {MsgBox}
+          {MemoBox("예) 공고 본문에 외부 연락처 기재")}
+          <div className="mt-5 flex flex-wrap gap-2.5">
+            <button type="button" disabled={busy} onClick={onWarn} className={dangerBtn}>
+              {busy ? "처리 중…" : "경고 보내기"}
+            </button>
+            {Cancel}
+          </div>
+        </Dialog>
+      )}
+
+      {modal === "unsuspend" && sel && (
+        <Dialog onClose={() => setModal(null)} label="정지 해제">
+          <h2 className={h3}>{sel.name} 정지를 해제할까요?</h2>
+          <p className="mt-2.5 text-[15px] leading-[1.65] text-dim [text-wrap:pretty]">
+            바로 로그인할 수 있게 되고, 숨겨졌던 프로필·공고가 다시 공개됩니다. 회원에게 해제 알림이 갑니다.
+          </p>
+          {MemoBox("예) 이의 신청 확인 — 오인 신고")}
+          <div className="mt-5 flex flex-wrap gap-2.5">
+            <button type="button" disabled={busy} onClick={onUnsuspend} className={primary} style={primaryShadow}>
+              {busy ? "처리 중…" : "정지 해제"}
+            </button>
+            {Cancel}
+          </div>
+        </Dialog>
+      )}
+
+      {modal === "withdraw" && sel && (
+        <Dialog onClose={() => setModal(null)} label="탈퇴 처리">
+          <h2 className={h3}>{sel.name} 탈퇴 처리</h2>
+          <p className="mt-2.5 text-[15px] leading-[1.65] text-dim [text-wrap:pretty]">
+            계정이 <strong className="text-ink">탈퇴 대기</strong>로 바뀌고 30일 뒤 개인정보가 삭제됩니다. 작성한 공고·지원 내역은 즉시 비공개 처리되며, 30일 안에는 최고관리자가 되돌릴 수 있습니다.
+          </p>
+          <label className="mt-4 block">
+            <span className="mb-1.5 block text-[13px] font-semibold text-dim">
+              확인을 위해 닉네임 <strong className="tabular text-ink">{sel.name}</strong>을 입력하세요
+            </span>
+            <input value={confirm} onChange={(e) => setConfirm(e.target.value)} className={`${field} h-11 focus:!border-danger focus:!shadow-[0_0_0_3px_var(--danger-soft)]`} />
+          </label>
+          {MemoBox("예) 본인 요청 (문의 #1042)")}
+          <div className="mt-5 flex flex-wrap gap-2.5">
+            <button type="button" disabled={confirm !== sel.name || busy} onClick={onWithdraw} className={dangerBtn}>
+              {busy ? "처리 중…" : "탈퇴 처리"}
+            </button>
+            {Cancel}
+          </div>
+        </Dialog>
+      )}
+
+      <Toast text={toast} />
+    </main>
+  );
+}

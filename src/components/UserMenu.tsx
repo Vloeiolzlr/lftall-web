@@ -1,0 +1,143 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { applicantSummary } from "@/lib/applications";
+import { mockPostings } from "@/lib/mock-data";
+import { clearSession, SessionUser } from "@/lib/session";
+import { isNewNotice, mockPublicNotices } from "@/lib/notices";
+
+type Item = { href: string; label: string; badge?: string };
+
+// 새 지원 건수 — 실서비스: GET /api/org/me/summary { newApplicants }
+// 새 공지 수 — 실서비스: GET /api/notices?since=마지막 확인 시각 (또는 GET /api/me/summary)
+const newNoticeCount = () => mockPublicNotices.filter((n) => isNewNotice(n)).length;
+
+function newApplicantCount() {
+  return mockPostings.filter((p) => p.org.orgId === "o1" && applicantSummary(p.postingId).hasNew).length;
+}
+
+export function UserMenu({ user }: { user: SessionUser }) {
+  const [open, setOpen] = useState(false);
+  const wrap = useRef<HTMLDivElement>(null);
+  const pathname = usePathname();
+  const router = useRouter();
+  const isOrg = user.role === "ORG";
+  const fresh = isOrg ? newApplicantCount() : 0;
+  const notices = newNoticeCount();
+  const noticeBadge = notices ? `새 글 ${notices}` : undefined;
+
+  // 페이지가 바뀌면 닫기
+  useEffect(() => {
+    setOpen(false);
+  }, [pathname]);
+
+  // 바깥 클릭 · Esc 로 닫기
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => wrap.current && !wrap.current.contains(e.target as Node) && setOpen(false);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("mousedown", onDown);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  const items: Item[] = isOrg
+    ? [
+        { href: "/me/org", label: "구단 관리", badge: fresh ? `새 지원 ${fresh}` : undefined },
+        { href: "/postings/new", label: "공고 등록" },
+        { href: "/me/org/edit", label: "구단 정보 수정" },
+        { href: "/notices", label: "공지사항", badge: noticeBadge },
+        { href: "/me/settings", label: "설정" },
+      ]
+    : [
+        { href: "/me/profile", label: "내 프로필" },
+        // TODO: 세션에 playerId 가 오면 /players/{playerId}
+        { href: "/players/pl-204", label: "공개 프로필 보기" },
+        { href: "/notices", label: "공지사항", badge: noticeBadge },
+        { href: "/me/settings", label: "설정" },
+      ];
+
+  const logout = () => {
+    // TODO: POST /api/auth/logout (refreshToken 폐기)
+    clearSession();
+    setOpen(false);
+    router.push("/");
+  };
+
+  return (
+    <div ref={wrap} className="relative">
+      <button
+        type="button"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+        className={`inline-flex h-10 items-center gap-2 rounded-full border py-0 pl-1 pr-2.5 transition-[border-color,background-color] duration-200 ease-lfall hover:border-accent-fill ${
+          open ? "border-accent-fill bg-accent-soft" : "border-hair"
+        }`}
+      >
+        <span className="relative flex h-8 w-8 flex-none items-center justify-center rounded-full bg-accent-soft text-[13px] font-extrabold text-accent">
+          {user.initial}
+          {(fresh > 0 || notices > 0) && (
+            <span aria-label="새 소식" className="absolute -right-px -top-px h-2.5 w-2.5 rounded-full bg-accent-fill shadow-[0_0_0_2px_var(--bg)]" />
+          )}
+        </span>
+        <span className="max-w-[140px] truncate text-[15px] font-semibold text-ink">{user.name}</span>
+        <span aria-hidden className={`text-[13px] text-dim transition-transform duration-200 ease-lfall ${open ? "rotate-180" : ""}`}>
+          ▾
+        </span>
+      </button>
+
+      {open && (
+        <div
+          role="menu"
+          className="absolute right-0 top-[calc(100%+8px)] z-30 w-[280px] origin-top-right rounded-card border border-hair bg-bg p-1.5 shadow-[0_16px_40px_rgba(16,16,16,.16)]"
+          style={{ animation: "lf-menu .18s cubic-bezier(0.4,0,0.2,1) both" }}
+        >
+          <div className="mb-1.5 flex items-center gap-2.5 border-b border-hair px-2.5 pb-3 pt-2.5">
+            <span className="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-accent-soft text-[15px] font-extrabold text-accent">
+              {user.initial}
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1.5">
+                <span className="truncate text-[15px] font-bold text-ink">{user.name}</span>
+                <span className="flex-none rounded-badge bg-accent-soft px-1.5 py-px text-[13px] font-bold text-accent">
+                  {isOrg ? "구단" : "선수"}
+                </span>
+              </div>
+              {user.email && <div className="tabular mt-0.5 truncate text-[13px] text-dim">{user.email}</div>}
+            </div>
+          </div>
+
+          {items.map((m) => (
+            <Link
+              key={m.href}
+              href={m.href}
+              role="menuitem"
+              className="flex h-10 items-center gap-2.5 rounded-control px-2.5 text-[15px] font-semibold text-ink transition-colors duration-200 ease-lfall hover:bg-surface-2"
+            >
+              <span className="flex-1">{m.label}</span>
+              {m.badge && (
+                <span className="tabular rounded-full bg-accent-fill px-[7px] py-px text-[13px] font-bold text-accent-fill-ink">{m.badge}</span>
+              )}
+            </Link>
+          ))}
+
+          <div className="mx-1 my-1.5 h-px bg-[var(--border)]" />
+          <button
+            type="button"
+            role="menuitem"
+            onClick={logout}
+            className="flex h-10 w-full items-center rounded-control px-2.5 text-[15px] font-semibold text-dim transition-colors duration-200 ease-lfall hover:bg-danger-soft hover:text-danger"
+          >
+            로그아웃
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}

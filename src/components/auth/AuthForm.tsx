@@ -1,0 +1,432 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { ApiError, USE_MOCK, auth } from "@/lib/api";
+import { postLoginPath, safeNextPath, saveSession } from "@/lib/session";
+import { Button } from "@/components/ui/Button";
+import { Badge } from "@/components/ui/Badge";
+import { Input } from "@/components/ui/Input";
+import { Select } from "@/components/ui/Select";
+
+// 기획서 3.1 인증 — 가입 시 role(ORG/PLAYER)을 고르고 이후 UI·API 권한이 분기됩니다.
+// 제출은 아직 목업입니다. POST /api/auth/{login,signup} 연동 지점에 TODO를 남겨뒀습니다.
+
+const GAMES = [
+  "오버워치 2",
+  "발로란트",
+  "리그 오브 레전드",
+  "배틀그라운드",
+  "카운터 스트라이크 2",
+  "스타크래프트 II",
+];
+
+type Mode = "login" | "signup";
+type Role = "PLAYER" | "ORG";
+type Errors = Partial<Record<"email" | "pw" | "pw2" | "nickname" | "agree", string>>;
+
+export function AuthForm({ mode: initialMode = "login" }: { mode?: Mode }) {
+  const [mode, setMode] = useState<Mode>(initialMode);
+  const [role, setRole] = useState<Role>("PLAYER");
+  const [email, setEmail] = useState("");
+  const [pw, setPw] = useState("");
+  const [pw2, setPw2] = useState("");
+  const [nickname, setNickname] = useState("");
+  const [mainGame, setMainGame] = useState(GAMES[0]);
+  const [remember, setRemember] = useState(true);
+  const [agree, setAgree] = useState(false);
+  const [errors, setErrors] = useState<Errors>({});
+  const [done, setDone] = useState<"login" | Role | null>(null);
+  const [pending, setPending] = useState(false);
+  const [serverError, setServerError] = useState<string | null>(null);
+  const router = useRouter();
+  // 잠금 카드에서 ?next=/orgs/o1 처럼 넘어옵니다 — 로그인 후 그 화면으로 돌려보냅니다
+  const nextPath = safeNextPath(useSearchParams().get("next"));
+
+  const isSignup = mode === "signup";
+
+  function switchMode(next: Mode) {
+    setMode(next);
+    setErrors({});
+    setDone(null);
+  }
+
+  async function submit() {
+    const e: Errors = {};
+    if (!email.trim()) e.email = "이메일을 입력하세요";
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) e.email = "이메일 형식이 올바르지 않습니다";
+    if (!pw) e.pw = "비밀번호를 입력하세요";
+    else if (isSignup && pw.length < 8) e.pw = "8자 이상이어야 합니다";
+    if (isSignup) {
+      if (pw2 !== pw) e.pw2 = "비밀번호가 일치하지 않습니다";
+      if (role === "PLAYER" && !nickname.trim()) e.nickname = "닉네임을 입력하세요";
+      if (!agree) e.agree = "필수 항목입니다";
+    }
+    setErrors(e);
+    if (Object.keys(e).length > 0) return;
+
+    // 서버 주소가 없으면(NEXT_PUBLIC_API_BASE_URL 미설정) 화면 확인용 성공 상태만 보여줍니다.
+    // 목업 세션도 저장해 헤더 내 메뉴·next 복귀를 확인할 수 있게 합니다.
+    // 로그인은 이메일에 "org" 가 들어가면 구단, 아니면 선수로 취급합니다 (예: org@t1.gg).
+    if (USE_MOCK) {
+      const mockRole = isSignup ? role : /org/i.test(email) ? "ORG" : "PLAYER";
+      saveSession({
+        accessToken: "mock-token",
+        role: mockRole,
+        user: {
+          displayName: mockRole === "ORG" ? "T1 Overwatch" : (isSignup && nickname.trim()) || "Haewol",
+          email,
+        },
+      });
+      setDone(isSignup ? role : "login");
+      router.push(isSignup && role === "ORG" ? "/me/org/new" : postLoginPath(mockRole, nextPath));
+      return;
+    }
+
+    setPending(true);
+    setServerError(null);
+    try {
+      const tokens = isSignup
+        ? await auth.signup({
+            email,
+            password: pw,
+            role,
+            agreedToTerms: agree,
+            // ORG 는 계정만 먼저 만들고 구단 정보는 POST /api/orgs 로 따로 보냅니다
+            ...(role === "PLAYER" ? { nickname, mainGameTitle: mainGame } : {}),
+          })
+        : await auth.login(email, pw);
+
+      saveSession(tokens);
+      setDone(isSignup ? role : "login");
+      // 구단으로 가입했으면 구단 정보 입력으로 이어집니다
+      router.push(
+        isSignup && role === "ORG" ? "/me/org/new" : postLoginPath(tokens.role, nextPath)
+      );
+    } catch (err) {
+      if (err instanceof ApiError) {
+        // 서버가 fields 를 주면 그대로 필드 오류로 흡수합니다.
+        if (err.fields) setErrors(err.fields as Errors);
+        setServerError(err.fields ? null : err.message);
+      } else {
+        setServerError("서버에 연결할 수 없습니다. 잠시 후 다시 시도해주세요.");
+      }
+    } finally {
+      setPending(false);
+    }
+  }
+
+  if (done) {
+    const copy =
+      done === "login"
+        ? nextPath
+          ? {
+              kicker: "POST /api/auth/login",
+              title: "로그인 완료",
+              body: `보던 화면(${nextPath})으로 돌아갑니다. 가려져 있던 연락처가 열립니다.`,
+              cta: "돌아가기",
+            }
+          : {
+              kicker: "POST /api/auth/login",
+              title: "로그인 완료",
+              body: "JWT를 발급하고 역할에 맞는 첫 화면으로 이동합니다. PLAYER는 공고 목록, ORG는 구단 대시보드입니다.",
+              cta: "공고 목록으로",
+            }
+        : done === "PLAYER"
+          ? {
+              kicker: "POST /api/auth/signup · PLAYER",
+              title: "선수 계정이 생성됐습니다",
+              body: `주 타이틀 ${mainGame} 기준으로 프로필 초안을 만들었습니다. 포지션·티어·소속 이력을 채우면 공고 지원이 열립니다.`,
+              cta: "프로필 채우기",
+            }
+          : {
+              kicker: "POST /api/auth/signup · ORG",
+              title: "계정이 생성됐습니다",
+              body: "다음 단계에서 구단명·주 종목·활동 지역와 연락 채널을 등록하면 공고를 올릴 수 있습니다. 인증은 그때 함께 신청하거나 나중에 해도 됩니다.",
+              cta: "구단 정보 입력하기",
+            };
+
+    return (
+      <div className="rounded-card border border-hair bg-surface p-7" style={{ boxShadow: "var(--shadow-card), 0 24px 60px color-mix(in srgb, var(--accent-fill) 14%, transparent)" }}>
+        <Badge tone="accent" className="tabular">
+          {copy.kicker}
+        </Badge>
+        <h2 className="mt-4 text-[26px] font-extrabold tracking-tight text-ink">{copy.title}</h2>
+        <p className="mt-2.5 text-[15px] leading-relaxed text-dim">{copy.body}</p>
+        <div className="mt-6 flex flex-wrap gap-2.5">
+          <Button onClick={() => setDone(null)}>{copy.cta}</Button>
+          <Button variant="ghost" onClick={() => setDone(null)}>
+            화면 다시 보기
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      {/* 흰 알약이 미끄러지고 라벨 색만 바뀝니다 */}
+      <div
+        className="relative mb-5 flex gap-1 rounded-control p-1"
+        style={{ background: "color-mix(in srgb, var(--surface-2) 85%, transparent)" }}
+      >
+        <span
+          className="absolute bottom-1 left-1 top-1 w-[calc(50%-6px)] rounded-control bg-bg shadow-card transition-transform duration-300 ease-lfall dark:shadow-card-dark"
+          style={{ transform: isSignup ? "translateX(calc(100% + 4px))" : "translateX(0)" }}
+        />
+        {(["login", "signup"] as Mode[]).map((m) => (
+          <button
+            key={m}
+            type="button"
+            onClick={() => switchMode(m)}
+            className={`relative h-9 flex-1 whitespace-nowrap rounded-control text-[15px] font-semibold transition-colors duration-200 ease-lfall ${
+              mode === m ? "text-ink" : "text-dim"
+            }`}
+          >
+            {m === "login" ? "로그인" : "회원가입"}
+          </button>
+        ))}
+      </div>
+
+      <div
+        key={mode}
+        className="rounded-card border border-hair bg-surface p-7"
+        style={{
+          animation: "lf-fade-a .3s cubic-bezier(0.4,0,0.2,1) both",
+          boxShadow: "var(--shadow-card), 0 24px 60px color-mix(in srgb, var(--accent-fill) 14%, transparent)",
+        }}
+      >
+        <h2 className="text-[26px] font-extrabold tracking-tight text-ink">
+          {isSignup ? "계정 만들기" : "다시 오셨네요"}
+        </h2>
+        <p className="mb-6 mt-2 text-[15px] leading-relaxed text-dim">
+          {isSignup
+            ? "역할을 먼저 고르세요. 선택한 역할에 따라 입력 항목과 이후 화면 권한이 달라집니다."
+            : "이메일과 비밀번호로 로그인합니다. 계정 역할은 발급된 토큰에 담겨 화면을 분기합니다."}
+        </p>
+
+        {isSignup && (
+          <div className="mb-5">
+            <p className="mb-2 text-[15px] font-semibold text-ink">역할 선택</p>
+            <div className="grid gap-2.5 sm:grid-cols-2">
+              <RoleOption
+                active={role === "PLAYER"}
+                onClick={() => setRole("PLAYER")}
+                title="선수 · PLAYER"
+                desc="프로필 관리 · 공고 지원"
+              />
+              <RoleOption
+                active={role === "ORG"}
+                onClick={() => setRole("ORG")}
+                title="구단 · ORG"
+                desc="공고 등록 · 선수 영입"
+              />
+            </div>
+          </div>
+        )}
+
+        <div className="grid gap-4">
+          <Input
+            id="email"
+            label="이메일"
+            type="email"
+            placeholder="name@team.gg"
+            value={email}
+            error={errors.email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+          <Input
+            id="pw"
+            label="비밀번호"
+            type="password"
+            placeholder="8자 이상"
+            value={pw}
+            error={errors.pw}
+            onChange={(e) => setPw(e.target.value)}
+          />
+
+          {isSignup && (
+            <Input
+              id="pw2"
+              label="비밀번호 확인"
+              type="password"
+              placeholder="한 번 더 입력"
+              value={pw2}
+              error={errors.pw2}
+              onChange={(e) => setPw2(e.target.value)}
+            />
+          )}
+
+          {isSignup && role === "PLAYER" && (
+            <>
+              <Input
+                id="nickname"
+                label="활동 닉네임"
+                placeholder="인게임에서 쓰는 닉네임"
+                value={nickname}
+                error={errors.nickname}
+                onChange={(e) => setNickname(e.target.value)}
+              />
+              <Select
+                id="mainGame"
+                label="주 게임 타이틀"
+                value={mainGame}
+                onChange={setMainGame}
+                options={GAMES.slice(0, 5).map((g) => ({ value: g, label: g }))}
+              />
+            </>
+          )}
+
+          {/* 구단 정보(구단명·종목·연고지)는 가입 다음 단계인 /me/org/new 에서 받습니다 */}
+          {isSignup && role === "ORG" && (
+            <div className="grid gap-3 rounded-control border border-hair bg-surface-2 p-4">
+              <div className="flex items-center gap-2">
+                <span className="tabular flex-none rounded-badge bg-accent-fill px-2 py-[3px] text-[13px] font-bold text-accent-fill-ink">
+                  다음
+                </span>
+                <span className="text-[15px] font-bold text-ink">가입 후 구단 정보를 입력합니다</span>
+              </div>
+              <p className="m-0 text-[13px] leading-relaxed text-dim">
+                계정을 먼저 만들고, 이어지는 화면에서 구단명·주 종목·활동 지역와 연락 채널을 등록합니다. 인증 신청은
+                그때 함께 할 수도 있고 나중에 해도 됩니다.
+              </p>
+            </div>
+          )}
+
+          {!isSignup && (
+            <div className="flex flex-wrap items-center gap-3">
+              <label className="flex cursor-pointer items-center gap-2 text-[15px] text-dim">
+                <input
+                  type="checkbox"
+                  checked={remember}
+                  onChange={(e) => setRemember(e.target.checked)}
+                  className="h-4 w-4 accent-accent-fill"
+                />
+                로그인 상태 유지
+              </label>
+              <a href="#" className="ml-auto text-[15px] font-medium text-accent">
+                비밀번호를 잊으셨나요?
+              </a>
+            </div>
+          )}
+
+          {isSignup && (
+            <label className="flex cursor-pointer items-start gap-2 text-[15px] leading-relaxed text-dim">
+              <input
+                type="checkbox"
+                checked={agree}
+                onChange={(e) => {
+                  setAgree(e.target.checked);
+                  setErrors((x) => ({ ...x, agree: undefined }));
+                }}
+                className="mt-0.5 h-4 w-4 accent-accent-fill"
+              />
+              <span>
+                이용약관 및 개인정보 처리방침에 동의합니다.{" "}
+                {errors.agree && <strong className="text-danger">{errors.agree}</strong>}
+              </span>
+            </label>
+          )}
+
+          {serverError && (
+            <div className="flex items-center gap-2 rounded-control border border-danger bg-danger-soft px-3 py-2.5">
+              <span className="flex-none tabular text-[13px] font-semibold text-danger">!</span>
+              <span className="text-[13px] font-medium text-danger">{serverError}</span>
+            </div>
+          )}
+
+          <Button
+            onClick={submit}
+            disabled={pending}
+            className="h-11 w-full justify-center text-[16px] font-bold"
+          >
+            {pending
+              ? "처리 중…"
+              : isSignup
+                ? role === "ORG"
+                  ? "계정 만들고 구단 정보 입력"
+                  : "선수 계정 만들기"
+                : "로그인"}
+          </Button>
+
+          <div>
+            <div className="mb-3 flex items-center gap-3">
+              <span className="h-px flex-1 bg-hair" />
+              <span className="text-[13px] text-dim">또는</span>
+              <span className="h-px flex-1 bg-hair" />
+            </div>
+            <div className="grid grid-cols-2 gap-2.5">
+              <Button variant="ghost" disabled className="h-10 justify-center gap-2 opacity-60">
+                <GoogleMark />
+                구글
+              </Button>
+              <Button variant="ghost" disabled className="h-10 justify-center gap-2 opacity-60">
+                <DiscordMark />
+                디스코드
+              </Button>
+            </div>
+            <p className="mt-2.5 text-[13px] text-dim">소셜 로그인은 Phase 3에 연동됩니다.</p>
+          </div>
+        </div>
+      </div>
+
+      <p className="mt-4 text-center text-[15px] text-dim">
+        {isSignup ? "이미 계정이 있으신가요?" : "LFTALL이 처음이신가요?"}{" "}
+        <button
+          type="button"
+          onClick={() => switchMode(isSignup ? "login" : "signup")}
+          className="font-semibold text-accent"
+        >
+          {isSignup ? "로그인" : "회원가입"}
+        </button>
+      </p>
+    </>
+  );
+}
+
+function RoleOption({
+  active,
+  onClick,
+  title,
+  desc,
+}: {
+  active: boolean;
+  onClick: () => void;
+  title: string;
+  desc: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`rounded-control border p-3.5 text-left transition-[border-color,background-color] duration-200 ease-lfall ${
+        active ? "border-accent-fill bg-accent-soft" : "border-hair bg-bg hover:border-accent-fill"
+      }`}
+    >
+      <p className={`text-[16px] font-bold ${active ? "text-accent" : "text-ink"}`}>{title}</p>
+      <p className="mt-1 text-[15px] leading-snug text-dim">{desc}</p>
+    </button>
+  );
+}
+
+function GoogleMark() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true">
+      <path fill="currentColor" d="M17.6 9.2c0-.6-.05-1.2-.16-1.75H9v3.3h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.9c1.7-1.57 2.66-3.88 2.66-6.53Z" />
+      <path fill="currentColor" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.9-2.25c-.81.54-1.84.86-3.06.86-2.35 0-4.34-1.58-5.05-3.71H.96v2.33A9 9 0 0 0 9 18Z" />
+      <path fill="currentColor" d="M3.95 10.72a5.41 5.41 0 0 1 0-3.44V4.95H.96a9 9 0 0 0 0 8.1l2.99-2.33Z" />
+      <path fill="currentColor" d="M9 3.58c1.32 0 2.5.46 3.44 1.35l2.58-2.58C13.46.9 11.43 0 9 0A9 9 0 0 0 .96 4.95l2.99 2.33C4.66 5.15 6.65 3.58 9 3.58Z" />
+    </svg>
+  );
+}
+
+function DiscordMark() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        fill="currentColor"
+        d="M20.32 4.94A19.8 19.8 0 0 0 15.43 3.4l-.24.48c-1.99-.3-3.98-.3-5.96 0L8.99 3.4a19.8 19.8 0 0 0-4.9 1.54C1 9.6-.2 14.5.36 19.4a19.9 19.9 0 0 0 6.05 3.07l.7-1.1c-.7-.26-1.36-.58-1.98-.96l.48-.37c3.9 1.83 8.14 1.83 12.02 0l.49.37c-.62.38-1.29.7-1.99.96l.7 1.1a19.9 19.9 0 0 0 6.05-3.07c.66-5.67-1.14-10.53-3.56-14.46ZM8.2 16.1c-1.18 0-2.15-1.09-2.15-2.42S7 11.25 8.2 11.25c1.2 0 2.17 1.1 2.15 2.43 0 1.33-.96 2.42-2.15 2.42Zm7.6 0c-1.18 0-2.15-1.09-2.15-2.42s.95-2.43 2.15-2.43 2.17 1.1 2.15 2.43c0 1.33-.95 2.42-2.15 2.42Z"
+      />
+    </svg>
+  );
+}

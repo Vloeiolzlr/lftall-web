@@ -1,0 +1,62 @@
+"use client";
+
+import { JobPosting, JobPostingDetail, PostingSection } from "@/lib/types";
+import { CAREERS, GAMES, STAFF_POSITIONS } from "@/lib/postings";
+import { PostingForm, PostingFormValues } from "./PostingForm";
+
+/** 상세 응답의 sections[] 를 폼 블록으로 되돌립니다 */
+function toBlocks(sections: PostingSection[] | undefined): PostingFormValues["blocks"] | null {
+  if (!sections || sections.length === 0) return null;
+  return sections.map((s, i) => ({
+    id: i + 1,
+    kind: s.kind ?? (s.imageUrl ? "image" : s.items ? "list" : "text"),
+    heading: s.heading,
+    body: s.body ?? "",
+    items: s.items ?? [""],
+    imageUrl: s.imageUrl,
+    caption: s.caption,
+  }));
+}
+
+/** GET /api/postings/{id} 응답 → 폼 초기값 */
+export function toFormValues(posting: JobPosting | JobPostingDetail): PostingFormValues {
+  const isStaff = STAFF_POSITIONS.includes(posting.position);
+  const game = GAMES.includes(posting.gameTitle) ? posting.gameTitle : "all";
+  const tierText = posting.requiredTier ?? "";
+  // 스태프 공고는 requiredTier 자리에 경력이 들어옵니다 ("경력 3년 이상")
+  const career = isStaff ? CAREERS.find((c) => tierText.includes(c)) ?? CAREERS[0] : CAREERS[0];
+
+  return {
+    title: posting.title,
+    level: posting.level,
+    game,
+    kind: isStaff ? "STAFF" : "PLAYER",
+    position: posting.position || "all",
+    tier: isStaff ? "all" : tierText.replace(/\s*이상$/, "") || "all",
+    career,
+    employmentType: posting.employmentType,
+    region: posting.region,
+    deadline: posting.deadline ?? "",
+    always: !posting.deadline,
+    // 연락처는 상세 응답(Organization)에만 있어요
+    discord: ("discord" in posting.org ? posting.org.discord : undefined) ?? "",
+    email: ("email" in posting.org ? posting.org.email : undefined) ?? "",
+    blocks:
+      toBlocks((posting as JobPostingDetail).sections) ?? [
+        { id: 1, kind: "list", heading: "이런 선수를 찾습니다", body: "", items: ["", ""] },
+        { id: 2, kind: "text", heading: "전형 절차", body: "", items: [""] },
+      ],
+  };
+}
+
+export function PostingEditor({ posting }: { posting: JobPosting | JobPostingDetail }) {
+  return (
+    <PostingForm
+      mode="edit"
+      postingId={posting.postingId}
+      orgName={posting.org.name}
+      initialStatus={posting.status === "CLOSED" ? "CLOSED" : "OPEN"}
+      initial={toFormValues(posting)}
+    />
+  );
+}

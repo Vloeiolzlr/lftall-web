@@ -1,0 +1,113 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { VerifyDoc } from "@/lib/admin-verify";
+
+const extTone = (ext: string) => (ext === "PDF" ? "bg-accent-soft text-accent" : "bg-surface-2 text-ink");
+const tool =
+  "inline-flex h-8 min-w-8 items-center justify-center gap-1.5 rounded-control border border-hair bg-bg px-2.5 text-[13px] font-bold text-ink transition-[border-color,background-color] duration-200 ease-lfall hover:border-accent-fill hover:bg-surface-2 disabled:cursor-default disabled:opacity-40 disabled:hover:border-hair disabled:hover:bg-bg";
+
+// 제출 서류 목록 + 뷰어. 서류·쪽이 바뀌면 종이가 페이드로 다시 나타납니다.
+// TODO: doc.url 이 오면 PDF 는 <iframe>/pdf.js, 이미지는 <img> 로 종이 자리에 렌더
+export function DocViewer({ docs, wide, uploadedAt }: { docs: VerifyDoc[]; wide: boolean; uploadedAt: string }) {
+  const [idx, setIdx] = useState(0);
+  const [page, setPage] = useState(1);
+  const [zoom, setZoom] = useState(100);
+  const [tick, setTick] = useState(0);
+
+  // 다른 신청으로 바뀌면 처음으로
+  useEffect(() => {
+    setIdx(0);
+    setPage(1);
+    setZoom(100);
+  }, [docs]);
+
+  const doc = docs[Math.min(idx, docs.length - 1)];
+  if (!doc) return null;
+  const isImg = doc.ext !== "PDF";
+  const pg = Math.min(page, doc.pages);
+  const bump = () => setTick((t) => t + 1);
+
+  return (
+    <div className={`grid items-start gap-3 ${wide ? "grid-cols-[232px_minmax(0,1fr)]" : "grid-cols-1"}`}>
+      <div role="tablist" aria-label="제출 서류" className="grid content-start gap-1.5">
+        {docs.map((d, i) => {
+          const on = i === idx;
+          return (
+            <button
+              key={d.docId}
+              type="button"
+              role="tab"
+              aria-selected={on}
+              onClick={() => {
+                setIdx(i);
+                setPage(1);
+                bump();
+              }}
+              className={`flex w-full items-center gap-2.5 rounded-control border px-3 py-2.5 text-left transition-[border-color,background-color] duration-200 ease-lfall hover:border-accent-fill ${
+                on ? "border-accent-fill bg-accent-soft" : "border-hair bg-bg"
+              }`}
+            >
+              <span className={`tabular flex h-9 w-9 flex-none items-center justify-center rounded-md text-[13px] font-extrabold ${extTone(d.ext)}`}>{d.ext}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[15px] font-bold text-ink">{d.type}</span>
+                <span className="tabular mt-0.5 block text-[13px] text-dim">
+                  {d.ext === "PDF" ? `${d.pages}쪽 · ` : ""}
+                  {d.sizeLabel}
+                </span>
+              </span>
+              <span className="tabular flex-none text-[13px] font-bold text-dim">{String(i + 1).padStart(2, "0")}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="grid min-w-0 overflow-hidden rounded-card border border-hair bg-surface">
+        <div className="flex flex-wrap items-center gap-2 border-b border-hair bg-bg px-3 py-2.5">
+          <div className="flex min-w-0 flex-1 items-center gap-2">
+            <span className={`tabular flex-none rounded-badge px-[7px] py-0.5 text-[13px] font-extrabold ${extTone(doc.ext)}`}>{doc.ext}</span>
+            <span className="tabular min-w-0 truncate text-[15px] font-semibold text-ink">{doc.fileName}</span>
+          </div>
+          <div className="flex flex-none items-center gap-1.5">
+            {doc.pages > 1 && (
+              <div className="flex items-center gap-1">
+                <button type="button" aria-label="이전 쪽" disabled={pg <= 1} onClick={() => { setPage(pg - 1); bump(); }} className={tool}>‹</button>
+                <span className="tabular min-w-11 text-center text-[13px] font-bold text-ink">{pg} / {doc.pages}</span>
+                <button type="button" aria-label="다음 쪽" disabled={pg >= doc.pages} onClick={() => { setPage(pg + 1); bump(); }} className={tool}>›</button>
+              </div>
+            )}
+            <div className="flex items-center gap-1">
+              <button type="button" aria-label="축소" disabled={zoom <= 50} onClick={() => setZoom(zoom - 25)} className={tool}>−</button>
+              <span className="tabular min-w-11 text-center text-[13px] font-bold text-ink">{zoom}%</span>
+              <button type="button" aria-label="확대" disabled={zoom >= 200} onClick={() => setZoom(zoom + 25)} className={tool}>+</button>
+            </div>
+            <a href={doc.url ?? "#"} target="_blank" rel="noreferrer" className={tool}>새 창 ↗</a>
+          </div>
+        </div>
+
+        <div className="h-[420px] overflow-auto bg-surface-2 p-6">
+          <div
+            key={`${doc.docId}-${pg}-${tick}`}
+            className="mx-auto grid max-w-full place-items-center rounded border border-hair bg-bg shadow-[0_6px_20px_rgba(16,16,16,.08)] transition-[width] duration-[250ms] ease-lfall"
+            style={{
+              width: Math.round((isImg ? 520 : 420) * (zoom / 100)),
+              aspectRatio: isImg ? "4 / 3" : "1 / 1.414",
+              animation: "lf-in-a .25s cubic-bezier(0.4,0,0.2,1) both",
+            }}
+          >
+            <div className="grid justify-items-center gap-1.5 p-5 text-center">
+              <span className="text-[15px] font-bold text-ink">{doc.type}</span>
+              <span className="tabular text-[13px] text-dim">{isImg ? "이미지 원본이 여기에 표시됩니다" : `${pg}쪽 · 서류 원본이 여기에 표시됩니다`}</span>
+            </div>
+          </div>
+        </div>
+
+        <div className="tabular flex flex-wrap gap-x-3.5 gap-y-1.5 border-t border-hair bg-bg px-3 py-2.5 text-[13px] text-dim">
+          <span>{doc.ext === "PDF" ? `${doc.pages}쪽 · ` : ""}{doc.sizeLabel}</span>
+          <span>{uploadedAt} 업로드</span>
+          <span className="ml-auto">개인정보는 확인 후 외부에 저장하지 마세요</span>
+        </div>
+      </div>
+    </div>
+  );
+}

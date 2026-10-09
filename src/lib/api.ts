@@ -1,0 +1,1161 @@
+// 백엔드(Spring Boot) 연동 경계. 화면은 이 파일만 알고, DTO→뷰 모델 변환도 여기서 합니다.
+// 서버가 준비되기 전에는 NEXT_PUBLIC_API_BASE_URL 을 비워두면 목업으로 동작합니다.
+import { JobPosting, JobPostingDetail, PlayerProfile, PostingLevel, UserRole } from "./types";
+import { PostingFilters, toQueryString } from "./postings";
+import { AccountSettings, AlertChannel, mockSettings } from "./settings";
+import { ApplicationItem, mockApplications } from "./applications";
+import { AdminDashboard, AdminLevel, AdminMe, mockAdminDashboard, mockAdminMe } from "./admin";
+import { mockVerifications, VerifyRequest } from "./admin-verify";
+import { mockReports, ReportCase, ReportKind, SuspendDays } from "./admin-reports";
+import { Member, mockMembers, SuspendLen } from "./admin-members";
+import { AdminPosting, mockAdminPostings } from "./admin-postings";
+import { AdminBanner, BannerMap, BannerSlotId, mockBanners } from "./admin-banners";
+import { AdminNotice, mockNotices } from "./admin-notices";
+import { AdminAccount, mockAdminAccounts } from "./admin-admins";
+import { AuditEntry, AuditKind, AuditRange, mockAudit } from "./admin-audit";
+import { mockPublicNotices, Notice } from "./notices";
+import { BoardGameData, BoardPost, BoardPosition, BoardViewer, mockBoardPosts, mockBoardViewers, mockValBoardPosts, mockValBoardViewers, OW_BOARD, VAL_BOARD } from "./clan-board";
+import { ClanWarData, mockClanWar } from "./clan-war";
+import { ListClan, mockClanList } from "./clan-list";
+import { InboxItem, mockInbox } from "./inbox";
+import { AppNotification, mockNotifications } from "./notifications";
+import { mockRecruitClan, mockRecruitDetail, mockRecruitList, RecruitClanBrief, RecruitDetail, RecruitFormValues, RecruitListItem } from "./clan-recruit";
+import { ClanProfile, ClanRole, ClanServer, ClanSettings, DiscordServerCheck, MOCK_DISCORD, ManageJoinRequest, mockClanProfile, mockManageRequests } from "./clans";
+import { ClanApplication, mockClanApplications } from "./admin-clans";
+import { ClanWarDispute, DisputeOutcome, mockDisputes } from "./admin-disputes";
+
+export const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "";
+export const USE_MOCK = API_BASE === "";
+
+export class ApiError extends Error {
+  constructor(
+    public status: number,
+    message: string,
+    public code?: string,
+    /** 필드별 유효성 오류 — 폼에 그대로 뿌릴 수 있는 형태 */
+    public fields?: Record<string, string>
+  ) {
+    super(message);
+  }
+}
+
+type Init = RequestInit & { token?: string | null };
+
+async function request<T>(path: string, init: Init = {}): Promise<T> {
+  const { token, headers, ...rest } = init;
+  const res = await fetch(`${API_BASE}${path}`, {
+    ...rest,
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...headers,
+    },
+    cache: "no-store",
+  });
+
+  if (!res.ok) {
+    // 서버 에러 바디 규약: { code, message, fields? }
+    const body = await res.json().catch(() => ({}) as Record<string, unknown>);
+    throw new ApiError(
+      res.status,
+      (body.message as string) ?? `요청에 실패했습니다 (${res.status})`,
+      body.code as string | undefined,
+      body.fields as Record<string, string> | undefined
+    );
+  }
+  if (res.status === 204) return undefined as T;
+  return (await res.json()) as T;
+}
+
+/* ─────────── 인증 ─────────── */
+
+export interface AuthTokens {
+  accessToken: string;
+  refreshToken?: string;
+  role: UserRole;
+  /** 헤더 내 메뉴에 쓰는 표시 정보 — 로그인·가입 응답에 함께 내려주세요 */
+  user?: {
+    displayName: string;
+    email: string;
+    /** 가입·로그인 방식 — 새 프로필 연락 채널을 미리 채울 때 씁니다 */
+    provider?: "google" | "discord" | "email";
+    /** 디스코드로 가입했거나 연결했으면 아이디 (예: haewol#2041) */
+    discord?: string;
+  };
+}
+
+export interface SignupBody {
+  email: string;
+  password: string;
+  role: Exclude<UserRole, "ADMIN">;
+  /** PLAYER */
+  nickname?: string;
+  mainGameTitle?: string;
+  /** ORG */
+  orgName?: string;
+  gameTitles?: string[];
+  agreedToTerms: boolean;
+}
+
+export const auth = {
+  login: (email: string, password: string) =>
+    request<AuthTokens>("/api/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ email, password }),
+    }),
+  signup: (body: SignupBody) =>
+    request<AuthTokens>("/api/auth/signup", { method: "POST", body: JSON.stringify(body) }),
+  refresh: (refreshToken: string) =>
+    request<AuthTokens>("/api/auth/refresh", {
+      method: "POST",
+      body: JSON.stringify({ refreshToken }),
+    }),
+};
+
+/* ─────────── 공고 ─────────── */
+
+// 서버가 페이지네이션을 붙일 것을 전제한 래퍼. 목업 경로도 같은 형태로 맞춥니다.
+export interface Page<T> {
+  content: T[];
+  page: number;
+  size: number;
+  totalElements: number;
+}
+
+/** 서버 DTO — 필드명이 확정되면 이 타입만 고치고 toJobPosting 으로 흡수합니다. */
+export interface PostingDto {
+  postingId: string;
+  org: { orgId: string; name: string; logoUrl?: string; verified: boolean };
+  title: string;
+  gameTitle: string;
+  position: string;
+  requiredTier?: string;
+  employmentType: string;
+  level: PostingLevel;
+  region: string;
+  description: string;
+  status: "OPEN" | "CLOSED";
+  deadline?: string;
+  createdAt: string;
+}
+
+export function toJobPosting(dto: PostingDto): JobPosting {
+  return dto as unknown as JobPosting;
+}
+
+export const postings = {
+  /** 목록 — 필터는 화면과 동일한 쿼리스트링 규약(toQueryString)을 그대로 씁니다. */
+  list: async (filters: PostingFilters, page = 0, size = 20): Promise<Page<JobPosting>> => {
+    const qs = toQueryString(filters);
+    const sep = qs ? "&" : "?";
+    const res = await request<Page<PostingDto>>(`/api/postings${qs}${sep}page=${page}&size=${size}`);
+    return { ...res, content: res.content.map(toJobPosting) };
+  },
+  get: (id: string) => request<JobPostingDetail>(`/api/postings/${id}`),
+  create: (body: Omit<PostingDto, "postingId" | "org" | "createdAt" | "status">, token: string) =>
+    request<PostingDto>("/api/postings", { method: "POST", body: JSON.stringify(body), token }),
+  close: (id: string, token: string) =>
+    request<void>(`/api/postings/${id}/close`, { method: "PATCH", token }),
+};
+
+/* ─────────── 선수 ─────────── */
+
+export const players = {
+  get: (id: string) => request<PlayerProfile>(`/api/players/${id}`),
+  /** 본인 프로필 수정 (PLAYER 토큰) */
+  update: (id: string, body: Partial<PlayerProfile>, token: string) =>
+    request<PlayerProfile>(`/api/players/${id}`, { method: "PATCH", body: JSON.stringify(body), token }),
+  /** 영입 제안 받기 on/off */
+  setOpenToOffers: (id: string, openToOffers: boolean, token: string) =>
+    request<void>(`/api/players/${id}/offers`, {
+      method: "PATCH",
+      body: JSON.stringify({ openToOffers }),
+      token,
+    }),
+  /** 이 선수 조건에 맞는 공고 */
+  matches: (id: string) => request<JobPosting[]>(`/api/players/${id}/matches`),
+};
+
+/* ─────────── 구단 (내 공고) ─────────── */
+
+export interface OrgSummary {
+  orgId: string;
+  name: string;
+  region: string;
+  gameTitles: string[];
+  verified: boolean;
+  /** 없으면 대표 게임 로고로 대체 */
+  logoUrl?: string;
+}
+
+export const orgs = {
+  /** 로그인한 구단 정보 */
+  me: (token: string) => request<OrgSummary>("/api/orgs/me", { token }),
+  /** 내가 올린 공고 전체 (마감 포함) */
+  myPostings: (token: string) => request<JobPosting[]>("/api/orgs/me/postings", { token }),
+  /** 마감 처리 / 다시 모집 */
+  setClosed: (postingId: string, closed: boolean, token: string) =>
+    request<void>(`/api/postings/${postingId}/${closed ? "close" : "reopen"}`, {
+      method: "PATCH",
+      token,
+    }),
+};
+
+/* ─────────── 설정 · 알림 · 디스코드 연결 ─────────── */
+
+/** GET /api/me/settings */
+export async function getMySettings(token: string | null, role: Exclude<UserRole, "ADMIN">): Promise<AccountSettings> {
+  if (USE_MOCK) return mockSettings(role);
+  return request<AccountSettings>("/api/me/settings", { token });
+}
+
+/** PATCH /api/me/settings/alerts  { alertId, channel, on } — 스위치 하나 바뀔 때마다 바로 저장합니다 */
+export async function updateAlert(token: string | null, alertId: string, channel: AlertChannel, on: boolean) {
+  if (USE_MOCK) return;
+  await request<void>("/api/me/settings/alerts", { method: "PATCH", token, body: JSON.stringify({ alertId, channel, on }) });
+}
+
+/** 디스코드 OAuth 시작 주소 — 서버가 state 를 만들고 디스코드로 보낸 뒤 /me/settings?discord=connected 로 돌려보냅니다 */
+export function discordConnectUrl() {
+  return `${API_BASE}/api/me/discord/connect?redirect=${encodeURIComponent("/me/settings")}`;
+}
+
+/** DELETE /api/me/discord — 연결 해제. 서버는 DM 알림을 모두 끄고 공개 프로필의 디스코드 연락처를 숨깁니다 */
+export async function disconnectDiscord(token: string | null) {
+  if (USE_MOCK) return;
+  await request<void>("/api/me/discord", { method: "DELETE", token });
+}
+
+/** DELETE /api/me — 회원 탈퇴 */
+export async function deleteAccount(token: string | null) {
+  if (USE_MOCK) return;
+  await request<void>("/api/me", { method: "DELETE", token });
+}
+
+/* ─────────── 지원 ─────────── */
+
+/** POST /api/postings/{id}/applications { message }
+ *  서버가 지원 시점의 프로필 스냅샷을 붙이고, 구단 담당자에게 디스코드 DM(봇)·이메일을 보냅니다.
+ *  에러 code: ALREADY_APPLIED · POSTING_CLOSED · PROFILE_INCOMPLETE · NOT_PLAYER */
+export async function applyToPosting(token: string | null, postingId: string, message: string): Promise<{ applicationId: string; appliedAt: string }> {
+  if (USE_MOCK) {
+    await new Promise((r) => setTimeout(r, 700));
+    return { applicationId: `app-${postingId}-mock`, appliedAt: new Date().toISOString().slice(0, 10) };
+  }
+  return request("/api/postings/" + postingId + "/applications", { method: "POST", token, body: JSON.stringify({ message }) });
+}
+
+/** GET /api/postings/{id}/applications/me — 내가 이 공고에 지원했는지 (없으면 404 → null) */
+export async function getMyApplication(token: string | null, postingId: string): Promise<MyApplication | null> {
+  if (USE_MOCK) return null;
+  try {
+    return await request<MyApplication>("/api/postings/" + postingId + "/applications/me", { token });
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 404) return null;
+    throw e;
+  }
+}
+
+/** DELETE /api/postings/{id}/applications/me — 지원 취소. 구단 지원자 목록에서 빠집니다(보낸 DM 은 그대로). */
+export async function cancelMyApplication(token: string | null, postingId: string) {
+  if (USE_MOCK) return;
+  await request<void>("/api/postings/" + postingId + "/applications/me", { method: "DELETE", token });
+}
+
+export type MyApplication = { applicationId: string; appliedAt: string; message: string };
+
+/** GET /api/org/postings/{id}/applications — 공고 소유 구단만. 지원 취소한 선수는 빠져 있습니다. */
+export async function getPostingApplications(token: string | null, postingId: string): Promise<ApplicationItem[]> {
+  if (USE_MOCK) return mockApplications[postingId] ?? [];
+  return request<ApplicationItem[]>("/api/org/postings/" + postingId + "/applications", { token });
+}
+
+/* ─────────── 관리자 ─────────── */
+
+/** GET /api/admin/me — 관리자 등급(SUPER · OPERATOR). 관리자가 아니면 서버가 404 */
+export async function getAdminMe(token: string | null): Promise<AdminMe> {
+  if (USE_MOCK) return mockAdminMe;
+  return request<AdminMe>("/api/admin/me", { token });
+}
+
+/** GET /api/admin/dashboard — 대기 건수 · 지표 · 일별 추이(30일) · 대기열 상위 · 최근 처리 기록 */
+export async function getAdminDashboard(token: string | null): Promise<AdminDashboard> {
+  if (USE_MOCK) return mockAdminDashboard;
+  return request<AdminDashboard>("/api/admin/dashboard", { token });
+}
+
+/** GET /api/admin/verifications — 대기·반려·승인 전체 (서버에서 status 로 나눠 받아도 됩니다) */
+export async function getVerifications(token: string | null): Promise<VerifyRequest[]> {
+  if (USE_MOCK) return mockVerifications;
+  return request<VerifyRequest[]>("/api/admin/verifications", { token });
+}
+
+/** POST /api/admin/verifications/{id}/approve — 구단에 인증 배지 부여 + 알림 + 처리 기록 */
+export async function approveVerification(token: string | null, id: string, memo: string): Promise<void> {
+  if (USE_MOCK) return;
+  await request<void>(`/api/admin/verifications/${id}/approve`, { method: "POST", token, body: JSON.stringify({ memo }) });
+}
+
+/** POST /api/admin/verifications/{id}/reject — 사유·안내문은 구단에 그대로 전달, allowResubmit 이면 재제출 허용 */
+export async function rejectVerification(
+  token: string | null,
+  id: string,
+  body: { reasons: string[]; message: string; allowResubmit: boolean }
+): Promise<void> {
+  if (USE_MOCK) return;
+  await request<void>(`/api/admin/verifications/${id}/reject`, { method: "POST", token, body: JSON.stringify(body) });
+}
+
+/* ─────────── 신고 ─────────── */
+
+const MOCK_REPORTED = "lftall-mock-reported";
+const mockReported = (): string[] => {
+  try {
+    return JSON.parse(window.localStorage.getItem(MOCK_REPORTED) ?? "[]");
+  } catch {
+    return [];
+  }
+};
+
+/** GET /api/reports/mine?kind=&targetId= → { reported } — 내가 이 대상을 이미 신고했는지 */
+export async function getMyReportStatus(token: string | null, kind: ReportKind, targetId: string): Promise<boolean> {
+  if (USE_MOCK) return mockReported().includes(`${kind}:${targetId}`);
+  const qs = new URLSearchParams({ kind, targetId }).toString();
+  return (await request<{ reported: boolean }>(`/api/reports/mine?${qs}`, { token })).reported;
+}
+
+/** POST /api/reports — 사용자 신고. 같은 대상 중복 신고는 서버가 409 */
+export async function submitReport(
+  token: string | null,
+  body: { kind: ReportKind; targetId: string; reason: string; text: string }
+): Promise<void> {
+  if (USE_MOCK) {
+    const key = `${body.kind}:${body.targetId}`;
+    const list = mockReported();
+    if (list.includes(key)) throw new ApiError(409, "이미 신고한 대상입니다", "ALREADY_REPORTED");
+    window.localStorage.setItem(MOCK_REPORTED, JSON.stringify([...list, key]));
+    return;
+  }
+  await request<void>("/api/reports", { method: "POST", token, body: JSON.stringify(body) });
+}
+
+/** GET /api/admin/reports — 대상별로 묶인 신고 (미처리 · 처리 완료) */
+export async function getReports(token: string | null): Promise<ReportCase[]> {
+  if (USE_MOCK) return mockReports;
+  return request<ReportCase[]>("/api/admin/reports", { token });
+}
+
+/** POST /api/admin/reports/{id}/resolve — 숨김 · 경고 · 정지. 영구 정지는 서버도 SUPER 만 허용 */
+export async function resolveReport(
+  token: string | null,
+  id: string,
+  body: { action: "HIDE" | "WARN" | "SUSPEND"; suspendDays?: SuspendDays; ownerMessage: string; memo: string }
+): Promise<void> {
+  if (USE_MOCK) return;
+  await request<void>(`/api/admin/reports/${id}/resolve`, { method: "POST", token, body: JSON.stringify(body) });
+}
+
+/** POST /api/admin/reports/{id}/dismiss — 기각. 신고자에게 결과 안내 */
+export async function dismissReport(token: string | null, id: string, memo: string): Promise<void> {
+  if (USE_MOCK) return;
+  await request<void>(`/api/admin/reports/${id}/dismiss`, { method: "POST", token, body: JSON.stringify({ memo }) });
+}
+
+/* ─────────── 회원 관리 ─────────── */
+
+/** GET /api/admin/members — 목업은 전체를 내려주고 화면에서 거릅니다. 서버 검색은 ?q=&role=&status= */
+export async function getMembers(token: string | null): Promise<Member[]> {
+  if (USE_MOCK) return mockMembers;
+  return request<Member[]>("/api/admin/members", { token });
+}
+
+/** POST /api/admin/members/{id}/suspend — 영구(PERM)는 서버도 SUPER 만 허용 */
+export async function suspendMember(
+  token: string | null,
+  id: string,
+  body: { days: SuspendLen; reason: string; message: string; memo: string }
+): Promise<void> {
+  if (USE_MOCK) return;
+  await request<void>(`/api/admin/members/${id}/suspend`, { method: "POST", token, body: JSON.stringify(body) });
+}
+
+/** POST /api/admin/members/{id}/warn — 누적 3회면 서버가 자동 7일 정지 */
+export async function warnMember(token: string | null, id: string, body: { reason: string; message: string; memo: string }): Promise<void> {
+  if (USE_MOCK) return;
+  await request<void>(`/api/admin/members/${id}/warn`, { method: "POST", token, body: JSON.stringify(body) });
+}
+
+/** POST /api/admin/members/{id}/unsuspend */
+export async function unsuspendMember(token: string | null, id: string, memo: string): Promise<void> {
+  if (USE_MOCK) return;
+  await request<void>(`/api/admin/members/${id}/unsuspend`, { method: "POST", token, body: JSON.stringify({ memo }) });
+}
+
+/** POST /api/admin/members/{id}/withdraw — SUPER 만. 탈퇴 대기 → 30일 뒤 개인정보 삭제 */
+export async function withdrawMember(token: string | null, id: string, memo: string): Promise<void> {
+  if (USE_MOCK) return;
+  await request<void>(`/api/admin/members/${id}/withdraw`, { method: "POST", token, body: JSON.stringify({ memo }) });
+}
+
+/* ─────────── 공고 관리 ─────────── */
+
+/** GET /api/admin/postings — 숨김·마감 포함 전체. openReports 는 미처리 신고 수 */
+export async function getAdminPostings(token: string | null): Promise<AdminPosting[]> {
+  if (USE_MOCK) return mockAdminPostings;
+  return request<AdminPosting[]>("/api/admin/postings", { token });
+}
+
+/** POST /api/admin/postings/{id}/hide — resolveReports 면 연결된 미처리 신고도 HIDE 로 함께 종료 */
+export async function hideAdminPosting(
+  token: string | null,
+  id: string,
+  body: { reason: string; message: string; memo: string; resolveReports: boolean }
+): Promise<void> {
+  if (USE_MOCK) return;
+  await request<void>(`/api/admin/postings/${id}/hide`, { method: "POST", token, body: JSON.stringify(body) });
+}
+
+/** POST /api/admin/postings/{id}/unhide — 숨기기 전 상태로 복귀 */
+export async function unhideAdminPosting(token: string | null, id: string, memo: string): Promise<void> {
+  if (USE_MOCK) return;
+  await request<void>(`/api/admin/postings/${id}/unhide`, { method: "POST", token, body: JSON.stringify({ memo }) });
+}
+
+/** POST /api/admin/postings/{id}/close — 강제 마감 */
+export async function closeAdminPosting(token: string | null, id: string, body: { message: string; memo: string }): Promise<void> {
+  if (USE_MOCK) return;
+  await request<void>(`/api/admin/postings/${id}/close`, { method: "POST", token, body: JSON.stringify(body) });
+}
+
+/** DELETE /api/admin/postings/{id} — SUPER 만. 지원 내역까지 삭제, 처리 기록에는 제목·사유만 */
+export async function deleteAdminPosting(token: string | null, id: string, memo: string): Promise<void> {
+  if (USE_MOCK) return;
+  await request<void>(`/api/admin/postings/${id}`, { method: "DELETE", token, body: JSON.stringify({ memo }) });
+}
+
+/* ─────────── 배너 관리 ─────────── */
+
+/** GET /api/admin/banners — 슬롯별 전체 (꺼짐·예약·종료 포함), 배열 순서 = 노출 순서 */
+export async function getAdminBanners(token: string | null): Promise<BannerMap> {
+  if (USE_MOCK) return structuredClone(mockBanners);
+  return request<BannerMap>("/api/admin/banners", { token });
+}
+
+/** PUT /api/admin/banners/{slot} — 순서 포함 슬롯 전체 저장 (추가·수정·삭제·순서 변경 모두 이 한 번) */
+export async function saveBannerSlot(token: string | null, slot: BannerSlotId, items: AdminBanner[]): Promise<void> {
+  if (USE_MOCK) return;
+  await request<void>(`/api/admin/banners/${slot}`, { method: "PUT", token, body: JSON.stringify({ items }) });
+}
+
+/** POST /api/admin/uploads (multipart) → { url } — 목업은 브라우저 미리보기 URL */
+export async function uploadBannerImage(token: string | null, file: File): Promise<string> {
+  if (USE_MOCK) return URL.createObjectURL(file);
+  const body = new FormData();
+  body.append("file", file);
+  const res = await fetch(`${API_BASE}/api/admin/uploads`, {
+    method: "POST",
+    body,
+    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+  });
+  if (!res.ok) throw new ApiError(res.status, "업로드에 실패했습니다", "UPLOAD_FAILED");
+  return ((await res.json()) as { url: string }).url;
+}
+
+/* ─────────── 서비스 공지 ─────────── */
+
+/** GET /api/admin/notices — 게시 중 · 예약 · 임시저장 · 종료 전체 */
+export async function getAdminNotices(token: string | null): Promise<AdminNotice[]> {
+  if (USE_MOCK) return structuredClone(mockNotices);
+  return request<AdminNotice[]>("/api/admin/notices", { token });
+}
+
+/** PUT /api/admin/notices/{id} (새 공지는 POST /api/admin/notices) — 임시저장 */
+export async function saveNoticeDraft(token: string | null, n: AdminNotice): Promise<{ noticeId: string }> {
+  if (USE_MOCK) return { noticeId: n.noticeId.startsWith("new-") ? `n${Date.now()}` : n.noticeId };
+  const isNew = n.noticeId.startsWith("new-");
+  return request<{ noticeId: string }>(isNew ? "/api/admin/notices" : `/api/admin/notices/${n.noticeId}`, {
+    method: isNew ? "POST" : "PUT",
+    token,
+    body: JSON.stringify({ ...n, status: "DRAFT" }),
+  });
+}
+
+/** POST /api/admin/notices/{id}/publish — start 가 미래면 예약. sendNow 면 알림을 큐에 넣고(예약이면 시작 시각에) 다시 보낼 수 없게 잠급니다 */
+export async function publishNotice(token: string | null, n: AdminNotice, sendNow: boolean): Promise<{ noticeId: string }> {
+  if (USE_MOCK) return { noticeId: n.noticeId.startsWith("new-") ? `n${Date.now()}` : n.noticeId };
+  return request<{ noticeId: string }>(`/api/admin/notices/${n.noticeId}/publish`, { method: "POST", token, body: JSON.stringify({ ...n, sendNow }) });
+}
+
+/** POST /api/admin/notices/{id}/end — 게시 내리기 (상단 띠도 해제) */
+export async function endNotice(token: string | null, id: string): Promise<void> {
+  if (USE_MOCK) return;
+  await request<void>(`/api/admin/notices/${id}/end`, { method: "POST", token });
+}
+
+/** DELETE /api/admin/notices/{id} — 임시저장 · 종료만 */
+export async function deleteNotice(token: string | null, id: string): Promise<void> {
+  if (USE_MOCK) return;
+  await request<void>(`/api/admin/notices/${id}`, { method: "DELETE", token });
+}
+
+/* ─────────── 관리자 계정 (SUPER 만) ─────────── */
+
+/** GET /api/admin/admins */
+export async function getAdminAccounts(token: string | null): Promise<AdminAccount[]> {
+  if (USE_MOCK) return structuredClone(mockAdminAccounts);
+  return request<AdminAccount[]>("/api/admin/admins", { token });
+}
+
+/** POST /api/admin/admins/invite — 72시간 유효 링크 메일 발송 */
+export async function inviteAdmin(token: string | null, body: { name: string; email: string; level: AdminLevel }): Promise<{ adminId: string }> {
+  if (USE_MOCK) return { adminId: `ad-${Date.now()}` };
+  return request<{ adminId: string }>("/api/admin/admins/invite", { method: "POST", token, body: JSON.stringify(body) });
+}
+
+/** POST /api/admin/admins/{id}/invite/resend */
+export async function resendAdminInvite(token: string | null, id: string): Promise<void> {
+  if (USE_MOCK) return;
+  await request<void>(`/api/admin/admins/${id}/invite/resend`, { method: "POST", token });
+}
+
+/** DELETE /api/admin/admins/{id}/invite */
+export async function cancelAdminInvite(token: string | null, id: string): Promise<void> {
+  if (USE_MOCK) return;
+  await request<void>(`/api/admin/admins/${id}/invite`, { method: "DELETE", token });
+}
+
+/** PATCH /api/admin/admins/{id} { level } — 서버도 본인 변경 · 마지막 SUPER 강등을 막습니다 */
+export async function changeAdminLevel(token: string | null, id: string, level: AdminLevel): Promise<void> {
+  if (USE_MOCK) return;
+  await request<void>(`/api/admin/admins/${id}`, { method: "PATCH", token, body: JSON.stringify({ level }) });
+}
+
+/** POST /api/admin/admins/{id}/enable | disable — 비활성화하면 세션 즉시 폐기 */
+export async function setAdminActive(token: string | null, id: string, active: boolean): Promise<void> {
+  if (USE_MOCK) return;
+  await request<void>(`/api/admin/admins/${id}/${active ? "enable" : "disable"}`, { method: "POST", token });
+}
+
+/** POST /api/admin/admins/{id}/reset-2fa */
+export async function resetAdminTwoFactor(token: string | null, id: string): Promise<void> {
+  if (USE_MOCK) return;
+  await request<void>(`/api/admin/admins/${id}/reset-2fa`, { method: "POST", token });
+}
+
+/* ─────────── 처리 기록 (SUPER 만) ─────────── */
+
+/** GET /api/admin/audit — 목업은 전체를 내려주고 화면에서 거릅니다 */
+export async function getAuditLog(token: string | null): Promise<AuditEntry[]> {
+  if (USE_MOCK) return mockAudit;
+  return request<AuditEntry[]>("/api/admin/audit", { token });
+}
+
+/** GET /api/admin/audit/export?range=&kind=&actor=&q= → CSV 파일. 서버는 내보낸 사실도 기록에 남깁니다 */
+export async function exportAuditCsv(
+  token: string | null,
+  filters: { range: AuditRange; kind: AuditKind; actor: string; q: string },
+  rows: AuditEntry[]
+): Promise<void> {
+  let blob: Blob;
+  if (USE_MOCK) {
+    const esc = (v: string) => `"${v.replaceAll('"', '""')}"`;
+    const head = ["시각", "관리자", "처리", "대상", "메모", "접속 IP"];
+    const body = rows.map((r) => [r.at, r.actor, r.action, r.target, r.note, r.ip].map(esc).join(","));
+    blob = new Blob(["\uFEFF" + [head.join(","), ...body].join("\n")], { type: "text/csv;charset=utf-8" });
+  } else {
+    const qs = new URLSearchParams({ ...filters }).toString();
+    const res = await fetch(`${API_BASE}/api/admin/audit/export?${qs}`, { headers: token ? { Authorization: `Bearer ${token}` } : undefined });
+    if (!res.ok) throw new ApiError(res.status, "내보내기에 실패했습니다", "EXPORT_FAILED");
+    blob = await res.blob();
+  }
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `lftall-audit-${new Date().toISOString().slice(0, 10)}.csv`;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+/* ─────────── 공지 (사용자) ─────────── */
+
+/** GET /api/notices — 게시 중인 공지만 (예약·임시저장·종료 제외). 서버 컴포넌트에서 호출 */
+export async function getPublicNotices(): Promise<Notice[]> {
+  if (USE_MOCK) return mockPublicNotices;
+  return request<Notice[]>("/api/notices");
+}
+
+/** GET /api/notices/{id} — 없거나 내려간 공지면 null */
+export async function getPublicNotice(id: string): Promise<Notice | null> {
+  if (USE_MOCK) return mockPublicNotices.find((n) => n.noticeId === id) ?? null;
+  try {
+    return await request<Notice>(`/api/notices/${id}`);
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 404) return null;
+    throw e;
+  }
+}
+
+/** GET /api/notices/pinned — 상단 띠 공지 (하나, 없으면 null) */
+export async function getPinnedNotice(): Promise<Notice | null> {
+  if (USE_MOCK) return mockPublicNotices.find((n) => n.pinned) ?? null;
+  try {
+    return await request<Notice>("/api/notices/pinned");
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 404) return null;
+    throw e;
+  }
+}
+
+/* ─────────── 클랜 ─────────── */
+
+/** GET /api/clans/discord/verify — 봇 초대(OAuth) 콜백 후 서버 정보·조건 확인.
+ *  목업에서는 결과 키(pass | fewMembers | notAdmin)로 고릅니다. */
+export async function verifyClanDiscord(token: string | null, mock: keyof typeof MOCK_DISCORD = "pass"): Promise<DiscordServerCheck> {
+  if (USE_MOCK) {
+    await new Promise((r) => setTimeout(r, 1200));
+    return MOCK_DISCORD[mock];
+  }
+  return request<DiscordServerCheck>("/api/clans/discord/verify", { token });
+}
+
+/** POST /api/clans — 심사 대기(PENDING)로 생성. 서버도 태그 형식·중복과 디스코드 조건을 다시 확인합니다 */
+export async function createClan(
+  token: string | null,
+  /** divisions: 게임 팀 1개 이상 — 팀장은 만든 사람(클랜장) */
+  body: { name: string; tag: string; divisions: { game: string; server: ClanServer }[]; intro: string; discordServerId: string }
+): Promise<{ clanId: string }> {
+  if (USE_MOCK) return { clanId: `c-${Date.now()}` };
+  return request<{ clanId: string }>("/api/clans", { method: "POST", token, body: JSON.stringify(body) });
+}
+
+/* ─────────── 관리자 · 클랜 심사 ─────────── */
+
+/** GET /api/admin/clans — 디스코드 자동 확인을 통과한 신청 (대기 · 반려 · 승인) */
+export async function getAdminClanApplications(token: string | null): Promise<ClanApplication[]> {
+  if (USE_MOCK) return structuredClone(mockClanApplications);
+  return request<ClanApplication[]>("/api/admin/clans", { token });
+}
+
+/** POST /api/admin/clans/{id}/approve — 인증 클랜 · 레이팅 1,000 · 2부로 시작, 클랜장에게 이메일·DM */
+export async function approveClan(token: string | null, id: string, memo: string): Promise<void> {
+  if (USE_MOCK) return;
+  await request<void>(`/api/admin/clans/${id}/approve`, { method: "POST", token, body: JSON.stringify({ memo }) });
+}
+
+/** POST /api/admin/clans/{id}/reject — allowResubmit=false 면 같은 디스코드 서버로 재신청 불가 */
+export async function rejectClan(
+  token: string | null,
+  id: string,
+  body: { reasons: string[]; message: string; allowResubmit: boolean }
+): Promise<void> {
+  if (USE_MOCK) return;
+  await request<void>(`/api/admin/clans/${id}/reject`, { method: "POST", token, body: JSON.stringify(body) });
+}
+
+/* ─────────── 클랜 프로필 · 가입 신청 ─────────── */
+
+/** GET /api/clans/{id} — 보는 사람에 따라 discordInvite · requests · myRequestPending 이 달라집니다 */
+export async function getClanProfile(token: string | null, id: string): Promise<ClanProfile | null> {
+  if (USE_MOCK) return mockClanFromList(id);
+  try {
+    return await request<ClanProfile>(`/api/clans/${id}`, { token });
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 404) return null;
+    throw e;
+  }
+}
+
+/** POST /api/clans/{id}/join-requests — 게임당 클랜 1개 · 대기 신청 1개 (서버가 409 로 막습니다) */
+/** POST /api/clans/{id}/join-requests { game, position, tier, message } — 게임마다 클랜 1곳, 팀마다 대기 신청 1개 */
+export async function sendClanJoinRequest(token: string | null, id: string, body: { game: string; position: string; tier: string; message: string }): Promise<void> {
+  if (USE_MOCK) return;
+  await request<void>(`/api/clans/${id}/join-requests`, { method: "POST", token, body: JSON.stringify(body) });
+}
+
+/** DELETE /api/clans/{id}/join-requests/me */
+export async function cancelClanJoinRequest(token: string | null, id: string): Promise<void> {
+  if (USE_MOCK) return;
+  await request<void>(`/api/clans/${id}/join-requests/me`, { method: "DELETE", token });
+}
+
+/** POST /api/clans/{id}/join-requests/{requestId}/approve | decline — 클랜장·운영진. 승인하면 디스코드 초대 DM */
+export async function decideClanJoinRequest(token: string | null, id: string, requestId: string, approve: boolean): Promise<void> {
+  if (USE_MOCK) return;
+  await request<void>(`/api/clans/${id}/join-requests/${requestId}/${approve ? "approve" : "decline"}`, { method: "POST", token });
+}
+
+/** 디스코드 계정 연결 — OAuth(identify, guilds.join) 콜백 후 서버가 저장. 목업은 1.1초 뒤 연결됨 */
+export async function linkDiscord(token: string | null): Promise<{ handle: string }> {
+  if (USE_MOCK) {
+    await new Promise((r) => setTimeout(r, 1100));
+    return { handle: "winterbear#2041" };
+  }
+  return request<{ handle: string }>("/api/me/discord", { method: "POST", token });
+}
+
+/* ─────────── 클랜 관리 ─────────── */
+
+/** GET /api/clans/me/manage — 내가 클랜장·운영진인 클랜. 아니면 null */
+export async function getMyManagedClan(
+  token: string | null
+): Promise<{ clan: ClanProfile; requests: ManageJoinRequest[]; myRole: "leader" | "staff"; myPlayerId: string } | null> {
+  if (USE_MOCK) return { clan: structuredClone(mockClanProfile), requests: structuredClone(mockManageRequests), myRole: "leader", myPlayerId: "pl-301" };
+  try {
+    return await request("/api/clans/me/manage", { token });
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 404) return null;
+    throw e;
+  }
+}
+
+/** PATCH /api/clans/{id} — 모집 설정은 운영진도, 이름·태그·소개·정기 활동은 클랜장만. 이름·태그는 월 1회 */
+export async function updateClanSettings(token: string | null, id: string, body: Partial<ClanSettings>): Promise<void> {
+  if (USE_MOCK) return;
+  await request<void>(`/api/clans/${id}`, { method: "PATCH", token, body: JSON.stringify(body) });
+}
+
+/** PATCH /api/clans/{id}/members/{playerId} { role } — 클랜장만 */
+export async function setClanMemberRole(token: string | null, id: string, playerId: string, role: Exclude<ClanRole, "LEADER">): Promise<void> {
+  if (USE_MOCK) return;
+  await request<void>(`/api/clans/${id}/members/${playerId}`, { method: "PATCH", token, body: JSON.stringify({ role }) });
+}
+
+/** DELETE /api/clans/{id}/members/{playerId} — 디스코드 클랜원 역할도 회수 */
+export async function kickClanMember(token: string | null, id: string, playerId: string): Promise<void> {
+  if (USE_MOCK) return;
+  await request<void>(`/api/clans/${id}/members/${playerId}`, { method: "DELETE", token });
+}
+
+/** POST /api/clans/{id}/transfer { playerId } — 나는 운영진이 됩니다 */
+export async function transferClanLeader(token: string | null, id: string, playerId: string): Promise<void> {
+  if (USE_MOCK) return;
+  await request<void>(`/api/clans/${id}/transfer`, { method: "POST", token, body: JSON.stringify({ playerId }) });
+}
+
+/** DELETE /api/clans/{id} — 클랜장만 · 되돌릴 수 없음 */
+export async function disbandClan(token: string | null, id: string): Promise<void> {
+  if (USE_MOCK) return;
+  await request<void>(`/api/clans/${id}`, { method: "DELETE", token });
+}
+
+/* ─────────── 대전 게시판 ─────────── */
+
+/** GET /api/board?game=&server= — 경기 시간이 지나지 않은 글만 */
+export async function getBoardPosts(): Promise<BoardPost[]> {
+  if (USE_MOCK) return structuredClone(mockBoardPosts);
+  return request<BoardPost[]>("/api/board");
+}
+
+/** GET /api/board/games — 클랜 팀이 있는 게임마다 게시판 설정 · 글 · 보는 사람(그 게임 팀 명단)
+ *  선수는 프로필에 등록한 게임만 */
+export async function getBoardGames(token: string | null, mockAs: "leader" | "player" = "leader"): Promise<BoardGameData[]> {
+  if (USE_MOCK)
+    return [
+      { cfg: OW_BOARD, posts: structuredClone(mockBoardPosts), viewer: mockBoardViewers[mockAs] },
+      { cfg: VAL_BOARD, posts: structuredClone(mockValBoardPosts), viewer: mockValBoardViewers[mockAs] },
+    ];
+  return request<BoardGameData[]>("/api/board/games", { token });
+}
+
+/** GET /api/board/me — 보는 사람: 클랜장·운영진이면 클랜(명단 포함), 선수면 포지션별 티어 */
+export async function getBoardViewer(token: string | null, mockAs: "leader" | "player" = "leader"): Promise<BoardViewer> {
+  if (USE_MOCK) return mockBoardViewers[mockAs];
+  return request<BoardViewer>("/api/board/me", { token });
+}
+
+/** POST /api/board { kind, title, positions, startsAt, format, body, roster?(상대 구함 ≥5 · 용병 구함 ≥1), minTier? }
+ *  용병 지원 글의 티어는 서버가 프로필의 포지션별 티어를 붙입니다 */
+export async function createBoardPost(token: string | null, body: BoardPost & { startsAt: string }): Promise<{ id: string }> {
+  if (USE_MOCK) return { id: `n${Date.now()}` };
+  return request<{ id: string }>("/api/board", { method: "POST", token, body: JSON.stringify(body) });
+}
+
+/** POST /api/board/{id}/apply { position?, message } — 상대 구함(MATCH) 신청이 수락되면 서버가 클랜대전(SCHEDULED)을 만듭니다. — 작성자 사이트 알림 + 디스코드 봇 DM (신청자 디스코드 항상 포함)
+ *  디스코드 미연결·DM 꺼짐이면 사이트 알림 + 이메일. 수락되면 양쪽 디스코드 공개 */
+export async function applyBoardPost(token: string | null, id: string, body: { position?: BoardPosition; message: string }): Promise<void> {
+  if (USE_MOCK) return;
+  await request<void>(`/api/board/${id}/apply`, { method: "POST", token, body: JSON.stringify(body) });
+}
+
+/** DELETE /api/board/{id}/apply — 수락 전 신청 취소 */
+export async function cancelBoardApply(token: string | null, id: string): Promise<void> {
+  if (USE_MOCK) return;
+  await request<void>(`/api/board/${id}/apply`, { method: "DELETE", token });
+}
+
+/* ─────────── 클랜대전 ─────────── */
+
+/** GET /api/clan-wars/me — 우리 클랜 레이팅·리그 순위 + 진행 중 대전 + 상대 후보 + 기록 + 클랜원 명단 */
+export async function getClanWar(token: string | null): Promise<ClanWarData> {
+  if (USE_MOCK) return structuredClone(mockClanWar);
+  return request<ClanWarData>("/api/clan-wars/me", { token });
+}
+
+/** POST /api/clan-wars { opponentTag, proposedAt, format, message } — 상대에게 사이트 알림 + 디스코드 DM */
+export async function sendClanWarChallenge(token: string | null, body: { opponentTag: string; proposedAt: string; format: string; message: string }): Promise<{ id: string }> {
+  if (USE_MOCK) return { id: `w${Date.now()}` };
+  return request<{ id: string }>("/api/clan-wars", { method: "POST", token, body: JSON.stringify(body) });
+}
+
+/** POST /api/clan-wars/{id}/accept · /decline · DELETE /api/clan-wars/{id} (보낸 신청 취소) */
+export async function acceptClanWar(token: string | null, id: string): Promise<void> {
+  if (USE_MOCK) return;
+  await request<void>(`/api/clan-wars/${id}/accept`, { method: "POST", token });
+}
+export async function declineClanWar(token: string | null, id: string): Promise<void> {
+  if (USE_MOCK) return;
+  await request<void>(`/api/clan-wars/${id}/decline`, { method: "POST", token });
+}
+export async function cancelClanWar(token: string | null, id: string): Promise<void> {
+  if (USE_MOCK) return;
+  await request<void>(`/api/clan-wars/${id}`, { method: "DELETE", token });
+}
+
+/** PUT /api/clan-wars/{id}/lineup { members } — 탱1 딜2 힐2 + 교체 2 · 평균 티어가 리그보다 2단계 이상 높으면 서버도 거절 */
+export async function saveClanWarLineup(token: string | null, id: string, members: string[]): Promise<void> {
+  if (USE_MOCK) return;
+  await request<void>(`/api/clan-wars/${id}/lineup`, { method: "PUT", token, body: JSON.stringify({ members }) });
+}
+
+/** POST /api/clan-wars/{id}/report { score } — 우리 기준 세트 스코어. 상대 입력과 같으면 확정(레이팅 반영), 다르면 DISPUTE */
+export async function reportClanWar(token: string | null, id: string, score: string, screenshots: string[] = []): Promise<void> {
+  if (USE_MOCK) return;
+  await request<void>(`/api/clan-wars/${id}/report`, { method: "POST", token, body: JSON.stringify({ score, screenshots }) });
+}
+
+/** POST /api/clan-wars/{id}/reschedule { at, message } — 받은 신청이면 역제안(OUTGOING), 잡힌 경기면 변경 요청(req) */
+export async function proposeClanWarTime(token: string | null, id: string, at: string, message: string): Promise<void> {
+  if (USE_MOCK) return;
+  await request<void>(`/api/clan-wars/${id}/reschedule`, { method: "POST", token, body: JSON.stringify({ at, message }) });
+}
+
+/** POST /api/clan-wars/{id}/cancel-request { reason } — 상대 동의가 있어야 취소 · 경기 2시간 전부터 불가 */
+export async function requestClanWarCancel(token: string | null, id: string, reason: string): Promise<void> {
+  if (USE_MOCK) return;
+  await request<void>(`/api/clan-wars/${id}/cancel-request`, { method: "POST", token, body: JSON.stringify({ reason }) });
+}
+
+/** POST /api/clan-wars/{id}/request/answer { accept } — 상대가 보낸 변경 · 취소 요청에 답 · DELETE …/request 로 내 요청 철회 */
+export async function answerClanWarRequest(token: string | null, id: string, accept: boolean): Promise<void> {
+  if (USE_MOCK) return;
+  await request<void>(`/api/clan-wars/${id}/request/answer`, { method: "POST", token, body: JSON.stringify({ accept }) });
+}
+export async function withdrawClanWarRequest(token: string | null, id: string): Promise<void> {
+  if (USE_MOCK) return;
+  await request<void>(`/api/clan-wars/${id}/request`, { method: "DELETE", token });
+}
+
+/** POST /api/clan-wars/{id}/no-show { text, screenshots } — 상대가 24시간 안에 소명하지 않으면 몰수승 */
+export async function reportClanWarNoShow(token: string | null, id: string, text: string, screenshots: string[]): Promise<void> {
+  if (USE_MOCK) return;
+  await request<void>(`/api/clan-wars/${id}/no-show`, { method: "POST", token, body: JSON.stringify({ text, screenshots }) });
+}
+
+/* ─────────── 클랜 찾기 ─────────── */
+
+/** GET /api/clans?game=&server=&league=&recruiting=&q=&sort= — 인증 클랜만. 지금은 전체를 받아 화면에서 거릅니다 */
+export async function getClanList(): Promise<ListClan[]> {
+  if (USE_MOCK) return structuredClone(mockClanList);
+  return request<ListClan[]>("/api/clans");
+}
+
+/* ─────────── 신청함 ─────────── */
+
+/** GET /api/inbox — 받은 · 보낸 신청. discord 는 볼 수 있을 때만 (받은 신청: 항상 · 보낸 신청: 상대가 수락한 뒤) */
+export async function getInbox(token: string | null): Promise<InboxItem[]> {
+  if (USE_MOCK) return structuredClone(mockInbox);
+  return request<InboxItem[]>("/api/inbox", { token });
+}
+
+/** POST /api/inbox/{id}/accept — 내 디스코드를 신청자에게 공개 + 사이트 알림 · 디스코드 DM */
+export async function acceptInboxItem(token: string | null, id: string): Promise<void> {
+  if (USE_MOCK) return;
+  await request<void>(`/api/inbox/${id}/accept`, { method: "POST", token });
+}
+
+/** POST /api/inbox/{id}/decline — 신청자에게는 '마감됨'으로만 보여요 */
+export async function declineInboxItem(token: string | null, id: string): Promise<void> {
+  if (USE_MOCK) return;
+  await request<void>(`/api/inbox/${id}/decline`, { method: "POST", token });
+}
+
+/** DELETE /api/inbox/{id} — 보낸 신청 취소 · 내 디스코드 다시 가림 */
+export async function cancelInboxItem(token: string | null, id: string): Promise<void> {
+  if (USE_MOCK) return;
+  await request<void>(`/api/inbox/${id}`, { method: "DELETE", token });
+}
+
+/* ─────────── 대전 분쟁 판정 ─────────── */
+
+/** GET /api/admin/clan-war-disputes — 결과 불일치 · 노쇼 신고 (판정 대기 · 완료) */
+export async function getClanWarDisputes(token: string | null): Promise<ClanWarDispute[]> {
+  if (USE_MOCK) return structuredClone(mockDisputes);
+  return request<ClanWarDispute[]>("/api/admin/clan-war-disputes", { token });
+}
+
+/** POST /api/admin/clan-war-disputes/{id}/decide { outcome: A|B|VOID, score?, reason }
+ *  A·B: 레이팅 반영 · VOID: 무효(재경기) 또는 노쇼 기각 · 양쪽 알림 + 처리 기록 */
+export async function decideClanWarDispute(token: string | null, id: string, body: { outcome: DisputeOutcome; score?: string; reason: string }): Promise<void> {
+  if (USE_MOCK) return;
+  await request<void>(`/api/admin/clan-war-disputes/${id}/decide`, { method: "POST", token, body: JSON.stringify(body) });
+}
+
+/* ─────────── 클랜 프로필 목업 ─────────── */
+
+/** 목업: Busan Barrier 는 전체 데이터, 다른 클랜은 클랜 찾기 목록 항목으로 프로필 모양을 채웁니다
+ *  (클랜원은 팀 수에 맞춰 몇 명만, 대전 기록은 비움) */
+function mockClanFromList(id: string): ClanProfile | null {
+  const key = id.toLowerCase();
+  if (key === mockClanProfile.clanId || key === mockClanProfile.tag.toLowerCase()) return structuredClone(mockClanProfile);
+  const c = mockClanList.find((x) => x.clanId === key || x.tag.toLowerCase() === key);
+  if (!c) return null;
+  const POS: Record<string, string[]> = {
+    "오버워치 2": ["탱커", "딜러", "딜러", "힐러", "힐러"],
+    발로란트: ["타격대", "척후대", "감시자", "전략가", "타격대"],
+    "리그 오브 레전드": ["탑", "정글", "미드", "원딜", "서포터"],
+  };
+  const TIER: Record<string, string> = { "오버워치 2": "마스터", 발로란트: "초월자", "리그 오브 레전드": "다이아몬드" };
+  const main = c.teams[0];
+  const lead = `${c.tag.toLowerCase()}_lead`;
+  const members: ClanProfile["members"] = c.teams.flatMap((t, ti) =>
+    (POS[t.game] ?? []).map((pos, i) => ({
+      playerId: `${c.clanId}-${ti}-${i}`,
+      nickname: ti === 0 && i === 0 ? lead : `${c.tag}_${ti + 1}${i + 1}`,
+      role: ti === 0 && i === 0 ? "LEADER" : i === 1 ? "STAFF" : "MEMBER",
+      position: pos,
+      tier: TIER[t.game] ?? "다이아몬드",
+      matches: t.wins + t.losses,
+      joinedAt: "2026.01",
+      games: { [t.game]: [pos, TIER[t.game] ?? "다이아몬드"] },
+    }))
+  ) as ClanProfile["members"];
+  const leagueName = (t: (typeof c.teams)[number]) => (t.placing ? "배치 중" : t.league);
+  return {
+    ...structuredClone(mockClanProfile),
+    clanId: c.clanId,
+    tag: c.tag,
+    name: c.name,
+    game: main.game as ClanProfile["game"],
+    server: main.server as ClanProfile["server"],
+    intro: c.intro,
+    about: c.intro,
+    rating: main.rating,
+    rank: { value: 0, of: 0 },
+    record: { w: main.wins, l: main.losses },
+    leaderName: lead,
+    discordInvite: undefined,
+    recruiting: { open: !!main.want, positions: main.want ?? [], minTier: "다이아몬드", response: "보통 하루 안에 답해요" },
+    members,
+    divisions: c.teams.map((t, ti) => ({
+      game: t.game as ClanProfile["game"],
+      server: t.server as ClanProfile["server"],
+      leadId: `${c.clanId}-${ti}-0`,
+      rating: t.rating,
+      league: leagueName(t),
+      recruit: t.want ? { open: true, want: t.want, minTier: "다이아몬드" } : { open: false, want: [], minTier: "다이아몬드" },
+      record: { w: t.wins, l: t.losses },
+      rank: null,
+    })),
+    matches: [],
+    requests: undefined,
+    myRequestPending: false,
+  };
+}
+
+/* ─────────── 공고 · 구단 저장 (폼) ─────────── */
+
+/** POST /api/uploads (multipart) → { url } — 공고 이미지 · 구단 로고 · 인증 서류 · 프로필 사진 · 결과 스크린샷 공용
+ *  목업은 브라우저 미리보기 URL 을 그대로 돌려줍니다 */
+export async function uploadFile(token: string | null, file: File): Promise<string> {
+  if (USE_MOCK) return URL.createObjectURL(file);
+  const body = new FormData();
+  body.append("file", file);
+  const res = await fetch(`${API_BASE}/api/uploads`, { method: "POST", body, headers: token ? { Authorization: `Bearer ${token}` } : undefined });
+  if (!res.ok) throw new ApiError(res.status, "파일을 올리지 못했어요", "UPLOAD_FAILED");
+  return ((await res.json()) as { url: string }).url;
+}
+
+/** 등록 POST /api/postings · 수정 PATCH /api/postings/{id} — ORG 토큰, 본인 구단 공고만 */
+export async function savePosting<T extends object>(token: string | null, values: T, postingId?: string): Promise<{ postingId: string }> {
+  if (USE_MOCK) {
+    await new Promise((r) => setTimeout(r, 500));
+    return { postingId: postingId ?? `p${Date.now()}` };
+  }
+  return request<{ postingId: string }>(postingId ? `/api/postings/${postingId}` : "/api/postings", {
+    method: postingId ? "PATCH" : "POST",
+    token,
+    body: JSON.stringify(values),
+  });
+}
+
+/** DELETE /api/postings/{id} — 받은 지원 내역도 함께 지워집니다 */
+export async function deletePosting(token: string | null, postingId: string): Promise<void> {
+  if (USE_MOCK) return;
+  await request<void>(`/api/postings/${postingId}`, { method: "DELETE", token });
+}
+
+/** PATCH /api/postings/{id}/close · /reopen */
+export async function setPostingClosed(token: string | null, postingId: string, closed: boolean): Promise<void> {
+  if (USE_MOCK) return;
+  await request<void>(`/api/postings/${postingId}/${closed ? "close" : "reopen"}`, { method: "PATCH", token });
+}
+
+/** 등록 POST /api/orgs (성공하면 세션 role 이 ORG) · 수정 PATCH /api/orgs/{id}
+ *  인증 자료 파일은 uploadFile 로 먼저 올리고 URL 을 verifyRef 에 넣어 보냅니다 */
+export async function saveOrg<T extends object>(token: string | null, values: T, orgId?: string): Promise<{ orgId: string }> {
+  if (USE_MOCK) {
+    await new Promise((r) => setTimeout(r, 500));
+    return { orgId: orgId ?? "o1" };
+  }
+  return request<{ orgId: string }>(orgId ? `/api/orgs/${orgId}` : "/api/orgs", {
+    method: orgId ? "PATCH" : "POST",
+    token,
+    body: JSON.stringify(values),
+  });
+}
+
+/* ─────────── 클랜원 모집 글 ─────────── */
+
+/** GET /api/clans/me/brief — 글쓰기 머리말 · 우리 클랜 게임 표시용 (클랜장 · 운영진) */
+export async function getRecruitClan(token: string | null): Promise<RecruitClanBrief> {
+  if (USE_MOCK) return mockRecruitClan;
+  return request<RecruitClanBrief>("/api/clans/me/brief", { token });
+}
+
+/** 등록 POST /api/clans/{clanId}/recruits · 수정 PATCH /api/clans/{clanId}/recruits/{recruitId}
+ *  status DRAFT(임시저장) | OPEN(게시). imageUrl 은 uploadFile 로 먼저 올린 주소 · 원본 가로세로도 함께 */
+export async function saveRecruit(
+  token: string | null,
+  clanId: string,
+  values: RecruitFormValues & { status: "DRAFT" | "OPEN"; closesAt: string | null },
+  recruitId?: string
+): Promise<{ recruitId: string }> {
+  if (USE_MOCK) {
+    await new Promise((r) => setTimeout(r, 500));
+    return { recruitId: recruitId ?? `rc${Date.now()}` };
+  }
+  return request<{ recruitId: string }>(recruitId ? `/api/clans/${clanId}/recruits/${recruitId}` : `/api/clans/${clanId}/recruits`, {
+    method: recruitId ? "PATCH" : "POST",
+    token,
+    body: JSON.stringify(values),
+  });
+}
+
+/** DELETE /api/clans/{clanId}/recruits/{recruitId} · POST …/close (먼저 마감) */
+export async function deleteRecruit(token: string | null, clanId: string, recruitId: string): Promise<void> {
+  if (USE_MOCK) return;
+  await request<void>(`/api/clans/${clanId}/recruits/${recruitId}`, { method: "DELETE", token });
+}
+export async function closeRecruit(token: string | null, clanId: string, recruitId: string): Promise<void> {
+  if (USE_MOCK) return;
+  await request<void>(`/api/clans/${clanId}/recruits/${recruitId}/close`, { method: "POST", token });
+}
+
+/** GET /api/recruits — 게시 중(OPEN)인 모집 글, 최근 등록 순. 필터는 화면에서 (서버는 ?game=&server=&act=&cond=&q=) */
+export async function getRecruits(): Promise<RecruitListItem[]> {
+  if (USE_MOCK) return structuredClone(mockRecruitList);
+  return request<RecruitListItem[]>("/api/recruits");
+}
+
+/** GET /api/recruits/{id} — 없거나 내려간 글이면 null */
+export async function getRecruit(token: string | null, id: string, mockAsOwner = false): Promise<RecruitDetail | null> {
+  if (USE_MOCK) return mockRecruitDetail(id, mockAsOwner);
+  try {
+    return await request<RecruitDetail>(`/api/recruits/${id}`, { token });
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 404) return null;
+    throw e;
+  }
+}
+
+/** POST /api/recruits/{id}/join { interestGames, message } — 신청함(가입)으로 · 신청자 디스코드 공개 */
+export async function sendRecruitJoin(token: string | null, id: string, body: { interestGames: string[]; message: string }): Promise<void> {
+  if (USE_MOCK) return;
+  await request<void>(`/api/recruits/${id}/join`, { method: "POST", token, body: JSON.stringify(body) });
+}
+
+/** DELETE /api/recruits/{id}/join — 승인 전 신청 취소 · 디스코드 다시 가림 */
+export async function cancelRecruitJoin(token: string | null, id: string): Promise<void> {
+  if (USE_MOCK) return;
+  await request<void>(`/api/recruits/${id}/join`, { method: "DELETE", token });
+}
+
+/** GET /api/clans/me/role — 내 클랜 역할 (없으면 null). 모집 글 쓰기 버튼 · 관리 메뉴 표시용
+ *  서버 컴포넌트에서는 쿠키(lftall_session)로 판단합니다 */
+export async function getMyClanRole(token: string | null): Promise<"LEADER" | "STAFF" | "MEMBER" | null> {
+  if (USE_MOCK) return "LEADER";
+  try {
+    const r = await request<{ role: "LEADER" | "STAFF" | "MEMBER" | null }>("/api/clans/me/role", { token });
+    return r.role;
+  } catch {
+    return null;
+  }
+}
+
+/** PATCH /api/board/{id} — 내 글 수정 (종류는 못 바꿈). 신청한 사람에게 "글이 수정됐어요" 알림 */
+export async function updateBoardPost(token: string | null, id: string, body: BoardPost & { startsAt: string }): Promise<void> {
+  if (USE_MOCK) return;
+  await request<void>(`/api/board/${id}`, { method: "PATCH", token, body: JSON.stringify(body) });
+}
+
+/** POST /api/board/{id}/close — "구했어요 · 마감". 받은 신청은 마감됨으로 */
+export async function closeBoardPost(token: string | null, id: string): Promise<void> {
+  if (USE_MOCK) return;
+  await request<void>(`/api/board/${id}/close`, { method: "POST", token });
+}
+
+/* ─────────── 지원자 처리 (구단) ─────────── */
+
+/** PATCH /api/org/postings/{postingId}/applications/{applicationId} { status }
+ *  응답 notified: 이번 변경으로 선수에게 보낸 알림 (보류 · 검토 중 · 같은 결과 다시 = null)
+ *  합격: 사이트 알림 + 디스코드 DM "지원 결과: 합격" · 불합격: 사이트 알림 "지원이 마감됐어요"
+ *  결과가 뒤집히면 "결과 변경" 알림을 한 번 더 — 지원 건마다 보낸 알림을 기록해 같은 알림은 막습니다 */
+export async function setApplicationStatus(
+  token: string | null,
+  postingId: string,
+  applicationId: string,
+  status: "REVIEW" | "HOLD" | "PASS" | "FAIL"
+): Promise<{ notified: { kind: "PASS" | "FAIL"; at: string } | null }> {
+  if (USE_MOCK) {
+    await new Promise((r) => setTimeout(r, 300));
+    return { notified: null };
+  }
+  return request(`/api/org/postings/${postingId}/applications/${applicationId}`, { method: "PATCH", token, body: JSON.stringify({ status }) });
+}
+
+/** PUT /api/org/postings/{postingId}/applications/{applicationId}/memo { memo } — 구단 안에서만 보임 · 빈 값이면 삭제 */
+export async function saveApplicationMemo(token: string | null, postingId: string, applicationId: string, memo: string): Promise<void> {
+  if (USE_MOCK) return;
+  await request<void>(`/api/org/postings/${postingId}/applications/${applicationId}/memo`, { method: "PUT", token, body: JSON.stringify({ memo }) });
+}
+
+/* ─────────── 내 프로필 저장 ─────────── */
+
+/** PATCH /api/players/{playerId} (본인 · PLAYER 토큰) — 사진 · 하이라이트 썸네일은 uploadFile 로 먼저 올린 주소 */
+export async function saveMyProfile(token: string | null, playerId: string, body: Record<string, unknown>): Promise<void> {
+  if (USE_MOCK) {
+    await new Promise((r) => setTimeout(r, 400));
+    return;
+  }
+  await request<void>(`/api/players/${playerId}`, { method: "PATCH", token, body: JSON.stringify(body) });
+}
+
+/* ─────────── 알림 ─────────── */
+
+/** GET /api/notifications?cursor= — 최신순 · 90일 보관 · 사이트 알림은 설정과 상관없이 항상 쌓임 */
+export async function getNotifications(token: string | null): Promise<AppNotification[]> {
+  if (USE_MOCK) return mockNotifications();
+  return request<AppNotification[]>("/api/notifications", { token });
+}
+
+/** POST /api/notifications/{id}/read */
+export async function markNotificationRead(token: string | null, id: string): Promise<void> {
+  if (USE_MOCK) return;
+  await request<void>(`/api/notifications/${id}/read`, { method: "POST", token });
+}
+
+/** POST /api/notifications/read-all */
+export async function markAllNotificationsRead(token: string | null): Promise<void> {
+  if (USE_MOCK) return;
+  await request<void>("/api/notifications/read-all", { method: "POST", token });
+}

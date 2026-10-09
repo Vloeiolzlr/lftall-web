@@ -1,0 +1,40 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { Banner } from "@/lib/home";
+import { BannerLayer } from "./BannerLayer";
+
+const BAND_MS = 6000;
+
+const arrow =
+  "pointer-events-none absolute top-1/2 z-[5] inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-[rgba(10,12,15,.55)] text-[17px] text-[#f1f3f5] opacity-0 transition-[background-color,opacity] duration-200 ease-lfall hover:bg-[rgba(10,12,15,.8)] group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100";
+
+export function BandCarousel({ banners }: { banners: Banner[] }) {
+  const [idx, setIdx] = useState(0);
+
+  // 수동으로 넘기면 idx 가 바뀌어 타이머가 처음부터 다시 셉니다.
+  useEffect(() => {
+    if (banners.length < 2) return;
+    const t = setTimeout(() => setIdx((i) => (i + 1) % banners.length), BAND_MS);
+    return () => clearTimeout(t);
+  }, [idx, banners.length]);
+
+  const go = (d: number) => setIdx((i) => (i + d + banners.length) % banners.length);
+
+  return (
+    <div className="group relative aspect-[20/3] min-h-[120px] overflow-hidden rounded-card border border-hair bg-surface">
+      {banners.map((b, i) => (
+        <BannerLayer key={i} banner={b} active={i === idx} />
+      ))}
+      <button type="button" aria-label="이전 배너" onClick={() => go(-1)} className={`${arrow} left-3.5`}>
+        ‹
+      </button>
+      <button type="button" aria-label="다음 배너" onClick={() => go(1)} className={`${arrow} right-3.5`}>
+        ›
+      </button>
+      <span className="tabular absolute bottom-3 right-[60px] z-[5] opacity-0 transition-opacity duration-200 ease-lfall group-hover:opacity-100 group-focus-within:opacity-100 rounded-badge bg-[rgba(10,12,15,.55)] px-2 py-0.5 text-[13px] font-semibold text-[#f1f3f5]">
+        {idx + 1} / {banners.length}
+      </span>
+    </div>
+  );
+}

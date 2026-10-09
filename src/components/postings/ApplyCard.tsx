@@ -1,0 +1,309 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+
+/** 지원 카드를 보는 사람 — 서버 세션 + 프로필 완성도로 판정합니다 */
+export type ApplyViewer = "GUEST" | "PLAYER" | "PLAYER_INCOMPLETE" | "OTHER_ORG";
+
+const primary =
+  "flex h-12 w-full items-center justify-center rounded-control bg-accent-fill text-[15px] font-bold text-accent-fill-ink transition-[filter] duration-200 ease-lfall hover:brightness-95";
+const primaryShadow = {
+  boxShadow: "0 0 0 1px var(--accent-fill), 0 8px 24px color-mix(in srgb, var(--accent-fill) 30%, transparent)",
+} as const;
+const fade = (k: number) => ({ animation: `${k % 2 ? "lf-fade-b" : "lf-fade-a"} .3s cubic-bezier(0.4,0,0.2,1) both` });
+
+export function ApplyCard({
+  postingId,
+  postingTitle,
+  viewer,
+  closed,
+  missingFields = [],
+  discord,
+  email,
+  onApply,
+  applied,
+  orgName,
+  applicantContact,
+  onCancel,
+}: {
+  postingId: string;
+  postingTitle: string;
+  viewer: ApplyViewer;
+  closed: boolean;
+  /** PLAYER_INCOMPLETE 일 때 비어 있는 프로필 항목 — GET /api/me/profile/completeness */
+  missingFields?: string[];
+  discord?: string;
+  email?: string;
+  /** 2단계 지원 창을 여는 자리 */
+  onApply: () => void;
+  /** 이미 지원했으면 — GET /api/postings/{id}/applications/me */
+  applied?: { appliedAt: string; message: string } | null;
+  orgName: string;
+  /** 완료 안내에 쓰는 내 연락처 */
+  applicantContact: { email: string; discord?: string; discordLinked: boolean };
+  /** 지원 취소 (확인 창은 이 카드가 띄웁니다) */
+  onCancel: () => void;
+}) {
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const [loginOpen, setLoginOpen] = useState(false);
+  const next = `/postings/${postingId}`;
+  const isApplied = viewer === "PLAYER" && !!applied;
+  const viewKey = ["GUEST", "PLAYER", "PLAYER_INCOMPLETE", "OTHER_ORG"].indexOf(viewer) + (isApplied ? 1 : 0);
+
+  return (
+    <section className="rounded-card border border-hair bg-surface p-5 shadow-card dark:shadow-card-dark">
+      <h2 className="text-[17px] font-bold text-ink">지원하기</h2>
+      <p className="mb-4 mt-2 text-[13px] leading-relaxed text-dim [text-wrap:pretty]">
+        {isApplied
+          ? "이 공고에 지원했습니다."
+          : viewer === "OTHER_ORG"
+          ? "이 공고는 선수 지원용입니다."
+          : "프로필 하나로 바로 지원합니다. 별도 이력서는 필요 없어요."}
+      </p>
+
+      {/* 마감이면 누구든 막고, 그다음 보는 사람별로 분기합니다 */}
+      <div key={`${viewKey}-${closed}`} style={fade(viewKey)}>
+        {isApplied && applied ? (
+          <>
+            <div className="rounded-control border border-accent-fill bg-accent-soft p-4">
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-7 w-7 flex-none items-center justify-center rounded-full bg-accent-fill text-[15px] font-extrabold text-accent-fill-ink">✓</span>
+                <div className="min-w-0">
+                  <div className="text-[15px] font-extrabold text-accent">지원 완료</div>
+                  <div className="tabular mt-px text-[13px] text-ink">
+                    {applied.appliedAt.replaceAll("-", ".")} 지원 · {orgName}에 알림을 보냈어요
+                  </div>
+                </div>
+              </div>
+              {applied.message && (
+                <div className="mt-3 rounded-control bg-bg px-3 py-2.5">
+                  <div className="text-[13px] font-semibold text-dim">남긴 메시지</div>
+                  <p className="mt-1 line-clamp-3 whitespace-pre-wrap break-words text-[13px] leading-[1.6] text-ink">{applied.message}</p>
+                </div>
+              )}
+            </div>
+            <div className="mt-3 grid gap-2">
+              <div className="text-[13px] font-bold text-ink">다음은 구단이 연락할 차례예요</div>
+              <p className="text-[13px] leading-[1.6] text-dim [text-wrap:pretty]">
+                {applicantContact.discordLinked
+                  ? `구단이 프로필을 보고 디스코드(${applicantContact.discord})나 이메일로 연락합니다. 디스코드 DM과 메일함을 확인해 주세요.`
+                  : `구단이 프로필을 보고 이메일(${applicantContact.email})로 연락합니다. 디스코드를 연결하면 DM으로도 받을 수 있어요.`}
+              </p>
+            </div>
+            <div className="mt-3.5 flex flex-wrap items-center gap-2.5">
+              <Link
+                href="/me/profile"
+                className="inline-flex h-10 items-center rounded-control border border-hair bg-surface px-3.5 text-[15px] font-semibold text-ink transition-[border-color,background-color] duration-200 ease-lfall hover:border-accent-fill hover:bg-surface-2"
+              >
+                보낸 프로필 보기
+              </Link>
+              {!closed && (
+                <button
+                  type="button"
+                  onClick={() => setCancelOpen(true)}
+                  className="ml-auto text-[13px] font-semibold text-dim underline underline-offset-[3px] transition-colors duration-200 ease-lfall hover:text-danger"
+                >
+                  지원 취소
+                </button>
+              )}
+            </div>
+          </>
+        ) : closed || viewer === "OTHER_ORG" ? (
+          <>
+            <button
+              type="button"
+              disabled
+              className="flex h-12 w-full cursor-not-allowed items-center justify-center rounded-control border border-hair bg-surface-2 text-[15px] font-bold text-dim"
+            >
+              {closed ? "마감된 공고입니다" : "선수 계정만 지원할 수 있습니다"}
+            </button>
+            <p className="mt-2.5 text-[13px] leading-snug text-dim [text-wrap:pretty]">
+              {closed
+                ? "이 공고는 모집이 끝났습니다. 아래 비슷한 공고를 둘러보세요."
+                : "구단 계정으로는 지원할 수 없어요. 협업이나 문의는 아래 연락처로 직접 연락해 주세요."}
+            </p>
+          </>
+        ) : viewer === "GUEST" ? (
+          <>
+            <button type="button" onClick={() => setLoginOpen(true)} className={primary} style={primaryShadow}>
+              로그인하고 지원하기
+            </button>
+            <p className="mt-2.5 text-[13px] leading-snug text-dim">로그인하면 이 공고로 다시 돌아옵니다.</p>
+          </>
+        ) : viewer === "PLAYER_INCOMPLETE" ? (
+          <>
+            <div className="rounded-control bg-accent-soft p-3.5">
+              <div className="text-[15px] font-bold text-accent">프로필을 먼저 완성해 주세요</div>
+              <p className="mb-2.5 mt-1 text-[13px] leading-snug text-ink">
+                지원할 때 프로필이 이력서로 첨부됩니다. 아래 항목이 비어 있어요.
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {missingFields.map((m) => (
+                  <span
+                    key={m}
+                    className="inline-flex items-center rounded-badge border bg-bg px-[9px] py-[3px] text-[13px] font-semibold text-ink"
+                    style={{ borderColor: "color-mix(in srgb, var(--accent-fill) 40%, transparent)" }}
+                  >
+                    {m}
+                  </span>
+                ))}
+              </div>
+            </div>
+            <Link href={`/me/profile?next=${encodeURIComponent(next)}`} className={`${primary} mt-3`} style={primaryShadow}>
+              프로필 완성하기 →
+            </Link>
+          </>
+        ) : (
+          <>
+            <button type="button" onClick={onApply} className={primary} style={primaryShadow}>
+              지원하기
+            </button>
+            <ul className="mt-3 grid gap-1.5">
+              {["내 프로필이 이력서로 첨부됩니다", "구단에 디스코드 DM으로 바로 알림이 갑니다"].map((t) => (
+                <li key={t} className="flex gap-2 text-[13px] leading-normal text-dim">
+                  <span className="mt-[7px] h-[5px] w-[5px] flex-none rounded-full bg-accent-fill" />
+                  {t}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </div>
+
+      <div className="mt-[18px] border-t border-hair pt-3.5">
+        <div className="text-[13px] font-semibold text-dim">직접 문의</div>
+        {viewer === "GUEST" ? (
+          <div className="mt-2.5 flex items-center gap-2 rounded-control bg-surface-2 px-3 py-2.5">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden className="flex-none text-dim">
+              <rect x="4" y="11" width="16" height="10" rx="2" />
+              <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+            </svg>
+            <span className="text-[13px] text-dim">디스코드 · 이메일은 로그인 후 공개됩니다</span>
+          </div>
+        ) : (
+          <div className="mt-2.5 grid gap-2">
+            {discord && (
+              <div className="flex items-baseline gap-2">
+                <span className="w-16 flex-none text-[13px] text-dim">디스코드</span>
+                <span className="tabular text-[13px] font-semibold text-ink">{discord}</span>
+              </div>
+            )}
+            {email && (
+              <div className="flex items-baseline gap-2">
+                <span className="w-16 flex-none text-[13px] text-dim">이메일</span>
+                <span className="tabular break-all text-[13px] font-semibold text-ink">{email}</span>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {loginOpen && <LoginPrompt title={postingTitle} next={next} onClose={() => setLoginOpen(false)} />}
+      {cancelOpen && (
+        <CancelConfirm
+          orgName={orgName}
+          onClose={() => setCancelOpen(false)}
+          onConfirm={() => {
+            setCancelOpen(false);
+            onCancel();
+          }}
+        />
+      )}
+    </section>
+  );
+}
+
+function LoginPrompt({ title, next, onClose }: { title: string; next: string; onClose: () => void }) {
+  const firstRef = useRef<HTMLAnchorElement>(null);
+  useEffect(() => {
+    firstRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  const login = `/login?next=${encodeURIComponent(next)}`;
+  const opt =
+    "flex h-[46px] items-center gap-2.5 rounded-control border border-hair bg-surface px-4 text-[15px] font-semibold text-ink transition-[border-color,background-color] duration-200 ease-lfall hover:border-accent-fill hover:bg-surface-2";
+
+  return (
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[rgba(16,16,16,.55)] px-4 py-6">
+      <div className="fixed inset-0" onClick={onClose} />
+      <div
+        role="dialog"
+        aria-modal
+        aria-labelledby="login-prompt-title"
+        className="relative w-full max-w-[420px] rounded-card border border-hair bg-bg p-6 shadow-[0_24px_64px_rgba(16,16,16,.28)]"
+        style={fade(0)}
+      >
+        <span className="inline-flex items-center rounded-badge bg-accent-soft px-2 py-[3px] text-[13px] font-semibold text-accent">로그인 필요</span>
+        <h2 id="login-prompt-title" className="mt-3 text-[17px] font-extrabold tracking-[-0.02em] text-ink">
+          로그인하고 지원하세요
+        </h2>
+        <p className="mt-2 text-[15px] leading-[1.65] text-dim [text-wrap:pretty]">
+          선수 계정으로 로그인하면 <strong className="text-ink">{title}</strong> 공고로 바로 돌아옵니다.
+        </p>
+        {/* 실제 OAuth 시작은 /login 화면이 맡습니다 — provider 힌트만 넘깁니다 */}
+        <div className="mt-5 grid gap-2.5">
+          <Link ref={firstRef} href={`${login}&provider=google`} className={opt}>
+            <span className="flex h-[22px] w-[22px] flex-none items-center justify-center rounded-full border border-hair text-[13px] font-extrabold">G</span>
+            구글로 계속하기
+          </Link>
+          <Link href={`${login}&provider=discord`} className={opt}>
+            <DiscordMark />
+            디스코드로 계속하기
+          </Link>
+        </div>
+        <p className="mt-3.5 text-[13px] leading-snug text-dim">
+          처음이면 가입 화면으로 이어집니다. 디스코드로 시작하면 지원 알림 연결까지 한 번에 끝납니다.
+        </p>
+        <button
+          type="button"
+          onClick={onClose}
+          className="mt-4 inline-flex h-10 items-center rounded-control border border-hair px-3.5 text-[15px] font-semibold text-ink transition-[border-color,background-color] duration-200 ease-lfall hover:border-accent-fill hover:bg-surface-2"
+        >
+          나중에 할게요
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function CancelConfirm({ orgName, onClose, onConfirm }: { orgName: string; onClose: () => void; onConfirm: () => void }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+  return (
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[rgba(16,16,16,.55)] px-4 py-6">
+      <div className="fixed inset-0" onClick={onClose} />
+      <div role="dialog" aria-modal className="relative w-full max-w-[420px] rounded-card border border-hair bg-bg p-6 shadow-[0_24px_64px_rgba(16,16,16,.28)]" style={fade(0)}>
+        <h2 className="text-[17px] font-extrabold tracking-[-0.02em] text-ink">지원을 취소할까요?</h2>
+        <p className="mt-2.5 text-[15px] leading-[1.65] text-dim [text-wrap:pretty]">
+          {orgName}의 지원자 목록에서 빠집니다. 이미 보낸 디스코드 DM은 되돌릴 수 없어요. 마감 전이라면 다시 지원할 수 있습니다.
+        </p>
+        <div className="mt-5 flex flex-wrap gap-2.5">
+          <button type="button" onClick={onConfirm} className="inline-flex h-[42px] items-center rounded-control bg-danger px-[18px] text-[15px] font-bold text-white transition-[filter] duration-200 ease-lfall hover:brightness-90">
+            지원 취소
+          </button>
+          <button type="button" onClick={onClose} className="inline-flex h-[42px] items-center rounded-control border border-hair px-[18px] text-[15px] font-semibold text-ink transition-[border-color,background-color] duration-200 ease-lfall hover:border-accent-fill hover:bg-surface-2">
+            유지하기
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function DiscordMark() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden className="flex-none">
+      <path
+        fill="currentColor"
+        d="M20.32 4.94A19.8 19.8 0 0 0 15.43 3.4l-.24.48c-1.99-.3-3.98-.3-5.96 0L8.99 3.4a19.8 19.8 0 0 0-4.9 1.54C1 9.6-.2 14.5.36 19.4a19.9 19.9 0 0 0 6.05 3.07l.7-1.1c-.7-.26-1.36-.58-1.98-.96l.48-.37c3.9 1.83 8.14 1.83 12.02 0l.49.37c-.62.38-1.29.7-1.99.96l.7 1.1a19.9 19.9 0 0 0 6.05-3.07c.66-5.67-1.14-10.53-3.56-14.46ZM8.2 16.1c-1.18 0-2.15-1.09-2.15-2.42S7 11.25 8.2 11.25c1.2 0 2.17 1.1 2.15 2.43 0 1.33-.96 2.42-2.15 2.42Zm7.6 0c-1.18 0-2.15-1.09-2.15-2.42s.95-2.43 2.15-2.43 2.17 1.1 2.15 2.43c0 1.33-.95 2.42-2.15 2.42Z"
+      />
+    </svg>
+  );
+}

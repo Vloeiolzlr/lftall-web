@@ -1,0 +1,32 @@
+"use client";
+
+import { DatePicker } from "@/components/ui/DatePicker";
+
+const timeField =
+  "tabular h-11 w-[96px] flex-none rounded-control border border-hair bg-surface px-3 text-[15px] text-ink outline-none transition-[border-color,box-shadow] duration-200 ease-lfall placeholder:text-dim focus:border-accent-fill focus:shadow-[0_0_0_3px_var(--accent-soft)]";
+
+/** 날짜(달력) + 시각(HH:mm) — 값은 "YYYY-MM-DDTHH:mm", 비우면 "" */
+export function DateTimeField({ value, onChange, placeholder, defaultTime = "09:00" }: { value: string; onChange: (v: string) => void; placeholder: string; defaultTime?: string }) {
+  const [date, time = ""] = value ? value.split("T") : ["", ""];
+  return (
+    <div className="flex items-start gap-2">
+      <div className="min-w-0 flex-1">
+        <DatePicker value={date} onChange={(d) => onChange(d ? `${d}T${time || defaultTime}` : "")} placeholder={placeholder} />
+      </div>
+      <input
+        aria-label="시각"
+        inputMode="numeric"
+        disabled={!date}
+        value={time}
+        placeholder={defaultTime}
+        onChange={(e) => {
+          const t = e.target.value.replace(/[^\d:]/g, "").slice(0, 5);
+          onChange(date ? `${date}T${t}` : "");
+        }}
+        className={`${timeField} disabled:opacity-45`}
+      />
+    </div>
+  );
+}
+
+export const timeValid = (v: string) => !v || /^\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):[0-5]\d$/.test(v);
