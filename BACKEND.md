@@ -7,7 +7,7 @@
 - 엔드포인트 목록: [API.md](./API.md) (121개 · 화면 묶음별 목차)
 - 데이터 타입 원본: `src/lib/*.ts` — 백엔드 DTO 는 이 타입과 **필드 이름·대소문자까지 같게** 맞춰 주세요.
 - 연결 방법: `.env.local` 에 `NEXT_PUBLIC_API_BASE_URL=https://api.…` 를 넣으면 목업 대신 실제 API 를 부릅니다. 비우면 다시 목업.
-- 백엔드 스택: **Java 17+ · Spring Boot 3** (아래 "Spring Boot 구현 메모" 참고)
+- 백엔드 스택: **Java 25 · Spring Boot 4.1** (아래 "Spring Boot 구현 메모" 참고)
 
 ---
 
@@ -178,7 +178,7 @@
 
 ## 12. Spring Boot 구현 메모
 
-- **버전**: Java 17+ · Spring Boot 3.x · Spring Security 6 · Spring Data JPA · PostgreSQL 16 · Flyway(스키마 버전 관리)
+- **버전**: Java 25 (LTS) · Spring Boot 4.1 · Spring Security 7 · Spring Data JPA(Hibernate 7) · PostgreSQL 18 · Flyway(스키마 버전 관리) · Gradle 9
 - **규모 대비**: PgBouncer(transaction 모드) + HikariCP · 자주 바뀌는 표는 autovacuum 표 단위 조정 · 알림 · 처리 기록은 월별 파티션(알림은 90일 지나면 파티션째 삭제) · 목록 화면은 읽기 복제본으로 분리할 수 있게 `@Transactional(readOnly = true)` 구분
 - **JSON**: Jackson 기본 `camelCase` 가 프론트 타입과 같습니다 — `@JsonNaming` 으로 바꾸지 마세요. `null` 필드는 빼서 내려도 됩니다(`@JsonInclude(NON_NULL)`) — 프론트 타입의 선택 필드(`?`)와 맞습니다. 단 **연락처처럼 권한으로 숨기는 필드는 반드시 빼서** 내려 주세요.
 - **시간**: `spring.jackson.serialization.write-dates-as-timestamps=false`, `spring.jpa.properties.hibernate.jdbc.time_zone=UTC`, 엔티티는 `Instant` / `LocalDate`. 서버 JVM 기본 시간대에 기대지 마세요.

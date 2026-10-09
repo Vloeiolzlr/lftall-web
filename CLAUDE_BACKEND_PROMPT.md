@@ -17,9 +17,10 @@
 - `src/lib/*.ts` — 요청·응답 타입의 원본. DTO 필드 이름과 선택 여부는 이 타입과 똑같이 맞춰.
 
 **기술 스택**
-- 언어/프레임워크: **Java 17+ · Spring Boot 3** (Spring Security 6 · Spring Data JPA · Flyway)
-- DB: PostgreSQL 16 (+ PgBouncer)
-- 빌드: Gradle (Kotlin DSL)
+- 언어/프레임워크: **Java 25 (LTS) · Spring Boot 4.1** (Spring Framework 7 · Spring Security 7 · Spring Data JPA · Flyway)
+- DB: PostgreSQL 18 (+ PgBouncer) — 19 가 정식 출시되고 관리형 서비스(RDS 등)가 지원하면 올림
+- 빌드: Gradle 9 (Kotlin DSL)
+- 참고: Spring Boot 4 는 Jackson 3 을 써. 설정 키 · 패키지 이름이 3.x 자료와 다를 수 있으니 4.x 기준으로 알려줘
 - 인증: 이메일 + 구글 OAuth + 디스코드 OAuth, httpOnly 쿠키 `lftall_session` · `lftall_role`
 - 디스코드 봇: 클랜 서버 확인 · DM 알림 (JDA 또는 Discord4J)
 - 시간: DB 는 UTC(`Instant`), 응답은 ISO 8601 — **BACKEND.md 10장** 그대로
