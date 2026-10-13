@@ -227,7 +227,7 @@ function TeamBoard({
   };
   const uploadShots = async () => {
     const token = readSession()?.accessToken ?? null;
-    return Promise.all(shots.map((x) => uploadFile(token, x.file)));
+    return Promise.all(shots.map((x) => uploadFile(token, x.file, "WAR_SHOT")));
   };
 
 

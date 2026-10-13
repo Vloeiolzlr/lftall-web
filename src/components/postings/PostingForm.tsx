@@ -222,7 +222,7 @@ export function PostingForm({
       const withUrls = await Promise.all(
         blocks.map(async (b) => {
           const f = (b as Block & { file?: File }).file;
-          return f ? { ...b, imageUrl: await uploadFile(token(), f), file: undefined } : b;
+          return f ? { ...b, imageUrl: await uploadFile(token(), f, "POSTING_IMAGE"), file: undefined } : b;
         })
       );
       const { postingId: id } = await savePosting(token(), { ...current, status, blocks: withUrls }, isEdit ? postingId : undefined);

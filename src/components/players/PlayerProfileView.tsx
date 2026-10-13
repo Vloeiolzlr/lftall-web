@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useState } from "react";
 import { PlayerProfile, PlayerSummary } from "@/lib/types";
+import { players as playersApi } from "@/lib/api";
+import { readSession } from "@/lib/session";
 import { glow } from "@/lib/home";
 import { PageEntrance } from "@/components/PageEntrance";
 import { EMPTY_PLAYER_FILTERS, playerQueryString } from "@/lib/players";
@@ -35,6 +37,8 @@ const ddayClass = {
 } as const;
 
 type DemoView = "GUEST" | "ORG" | "SELF";
+/** 서버 모드에서 page.tsx 가 정해 주는 보는 사람 — 비로그인 · 로그인(구단 · 다른 선수) · 본인 */
+export type PlayerViewer = "GUEST" | "MEMBER" | "SELF";
 
 const DEMO_VIEWS: { value: DemoView; label: string }[] = [
   { value: "GUEST", label: "비로그인" },
@@ -46,21 +50,33 @@ export function PlayerProfileView({
   player,
   matches = [],
   similar = [],
-  isSelf: initialSelf = false,
+  viewer,
 }: {
   player: PlayerProfile;
   matches?: PlayerMatch[];
   /** 같은 게임·포지션의 다른 선수 (page.tsx 에서 pickSimilarPlayers 로 고름) */
   similar?: PlayerSummary[];
-  /** 세션의 playerId 가 일치하면 true — 넘기면 데모 스위치를 제거하세요 */
-  isSelf?: boolean;
+  /** 서버 모드: 보는 사람. 없으면(목업) 위에 데모 스위치를 보여 줍니다 */
+  viewer?: PlayerViewer;
 }) {
-  // 데모 스위치 — 실제 배포에서는 세션에서 판정해 이 상태와 스위치를 제거하세요.
-  const [demoView, setDemoView] = useState<DemoView>(initialSelf ? "SELF" : "ORG");
+  // 목업은 데모 스위치로 바꿔 보고, 서버 모드는 viewer 그대로 (MEMBER = 데모의 "로그인 사용자")
+  const [demoView, setDemoView] = useState<DemoView>(viewer ? (viewer === "MEMBER" ? "ORG" : viewer) : "ORG");
   const guest = demoView === "GUEST";
   const selfView = demoView === "SELF";
   const [openToOffers, setOpenToOffers] = useState(player.openToOffers);
-
+  const [offersError, setOffersError] = useState<string | null>(null);
+  // 본인 카드의 "영입 제안 받기" — 서버 모드는 PATCH /api/players/me/offers, 실패하면 되돌림
+  const changeOffers = async (next: boolean) => {
+    setOpenToOffers(next);
+    setOffersError(null);
+    if (!viewer) return;
+    try {
+      await playersApi.setOpenToOffers("me", next, readSession()?.accessToken ?? "");
+    } catch {
+      setOpenToOffers(!next);
+      setOffersError("바꾸지 못했어요. 잠시 후 다시 시도해 주세요");
+    }
+  };
   const age = player.birthYear ? `${new Date().getFullYear() - player.birthYear}세` : "비공개";
   const picksLabel =
     player.gameTitle === "발로란트"
@@ -115,7 +131,8 @@ export function PlayerProfileView({
 
   return (
     <>
-      {/* 데모용 뷰 스위치 — 서버에서 본인 판정이 붙으면 이 블록을 지우세요 */}
+      {/* 데모용 뷰 스위치 — 목업 모드에만 */}
+      {!viewer && (
       <div className="border-b border-hair bg-surface">
         <div className="mx-auto flex max-w-[1280px] flex-wrap items-center gap-3 px-6 py-2.5">
           <span className="text-[13px] text-dim">데모 · 보는 사람</span>
@@ -142,6 +159,7 @@ export function PlayerProfileView({
           </span>
         </div>
       </div>
+      )}
 
       {/* 상단 띠 · 사이드 카드가 들어올 때 차례로 등장합니다 */}
       <PageEntrance />
@@ -468,9 +486,9 @@ export function PlayerProfileView({
                   >
                     프로필 수정
                   </Link>
-                  {/* TODO: PATCH /api/players/{id}/offers (PLAYER 토큰) */}
-                  <Toggle checked={openToOffers} onChange={setOpenToOffers} label="영입 제안 받기" />
+                  <Toggle checked={openToOffers} onChange={(next) => void changeOffers(next)} label="영입 제안 받기" />
                 </div>
+                {offersError && <p className="mt-2 text-[13px] font-medium text-danger">{offersError}</p>}
                 <p className="mt-3.5 text-[13px] leading-snug text-dim">
                   끄면 선수 찾기 목록에서 숨겨지고 연락 채널도 가려집니다.
                 </p>
@@ -484,7 +502,7 @@ export function PlayerProfileView({
                   {player.views.toLocaleString("ko-KR")}
                 </span>
                 <span className="text-sm text-dim">조회수</span>
-                <span className="tabular ml-auto text-[13px] text-dim">{player.updatedAt} 수정</span>
+                <span className="tabular ml-auto text-[13px] text-dim">{player.updatedAt.slice(0, 10)} 수정</span>
               </div>
               <p className="mt-3 text-[13px] leading-snug text-dim">
                 {selfView

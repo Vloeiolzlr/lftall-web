@@ -116,7 +116,7 @@ export function RecruitForm({ clan, initial, recruitId }: { clan: RecruitClanBri
     setSaveError(null);
     try {
       const token = readSession()?.accessToken ?? null;
-      const imageUrl = img ? await uploadFile(token, img.file) : keptImage?.url;
+      const imageUrl = img ? await uploadFile(token, img.file, "RECRUIT_IMAGE") : keptImage?.url;
       const values: RecruitFormValues & { status: "DRAFT" | "OPEN"; closesAt: string | null } = {
         title: title.trim(),
         extraGames: extras,

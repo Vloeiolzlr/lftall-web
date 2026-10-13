@@ -231,8 +231,8 @@ export function OrgOnboardingForm({
     try {
       const session = readSession();
       const token = session?.accessToken ?? null;
-      const logoUrl = logo?.file ? await uploadFile(token, logo.file) : logo?.url;
-      const verifyFileUrl = verify !== "LATER" && verifyFile ? await uploadFile(token, verifyFile) : undefined;
+      const logoUrl = logo?.file ? await uploadFile(token, logo.file, "ORG_LOGO") : logo?.url;
+      const verifyFileUrl = verify !== "LATER" && verifyFile ? await uploadFile(token, verifyFile, "VERIFY_DOC") : undefined;
       await saveOrg(token, { ...current, links, logoUrl, verifyFileUrl }, isEdit ? orgId : undefined);
       if (isEdit) setSaved({ ...current, links: cloneLinks(links) });
       else if (session && session.role !== "ORG") saveSession({ ...session, role: "ORG" });
