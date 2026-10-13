@@ -1,5 +1,7 @@
 // 백엔드(Spring Boot) 연동 경계. 화면은 이 파일만 알고, DTO→뷰 모델 변환도 여기서 합니다.
 // 서버가 준비되기 전에는 NEXT_PUBLIC_API_BASE_URL 을 비워두면 목업으로 동작합니다.
+// 값이 있으면 next.config.mjs 가 /api · /oauth2 를 그 서버로 넘깁니다(프록시).
+// 그래서 요청은 항상 같은 주소(/api/...)로 보내고, 로그인 쿠키도 같은 주소에 저장됩니다.
 import { JobPosting, JobPostingDetail, PlayerProfile, PostingLevel, UserRole } from "./types";
 import { PostingFilters, toQueryString } from "./postings";
 import { AccountSettings, AlertChannel, mockSettings } from "./settings";
@@ -24,6 +26,7 @@ import { ClanProfile, ClanRole, ClanServer, ClanSettings, DiscordServerCheck, MO
 import { ClanApplication, mockClanApplications } from "./admin-clans";
 import { ClanWarDispute, DisputeOutcome, mockDisputes } from "./admin-disputes";
 
+/** 서버 주소 — 목업인지 판단 + 서버 화면에서 직접 부를 때. 브라우저 요청에는 안 붙여요(프록시가 넘겨줌) */
 export const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "";
 export const USE_MOCK = API_BASE === "";
 
@@ -41,13 +44,30 @@ export class ApiError extends Error {
 
 type Init = RequestInit & { token?: string | null };
 
+/** 서버 화면(Server Component)에서 부를 때: 브라우저가 보낸 로그인 쿠키를 서버로 그대로 넘깁니다.
+ *  next/headers 는 서버에서만 되므로 여기서만 불러옵니다. 요청 밖(빌드 등)이면 쿠키 없이 */
+async function serverSessionCookie(): Promise<string | undefined> {
+  try {
+    const { cookies } = await import("next/headers");
+    const value = (await cookies()).get("lftall_session")?.value;
+    return value ? `lftall_session=${value}` : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 async function request<T>(path: string, init: Init = {}): Promise<T> {
   const { token, headers, ...rest } = init;
-  const res = await fetch(`${API_BASE}${path}`, {
+  // 브라우저: 같은 주소(/api/...) → next.config.mjs 프록시가 서버로 넘김
+  // 서버 화면: 프록시를 거치지 않으니 서버 주소를 직접 붙이고, 쿠키도 직접 넘김
+  const onServer = typeof window === "undefined";
+  const cookie = onServer ? await serverSessionCookie() : undefined;
+  const res = await fetch(onServer ? `${API_BASE}${path}` : path, {
     ...rest,
     headers: {
       "Content-Type": "application/json",
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(cookie ? { Cookie: cookie } : {}),
       ...headers,
     },
     cache: "no-store",
@@ -97,6 +117,12 @@ export interface SignupBody {
   agreedToTerms: boolean;
 }
 
+/** GET /api/auth/me — 쿠키 세션으로 지금 로그인한 사람 (토큰은 안 내려옴) */
+export interface AuthMe {
+  role: UserRole;
+  user: NonNullable<AuthTokens["user"]>;
+}
+
 export const auth = {
   login: (email: string, password: string) =>
     request<AuthTokens>("/api/auth/login", {
@@ -110,6 +136,12 @@ export const auth = {
       method: "POST",
       body: JSON.stringify({ refreshToken }),
     }),
+  /** 세션 삭제 + 쿠키 지우기. 로그인 안 했어도 204 */
+  logout: () => request<void>("/api/auth/logout", { method: "POST" }),
+  /** 로그인 안 했으면 401 */
+  me: () => request<AuthMe>("/api/auth/me"),
+  /** Google · Discord 로그인 시작 주소 — 끝나면 서버가 로그인 쿠키를 심고 화면으로 돌려보냅니다 */
+  oauthUrl: (provider: "google" | "discord") => `/oauth2/authorization/${provider}`,
 };
 
 /* ─────────── 공고 ─────────── */
@@ -217,7 +249,7 @@ export async function updateAlert(token: string | null, alertId: string, channel
 
 /** 디스코드 OAuth 시작 주소 — 서버가 state 를 만들고 디스코드로 보낸 뒤 /me/settings?discord=connected 로 돌려보냅니다 */
 export function discordConnectUrl() {
-  return `${API_BASE}/api/me/discord/connect?redirect=${encodeURIComponent("/me/settings")}`;
+  return `/api/me/discord/connect?redirect=${encodeURIComponent("/me/settings")}`;
 }
 
 /** DELETE /api/me/discord — 연결 해제. 서버는 DM 알림을 모두 끄고 공개 프로필의 디스코드 연락처를 숨깁니다 */
@@ -452,7 +484,7 @@ export async function uploadBannerImage(token: string | null, file: File): Promi
   if (USE_MOCK) return URL.createObjectURL(file);
   const body = new FormData();
   body.append("file", file);
-  const res = await fetch(`${API_BASE}/api/admin/uploads`, {
+  const res = await fetch("/api/admin/uploads", {
     method: "POST",
     body,
     headers: token ? { Authorization: `Bearer ${token}` } : undefined,
@@ -564,7 +596,7 @@ export async function exportAuditCsv(
     blob = new Blob(["\uFEFF" + [head.join(","), ...body].join("\n")], { type: "text/csv;charset=utf-8" });
   } else {
     const qs = new URLSearchParams({ ...filters }).toString();
-    const res = await fetch(`${API_BASE}/api/admin/audit/export?${qs}`, { headers: token ? { Authorization: `Bearer ${token}` } : undefined });
+    const res = await fetch(`/api/admin/audit/export?${qs}`, { headers: token ? { Authorization: `Bearer ${token}` } : undefined });
     if (!res.ok) throw new ApiError(res.status, "내보내기에 실패했습니다", "EXPORT_FAILED");
     blob = await res.blob();
   }
@@ -970,7 +1002,7 @@ export async function uploadFile(token: string | null, file: File): Promise<stri
   if (USE_MOCK) return URL.createObjectURL(file);
   const body = new FormData();
   body.append("file", file);
-  const res = await fetch(`${API_BASE}/api/uploads`, { method: "POST", body, headers: token ? { Authorization: `Bearer ${token}` } : undefined });
+  const res = await fetch("/api/uploads", { method: "POST", body, headers: token ? { Authorization: `Bearer ${token}` } : undefined });
   if (!res.ok) throw new ApiError(res.status, "파일을 올리지 못했어요", "UPLOAD_FAILED");
   return ((await res.json()) as { url: string }).url;
 }
