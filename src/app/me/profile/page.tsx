@@ -1,5 +1,6 @@
+import { redirect } from "next/navigation";
 import { ProfileEditor } from "@/components/me/ProfileEditor";
-import { USE_MOCK, players as playersApi } from "@/lib/api";
+import { ApiError, USE_MOCK, players as playersApi } from "@/lib/api";
 import { emptyPlayerProfile, mockPlayer } from "@/lib/mock-player";
 import { PlayerProfile } from "@/lib/types";
 
@@ -11,8 +12,15 @@ function safeNext(v: string | string[] | undefined) {
   return s && s.startsWith("/") && !s.startsWith("//") ? s : undefined;
 }
 
-// PLAYER 권한 전용 화면입니다.
-// TODO: 세션에서 playerId 를 읽어 조회하고, role !== "PLAYER" 이면 /login?next=/me/profile 로 리다이렉트
+/** 서버는 비어 있는 값을 아예 빼고 내려줍니다(가입 직후엔 포지션 · 티어 · 지역 · 레벨이 없음).
+ *  편집 화면은 "all"(미선택) 같은 기본값을 기대하므로 빈 프로필 위에 덮어씁니다. */
+function withEditorDefaults(p: PlayerProfile): PlayerProfile {
+  const base = emptyPlayerProfile(p.nickname);
+  const filled = Object.fromEntries(Object.entries(p).filter(([, v]) => v !== null && v !== undefined));
+  return { ...base, ...filled, isNew: p.isNew ?? false } as PlayerProfile;
+}
+
+// PLAYER 권한 전용 화면입니다. 로그인 쿠키가 없으면 middleware.ts 가 먼저 /login 으로 보냅니다.
 export default async function MyProfilePage({
   searchParams,
 }: {
@@ -24,8 +32,10 @@ export default async function MyProfilePage({
     ? sp.new === "1"
       ? emptyPlayerProfile()
       : mockPlayer
-    : await playersApi.get("me").catch((e: { status?: number }) => {
-        if (e?.status === 404) return emptyPlayerProfile();
+    : await playersApi.get("me").then(withEditorDefaults, (e: unknown) => {
+        // 쿠키가 만료됐으면 로그인으로, 선수 프로필이 없는 계정(구단 등)이면 빈 프로필
+        if (e instanceof ApiError && e.status === 401) redirect("/login?next=/me/profile");
+        if (e instanceof ApiError && e.status === 404) return emptyPlayerProfile();
         throw e;
       });
 
