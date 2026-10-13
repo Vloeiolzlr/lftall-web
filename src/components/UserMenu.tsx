@@ -55,8 +55,8 @@ export function UserMenu({ user }: { user: SessionUser }) {
       ]
     : [
         { href: "/me/profile", label: "내 프로필" },
-        // TODO: 세션에 playerId 가 오면 /players/{playerId}
-        { href: "/players/pl-204", label: "공개 프로필 보기" },
+        // /players/me 로 가면 그 화면이 내 진짜 주소(/players/{playerId})로 보냅니다
+        { href: "/players/me", label: "공개 프로필 보기" },
         { href: "/notices", label: "공지사항", badge: noticeBadge },
         { href: "/me/settings", label: "설정" },
       ];
