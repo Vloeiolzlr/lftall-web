@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { applicantSummary } from "@/lib/applications";
 import { mockPostings } from "@/lib/mock-data";
-import { clearSession, SessionUser } from "@/lib/session";
+import { logout as endSession, SessionUser } from "@/lib/session";
 import { isNewNotice, mockPublicNotices } from "@/lib/notices";
 
 type Item = { href: string; label: string; badge?: string };
@@ -22,7 +22,6 @@ export function UserMenu({ user }: { user: SessionUser }) {
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
-  const router = useRouter();
   const isOrg = user.role === "ORG";
   const fresh = isOrg ? newApplicantCount() : 0;
   const notices = newNoticeCount();
@@ -62,11 +61,11 @@ export function UserMenu({ user }: { user: SessionUser }) {
         { href: "/me/settings", label: "설정" },
       ];
 
-  const logout = () => {
-    // TODO: POST /api/auth/logout (refreshToken 폐기)
-    clearSession();
+  const logout = async () => {
     setOpen(false);
-    router.push("/");
+    await endSession();
+    // 새로 불러오기: 화면이 기억해 둔 로그인 상태의 페이지(라우터 캐시)를 버리고, middleware 도 다시 검사하게
+    window.location.assign("/");
   };
 
   return (

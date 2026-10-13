@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ApiError, USE_MOCK, auth } from "@/lib/api";
 import { postLoginPath, safeNextPath, saveSession } from "@/lib/session";
@@ -10,7 +10,19 @@ import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 
 // 기획서 3.1 인증 — 가입 시 role(ORG/PLAYER)을 고르고 이후 UI·API 권한이 분기됩니다.
-// 제출은 아직 목업입니다. POST /api/auth/{login,signup} 연동 지점에 TODO를 남겨뒀습니다.
+// 서버 모드: POST /api/auth/{login,signup} · 구글/디스코드는 /oauth2/authorization/{provider} (프록시로 서버에 감).
+// 목업 모드(NEXT_PUBLIC_API_BASE_URL 비움): 화면 확인용 가짜 세션만 저장합니다.
+
+/** 소셜 로그인이 실패하면 서버가 /login?error=코드 로 돌려보냅니다 */
+const OAUTH_ERRORS: Record<string, string> = {
+  OAUTH_FAILED: "소셜 로그인을 마치지 못했어요. 다시 시도해 주세요.",
+  OAUTH_EMAIL_REQUIRED: "이메일을 알려 주지 않는 계정이에요. 이메일 공개를 허용하거나 이메일로 가입해 주세요.",
+  OAUTH_EMAIL_UNVERIFIED: "같은 이메일로 가입한 계정이 있어요. 이메일 · 비밀번호로 로그인해 주세요.",
+  OAUTH_ALREADY_LINKED: "이 계정에는 다른 구글 · 디스코드 계정이 이미 연결되어 있어요.",
+  ACCOUNT_SUSPENDED: "이용이 정지된 계정이에요.",
+  ACCOUNT_WITHDRAWING: "탈퇴 처리 중인 계정이에요.",
+  INVALID_CREDENTIALS: "로그인할 수 없는 계정이에요.",
+};
 
 const GAMES = [
   "오버워치 2",
@@ -38,10 +50,24 @@ export function AuthForm({ mode: initialMode = "login" }: { mode?: Mode }) {
   const [errors, setErrors] = useState<Errors>({});
   const [done, setDone] = useState<"login" | Role | null>(null);
   const [pending, setPending] = useState(false);
-  const [serverError, setServerError] = useState<string | null>(null);
   const router = useRouter();
+  const params = useSearchParams();
   // 잠금 카드에서 ?next=/orgs/o1 처럼 넘어옵니다 — 로그인 후 그 화면으로 돌려보냅니다
-  const nextPath = safeNextPath(useSearchParams().get("next"));
+  const nextPath = safeNextPath(params.get("next"));
+  const oauthError = params.get("error");
+  const [serverError, setServerError] = useState<string | null>(null);
+  // 주소의 ?error= 가 바뀔 때마다 (같은 화면 안에서 주소만 바뀌어도) 안내를 다시 맞춥니다
+  useEffect(() => {
+    if (oauthError) setServerError(OAUTH_ERRORS[oauthError] ?? OAUTH_ERRORS.OAUTH_FAILED);
+  }, [oauthError]);
+
+  // 소셜 로그인은 처음이면 선수(PLAYER)로 가입돼요 — 구단 가입 화면에서는 막습니다
+  const socialOff = USE_MOCK || (mode === "signup" && role === "ORG");
+  function startOAuth(provider: "google" | "discord") {
+    const url = auth.oauthUrl(provider) + (nextPath ? `?next=${encodeURIComponent(nextPath)}` : "");
+    // 페이지 이동(구글 · 디스코드 화면) 이라 router 가 아니라 주소를 바꿉니다
+    window.location.assign(url);
+  }
 
   const isSignup = mode === "signup";
 
@@ -356,16 +382,32 @@ export function AuthForm({ mode: initialMode = "login" }: { mode?: Mode }) {
               <span className="h-px flex-1 bg-hair" />
             </div>
             <div className="grid grid-cols-2 gap-2.5">
-              <Button variant="ghost" disabled className="h-10 justify-center gap-2 opacity-60">
+              <Button
+                variant="ghost"
+                disabled={socialOff}
+                onClick={() => startOAuth("google")}
+                className={`h-10 justify-center gap-2 ${socialOff ? "opacity-60" : ""}`}
+              >
                 <GoogleMark />
                 구글
               </Button>
-              <Button variant="ghost" disabled className="h-10 justify-center gap-2 opacity-60">
+              <Button
+                variant="ghost"
+                disabled={socialOff}
+                onClick={() => startOAuth("discord")}
+                className={`h-10 justify-center gap-2 ${socialOff ? "opacity-60" : ""}`}
+              >
                 <DiscordMark />
                 디스코드
               </Button>
             </div>
-            <p className="mt-2.5 text-[13px] text-dim">소셜 로그인은 Phase 3에 연동됩니다.</p>
+            <p className="mt-2.5 text-[13px] text-dim">
+              {USE_MOCK
+                ? "목업 모드에서는 소셜 로그인을 쓸 수 없어요."
+                : isSignup && role === "ORG"
+                  ? "구단 계정은 이메일로 가입해 주세요."
+                  : "처음이면 선수 계정으로 가입돼요."}
+            </p>
           </div>
         </div>
       </div>
