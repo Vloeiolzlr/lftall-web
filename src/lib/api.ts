@@ -996,14 +996,30 @@ function mockClanFromList(id: string): ClanProfile | null {
 
 /* ─────────── 공고 · 구단 저장 (폼) ─────────── */
 
-/** POST /api/uploads (multipart) → { url } — 공고 이미지 · 구단 로고 · 인증 서류 · 프로필 사진 · 결과 스크린샷 공용
+/** 업로드 용도 — 서버가 용도마다 최대 크기 · 형식 · 공개 여부를 다르게 봅니다 (lftall-api UploadPurpose)
+ *  AVATAR 5MB · ORG_LOGO 5MB · 나머지 10MB. VERIFY_DOC 만 비공개(관리자만). 배너는 uploadBannerImage */
+export type UploadPurpose =
+  | "AVATAR"
+  | "HIGHLIGHT"
+  | "ORG_LOGO"
+  | "VERIFY_DOC"
+  | "POSTING_IMAGE"
+  | "RECRUIT_IMAGE"
+  | "WAR_SHOT";
+
+/** POST /api/uploads (multipart: file · purpose) → { url } — 공고 이미지 · 구단 로고 · 인증 서류 · 프로필 사진 · 결과 스크린샷 공용
  *  목업은 브라우저 미리보기 URL 을 그대로 돌려줍니다 */
-export async function uploadFile(token: string | null, file: File): Promise<string> {
+export async function uploadFile(token: string | null, file: File, purpose: UploadPurpose): Promise<string> {
   if (USE_MOCK) return URL.createObjectURL(file);
   const body = new FormData();
   body.append("file", file);
+  body.append("purpose", purpose);
   const res = await fetch("/api/uploads", { method: "POST", body, headers: token ? { Authorization: `Bearer ${token}` } : undefined });
-  if (!res.ok) throw new ApiError(res.status, "파일을 올리지 못했어요", "UPLOAD_FAILED");
+  if (!res.ok) {
+    // 서버 에러 { code, message } — 예: FILE_TOO_LARGE, UNSUPPORTED_FILE_TYPE
+    const err = await res.json().catch(() => ({}) as Record<string, unknown>);
+    throw new ApiError(res.status, (err.message as string) ?? "파일을 올리지 못했어요", (err.code as string) ?? "UPLOAD_FAILED");
+  }
   return ((await res.json()) as { url: string }).url;
 }
 

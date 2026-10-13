@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { GameTitle, PlayerProfile, PostingKind, PostingLevel } from "@/lib/types";
 import { readSession } from "@/lib/session";
-import { ApiError, saveMyProfile, uploadFile } from "@/lib/api";
+import { ApiError, USE_MOCK, saveMyProfile, uploadFile } from "@/lib/api";
 import { CAREERS, GAMES, POSITIONS, REGIONS, STAFF_POSITIONS, TIERS, TIER_DIVS, hasTierDiv, tierText, ROLE_RANKED } from "@/lib/postings";
 import { findErrorAnchor, smoothScrollToEl } from "@/lib/scroll";
 import { Select } from "@/components/ui/Select";
@@ -85,8 +85,9 @@ export function ProfileEditor({
 
   // 새 프로필: 켜짐 상태는 연락 채널이 하나 필요하므로 가입 계정 정보로 미리 채웁니다.
   // 디스코드로 가입·연결했으면 디스코드 아이디, 아니면 가입 이메일.
+  // 서버 모드는 디스코드를 서버가 (연결된 계정으로) 내려주고, 이메일 칸은 없어서 건너뜁니다.
   useEffect(() => {
-    if (!isNewProfile) return;
+    if (!isNewProfile || !USE_MOCK) return;
     const u = readSession()?.user;
     if (!u) return;
     if (u.discord && !player.discord) {
@@ -216,11 +217,17 @@ export function ProfileEditor({
     }
     if (isStaffRole && staffPosition === "all") e.staffPosition = "스태프 직무를 선택하세요";
     if (region === "all") e.region = "지역을 선택하세요";
-    if (openToOffers && !discord.trim() && !email.trim()) {
+    // 서버 모드는 연락 채널이 연결된 디스코드뿐이라 막지 않고 안내만 합니다 (이메일 가입자도 저장할 수 있게)
+    if (USE_MOCK && openToOffers && !discord.trim() && !email.trim()) {
       e.contact = "제안을 받으려면 디스코드나 이메일 중 하나는 남겨주세요";
     }
     if (links.some((l) => l.url.trim() && !/^https?:\/\//i.test(l.url.trim()))) {
       e.link = "링크는 https:// 로 시작해야 합니다";
+    }
+    // 서버는 성적 한 줄에 연도 · 대회 · 팀 · 결과를 모두 받아야 저장합니다
+    if (filledAwards.some((a) => !a.year.trim() || !a.team.trim())) {
+      setSaveError("주요 성적은 연도 · 대회 · 팀 · 결과를 모두 채워 주세요");
+      return;
     }
     setErrors(e);
     const keys = Object.keys(e);
@@ -233,8 +240,10 @@ export function ProfileEditor({
     setSaveError(null);
     try {
       const token = readSession()?.accessToken ?? null;
-      const avatarUrl = avatar?.file ? await uploadFile(token, avatar.file) : avatar?.url;
-      const highlightThumbUrl = thumb?.file ? await uploadFile(token, thumb.file) : thumb?.url;
+      const avatarUrl = avatar?.file ? await uploadFile(token, avatar.file, "AVATAR") : avatar?.url;
+      const highlightThumbUrl = thumb?.file ? await uploadFile(token, thumb.file, "HIGHLIGHT") : thumb?.url;
+      // 서버 PATCH 는 보낸 키만 바꿉니다. 디스코드는 연결된 계정 값이라 서버가 무시하고, 이메일 칸은 목업에만 있어요.
+      // 영입 제안 받기도 이 PATCH 의 openToOffers 로 함께 저장됩니다 (따로 /offers 를 부르지 않음)
       await saveMyProfile(token, player.playerId, {
         nickname: nickname.trim(),
         birthYear: birthYear ? Number(birthYear) : undefined,
@@ -254,11 +263,12 @@ export function ProfileEditor({
         region,
         bio: bio.trim(),
         openToOffers,
-        discord: discord.trim(),
-        email: email.trim(),
-        history: filledHistory,
-        awards: filledAwards,
-        links: filledLinks,
+        ...(USE_MOCK ? { discord: discord.trim(), email: email.trim() } : {}),
+        // 화면용 id 는 빼고 서버 필드 이름(teamHistory)으로 보냅니다
+        teamHistory: filledHistory.map(({ id: _id, ...h }) => h),
+        awards: filledAwards.map(({ id: _id, ...a }) => a),
+        // 서버는 링크 이름(label)이 꼭 있어야 해서, 비우면 종류(YouTube 등)로 채웁니다
+        links: filledLinks.map(({ id: _id, ...l }) => ({ ...l, label: l.label.trim() || l.kind })),
         avatarUrl,
         highlightThumbUrl,
       });
@@ -1088,7 +1098,6 @@ export function ProfileEditor({
               플랫폼 메시지 기능은 Phase 2입니다. 그때까지 구단이 연락할 채널을 남겨주세요.
             </p>
 
-            {/* TODO: PATCH /api/players/{id}/offers */}
             <Toggle
               checked={openToOffers}
               onChange={(next) => {
@@ -1105,6 +1114,21 @@ export function ProfileEditor({
               }
             />
 
+            {!USE_MOCK && (
+              // 서버 모드: 디스코드는 계정에 연결된 아이디만 보여 줍니다 (프로필에서 직접 못 고침, 이메일 칸 없음)
+              <div className="mt-4">
+                <div className="mb-1.5 block text-[15px] font-semibold text-ink">디스코드</div>
+                {discord ? (
+                  <div className="text-[15px] text-ink">{discord}</div>
+                ) : (
+                  <div className="text-[13px] text-dim">아직 연결한 디스코드가 없어요.</div>
+                )}
+                <Link href="/me/settings#sec-discord" className="mt-1.5 inline-block text-[13px] font-semibold text-accent">
+                  {discord ? "설정에서 바꾸기 ↗" : "설정에서 디스코드 연결하기 ↗"}
+                </Link>
+              </div>
+            )}
+            {USE_MOCK && (
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               {([
                 { id: "pe-discord", label: "디스코드", value: discord, set: setDiscord, ph: "예: haewol#2041" },
@@ -1132,6 +1156,7 @@ export function ProfileEditor({
                 </div>
               ))}
             </div>
+            )}
             {errors.contact && (
               <div data-err="contact" className="mt-2 text-[13px] font-medium text-danger">
                 {errors.contact}
