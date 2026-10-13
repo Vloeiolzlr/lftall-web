@@ -3,7 +3,7 @@
 // 토큰 보관 위치를 한 곳으로 모아둡니다.
 // MVP 는 localStorage, 이후 httpOnly 쿠키로 옮길 때 이 파일만 고치면 됩니다.
 import { useEffect, useState } from "react";
-import { AuthTokens } from "./api";
+import { ApiError, AuthTokens, USE_MOCK, auth } from "./api";
 import { UserRole } from "./types";
 
 const KEY = "lfall-session";
@@ -43,6 +43,33 @@ function toUser(t: AuthTokens | null): SessionUser | null {
   };
 }
 
+/** 진짜 로그인 상태는 서버 쿠키(lftall_session)예요. 브라우저 저장소는 헤더 표시용 사본이라
+ *  페이지를 처음 열 때 한 번 GET /api/auth/me 로 맞춥니다.
+ *  - 소셜 로그인 직후: 저장소가 비어 있어도 쿠키가 있으니 채움
+ *  - 쿠키가 만료 · 로그아웃됨(401): 저장소도 비움
+ *  - 서버가 꺼져 있는 등 다른 실패: 그대로 둠 */
+let syncing: Promise<void> | null = null;
+function syncWithServer() {
+  if (USE_MOCK) return;
+  syncing ??= auth
+    .me()
+    .then((me) => {
+      const prev = readSession();
+      const next: AuthTokens = { ...prev, accessToken: prev?.accessToken ?? "", role: me.role, user: me.user };
+      if (JSON.stringify(prev) !== JSON.stringify(next)) saveSession(next);
+    })
+    .catch((e) => {
+      if (e instanceof ApiError && e.status === 401 && readSession()) clearSession();
+    });
+}
+
+/** 로그아웃 — 서버 세션 · 쿠키를 지우고 저장소도 비웁니다. 서버가 실패해도 화면에서는 로그아웃 */
+export async function logout() {
+  if (!USE_MOCK) await auth.logout().catch(() => {});
+  syncing = null;
+  clearSession();
+}
+
 /** 헤더 등에서 쓰는 로그인 상태. 첫 렌더는 null(서버와 동일) → 마운트 후 실제 값으로 바뀝니다. */
 export function useSessionUser() {
   const [user, setUser] = useState<SessionUser | null>(null);
@@ -51,6 +78,7 @@ export function useSessionUser() {
     const sync = () => setUser(toUser(readSession()));
     sync();
     setReady(true);
+    syncWithServer();
     window.addEventListener(EVENT, sync);
     window.addEventListener("storage", sync);
     return () => {
