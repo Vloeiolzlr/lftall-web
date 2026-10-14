@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { acceptInboxItem, cancelInboxItem, declineInboxItem } from "@/lib/api";
-import { INBOX_KIND, INBOX_STATUS, InboxBox, InboxItem, InboxKind, InboxStatus } from "@/lib/inbox";
+import { acceptInboxItem, ApiError, cancelInboxItem, declineInboxItem } from "@/lib/api";
+import { INBOX_KIND, INBOX_STATUS, inboxAt, InboxBox, inboxFacts, InboxFact, InboxItem, InboxKind, inboxNote, InboxStatus, targetMeta, whoMeta } from "@/lib/inbox";
 import { Toast } from "@/components/ui/Dialog";
 import { setCount } from "@/lib/counts";
 
@@ -15,7 +15,6 @@ const KINDS: ["ALL" | InboxKind, string][] = [
   ["MERC", "용병"],
   ["OFFER", "용병 제안"],
   ["JOIN", "가입"],
-  ["WAR", "클랜대전"],
 ];
 const primaryShadow = { boxShadow: "0 0 0 1px var(--accent-fill), 0 8px 24px color-mix(in srgb, var(--accent-fill) 30%, transparent)" };
 const outlineBtn =
@@ -87,8 +86,9 @@ export function InboxBoard({ initial, initialId }: { initial: InboxItem[]; initi
       setItems((xs) => xs.map((x) => (x.id === sel.id ? { ...x, status, unread: false } : x)));
       bump();
       say(text);
-    } catch {
-      say("처리하지 못했어요. 잠시 후 다시 시도해 주세요");
+    } catch (e) {
+      // 서버 문구 그대로 (리그가 달라짐 · 이미 처리된 신청 등)
+      say(e instanceof ApiError && e.message ? e.message : "처리하지 못했어요. 잠시 후 다시 시도해 주세요");
     } finally {
       setBusy(false);
     }
@@ -103,11 +103,12 @@ export function InboxBoard({ initial, initialId }: { initial: InboxItem[]; initi
     // 받은 신청: 신청자 디스코드는 처음부터 보여요 · 보낸 신청: 상대가 수락해야 보여요
     const early = recv && pend && !!sel.discord;
     const revealed = (sel.status === "ACCEPTED" && !!sel.discord) || early;
-    const facts = [...sel.facts, ...(!recv && pend ? ([["내 디스코드", "상대에게 보여요", "accent"]] as InboxItem["facts"]) : [])];
+    const facts: InboxFact[] = [...inboxFacts(sel), ...(!recv && pend ? ([["내 디스코드", "상대에게 보여요", "accent"]] as InboxFact[]) : [])];
+    const warn = inboxNote(sel);
     const note =
       sel.status === "PENDING"
         ? recv
-          ? sel.note ?? ""
+          ? warn
           : "상대가 내 디스코드로 먼저 연락할 수 있어요. 상대 디스코드는 수락하면 보여요 · 취소하면 내 디스코드는 다시 가려져요."
         : sel.status === "DECLINED"
           ? recv
@@ -128,7 +129,7 @@ export function InboxBoard({ initial, initialId }: { initial: InboxItem[]; initi
           <span className={`rounded-badge px-[9px] py-0.5 text-[13px] font-extrabold ${k.cls}`}>{k.label}</span>
           <span className={`rounded-badge px-[9px] py-0.5 text-[13px] font-bold ${st.cls}`}>{st.label}</span>
           <span className="tabular ml-auto text-[13px] text-dim">
-            {recv ? "받은 시각" : "보낸 시각"} {sel.at}
+            {recv ? "받은 시각" : "보낸 시각"} {inboxAt(sel.at)}
           </span>
         </div>
 
@@ -138,7 +139,7 @@ export function InboxBoard({ initial, initialId }: { initial: InboxItem[]; initi
             <div className="min-w-0 flex-1">
               <div className="text-[13px] font-bold text-dim">{recv ? (sel.tag ? "신청한 클랜" : "신청한 사람") : sel.tag ? "보낸 곳 (클랜)" : "보낸 곳 (선수)"}</div>
               <h2 className="mt-0.5 text-[26px] font-extrabold tracking-[-0.03em] text-ink [overflow-wrap:anywhere]">{sel.tag ? `[${sel.tag}] ${sel.who}` : sel.who}</h2>
-              <div className="tabular mt-1 text-[15px] text-dim">{sel.whoMeta}</div>
+              <div className="tabular mt-1 text-[15px] text-dim">{whoMeta(sel)}</div>
             </div>
             <Link
               href={sel.href}
@@ -150,11 +151,16 @@ export function InboxBoard({ initial, initialId }: { initial: InboxItem[]; initi
 
           <section>
             <h3 className="mb-2.5 text-[17px] font-extrabold tracking-[-0.02em] text-ink">
-              {sel.kind === "JOIN" ? (sel.recruitId ? "신청이 온 모집 글" : "가입하려는 팀") : sel.kind === "WAR" ? "클랜대전" : recv ? "신청이 온 글" : "신청한 글"}
+              {sel.kind === "JOIN" ? (sel.recruitId ? "신청이 온 모집 글" : "가입하려는 팀") : recv ? "신청이 온 글" : "신청한 글"}
             </h3>
             <div className="grid gap-1 rounded-control border border-hair bg-surface px-3.5 py-3">
               <span className="text-[15px] font-bold text-ink [overflow-wrap:anywhere]">{sel.target}</span>
-              <span className="tabular text-[13px] text-dim">{sel.targetMeta}</span>
+              <span className="tabular text-[13px] text-dim">{targetMeta(sel)}</span>
+              {sel.kind === "MATCH" && sel.status === "ACCEPTED" && (
+                <Link href="/clans/war" className="mt-1 justify-self-start text-[13px] font-bold text-accent hover:underline">
+                  클랜대전에서 일정 · 명단 보기 →
+                </Link>
+              )}
               {sel.recruitId && (
                 <Link href={`/clans/recruit/${sel.recruitId}`} className="mt-1 justify-self-start text-[13px] font-bold text-accent hover:underline">
                   모집 글 보기 →
@@ -208,24 +214,22 @@ export function InboxBoard({ initial, initialId }: { initial: InboxItem[]; initi
           )}
 
           {note && (
-            <p className={`rounded-control px-3.5 py-2.5 text-[13px] leading-relaxed text-ink ${sel.note && pend && recv ? "bg-danger-soft" : "bg-surface-2"}`}>{note}</p>
+            <p className={`rounded-control px-3.5 py-2.5 text-[13px] leading-relaxed text-ink ${warn && pend && recv ? "bg-danger-soft" : "bg-surface-2"}`}>{note}</p>
           )}
         </div>
 
         {pend && (
           <div className="sticky bottom-0 flex flex-wrap items-center gap-2.5 border-t border-hair bg-surface px-6 py-3.5">
             <span className="min-w-[200px] flex-1 text-[13px] text-dim">
-              {sel.war
-                ? "일정 · 출전 명단은 클랜대전 화면에서 정해요"
-                : recv
-                  ? sel.kind === "MATCH"
-                    ? "수락하면 클랜대전에 일정으로 등록되고, 결과에 따라 레이팅이 바뀌어요"
-                    : sel.kind === "JOIN"
+              {recv
+                ? sel.kind === "MATCH"
+                  ? "수락하면 클랜대전에 일정으로 등록되고, 결과에 따라 레이팅이 바뀌어요"
+                  : sel.kind === "JOIN"
                     ? "수락하면 클랜에 가입되고 디스코드 서버 초대가 가요. 게임 팀 합류는 클랜 관리에서 정해요"
                     : "수락하면 내 디스코드도 상대에게 공개되고, 같은 글의 다른 신청은 그대로 남아요"
-                  : "수락 전에는 언제든 취소할 수 있어요"}
+                : "수락 전에는 언제든 취소할 수 있어요"}
             </span>
-            {recv && !sel.war && (
+            {recv && (
               <>
                 <button
                   type="button"
@@ -250,15 +254,6 @@ export function InboxBoard({ initial, initialId }: { initial: InboxItem[]; initi
               <button type="button" disabled={busy} onClick={run(() => cancelInboxItem(null, sel.id), "CANCELED", "신청을 취소했어요")} className={outlineBtn}>
                 신청 취소
               </button>
-            )}
-            {sel.war && (
-              <Link
-                href="/clans/war"
-                className="inline-flex h-11 items-center rounded-control bg-accent-fill px-[22px] text-[15px] font-extrabold text-accent-fill-ink transition-[filter] duration-200 ease-lfall hover:brightness-95"
-                style={primaryShadow}
-              >
-                클랜대전에서 처리 →
-              </Link>
             )}
           </div>
         )}
@@ -373,7 +368,7 @@ export function InboxBoard({ initial, initialId }: { initial: InboxItem[]; initi
                     <span className="min-w-0">
                       <span className="block truncate text-[15px] font-bold text-ink">{x.tag ? `[${x.tag}] ${x.who}` : x.who}</span>
                       <span className="tabular block truncate text-[13px] text-dim">
-                        {x.at} · {x.target}
+                        {inboxAt(x.at)} · {x.target}
                       </span>
                     </span>
                   </span>
