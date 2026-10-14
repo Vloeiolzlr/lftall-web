@@ -1,9 +1,21 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { changeAdminLevel, inviteAdmin, resendAdminInvite, resetAdminTwoFactor, setAdminActive, cancelAdminInvite } from "@/lib/api";
-import { AdminLevel, AuditTone, mockAdminDashboard } from "@/lib/admin";
-import { AdminAccount, LEVEL_OPTIONS, levelLabel, PERMISSIONS } from "@/lib/admin-admins";
+import {
+  ApiError,
+  USE_MOCK,
+  cancelAdminInvite,
+  changeAdminLevel,
+  getAdminAccounts,
+  getAuditLog,
+  inviteAdmin,
+  resendAdminInvite,
+  resetAdminTwoFactor,
+  setAdminActive,
+} from "@/lib/api";
+import { AdminLevel, AuditTone, adminTime } from "@/lib/admin";
+import { AdminAccount, ADMIN_ACCOUNT_ERRORS, LEVEL_OPTIONS, levelLabel, PERMISSIONS } from "@/lib/admin-admins";
+import { AuditEntry } from "@/lib/admin-audit";
 import { Dialog, Toast } from "@/components/ui/Dialog";
 import { useAdmin } from "./AdminShell";
 import { EntityAvatar } from "@/components/EntityAvatar";
@@ -36,16 +48,9 @@ const primary =
 const primaryShadow = { boxShadow: "0 0 0 1px var(--accent-fill), 0 8px 24px color-mix(in srgb, var(--accent-fill) 30%, transparent)" };
 const quiet = "inline-flex h-9 items-center px-1 text-[13px] font-bold text-dim transition-colors duration-200 ease-lfall";
 
-const nowStamp = () => {
-  const d = new Date();
-  const p = (n: number) => String(n).padStart(2, "0");
-  return `${p(d.getMonth() + 1)}.${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
-};
-const plus72h = () => {
-  const d = new Date(Date.now() + 72 * 3600 * 1000);
-  const p = (n: number) => String(n).padStart(2, "0");
-  return `${p(d.getMonth() + 1)}.${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
-};
+// 목업 모드에서 화면만 바꿀 때 쓰는 시각 (서버 모드는 처리 뒤 목록을 다시 읽어 서버 값을 씀)
+const nowIso = () => new Date().toISOString();
+const plus72h = () => new Date(Date.now() + 72 * 3600 * 1000).toISOString();
 const avatarCls = (l: AdminLevel) => (l === "SUPER" ? "bg-ink text-bg" : "bg-accent-soft text-accent");
 const levelCls = (l: AdminLevel) => (l === "SUPER" ? "bg-ink text-bg" : "bg-surface-2 text-ink");
 const stateOf = (a: AdminAccount): [string, string] =>
@@ -128,25 +133,49 @@ export function AdminsBoard({ initial }: { initial: AdminAccount[] }) {
   const activeSupers = items.filter((a) => a.level === "SUPER" && a.status === "ACTIVE").length;
   const self = sel?.adminId === me.adminId;
   const lastSuper = !!sel && sel.level === "SUPER" && sel.status === "ACTIVE" && activeSupers <= 1;
-  // TODO: GET /api/admin/audit?actor={adminId}&limit=5
-  const recent = useMemo(() => (sel ? mockAdminDashboard.audit.filter((l) => l.actor.endsWith(` ${sel.name}`)).slice(0, 5) : []), [sel]);
+  // 최근 처리 5건 — 처리 기록의 관리자 이름("운영자 민지")으로 찾아요. 등급 · 이름을 바꾸기 전 기록은 안 잡힐 수 있어요
+  const [recent, setRecent] = useState<AuditEntry[]>([]);
+  const recentActor = sel && sel.status !== "INVITED" ? `${levelLabel(sel.level)} ${sel.name}` : null;
+  useEffect(() => {
+    if (!recentActor) return setRecent([]);
+    let live = true;
+    getAuditLog(null, { range: "ALL", actor: recentActor })
+      .then((xs) => live && setRecent(xs.slice(0, 5)))
+      .catch(() => live && setRecent([]));
+    return () => {
+      live = false;
+    };
+  }, [recentActor]);
 
   const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(invEmail.trim());
   const dup = items.some((a) => a.email.toLowerCase() === invEmail.trim().toLowerCase());
   const invError = !invName.trim() ? "이름을 입력해 주세요." : !emailOk ? "이메일 형식을 확인해 주세요." : dup ? "이미 등록된 관리자 이메일입니다." : null;
 
+  /** 서버 모드: 처리 뒤 목록을 다시 읽어요 (누가 · 언제를 서버가 정함) */
+  const reload = async () => {
+    setItems(await getAdminAccounts(null));
+    setTick((t) => t + 1);
+  };
   const run = async (fn: () => Promise<void>) => {
     if (busy) return;
     setBusy(true);
     try {
       await fn();
-    } catch {
-      say("처리하지 못했습니다. 잠시 후 다시 시도해 주세요");
+    } catch (e) {
+      const code = e instanceof ApiError ? e.code ?? "" : "";
+      say(ADMIN_ACCOUNT_ERRORS[code] ?? (e instanceof ApiError ? e.message : "처리하지 못했습니다. 잠시 후 다시 시도해 주세요"));
+      // 상태가 이미 바뀐 경우 등 — 최신 목록으로 맞춤
+      if (!USE_MOCK && e instanceof ApiError && e.status === 409) {
+        setModal(null);
+        await reload().catch(() => {});
+      }
     } finally {
       setBusy(false);
     }
   };
-  const update = (id: string, p: Partial<AdminAccount>) => {
+  /** 목업: 화면에서 직접 고침 / 서버: 다시 읽기 */
+  const update = async (id: string, p: Partial<AdminAccount>) => {
+    if (!USE_MOCK) return reload();
     setItems((xs) => xs.map((a) => (a.adminId === id ? { ...a, ...p } : a)));
     setTick((t) => t + 1);
   };
@@ -160,9 +189,10 @@ export function AdminsBoard({ initial }: { initial: AdminAccount[] }) {
       const { adminId } = await inviteAdmin(null, { name: invName.trim(), email: invEmail.trim(), level: invLevel });
       const na: AdminAccount = {
         adminId, name: invName.trim(), email: invEmail.trim(), level: invLevel, status: "INVITED", twoFactor: false,
-        invite: { at: nowStamp(), by: actor, expires: plus72h() },
+        invite: { at: nowIso(), by: actor, expires: plus72h() },
       };
-      setItems((xs) => [...xs, na]);
+      if (USE_MOCK) setItems((xs) => [...xs, na]);
+      else await reload();
       setTab("ALL");
       setSelId(adminId);
       setTick((t) => t + 1);
@@ -174,7 +204,7 @@ export function AdminsBoard({ initial }: { initial: AdminAccount[] }) {
     sel &&
     run(async () => {
       await resendAdminInvite(null, sel.adminId);
-      update(sel.adminId, { invite: { at: nowStamp(), by: actor, expires: plus72h() } });
+      await update(sel.adminId, { invite: { at: nowIso(), by: actor, expires: plus72h() } });
       say("초대 메일을 다시 보냈습니다 · 72시간 유효");
     });
   const onLevel = () =>
@@ -182,7 +212,7 @@ export function AdminsBoard({ initial }: { initial: AdminAccount[] }) {
     newLevel !== sel.level &&
     run(async () => {
       await changeAdminLevel(null, sel.adminId, newLevel);
-      update(sel.adminId, { level: newLevel });
+      await update(sel.adminId, { level: newLevel });
       setModal(null);
       say(`${sel.name} 등급을 ${levelLabel(newLevel)}(으)로 바꿨습니다`);
     });
@@ -191,7 +221,8 @@ export function AdminsBoard({ initial }: { initial: AdminAccount[] }) {
     run(async () => {
       if (sel.status === "INVITED") {
         await cancelAdminInvite(null, sel.adminId);
-        setItems((xs) => xs.filter((a) => a.adminId !== sel.adminId));
+        if (USE_MOCK) setItems((xs) => xs.filter((a) => a.adminId !== sel.adminId));
+        else await reload();
         setSelId(null);
         setTick((t) => t + 1);
         setModal(null);
@@ -200,7 +231,7 @@ export function AdminsBoard({ initial }: { initial: AdminAccount[] }) {
       }
       const off = sel.status === "ACTIVE";
       await setAdminActive(null, sel.adminId, !off);
-      update(sel.adminId, off ? { status: "DISABLED", disabled: { at: nowStamp(), by: actor, reason: "관리자 처리" } } : { status: "ACTIVE", disabled: undefined, twoFactor: false });
+      await update(sel.adminId, off ? { status: "DISABLED", disabled: { at: nowIso(), by: actor, reason: "" } } : { status: "ACTIVE", disabled: undefined, twoFactor: false });
       setModal(null);
       say(off ? `${sel.name} 계정을 비활성화했습니다` : `${sel.name} 계정을 다시 켰습니다`);
     });
@@ -208,7 +239,7 @@ export function AdminsBoard({ initial }: { initial: AdminAccount[] }) {
     sel &&
     run(async () => {
       await resetAdminTwoFactor(null, sel.adminId);
-      update(sel.adminId, { twoFactor: false });
+      await update(sel.adminId, { twoFactor: false });
       say(`${sel.name}의 2단계 인증을 초기화했습니다 · 다음 로그인 때 다시 설정합니다`);
     });
 
@@ -217,15 +248,15 @@ export function AdminsBoard({ initial }: { initial: AdminAccount[] }) {
     ? []
     : sel.status === "INVITED"
       ? [
-          ["초대일", sel.invite?.at ?? ""],
+          ["초대일", adminTime(sel.invite?.at)],
           ["초대한 사람", sel.invite?.by ?? ""],
-          ["링크 만료", sel.invite?.expires ?? ""],
-          ["2단계 인증", "수락 시 설정"],
+          ["링크 만료", adminTime(sel.invite?.expires)],
+          ["2단계 인증", "첫 로그인 때 등록"],
         ]
       : [
-          ["등록일", sel.joinedAt ?? "-"],
-          ["마지막 로그인", sel.lastLoginAt ?? "-"],
-          ["접속 위치", sel.lastLocation ?? "-"],
+          ["등록일", adminTime(sel.joinedAt, true).slice(0, 10)],
+          ["마지막 로그인", adminTime(sel.lastLoginAt)],
+          ["접속 IP", sel.lastLocation || "-"],
           ["2단계 인증", sel.twoFactor ? "켜짐 · 인증 앱" : "꺼짐", !sel.twoFactor],
         ];
   const isSuperRow = sel?.level === "SUPER";
@@ -333,8 +364,8 @@ export function AdminsBoard({ initial }: { initial: AdminAccount[] }) {
               {sel.status === "INVITED" && sel.invite && (
                 <div className="flex flex-wrap items-center gap-2.5 rounded-control border border-accent-fill bg-accent-soft px-3.5 py-3">
                   <strong className="text-[15px] font-extrabold text-accent">초대 수락 대기</strong>
-                  <span className="tabular text-[13px] text-ink">
-                    {sel.invite.at} · {sel.invite.by} · {sel.invite.expires}까지 유효
+                  <span suppressHydrationWarning className="tabular text-[13px] text-ink">
+                    {adminTime(sel.invite.at)} · {sel.invite.by} · {adminTime(sel.invite.expires)}까지 유효
                   </span>
                   <button
                     type="button"
@@ -349,8 +380,8 @@ export function AdminsBoard({ initial }: { initial: AdminAccount[] }) {
               {sel.status === "DISABLED" && sel.disabled && (
                 <div className="grid gap-1 rounded-control border border-hair bg-surface-2 px-3.5 py-3">
                   <strong className="text-[15px] font-extrabold text-ink">비활성 계정</strong>
-                  <span className="tabular text-[13px] text-dim">
-                    {sel.disabled.at} · {sel.disabled.by} · {sel.disabled.reason}
+                  <span suppressHydrationWarning className="tabular text-[13px] text-dim">
+                    {[adminTime(sel.disabled.at), sel.disabled.by, sel.disabled.reason].filter(Boolean).join(" · ")}
                   </span>
                 </div>
               )}
@@ -361,7 +392,7 @@ export function AdminsBoard({ initial }: { initial: AdminAccount[] }) {
                   {facts.map(([k, v, warn]) => (
                     <div key={k} className="flex gap-3 border-b border-hair py-[11px]">
                       <dt className="w-24 flex-none text-[13px] text-dim">{k}</dt>
-                      <dd className={`tabular min-w-0 text-[15px] font-semibold [overflow-wrap:anywhere] ${warn ? "text-danger" : "text-ink"}`}>{v}</dd>
+                      <dd suppressHydrationWarning className={`tabular min-w-0 text-[15px] font-semibold [overflow-wrap:anywhere] ${warn ? "text-danger" : "text-ink"}`}>{v}</dd>
                     </div>
                   ))}
                 </dl>
@@ -403,7 +434,9 @@ export function AdminsBoard({ initial }: { initial: AdminAccount[] }) {
                   <div className="grid border-t border-hair">
                     {recent.map((l) => (
                       <div key={l.id} className="grid grid-cols-[96px_minmax(0,1fr)] items-center gap-3 border-b border-hair py-[11px]">
-                        <span className="tabular text-[13px] text-dim">{l.time}</span>
+                        <span suppressHydrationWarning className="tabular text-[13px] text-dim">
+                          {adminTime(l.at)}
+                        </span>
                         <div className="flex min-w-0 items-center gap-1.5">
                           <span className={`flex-none rounded-badge px-[7px] py-px text-[13px] font-bold ${TONE[l.tone]}`}>{l.action}</span>
                           <span className="min-w-0 truncate text-[15px] text-ink">{l.target}</span>
@@ -454,7 +487,7 @@ export function AdminsBoard({ initial }: { initial: AdminAccount[] }) {
       {modal === "invite" && (
         <Dialog onClose={() => setModal(null)} maxWidth={500} label="관리자 초대">
           <h2 className={h3}>관리자 초대</h2>
-          <p className="mt-2 text-[15px] leading-relaxed text-dim">초대 메일의 링크로 비밀번호와 2단계 인증을 설정하면 계정이 켜집니다. 링크는 72시간 동안 유효합니다.</p>
+          <p className="mt-2 text-[15px] leading-relaxed text-dim">초대 메일의 링크에서 비밀번호를 정하고, 첫 관리자 로그인에서 인증 앱을 등록하면 계정이 켜집니다. 링크는 72시간 동안 유효합니다.</p>
           <label className="mt-4 block">
             <span className={lbl}>이름</span>
             <input value={invName} onChange={(e) => setInvName(e.target.value)} placeholder="예) 서연" className={field} />

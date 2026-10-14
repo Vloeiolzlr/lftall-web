@@ -14,7 +14,7 @@ import { AdminPosting, mockAdminPostings } from "./admin-postings";
 import { AdminBanner, BannerMap, BannerSlotId, mockBanners } from "./admin-banners";
 import { AdminNotice, mockNotices } from "./admin-notices";
 import { AdminAccount, mockAdminAccounts } from "./admin-admins";
-import { AuditEntry, AuditKind, AuditRange, mockAudit } from "./admin-audit";
+import { AUDIT_KINDS, AuditEntry, AuditKind, AuditRange, inRange, mockAudit } from "./admin-audit";
 import { mockPublicNotices, Notice } from "./notices";
 import { BoardForm, BoardGameData, BoardPost, BoardPosition, BoardViewer, mockBoardPosts, mockBoardViewers, mockValBoardPosts, mockValBoardViewers, OW_BOARD, publicBoards, ServerBoardGameData, ServerBoardPost, ServerBoardViewer, toBoardGame, toBoardPost, toBoardViewer, VAL_BOARD } from "./clan-board";
 import { ClanWarData, mockClanWar, ServerClanWarData, toClanWar } from "./clan-war";
@@ -647,10 +647,30 @@ export async function resetAdminTwoFactor(token: string | null, id: string): Pro
 
 /* ─────────── 처리 기록 (SUPER 만) ─────────── */
 
-/** GET /api/admin/audit — 목업은 전체를 내려주고 화면에서 거릅니다 */
-export async function getAuditLog(token: string | null): Promise<AuditEntry[]> {
-  if (USE_MOCK) return mockAudit;
-  return request<AuditEntry[]>("/api/admin/audit", { token });
+/** 처리 기록 거르기 — actor 는 기록에 남은 이름 그대로 ("운영자 민지") */
+export interface AuditFilters {
+  range?: AuditRange;
+  kind?: AuditKind;
+  actor?: string;
+  q?: string;
+}
+
+/** GET /api/admin/audit?range=&kind=&actor=&q= — 서버가 걸러서 최신순 최대 1000건 (AUDIT_LIMIT).
+ *  목업은 같은 규칙으로 화면 쪽에서 거릅니다 */
+export async function getAuditLog(token: string | null, f: AuditFilters = {}): Promise<AuditEntry[]> {
+  if (USE_MOCK) {
+    const kindFn = (AUDIT_KINDS.find((k) => k[0] === (f.kind ?? "ALL")) ?? AUDIT_KINDS[0])[2];
+    const q = f.q?.trim().toLowerCase();
+    return mockAudit.filter(
+      (e) =>
+        inRange(e, f.range ?? "ALL") &&
+        kindFn(e) &&
+        (!f.actor || f.actor === "ALL" || e.actor === f.actor) &&
+        (!q || `${e.target} ${e.note}`.toLowerCase().includes(q))
+    );
+  }
+  const qs = new URLSearchParams(Object.entries(f).filter(([, v]) => v) as [string, string][]).toString();
+  return request<AuditEntry[]>(`/api/admin/audit${qs ? `?${qs}` : ""}`, { token });
 }
 
 /** GET /api/admin/audit/export?range=&kind=&actor=&q= → CSV 파일. 서버는 내보낸 사실도 기록에 남깁니다 */
