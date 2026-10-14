@@ -2,7 +2,7 @@
 // 서버가 준비되기 전에는 NEXT_PUBLIC_API_BASE_URL 을 비워두면 목업으로 동작합니다.
 // 값이 있으면 next.config.mjs 가 /api · /oauth2 를 그 서버로 넘깁니다(프록시).
 // 그래서 요청은 항상 같은 주소(/api/...)로 보내고, 로그인 쿠키도 같은 주소에 저장됩니다.
-import { JobPosting, JobPostingDetail, PlayerProfile, PlayerSummary, PostingLevel, UserRole } from "./types";
+import { JobPosting, JobPostingDetail, OrgProfile, PlayerProfile, PlayerSummary, PostingLevel, UserRole } from "./types";
 import { PostingFilters, toQueryString } from "./postings";
 import { AccountSettings, AlertChannel, mockSettings } from "./settings";
 import { ApplicationItem, mockApplications } from "./applications";
@@ -225,8 +225,12 @@ export interface OrgSummary {
 }
 
 export const orgs = {
-  /** 로그인한 구단 정보 */
+  /** 로그인한 구단 정보 — 가입 직후(구단 등록 전)에는 region 이 "" */
   me: (token: string) => request<OrgSummary>("/api/orgs/me", { token }),
+  /** 구단 공개 프로필 — {id} 자리에 me 도 됨. 비로그인이면 discord · email 이 빠지고, 숨긴 구단은 본인 말고 404 */
+  get: (id: string, token?: string | null) => request<OrgProfile>(`/api/orgs/${id}`, { token }),
+  /** 구단 공개 프로필의 공고 — 누구나 · 마감 포함 · 최근 등록순 (조회수 없음, 숨긴 공고는 본인만) */
+  postings: (id: string, token?: string | null) => request<JobPosting[]>(`/api/orgs/${id}/postings`, { token }),
   /** 내가 올린 공고 전체 (마감 포함) */
   myPostings: (token: string) => request<JobPosting[]>("/api/orgs/me/postings", { token }),
   /** 마감 처리 / 다시 모집 */
@@ -1053,7 +1057,8 @@ export async function setPostingClosed(token: string | null, postingId: string, 
 }
 
 /** 등록 POST /api/orgs (성공하면 세션 role 이 ORG) · 수정 PATCH /api/orgs/{id}
- *  인증 자료 파일은 uploadFile 로 먼저 올리고 URL 을 verifyRef 에 넣어 보냅니다 */
+ *  인증 자료 파일은 uploadFile(…, "VERIFY_DOC") 로 먼저 올리고 URL 을 verifyFileUrl 에 넣어 보냅니다
+ *  verify 가 BUSINESS · LEAGUE 면 같은 요청으로 인증 신청까지 (심사 중이면 409 VERIFICATION_PENDING) */
 export async function saveOrg<T extends object>(token: string | null, values: T, orgId?: string): Promise<{ orgId: string }> {
   if (USE_MOCK) {
     await new Promise((r) => setTimeout(r, 500));

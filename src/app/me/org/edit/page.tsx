@@ -1,18 +1,33 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { OrgTier } from "@/lib/orgs";
 import { FormTitleBand, GLASS_BG } from "@/components/FormTitleBand";
 import { OrgOnboardingForm, OrgFormValues } from "@/components/me/OrgOnboardingForm";
+import { ApiError, USE_MOCK, auth, orgs } from "@/lib/api";
 import { mockOrgProfile } from "@/lib/mock-org-profile";
-import { GameTitle } from "@/lib/types";
+import { GameTitle, OrgProfile } from "@/lib/types";
 import { GAMES } from "@/lib/postings";
 
 export const metadata = { title: "구단 정보 수정 · LFTALL" };
 
-// ORG 소유자 전용 화면입니다.
-// TODO: 세션 orgId 로 GET /api/orgs/{id} 를 받아 초기값으로 넘기고,
-//       권한이 없으면 /login?next=/me/org/edit 로 보내세요.
-function toFormValues(): OrgFormValues {
-  const o = mockOrgProfile;
+// ORG 소유자 전용 화면입니다. 로그인 쿠키가 없으면 middleware.ts 가 먼저 /login 으로 보냅니다.
+// 서버 모드: GET /api/orgs/me (OrgProfile) 를 초기값으로. 쿠키 만료 → 로그인, 구단 계정이 아니거나 등록 전 → 구단 계정 만들기
+async function loadOrg(): Promise<OrgProfile> {
+  if (USE_MOCK) return mockOrgProfile;
+  const who = await auth.me().catch((e: unknown) => {
+    if (e instanceof ApiError && e.status === 401) redirect("/login?next=/me/org/edit");
+    throw e;
+  });
+  if (who.role !== "ORG") redirect("/me/org/new");
+  const org = await orgs.get("me");
+  // 활동 지역은 등록할 때 꼭 넣는 값 — 없으면 아직 등록 전
+  if (!org.region) redirect("/me/org/new");
+  return org;
+}
+
+// 서버는 빈 값을 빼고 보내므로(intro · founded 등) 빈 문자열로 채웁니다
+function toFormValues(o: OrgProfile): OrgFormValues {
+  const links = o.links ?? [];
   return {
     name: o.name,
     level: o.level,
@@ -20,18 +35,20 @@ function toFormValues(): OrgFormValues {
     // 예전 데이터(실제 리그 이름)는 프로 → 1부, 아마추어 → 아마추어로 맞춥니다
     league: (["TIER1", "TIER2", "AMATEUR"].includes(o.league) ? o.league : o.level === "PRO" ? "TIER1" : "AMATEUR") as OrgTier,
     region: o.region || "all",
-    founded: o.founded.replace(/[^0-9]/g, ""),
-    intro: o.intro,
+    founded: (o.founded ?? "").replace(/[^0-9]/g, ""),
+    intro: o.intro ?? "",
     discord: o.discord ?? "",
     email: o.email ?? "",
-    links: o.links.map((l, i) => ({ id: i + 1, kind: l.kind, url: l.url ?? "" })),
+    links: links.length > 0 ? links.map((l, i) => ({ id: i + 1, kind: l.kind, url: l.url ?? "" })) : [{ id: 1, kind: "X", url: "" }],
     verify: "LATER",
     verifyRef: "",
+    logoUrl: o.logoUrl,
   };
 }
 
-export default function EditOrgPage() {
-  const org = mockOrgProfile;
+export default async function EditOrgPage() {
+  const org = await loadOrg();
+  // 서버 응답엔 심사 중 상태가 없어서 처음엔 인증 · 미인증만 — 심사 중이면 저장할 때 409 로 알게 됩니다
   const verifyStatus = org.verified ? "VERIFIED" : "NONE";
 
   return (
@@ -77,7 +94,7 @@ export default function EditOrgPage() {
           mode="edit"
           orgId={org.orgId}
           verifyStatus={verifyStatus}
-          initial={toFormValues()}
+          initial={toFormValues(org)}
         />
       </main>
     </>

@@ -50,6 +50,8 @@ export interface OrgFormValues {
   links: ChannelLink[];
   verify: VerifyRoute;
   verifyRef: string;
+  /** 지금 저장된 로고 주소 (수정 화면 초기값) — 없으면 대표 게임 로고 */
+  logoUrl?: string;
 }
 
 const DEFAULTS: OrgFormValues = {
@@ -88,6 +90,8 @@ export function OrgOnboardingForm({
   /** 이미 인증된 구단이면 VERIFIED, 심사 중이면 PENDING */
   verifyStatus?: "VERIFIED" | "PENDING" | "NONE";
 }) {
+  // 인증 상태 — 심사 신청에 성공하거나 서버가 "이미 심사 중"(409) 이라고 하면 PENDING 으로 바꿉니다
+  const [status, setStatus] = useState(verifyStatus);
   const isEdit = mode === "edit";
   const base: OrgFormValues = initial ?? DEFAULTS;
 
@@ -107,9 +111,16 @@ export function OrgOnboardingForm({
   const [errors, setErrors] = useState<Errors>({});
   const [scrollToErr, setScrollToErr] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
+  // 방금 저장에 인증 신청이 들어갔는지 — 저장 뒤 인증 선택을 "나중에" 로 되돌려도 안내 문구는 맞게
+  const [sentVerify, setSentVerify] = useState(false);
 
   // 저장된 값의 기준선 — 저장 성공 시 갱신되고 "변경 취소"의 기준이 됩니다
   const [saved, setSaved] = useState<OrgFormValues>(() => ({ ...base, links: cloneLinks(base.links) }));
+
+  // 로고 · 인증 서류 — 고르면 미리보기, 저장할 때 업로드 (수정 화면은 저장된 로고로 시작)
+  const [logo, setLogo] = useState<{ file?: File; url: string } | null>(base.logoUrl ? { url: base.logoUrl } : null);
+  const [verifyFile, setVerifyFile] = useState<File | null>(null);
+  const [fileError, setFileError] = useState<string | null>(null);
 
   const [busy, setBusy] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -122,10 +133,12 @@ export function OrgOnboardingForm({
 
   const dirty =
     SCALARS.some((k) => current[k] !== saved[k]) ||
+    (logo?.url ?? "") !== (saved.logoUrl ?? "") ||
     links.length !== saved.links.length ||
     links.some((l, i) => l.kind !== saved.links[i].kind || l.url !== saved.links[i].url);
 
-  const verified = verifyStatus === "VERIFIED";
+  const verified = status === "VERIFIED";
+  const pending = status === "PENDING";
 
   function apply(values: OrgFormValues) {
     setName(values.name);
@@ -140,6 +153,8 @@ export function OrgOnboardingForm({
     setLinks(cloneLinks(values.links));
     setVerify(values.verify);
     setVerifyRef(values.verifyRef);
+    setLogo(values.logoUrl ? { url: values.logoUrl } : null);
+    setVerifyFile(null);
     setErrors({});
     setSubmitted(false);
   }
@@ -201,10 +216,6 @@ export function OrgOnboardingForm({
     void persist();
   }
 
-  // 로고 · 인증 서류 — 고르면 미리보기, 저장할 때 업로드
-  const [logo, setLogo] = useState<{ file?: File; url: string } | null>(null);
-  const [verifyFile, setVerifyFile] = useState<File | null>(null);
-  const [fileError, setFileError] = useState<string | null>(null);
   const pickLogo = (file?: File | null) => {
     if (!file) return;
     if (!file.type.startsWith("image/")) return setFileError("로고는 이미지 파일만 올릴 수 있어요.");
@@ -224,21 +235,47 @@ export function OrgOnboardingForm({
 
   // 등록 POST /api/orgs (성공하면 세션 role 을 ORG 로) · 수정 PATCH /api/orgs/{id}
   // 로고 · 인증 서류는 uploadFile 로 먼저 올리고 주소를 함께 보냅니다 (인증 서류는 심사용 — 프로필에 공개하지 않음)
+  // 로고: 새로 고르면 업로드 주소 · 그대로면 기존 주소 · 지웠으면 "" (서버가 지움) · 원래 없으면 안 보냄
   async function persist() {
     if (busy) return;
+    const withVerify = verify !== "LATER";
+    // 서류 없이 인증을 고르면 서버도 400(VERIFY_DOC_REQUIRED) — 업로드 전에 여기서 막습니다
+    if (withVerify && !verifyFile) {
+      setFileError("인증 자료 파일을 올려 주세요.");
+      return;
+    }
     setBusy(true);
     setSaveError(null);
     try {
       const session = readSession();
       const token = session?.accessToken ?? null;
-      const logoUrl = logo?.file ? await uploadFile(token, logo.file, "ORG_LOGO") : logo?.url;
-      const verifyFileUrl = verify !== "LATER" && verifyFile ? await uploadFile(token, verifyFile, "VERIFY_DOC") : undefined;
+      const logoUrl = logo?.file
+        ? await uploadFile(token, logo.file, "ORG_LOGO")
+        : logo
+          ? logo.url
+          : saved.logoUrl
+            ? ""
+            : undefined;
+      const verifyFileUrl = withVerify && verifyFile ? await uploadFile(token, verifyFile, "VERIFY_DOC") : undefined;
       await saveOrg(token, { ...current, links, logoUrl, verifyFileUrl }, isEdit ? orgId : undefined);
-      if (isEdit) setSaved({ ...current, links: cloneLinks(links) });
-      else if (session && session.role !== "ORG") saveSession({ ...session, role: "ORG" });
+      if (withVerify && !verified) setStatus("PENDING");
+      setSentVerify(withVerify);
+      if (isEdit) {
+        // 인증 신청은 한 번 보냈으니 선택을 "나중에" 로 되돌립니다 — 다시 저장해도 또 신청되지 않게
+        const next: OrgFormValues = { ...current, links: cloneLinks(links), verify: "LATER", verifyRef: "", logoUrl: logoUrl || undefined };
+        setSaved(next);
+        setLogo(next.logoUrl ? { url: next.logoUrl } : null);
+        setVerify("LATER");
+        setVerifyRef("");
+        setVerifyFile(null);
+      } else if (session && session.role !== "ORG") saveSession({ ...session, role: "ORG" });
       setSubmitted(true);
-      if (!isEdit) router.push("/me/org");
+      if (!isEdit) {
+        router.push("/me/org");
+        router.refresh();
+      }
     } catch (e) {
+      if (e instanceof ApiError && e.code === "VERIFICATION_PENDING") setStatus("PENDING");
       setSaveError(e instanceof ApiError ? e.message : "저장하지 못했어요. 잠시 후 다시 시도해 주세요");
       setSubmitted(false);
     } finally {
@@ -256,7 +293,7 @@ export function OrgOnboardingForm({
     { ok: basicsOk, label: "주 종목 · 활동 지역 선택" },
     { ok: contactOk, label: "문의 채널 1개 이상" },
     { ok: intro.trim().length >= 30, label: "구단 소개 30자 이상 (선택)" },
-    { ok: verified || verify !== "LATER", label: isEdit ? "구단 인증" : "인증 신청 (선택)" },
+    { ok: verified || pending || verify !== "LATER", label: isEdit ? "구단 인증" : "인증 신청 (선택)" },
   ];
 
   const previewTags = [
@@ -577,7 +614,9 @@ export function OrgOnboardingForm({
             <p className="mb-[18px] text-[13px] leading-relaxed text-dim">
               {verified
                 ? "이미 인증된 구단입니다. 사업자 정보나 리그 소속이 바뀐 경우에만 자료를 다시 제출하세요."
-                : "인증 없이도 공고는 올릴 수 있습니다. 자료를 제출하면 영업일 기준 2~3일 안에 심사됩니다."}
+                : pending
+                  ? "인증 심사 중입니다. 결과가 나오면 알림으로 알려드려요. 심사 중에는 자료를 다시 낼 수 없어요."
+                  : "인증 없이도 공고는 올릴 수 있습니다. 자료를 제출하면 영업일 기준 2~3일 안에 심사됩니다."}
             </p>
 
             <div className="mb-5 grid gap-2.5">
@@ -683,11 +722,11 @@ export function OrgOnboardingForm({
           <section role="status" className="rounded-card border border-accent-fill bg-accent-soft px-5 py-4">
             <div className="text-[15px] font-bold text-accent">
               {isEdit
-                ? verify === "LATER" ? "변경사항을 저장했어요" : "저장하고 인증 자료를 제출했어요"
-                : verify === "LATER" ? "구단을 등록했어요" : "구단을 등록하고 인증을 신청했어요"}
+                ? sentVerify ? "저장하고 인증 자료를 제출했어요" : "변경사항을 저장했어요"
+                : sentVerify ? "구단을 등록하고 인증을 신청했어요" : "구단을 등록했어요"}
             </div>
             <p className="mt-1 text-[13px] text-accent">
-              {isEdit ? "구단 페이지에 바로 반영돼요." : verify === "LATER" ? "구단 관리로 이동해요." : "심사 결과는 등록한 이메일로 알려드려요. 구단 관리로 이동해요."}
+              {isEdit ? "구단 페이지에 바로 반영돼요." : !sentVerify ? "구단 관리로 이동해요." : "심사 결과는 등록한 이메일로 알려드려요. 구단 관리로 이동해요."}
             </p>
           </section>
         )}
@@ -738,7 +777,7 @@ export function OrgOnboardingForm({
 
         <div className="rounded-card border border-hair bg-surface p-[18px] shadow-card dark:shadow-card-dark">
           <div className="flex items-start gap-3.5">
-            <EntityAvatar className="tabular flex h-14 w-14 flex-none items-center justify-center rounded-card border border-hair bg-surface-2 text-[15px] font-bold text-dim" game={game} fallback={initials} />
+            <EntityAvatar className="tabular flex h-14 w-14 flex-none items-center justify-center rounded-card border border-hair bg-surface-2 text-[15px] font-bold text-dim" src={logo?.url} game={game} fallback={initials} />
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-1.5">
                 <strong
@@ -746,9 +785,9 @@ export function OrgOnboardingForm({
                 >
                   {name.trim() || "구단명이 여기에 표시됩니다"}
                 </strong>
-                {(verified || verify !== "LATER") && (
+                {(verified || pending || verify !== "LATER") && (
                   <span className="flex-none rounded-badge bg-accent-soft px-1.5 py-0.5 text-[13px] font-semibold text-accent">
-                    {verified ? "인증 구단" : "인증 신청"}
+                    {verified ? "인증 구단" : pending ? "심사 중" : "인증 신청"}
                   </span>
                 )}
               </div>
@@ -796,7 +835,7 @@ export function OrgOnboardingForm({
         <p className="m-0 text-[13px] leading-relaxed text-dim">
           {isEdit
             ? "구단명과 연락 채널은 진행 중인 공고에도 함께 반영됩니다."
-            : "구단 계정은 개인 계정에 연결됩니다. 한 계정으로 여러 구단을 운영할 수도 있습니다."}
+            : "구단 계정 하나에 구단 하나를 운영합니다. 등록한 뒤에도 구단 관리에서 언제든 고칠 수 있어요."}
         </p>
       </aside>
     </div>

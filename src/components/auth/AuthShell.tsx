@@ -1,4 +1,6 @@
 import { Suspense } from "react";
+import { redirect } from "next/navigation";
+import { ApiError, USE_MOCK, auth } from "@/lib/api";
 import { Badge } from "@/components/ui/Badge";
 import { AuthForm } from "@/components/auth/AuthForm";
 import { glow } from "@/lib/home";
@@ -8,7 +10,22 @@ import { glow } from "@/lib/home";
 // 왼쪽 소개는 처음 열릴 때 한 번 왼쪽에서 차례로 밀려 들어옵니다(로그인↔회원가입 전환 때는 다시 재생하지 않음).
 const slideIn = (ms: number) => ({ animation: `lf-slide-in .45s cubic-bezier(0.4,0,0.2,1) ${ms}ms both` });
 
-export function AuthShell({ mode }: { mode: "login" | "signup" }) {
+/** 이미 로그인했으면 로그인 · 가입 화면 대신 ?next= (같은 사이트 주소만) 또는 역할별 첫 화면으로.
+ *  쿠키만 보고 막으면 만료된 쿠키에서 /login ↔ 화면이 맴돌 수 있어서, 서버에 GET /api/auth/me 로 확인합니다.
+ *  (session.ts 는 브라우저 전용이라 postLoginPath 와 같은 규칙을 여기 따로 둡니다) */
+async function redirectIfLoggedIn(next?: string) {
+  if (USE_MOCK) return;
+  const who = await auth.me().catch((e: unknown) => {
+    if (e instanceof ApiError && e.status === 401) return null;
+    throw e;
+  });
+  if (!who) return;
+  const safe = next && next.startsWith("/") && !next.startsWith("//") ? next : null;
+  redirect(safe ?? (who.role === "ORG" ? "/me/org" : who.role === "ADMIN" ? "/admin" : "/postings"));
+}
+
+export async function AuthShell({ mode, next }: { mode: "login" | "signup"; next?: string }) {
+  await redirectIfLoggedIn(next);
   return (
     <>
       <div className="relative flex flex-1 flex-col overflow-hidden bg-bg">

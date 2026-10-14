@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { ApiError, USE_MOCK, auth } from "@/lib/api";
 import { postLoginPath, safeNextPath, saveSession } from "@/lib/session";
 import { Button } from "@/components/ui/Button";
@@ -50,7 +50,6 @@ export function AuthForm({ mode: initialMode = "login" }: { mode?: Mode }) {
   const [errors, setErrors] = useState<Errors>({});
   const [done, setDone] = useState<"login" | Role | null>(null);
   const [pending, setPending] = useState(false);
-  const router = useRouter();
   const params = useSearchParams();
   // 잠금 카드에서 ?next=/orgs/o1 처럼 넘어옵니다 — 로그인 후 그 화면으로 돌려보냅니다
   const nextPath = safeNextPath(params.get("next"));
@@ -105,7 +104,7 @@ export function AuthForm({ mode: initialMode = "login" }: { mode?: Mode }) {
         },
       });
       setDone(isSignup ? role : "login");
-      router.push(isSignup && role === "ORG" ? "/me/org/new" : postLoginPath(mockRole, nextPath));
+      window.location.assign(isSignup && role === "ORG" ? "/me/org/new" : postLoginPath(mockRole, nextPath));
       return;
     }
 
@@ -126,7 +125,8 @@ export function AuthForm({ mode: initialMode = "login" }: { mode?: Mode }) {
       saveSession(tokens);
       setDone(isSignup ? role : "login");
       // 구단으로 가입했으면 구단 정보 입력으로 이어집니다
-      router.push(
+      // router.push 는 로그인 전에 그려 둔 화면(연락처 가림 등)을 다시 꺼내 쓸 수 있어서, 페이지를 새로 엽니다
+      window.location.assign(
         isSignup && role === "ORG" ? "/me/org/new" : postLoginPath(tokens.role, nextPath)
       );
     } catch (err) {
@@ -251,7 +251,18 @@ export function AuthForm({ mode: initialMode = "login" }: { mode?: Mode }) {
           </div>
         )}
 
-        <div className="grid gap-4">
+        {/* 입력칸에서 엔터를 누르면 로그인 · 가입 버튼과 같게 (한글 입력 조합 중 엔터와 체크박스는 빼고) */}
+        <div
+          className="grid gap-4"
+          onKeyDown={(e) => {
+            const t = e.target as HTMLElement;
+            if (e.key !== "Enter" || e.nativeEvent.isComposing || pending) return;
+            if (t instanceof HTMLInputElement && t.type !== "checkbox") {
+              e.preventDefault();
+              void submit();
+            }
+          }}
+        >
           <Input
             id="email"
             label="이메일"
