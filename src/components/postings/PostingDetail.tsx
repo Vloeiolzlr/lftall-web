@@ -267,10 +267,19 @@ export function PostingDetail({
             <section className="rounded-card border border-hair bg-surface p-6 shadow-card dark:shadow-card-dark">
               <h2 className="mb-3.5 text-[17px] font-bold tracking-tight text-ink">상세 설명</h2>
               <div className="grid gap-[18px]">
-                {posting.sections.map((b) => (
-                  <div key={b.heading}>
+                {posting.sections.map((b, i) => (
+                  <div key={`${i}-${b.heading}`}>
                     <h3 className="mb-2 text-[15px] font-bold text-ink">{b.heading}</h3>
-                    {b.items ? (
+                    {b.kind === "image" || (!b.kind && b.imageUrl) ? (
+                      // 이미지 블록 — 주소는 서버 파일 저장소 (POST /api/uploads 로 올린 것)
+                      <figure className="m-0">
+                        {b.imageUrl && (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={b.imageUrl} alt={b.caption || b.heading} className="w-full rounded-control border border-hair" />
+                        )}
+                        {b.caption && <figcaption className="mt-2 text-[13px] text-dim">{b.caption}</figcaption>}
+                      </figure>
+                    ) : b.items ? (
                       <ul className="m-0 grid list-disc gap-1.5 pl-[18px]">
                         {b.items.map((it) => (
                           <li key={it} className="text-[15px] leading-[1.7] text-dim">

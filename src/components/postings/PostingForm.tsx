@@ -23,6 +23,8 @@ interface Block {
   /** 이미지 블록 — 업로드 전에는 objectURL 미리보기 */
   imageUrl?: string;
   caption?: string;
+  /** 고른 사진 원본 — 저장할 때 POST /api/uploads 로 올리고 imageUrl 을 서버 주소로 바꿉니다 */
+  file?: File;
 }
 
 type Errors = Partial<Record<"title" | "game" | "position" | "region" | "contact", string>>;
@@ -221,12 +223,14 @@ export function PostingForm({
     try {
       const withUrls = await Promise.all(
         blocks.map(async (b) => {
-          const f = (b as Block & { file?: File }).file;
+          const f = b.file;
           return f ? { ...b, imageUrl: await uploadFile(token(), f, "POSTING_IMAGE"), file: undefined } : b;
         })
       );
       const { postingId: id } = await savePosting(token(), { ...current, status, blocks: withUrls }, isEdit ? postingId : undefined);
-      if (isEdit) setSaved({ ...current, blocks: cloneBlocks(blocks) });
+      // 올린 사진은 서버 주소로 바꿔 둡니다 — 다시 저장해도 또 올리지 않아요
+      setBlocks(withUrls);
+      if (isEdit) setSaved({ ...current, blocks: cloneBlocks(withUrls) });
       setReady(true);
       if (!isEdit) router.push(`/postings/${id}`);
     } catch (e) {
@@ -693,8 +697,8 @@ export function PostingForm({
                         className="absolute inset-0 cursor-pointer opacity-0"
                         onChange={(e) => {
                           const file = e.target.files?.[0];
-                          // TODO: POST /api/uploads 로 올리고 응답 URL 로 교체
-                          if (file) patchBlock(b.id, { imageUrl: URL.createObjectURL(file) });
+                          // 미리보기는 브라우저 안 주소, 실제 업로드는 저장할 때 (persist)
+                          if (file) patchBlock(b.id, { imageUrl: URL.createObjectURL(file), file });
                         }}
                       />
                     </label>
