@@ -5,8 +5,10 @@ import { ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "re
 import {
   acceptClanWar,
   answerClanWarRequest,
+  ApiError,
   cancelClanWar,
   declineClanWar,
+  explainClanWarNoShow,
   proposeClanWarTime,
   reportClanWar,
   reportClanWarNoShow,
@@ -24,12 +26,14 @@ import {
   forfeitScore,
   leagueIdx,
   leagueName,
+  PLACEMENT_GAMES,
   ratingDeltas,
   SCORE_OPTIONS,
   WAR_STATE,
   WarHistory,
   WarState,
   WarTeam,
+  warWhen,
 } from "@/lib/clan-war";
 import { Dialog, Toast } from "@/components/ui/Dialog";
 import { QuickDatePicker, shortDateLabel } from "@/components/ui/QuickDatePicker";
@@ -140,13 +144,21 @@ function TeamBoard({
   const bump = () => setTick((t) => t + 1);
   const anim = `${tick % 2 ? "lf-in-b" : "lf-in-a"} .3s ${EASE} both`;
 
-  // 내 리그 — 배정값. 레이팅으로 바뀌지 않고 승강전 결과로만 오르내립니다
-  const [myIdx, setMyIdx] = useState(() => LI(clan.rating));
+  // 내 리그 — 서버가 배정한 값. 레이팅으로 바뀌지 않고 승강전 결과로만 오르내립니다.
+  // league 가 null 이면 배치 중 (배치 5경기 뒤 출전 명단 평균 티어로 정해져요)
+  const placing = team.league === null;
+  const [myIdx, setMyIdx] = useState(() => {
+    const i = team.leagues.findIndex(([n]) => n === team.league);
+    return i >= 0 ? i : LI(clan.rating);
+  });
   const myLeague = team.leagues[myIdx][0];
+  const leagueBadge = placing ? `배치 중 ${team.placementPlayed}/${PLACEMENT_GAMES}` : myLeague;
   const active = matches.filter((m) => m.state !== "DONE");
   const list = useMemo(() => [...active].sort((a, b) => ORDER[a.state] - ORDER[b.state]), [active]);
   const sel = list.find((x) => x.id === selId) ?? list[0];
-  const todo = (x: ClanWarMatch) => ["INCOMING", "REPORT", "CONFIRM"].includes(x.state) || (x.state === "SCHEDULED" && !x.lineup);
+  // 신고당한 노쇼 경기 — 기한 안에 아직 소명하지 않았으면 할 일
+  const canExplain = (x: ClanWarMatch) => x.state === "DISPUTE" && x.noShowBy === "THEIRS" && !x.explained && (!x.explainUntil || Date.parse(x.explainUntil) > Date.now());
+  const todo = (x: ClanWarMatch) => ["INCOMING", "REPORT", "CONFIRM"].includes(x.state) || (x.state === "SCHEDULED" && !x.lineup) || canExplain(x);
   const hasTodo = matches.some((x) => x.state !== "DONE" && todo(x));
   useEffect(() => onHot(team.game, hasTodo), [hasTodo, onHot, team.game]);
 
@@ -155,8 +167,9 @@ function TeamBoard({
     setBusy(true);
     try {
       await fn();
-    } catch {
-      say("처리하지 못했어요. 잠시 후 다시 시도해 주세요");
+    } catch (e) {
+      // 서버 문구 그대로 (명단 조건 · 평균 티어 · 기한 지남 등)
+      say(e instanceof ApiError && e.message ? e.message : "처리하지 못했어요. 잠시 후 다시 시도해 주세요");
     } finally {
       setBusy(false);
     }
@@ -198,7 +211,7 @@ function TeamBoard({
   };
 
   /* ── 모달 ── */
-  const [modal, setModal] = useState<"lineup" | "result" | "propose" | "cancel" | "noshow" | null>(null);
+  const [modal, setModal] = useState<"lineup" | "result" | "propose" | "cancel" | "noshow" | "explain" | null>(null);
   const [picks, setPicks] = useState<string[]>([]);
   const [rs, setRs] = useState<string | null>(null);
   const [rsError, setRsError] = useState(false);
@@ -215,7 +228,7 @@ function TeamBoard({
   const [nsText, setNsText] = useState("");
   const [shots, setShots] = useState<Shot[]>([]);
   const [exErr, setExErr] = useState<string | null>(null);
-  const openEx = (k: "propose" | "cancel" | "noshow") => {
+  const openEx = (k: "propose" | "cancel" | "noshow" | "explain") => {
     setPDate(plus(3));
     setPTime("21:00");
     setPMsg("");
@@ -234,11 +247,13 @@ function TeamBoard({
   const posOf = (n: string) => roster.find((r) => r[0] === n)?.[1] ?? "";
   const cnt = (pos: string) => (pos === "_ANY" ? Math.min(picks.length, 5) : picks.filter((n) => posOf(n) === pos).length);
   const subCount = Math.max(0, picks.length - 5);
-  // 출전 명단 평균 티어 — 리그보다 두 단계 이상 높으면 저장 불가 (스머프 방지)
-  const leagueTierIdx = team.tiers.indexOf(LN(clan.rating));
-  const pickTiers = picks.slice(0, 5).map((n) => team.tiers.indexOf(roster.find((r) => r[0] === n)?.[2] ?? ""));
+  // 출전 명단 평균 티어 — 리그보다 두 단계 이상 높으면 저장 불가 (스머프 방지) · 배치 중에는 검사하지 않아요
+  // 티어는 "마스터 2" 처럼 단계가 붙어 올 수 있어 이름만 봐요 · 티어를 안 넣은 선수는 평균에서 빠져요
+  const leagueTierIdx = team.tiers.indexOf(myLeague);
+  const tierIdx = (n: string) => team.tiers.indexOf((roster.find((r) => r[0] === n)?.[2] ?? "").split(" ")[0]);
+  const pickTiers = picks.slice(0, 5).map(tierIdx).filter((i) => i >= 0);
   const avgIdx = pickTiers.length ? Math.round(pickTiers.reduce((a, b) => a + b, 0) / pickTiers.length) : -1;
-  const avgTooHigh = avgIdx >= 0 && avgIdx - leagueTierIdx >= 2;
+  const avgTooHigh = !placing && avgIdx >= 0 && leagueTierIdx >= 0 && avgIdx - leagueTierIdx >= 2;
   const luOk = Object.entries(team.need).every(([p, n]) => cnt(p) >= n) && picks.length <= 7 && !avgTooHigh;
 
   /* ── 선택한 대전 상세 ── */
@@ -255,9 +270,17 @@ function TeamBoard({
         REPORT: ["경기가 끝났나요?", "경기 후 24시간 안에 결과를 입력해 주세요. 한쪽만 입력하면 48시간 뒤 그 결과로 확정돼요.", "accent"],
         CONFIRM: ["상대가 결과를 먼저 입력했어요", `상대 입력: ${sel.opp} ${sel.theirReport} — 우리 기준 ${flip(sel.theirReport)}. 맞으면 확정, 다르면 우리 결과를 입력해 주세요.`, "accent"],
         WAITING: ["상대 입력을 기다려요", "같은 결과를 입력하면 바로 확정돼요. 48시간 안에 입력하지 않으면 우리 결과로 확정돼요.", "neutral"],
-        DISPUTE: sel.noShow
-          ? ["노쇼 신고를 접수했어요", "상대가 24시간 안에 소명하지 않으면 운영팀이 몰수승으로 처리해요. 소명하면 양쪽 증빙으로 판정하고, 그 전까지 레이팅은 바뀌지 않아요.", "danger"]
-          : ["결과가 서로 달라 운영팀이 판정 중이에요", "양쪽이 올린 스크린샷을 보고 보통 2일 안에 판정해요. 판정 전까지 레이팅은 바뀌지 않아요.", "danger"],
+        DISPUTE: !sel.noShow
+          ? ["결과가 서로 달라 운영팀이 판정 중이에요", "양쪽이 올린 스크린샷을 보고 보통 2일 안에 판정해요. 판정 전까지 레이팅은 바뀌지 않아요.", "danger"]
+          : sel.noShowBy === "THEIRS"
+            ? sel.explained
+              ? ["소명을 보냈어요 · 운영팀이 판정 중이에요", "양쪽 증빙을 보고 판정해요. 판정 전까지 레이팅은 바뀌지 않아요.", "neutral"]
+              : canExplain(sel)
+                ? ["상대가 노쇼로 신고했어요", `${sel.explainUntil ? `${warWhen(sel.explainUntil)}까지` : "24시간 안에"} 소명하지 않으면 상대 몰수승으로 처리돼요. 경기에 왔다면 대기실 · 디스코드 화면으로 소명해 주세요.`, "danger"]
+                : ["소명 기한이 지났어요", "곧 상대 몰수승으로 처리돼요.", "danger"]
+            : sel.explained
+              ? ["상대가 소명했어요 · 운영팀이 판정 중이에요", "양쪽 증빙을 보고 판정해요. 판정 전까지 레이팅은 바뀌지 않아요.", "danger"]
+              : ["노쇼 신고를 접수했어요", "상대가 24시간 안에 소명하지 않으면 몰수승으로 처리돼요. 소명하면 양쪽 증빙으로 운영팀이 판정하고, 그 전까지 레이팅은 바뀌지 않아요.", "danger"],
         OUTGOING: ["상대 답을 기다려요", "48시간 안에 답이 없으면 자동으로 취소돼요.", "neutral"],
         DONE: null,
       } as Record<WarState, [string, string, "accent" | "neutral" | "danger"] | null>
@@ -317,11 +340,14 @@ function TeamBoard({
           { label: `${flip(sel.theirReport)} 맞아요`, kind: "primary", run: () => run(async () => { await reportClanWar(null, sel.id, flip(sel.theirReport)); finish(sel, flip(sel.theirReport)); }) },
         ],
         WAITING: [],
-        DISPUTE: [],
+        DISPUTE: canExplain(sel) ? [{ label: "소명하기", kind: "primary", run: () => openEx("explain") }] : [],
         DONE: [],
       } as Record<WarState, Act[]>
     )[sel.state];
-    const actionNote = { INCOMING: "수락하면 일정이 확정돼요", SCHEDULED: sel.lineup ? "명단 준비 완료" : "명단 미정", REPORT: "양쪽이 같은 결과를 입력하면 확정", CONFIRM: "확정되면 레이팅이 바로 바뀌어요" }[sel.state as string] ?? "";
+    const actionNote =
+      { INCOMING: "수락하면 일정이 확정돼요", SCHEDULED: sel.lineup ? "명단 준비 완료" : "명단 미정", REPORT: "양쪽이 같은 결과를 입력하면 확정", CONFIRM: "확정되면 레이팅이 바로 바뀌어요", DISPUTE: "소명은 한 번만 보낼 수 있어요" }[
+        sel.state as string
+      ] ?? "";
 
     const Side = ({ tag, name, sub }: { tag: string; name: string; sub: string }) => (
       <div className="grid justify-items-center gap-2 text-center">
@@ -344,7 +370,7 @@ function TeamBoard({
           className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-4 border-b border-hair p-6"
           style={{ background: "radial-gradient(60% 140% at 50% 0%, color-mix(in oklch, var(--accent-fill) 8%, transparent), transparent 70%)" }}
         >
-          <Side tag={clan.tag} name={clan.name} sub={`${rating.toLocaleString("ko-KR")} · ${myLeague}`} />
+          <Side tag={clan.tag} name={clan.name} sub={`${rating.toLocaleString("ko-KR")} · ${leagueBadge}`} />
           <div className="grid justify-items-center gap-1">
             <span className={`tabular text-[32px] font-extrabold tracking-[-0.02em] ${ours ? "text-ink" : "text-dim"}`}>{ours || (sel.state === "CONFIRM" ? "? : ?" : "vs")}</span>
             <span className={`rounded-badge px-2 py-0.5 text-[13px] font-extrabold ${st.cls}`}>{st.label}</span>
@@ -538,9 +564,9 @@ function TeamBoard({
                 <div className="text-[13px] font-extrabold tracking-[.04em] text-dim">[{clan.tag}] {team.game} 팀 · {team.server}</div>
                 <div className="mt-0.5 flex items-baseline gap-1.5">
                   <span className="text-[20px] font-extrabold text-ink">{rating.toLocaleString("ko-KR")}</span>
-                  <span className="rounded-badge bg-accent-soft px-1.5 text-[13px] font-extrabold text-accent">{myLeague}</span>
+                  <span className="rounded-badge bg-accent-soft px-1.5 text-[13px] font-extrabold text-accent">{leagueBadge}</span>
                   <span className="text-[13px] text-dim">
-                    리그 {clan.rank}위 / {clan.size} · {clan.record}
+                    {placing ? "배치가 끝나면 리그 순위가 보여요" : `리그 ${clan.rank}위 / ${clan.size}`} · {clan.record}
                   </span>
                 </div>
               </div>
@@ -769,11 +795,13 @@ function TeamBoard({
           <div className={`tabular mt-3 flex items-center gap-2 rounded-control px-3 py-2.5 text-[13px] leading-[1.55] text-ink ${avgTooHigh ? "bg-danger-soft" : "bg-surface-2"}`}>
             <strong className={`flex-none font-extrabold ${avgTooHigh ? "text-danger" : "text-accent"}`}>{avgTooHigh ? "×" : "✓"}</strong>
             <span>
-              {avgIdx < 0
-                ? `출전 명단 평균 티어가 ${LN(clan.rating)}보다 두 단계 이상 높으면 저장할 수 없어요.`
-                : avgTooHigh
-                  ? `주전 평균 ${team.tiers[avgIdx]} — ${LN(clan.rating)} 리그보다 두 단계 이상 높아 저장할 수 없어요.`
-                  : `주전 평균 ${team.tiers[avgIdx]} · ${LN(clan.rating)} 리그 기준 문제없어요.`}
+              {placing
+                ? `배치 중이라 평균 티어 제한이 없어요 · 배치 ${PLACEMENT_GAMES}경기 출전 명단의 평균 티어로 리그가 정해져요.`
+                : avgIdx < 0
+                  ? `출전 명단 평균 티어가 ${myLeague}보다 두 단계 이상 높으면 저장할 수 없어요.`
+                  : avgTooHigh
+                    ? `주전 평균 ${team.tiers[avgIdx]} — ${myLeague} 리그보다 두 단계 이상 높아 저장할 수 없어요.`
+                    : `주전 평균 ${team.tiers[avgIdx]} · ${myLeague} 리그 기준 문제없어요.`}
             </span>
           </div>
         </Dialog>
@@ -842,10 +870,14 @@ function TeamBoard({
         </Dialog>
       )}
 
-      {(modal === "propose" || modal === "cancel" || modal === "noshow") && sel && (
-        <Dialog onClose={() => setModal(null)} maxWidth={520} label={modal === "propose" ? "시간 제안" : modal === "cancel" ? "경기 취소 요청" : "노쇼 신고"}>
+      {(modal === "propose" || modal === "cancel" || modal === "noshow" || modal === "explain") && sel && (
+        <Dialog
+          onClose={() => setModal(null)}
+          maxWidth={520}
+          label={modal === "propose" ? "시간 제안" : modal === "cancel" ? "경기 취소 요청" : modal === "explain" ? "노쇼 소명" : "노쇼 신고"}
+        >
           <h2 className="text-[17px] font-extrabold text-ink">
-            {modal === "propose" ? (sel.state === "INCOMING" ? "다른 시간 제안" : "일정 바꾸기") : modal === "cancel" ? "경기 취소 요청" : "노쇼 신고"}
+            {modal === "propose" ? (sel.state === "INCOMING" ? "다른 시간 제안" : "일정 바꾸기") : modal === "cancel" ? "경기 취소 요청" : modal === "explain" ? "노쇼 소명" : "노쇼 신고"}
           </h2>
           <p className="tabular mt-1.5 text-[13px] leading-relaxed text-dim">
             [{sel.tag}] {sel.opp} · {modal === "propose" ? `지금 ${sel.when} · 상대가 수락하면 바뀌어요` : modal === "cancel" ? `${sel.when} · 상대 동의가 있어야 취소돼요` : `${sel.when} · ${sel.format}`}
@@ -897,11 +929,11 @@ function TeamBoard({
             </>
           )}
 
-          {modal === "noshow" && (
+          {(modal === "noshow" || modal === "explain") && (
             <>
               <label className="mt-[18px] block">
                 <span className="mb-1.5 flex items-baseline">
-                  <span className="text-[13px] font-semibold text-dim">상황 설명</span>
+                  <span className="text-[13px] font-semibold text-dim">{modal === "explain" ? "소명 내용 (필수)" : "상황 설명"}</span>
                   <span className="tabular ml-auto text-[13px] text-dim">{nsText.length} / 300</span>
                 </span>
                 <textarea
@@ -911,12 +943,16 @@ function TeamBoard({
                     setExErr(null);
                   }}
                   rows={3}
-                  placeholder="예) 21:00 방을 열고 30분 기다렸지만 상대가 들어오지 않았어요. 디스코드로도 답이 없었어요."
+                  placeholder={
+                    modal === "explain"
+                      ? "예) 21:00에 대기실에 있었는데 상대 방 코드가 오지 않았어요. 디스코드 대화를 첨부해요."
+                      : "예) 21:00 방을 열고 30분 기다렸지만 상대가 들어오지 않았어요. 디스코드로도 답이 없었어요."
+                  }
                   className="block w-full resize-y rounded-control border border-hair bg-surface px-3 py-2.5 text-[15px] leading-[1.6] text-ink outline-none transition-[border-color,box-shadow] duration-200 ease-lfall placeholder:text-dim focus:border-accent-fill focus:shadow-[0_0_0_3px_var(--accent-soft)]"
                 />
               </label>
               <span className="mb-2 mt-3.5 flex flex-wrap items-baseline gap-2">
-                <span className="text-[13px] font-semibold text-dim">증빙 스크린샷 · 1장 이상</span>
+                <span className="text-[13px] font-semibold text-dim">{modal === "explain" ? "증빙 스크린샷 · 선택" : "증빙 스크린샷 · 1장 이상"}</span>
                 <span className="text-[13px] text-dim">대기실 · 디스코드 대화 화면</span>
                 <span className="tabular ml-auto text-[13px] text-dim">{shots.length} / 5</span>
               </span>
@@ -927,9 +963,15 @@ function TeamBoard({
                   setExErr(null);
                 }}
               />
-              <p className="mt-3 rounded-control bg-surface-2 px-3 py-2.5 text-[13px] leading-relaxed text-ink">
-                상대에게 바로 알림이 가요. <strong>24시간 안에 소명하지 않으면 운영팀이 몰수승</strong>(우리 기준 {forfeitScore(sel.format)})으로 처리하고, 소명하면 양쪽 증빙으로 판정해요.
-              </p>
+              {modal === "explain" ? (
+                <p className="mt-3 rounded-control bg-surface-2 px-3 py-2.5 text-[13px] leading-relaxed text-ink">
+                  소명은 <strong>한 번만</strong> 보낼 수 있어요. 보내면 몰수 처리가 멈추고, 운영팀이 양쪽 증빙을 보고 판정해요.
+                </p>
+              ) : (
+                <p className="mt-3 rounded-control bg-surface-2 px-3 py-2.5 text-[13px] leading-relaxed text-ink">
+                  상대에게 바로 알림이 가요. <strong>24시간 안에 소명하지 않으면 몰수승</strong>(우리 기준 {forfeitScore(sel.format)})으로 처리하고, 소명하면 양쪽 증빙으로 운영팀이 판정해요.
+                </p>
+              )}
             </>
           )}
 
@@ -955,17 +997,24 @@ function TeamBoard({
                     patch(sel.id, { req: { type: "CANCEL", by: "MINE", note: cReason } }, "경기 취소를 요청했어요 · 상대가 동의하면 취소돼요");
                   });
                 }
+                if (modal === "explain") {
+                  if (!nsText.trim()) return setExErr("소명 내용을 써 주세요.");
+                  return run(async () => {
+                    await explainClanWarNoShow(null, sel.id, nsText.trim(), await uploadShots());
+                    patch(sel.id, { explained: true }, "소명을 보냈어요 · 운영팀이 양쪽 증빙으로 판정해요");
+                  });
+                }
                 if (shots.length === 0) return setExErr("증빙 스크린샷을 1장 이상 올려 주세요.");
                 run(async () => {
                   await reportClanWarNoShow(null, sel.id, nsText.trim(), await uploadShots());
-                  patch(sel.id, { state: "DISPUTE", noShow: true, ourReport: forfeitScore(sel.format) }, "노쇼 신고를 접수했어요 · 상대에게 소명 요청이 갔어요");
+                  patch(sel.id, { state: "DISPUTE", noShow: true, noShowBy: "MINE", explained: false, ourReport: forfeitScore(sel.format) }, "노쇼 신고를 접수했어요 · 상대에게 소명 요청이 갔어요");
                 });
               }}
               className={`inline-flex h-[46px] items-center rounded-control px-[22px] text-[15px] font-extrabold transition-[filter,opacity] duration-200 ease-lfall hover:brightness-95 disabled:opacity-45 ${
                 modal === "noshow" ? "bg-danger text-white" : "bg-accent-fill text-accent-fill-ink"
               }`}
             >
-              {busy ? "보내는 중…" : modal === "propose" ? "제안 보내기" : modal === "cancel" ? "취소 요청 보내기" : "노쇼 신고하기"}
+              {busy ? "보내는 중…" : modal === "propose" ? "제안 보내기" : modal === "cancel" ? "취소 요청 보내기" : modal === "explain" ? "소명 보내기" : "노쇼 신고하기"}
             </button>
             <button type="button" onClick={() => setModal(null)} className={ghost}>
               취소

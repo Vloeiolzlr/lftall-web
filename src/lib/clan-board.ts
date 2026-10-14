@@ -1,5 +1,6 @@
 // 대전 게시판 — 상대 구함 · 용병 구함 · 용병 지원
-// 실서비스: GET /api/board?game=&server= · POST /api/board · POST/DELETE /api/board/{id}/apply
+// 실서비스: GET /api/board/games (선수) · GET /api/board (누구나) · POST /api/board · POST/DELETE /api/board/{id}/apply
+// 서버는 startsAt(ISO) · format · rank · warMatches 와 게임 코드만 보내고, 화면 문구 · 게임 설정은 여기서 만듭니다 (#29 결정)
 
 export type BoardKind = "MATCH" | "MERC_WANTED" | "MERC_OFFER";
 /** 게임마다 포지션이 달라 문자열로 둡니다 (오버워치: 탱커·딜러·힐러 · 발로란트: 타격대·척후대·감시자·전략가) */
@@ -30,6 +31,10 @@ export interface BoardPost {
   /** 용병 지원: 프로필 기준 포지션 티어 */
   mercTier?: [BoardPosition, string];
   mine?: boolean;
+  /** 작성자 클랜 · 선수 화면 (서버가 줄 때만) */
+  href?: string;
+  /** 경기 시각 (ISO) — 서버 연결일 때만 */
+  startsAt?: string;
   /** 상대 구함: 보는 클랜과 승강전 조건이 맞으면 서버가 true (우리 리그 1위 ↔ 글쓴 클랜이 위 리그 최하위, 두 리그 10팀 이상) */
   promo?: boolean;
 }
@@ -49,6 +54,8 @@ export const TIER_LEAGUE: Record<string, string> = {
 
 /* ── 게임별 게시판 설정 ── */
 export interface BoardGame {
+  /** 서버 코드 OW2 · VAL · LOL (글쓰기 요청에 보냄) */
+  code: string;
   game: string;
   logo: string;
   server: string;
@@ -68,7 +75,7 @@ export interface BoardGame {
 }
 
 export const OW_BOARD: BoardGame = {
-  game: "오버워치 2", logo: "/games/ow2.png", server: "KR",
+  code: "OW2", game: "오버워치 2", logo: "/games/ow2.png", server: "KR",
   leagues: BOARD_LEAGUES, positions: BOARD_POSITIONS, posShort: POS_SHORT,
   tiers: ["골드", "플래티넘", "에메랄드", "다이아몬드", "마스터", "그랜드마스터", "챔피언"], steps: 5,
   minTiers: MIN_TIERS, tierLeague: TIER_LEAGUE,
@@ -76,7 +83,7 @@ export const OW_BOARD: BoardGame = {
   ph: { merc: "예) 아나·키리코 주로 하고, 디코 음성 가능해요", body: "예) 주 영웅, 가능한 시간, 음성 가능 여부" },
 };
 export const VAL_BOARD: BoardGame = {
-  game: "발로란트", logo: "/games/valorant.svg", server: "KR",
+  code: "VAL", game: "발로란트", logo: "/games/valorant.svg", server: "KR",
   leagues: ["골드", "플래티넘", "다이아몬드", "초월자", "불멸", "레디언트"],
   positions: ["타격대", "척후대", "감시자", "전략가"],
   posShort: { 타격대: "타격", 척후대: "척후", 감시자: "감시", 전략가: "전략" },
@@ -86,6 +93,20 @@ export const VAL_BOARD: BoardGame = {
   formats: ["단판", "3판 2선승"], hint: "역할 상관없이 5명 · 역할은 참고로만 보여요",
   ph: { merc: "예) 킬조이·사이퍼 주로 하고, 디코 음성 가능해요", body: "예) 주 요원, 가능한 시간, 음성 가능 여부" },
 };
+
+export const LOL_BOARD: BoardGame = {
+  code: "LOL", game: "리그 오브 레전드", logo: "/games/lol.png", server: "KR",
+  leagues: ["골드", "플래티넘", "에메랄드", "다이아몬드", "마스터", "그랜드마스터", "챌린저"],
+  positions: ["탑", "정글", "미드", "원딜", "서포터"],
+  posShort: { 탑: "탑", 정글: "정글", 미드: "미드", 원딜: "원딜", 서포터: "서폿" },
+  tiers: ["골드", "플래티넘", "에메랄드", "다이아몬드", "마스터", "그랜드마스터", "챌린저"], steps: 4,
+  minTiers: ["상관없음", "에메랄드 1", "다이아몬드 4", "다이아몬드 1", "마스터"],
+  tierLeague: { 골드: "골드", 플래티넘: "플래티넘", 에메랄드: "에메랄드", 다이아몬드: "다이아몬드", 마스터: "마스터", 그랜드마스터: "그랜드마스터", 챌린저: "챌린저" },
+  formats: ["단판", "3판 2선승", "5판 3선승"], hint: "탑 · 정글 · 미드 · 원딜 · 서포터 1명씩",
+  ph: { merc: "예) 정글 주로 하고, 디코 음성 가능해요", body: "예) 주 챔피언, 가능한 시간, 음성 가능 여부" },
+};
+/** 서버 게임 코드 → 게시판 설정 */
+export const BOARD_CFG: Record<string, BoardGame> = { OW2: OW_BOARD, VAL: VAL_BOARD, LOL: LOL_BOARD };
 
 /* ── 티어 점수 (티어 × 단계 수 + 단계) — 평균은 점수로 계산해 다시 "마스터 3" 으로 ── */
 export const tierScore = (t: string, g: BoardGame = OW_BOARD) => {
@@ -129,6 +150,8 @@ export interface BoardViewer {
   /** 선수 본인 프로필의 포지션별 티어 */
   tiers: Partial<Record<BoardPosition, string>>;
   bestTier: string;
+  /** 글쓰기 · 신청을 못 하는 이유 — login: 로그인 전 · player: 구단 계정 · profile: 프로필 주 게임 없음 */
+  readOnly?: "login" | "player" | "profile";
 }
 
 export const mockBoardViewers: Record<"leader" | "player", BoardViewer> = {
@@ -204,4 +227,113 @@ export interface BoardGameData {
   cfg: BoardGame;
   posts: BoardPost[];
   viewer: BoardViewer;
+}
+
+/* ── 서버 응답 → 화면 모양 ── */
+
+const DOW2 = ["일", "월", "화", "수", "목", "금", "토"];
+const p2 = (n: number) => String(n).padStart(2, "0");
+
+/** ISO → "오늘 21:00" · "내일 21:00" · "10.11(토) 15:00" (내 컴퓨터 시간대) */
+export function boardWhen(iso: string, now = new Date()): string {
+  const d = new Date(iso);
+  if (Number.isNaN(+d)) return iso;
+  const day = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const n = Math.round((day(d) - day(now)) / 86400000);
+  const hm = `${p2(d.getHours())}:${p2(d.getMinutes())}`;
+  return n === 0 ? `오늘 ${hm}` : n === 1 ? `내일 ${hm}` : `${p2(d.getMonth() + 1)}.${p2(d.getDate())}(${DOW2[d.getDay()]}) ${hm}`;
+}
+
+/** 게시판 글 · 보는 사람 · 게임 칸 — 서버가 보내는 그대로의 모양 */
+export interface ServerBoardPost {
+  id: string;
+  kind: BoardKind;
+  game: string;
+  server: string;
+  league: string;
+  title: string;
+  startsAt: string;
+  hoursLeft: number;
+  format: string;
+  needs: BoardPosition[];
+  body: string;
+  author: string;
+  tag: string;
+  rank?: number;
+  warMatches?: number;
+  roster?: RosterMember[];
+  minTier?: string;
+  mercTier?: string[];
+  mine?: boolean;
+  promo?: boolean;
+  href?: string;
+}
+export interface ServerBoardViewer {
+  name: string;
+  clan: { tag: string; name: string; league: string; rank: number; roster: RosterMember[] } | null;
+  tiers: Partial<Record<BoardPosition, string>>;
+  bestTier: string;
+}
+export interface ServerBoardGameData {
+  cfg: { game: string; server: string };
+  posts: ServerBoardPost[];
+  viewer: ServerBoardViewer;
+}
+
+const rankLabel = (league: string, rank: number) => (rank > 0 ? `${league} 리그 ${rank}위` : `${league} 리그 · 배치 중`);
+
+export function toBoardPost(p: ServerBoardPost): BoardPost {
+  const clanPost = !!p.tag;
+  return {
+    id: p.id,
+    kind: p.kind,
+    league: p.league,
+    title: p.title,
+    when: boardWhen(p.startsAt),
+    startsAt: p.startsAt,
+    hoursLeft: p.hoursLeft,
+    meta: p.kind === "MERC_OFFER" ? p.format ?? "" : [p.format, p.kind === "MATCH" ? "매치 · 레이팅 반영" : "매치"].filter(Boolean).join(" · "),
+    needs: p.needs ?? [],
+    body: p.body || "—",
+    author: p.author,
+    tag: p.tag,
+    authorMeta: clanPost ? rankLabel(p.league, p.rank ?? 0) : p.warMatches ? `선수 · 대전 경험 ${p.warMatches}전` : "선수 · 대전 경험 없음",
+    roster: p.roster,
+    minTier: p.minTier,
+    mercTier: p.mercTier && p.mercTier.length === 2 ? [p.mercTier[0], p.mercTier[1]] : undefined,
+    mine: p.mine,
+    promo: p.promo,
+    href: p.href,
+  };
+}
+
+export function toBoardViewer(v: ServerBoardViewer): BoardViewer {
+  return { ...v, clan: v.clan ? { ...v.clan, rank: rankLabel(v.clan.league, v.clan.rank) } : null };
+}
+
+/** 게임 코드별 칸 하나 — 서버 서버(KR 등)는 그대로 씀 */
+export function toBoardGame(d: ServerBoardGameData): BoardGameData | null {
+  const cfg = BOARD_CFG[d.cfg.game];
+  if (!cfg) return null;
+  return { cfg: { ...cfg, server: d.cfg.server }, posts: d.posts.map(toBoardPost), viewer: toBoardViewer(d.viewer) };
+}
+
+/** 로그인 전 · 구단 계정 · 주 게임 없는 선수 — 공개 목록을 게임별로 나눠 읽기 전용으로 */
+export function publicBoards(posts: ServerBoardPost[], readOnly: NonNullable<BoardViewer["readOnly"]>): BoardGameData[] {
+  const viewer: BoardViewer = { name: "", clan: null, tiers: {}, bestTier: "", readOnly };
+  const codes = Object.keys(BOARD_CFG).filter((c) => c === "OW2" || posts.some((p) => p.game === c));
+  return codes.map((c) => ({ cfg: BOARD_CFG[c], posts: posts.filter((p) => p.game === c).map(toBoardPost), viewer }));
+}
+
+/** POST /api/board · PATCH /api/board/{id} 요청 — startsAt 은 UTC ISO, minTier "상관없음" 은 빼고 보냄 */
+export interface BoardForm {
+  game: string;
+  kind: BoardKind;
+  title: string;
+  needs: BoardPosition[];
+  startsAt: string;
+  format: string;
+  body: string;
+  roster?: RosterMember[];
+  minTier?: string;
 }
