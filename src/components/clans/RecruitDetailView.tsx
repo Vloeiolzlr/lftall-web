@@ -38,6 +38,12 @@ export function RecruitDetailView({ recruit }: { recruit: RecruitDetail }) {
     try {
       await fn();
     } catch (e) {
+      // 로그인이 풀렸거나 안 했으면 로그인 뒤 이 글로 돌아오기
+      if (e instanceof ApiError && e.status === 401) {
+        window.location.assign(`/login?next=${encodeURIComponent(`/clans/recruit/${r.recruitId}`)}`);
+        return;
+      }
+      // 409 DISCORD_NOT_LINKED · ALREADY_CLAN_MEMBER · RECRUIT_NOT_OPEN 등은 서버 문구 그대로
       say(e instanceof ApiError ? e.message : "처리하지 못했어요. 잠시 후 다시 시도해 주세요");
     } finally {
       setBusy(false);
@@ -161,7 +167,7 @@ export function RecruitDetailView({ recruit }: { recruit: RecruitDetail }) {
                     <span className="min-w-0 flex-1">
                       <span className="block text-[15px] font-bold text-ink">{t.game}</span>
                       <span className="tabular block text-[13px] text-dim">
-                        {t.server} · {t.record}
+                        {t.server} · {t.record.w}승 {t.record.l}패
                       </span>
                     </span>
                     <span className="flex-none rounded-badge bg-surface-2 px-[7px] py-px text-[13px] font-bold text-ink">{t.league}</span>

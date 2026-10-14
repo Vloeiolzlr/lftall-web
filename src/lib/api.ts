@@ -21,7 +21,7 @@ import { ClanWarData, mockClanWar } from "./clan-war";
 import { ListClan, mockClanList } from "./clan-list";
 import { InboxItem, mockInbox } from "./inbox";
 import { AppNotification, mockNotifications } from "./notifications";
-import { mockRecruitClan, mockRecruitDetail, mockRecruitList, RecruitClanBrief, RecruitDetail, RecruitFormValues, RecruitListItem } from "./clan-recruit";
+import { mockMyRecruits, mockRecruitClan, mockRecruitDetail, mockRecruitList, MyRecruitRow, RecruitClanBrief, RecruitDetail, RecruitFormValues, RecruitListItem } from "./clan-recruit";
 import { ClanProfile, ClanRole, ClanServer, ClanSettings, DiscordServerCheck, MOCK_DISCORD, ManageJoinRequest, mockClanProfile, mockManageRequests } from "./clans";
 import { ClanApplication, mockClanApplications } from "./admin-clans";
 import { ClanWarDispute, DisputeOutcome, mockDisputes } from "./admin-disputes";
@@ -255,9 +255,9 @@ export async function updateAlert(token: string | null, alertId: string, channel
   await request<void>("/api/me/settings/alerts", { method: "PATCH", token, body: JSON.stringify({ alertId, channel, on }) });
 }
 
-/** 디스코드 OAuth 시작 주소 — 서버가 state 를 만들고 디스코드로 보낸 뒤 /me/settings?discord=connected 로 돌려보냅니다 */
-export function discordConnectUrl() {
-  return `/api/me/discord/connect?redirect=${encodeURIComponent("/me/settings")}`;
+/** 디스코드 OAuth 시작 주소 — 서버가 state 를 만들고 디스코드로 보낸 뒤 {back}?discord=connected 로 돌려보냅니다 */
+export function discordConnectUrl(back = "/me/settings") {
+  return `/api/me/discord/connect?redirect=${encodeURIComponent(back)}`;
 }
 
 /** DELETE /api/me/discord — 연결 해제. 서버는 DM 알림을 모두 끄고 공개 프로필의 디스코드 연락처를 숨깁니다 */
@@ -754,6 +754,12 @@ export async function updateClanSettings(token: string | null, id: string, body:
   await request<void>(`/api/clans/${id}`, { method: "PATCH", token, body: JSON.stringify(body) });
 }
 
+/** POST /api/clans/{id}/divisions { game, server } — 클랜장만. 운영팀 심사 뒤 팀이 열려요 (그전엔 어디에도 안 보임) */
+export async function addClanDivision(token: string | null, id: string, body: { game: string; server: ClanServer }): Promise<void> {
+  if (USE_MOCK) return;
+  await request<void>(`/api/clans/${id}/divisions`, { method: "POST", token, body: JSON.stringify(body) });
+}
+
 /** PATCH /api/clans/{id}/members/{playerId} { role } — 클랜장만 */
 export async function setClanMemberRole(token: string | null, id: string, playerId: string, role: Exclude<ClanRole, "LEADER">): Promise<void> {
   if (USE_MOCK) return;
@@ -764,6 +770,13 @@ export async function setClanMemberRole(token: string | null, id: string, player
 export async function kickClanMember(token: string | null, id: string, playerId: string): Promise<void> {
   if (USE_MOCK) return;
   await request<void>(`/api/clans/${id}/members/${playerId}`, { method: "DELETE", token });
+}
+
+/** DELETE /api/clans/{id}/members/me — 클랜원 · 운영진 본인 탈퇴 (클랜장은 409 LEADER_CANNOT_LEAVE).
+ *  모든 게임 팀 명단에서 빠지고, 팀장이었다면 그 팀 팀장은 클랜장으로 */
+export async function leaveClan(token: string | null, id: string): Promise<void> {
+  if (USE_MOCK) return;
+  await request<void>(`/api/clans/${id}/members/me`, { method: "DELETE", token });
 }
 
 /** POST /api/clans/{id}/transfer { playerId } — 나는 운영진이 됩니다 */
@@ -1096,6 +1109,12 @@ export async function saveRecruit(
     token,
     body: JSON.stringify(values),
   });
+}
+
+/** GET /api/clans/{clanId}/recruits?status=ALL — 클랜 관리 · 모집 글 탭 (게시 중 · 임시저장 · 마감, 클랜장 · 운영진) */
+export async function getClanRecruits(token: string | null, clanId: string): Promise<MyRecruitRow[]> {
+  if (USE_MOCK) return structuredClone(mockMyRecruits);
+  return request<MyRecruitRow[]>(`/api/clans/${clanId}/recruits?status=ALL`, { token });
 }
 
 /** DELETE /api/clans/{clanId}/recruits/{recruitId} · POST …/close (먼저 마감) */

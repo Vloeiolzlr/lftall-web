@@ -20,7 +20,8 @@ export type RecruitStatus = "DRAFT" | "OPEN" | "CLOSED";
 
 export const EXTRA_GAMES_MAX = 5;
 export const RECRUIT_IMAGE_MAX_MB = 10;
-export const RECRUIT_IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp", "image/gif"];
+/** 서버(RECRUIT_IMAGE)가 받는 형식 — GIF 는 안 받아요 */
+export const RECRUIT_IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp"];
 
 /** 글쓰기 화면 머리말 · "우리 클랜 게임" 표시용 */
 export interface RecruitClanBrief {
@@ -111,7 +112,8 @@ export interface RecruitDetail extends RecruitListItem {
   verified: boolean;
   members: number;
   founded: string;
-  teams: { game: string; server: string; record: string; league: string; logo: string }[];
+  /** record = 클랜대전 전적 (화면에서 "18승 7패") */
+  teams: { game: string; server: string; record: { w: number; l: number }; league: string; logo: string }[];
   body: string;
   /** 없으면 상세에 이미지 칸 자체를 그리지 않습니다 */
   imageUrl?: string;
@@ -136,7 +138,7 @@ export function mockRecruitDetail(id: string, asOwner = false): RecruitDetail | 
     teams: base.games.map((g, i) => ({
       game: g,
       server: base.servers[0] ?? "KR",
-      record: i === 0 ? "18승 7패" : "1승 1패",
+      record: i === 0 ? { w: 18, l: 7 } : { w: 1, l: 1 },
       league: i === 0 ? "마스터 리그" : "배치 중",
       logo: g === "발로란트" ? "/games/valorant.svg" : g === "리그 오브 레전드" ? "/games/lol.png" : "/games/ow2.png",
     })),

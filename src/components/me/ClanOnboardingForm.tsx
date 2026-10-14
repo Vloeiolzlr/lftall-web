@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { createClan, verifyClanDiscord } from "@/lib/api";
+import { ApiError, USE_MOCK, createClan, verifyClanDiscord } from "@/lib/api";
 import {
   ASIA_OF,
   CLAN_MIN_MEMBERS,
@@ -11,6 +11,7 @@ import {
   CLAN_START_RATING,
   ClanServer,
   DiscordServerCheck,
+  discordAge,
   isClanTag,
 } from "@/lib/clans";
 import { GAMES } from "@/lib/postings";
@@ -39,7 +40,29 @@ function GameTile({ logo, className = "" }: { logo?: string; className?: string 
   );
 }
 
-export function ClanOnboardingForm({ mockDiscord }: { mockDiscord?: "pass" | "fewMembers" | "notAdmin" }) {
+/** 봇 초대로 디스코드에 다녀오는 동안 적어 둔 내용 (돌아오면 다시 채움) */
+const DRAFT_KEY = "lftall-clan-draft";
+type Draft = { name: string; tag: string; depts: { game: GameTitle; server: ClanServer }[]; intro: string };
+
+/** 봇 초대 콜백이 돌려준 오류 코드 → 안내 */
+const INVITE_ERROR: Record<string, string> = {
+  DISCORD_CANCELED: "디스코드에서 봇 초대를 취소했어요. 다시 초대해 주세요.",
+  DISCORD_STATE: "초대 시간이 지났어요(10분). 다시 초대해 주세요.",
+  DISCORD_FAILED: "디스코드와 연결하지 못했어요. 잠시 후 다시 시도해 주세요.",
+};
+
+/**
+ * 목업: mockDiscord 결과로 바로 확인.
+ * 서버: "봇 초대하기" → 서버가 디스코드 초대 화면으로 보냄 → /me/clan/new?discord=invited (또는 error&code=…) 로 돌아옴.
+ * 돌아오면 invite 로 받은 결과를 보고, 적어 둔 내용을 다시 채운 뒤 디스코드 단계에서 서버 확인을 이어갑니다.
+ */
+export function ClanOnboardingForm({
+  mockDiscord,
+  invite,
+}: {
+  mockDiscord?: "pass" | "fewMembers" | "notAdmin";
+  invite?: { ok: true } | { ok: false; code: string };
+}) {
   const router = useRouter();
   const [step, setStep] = useState(0);
   const [maxStep, setMaxStep] = useState(0);
@@ -57,6 +80,7 @@ export function ClanOnboardingForm({ mockDiscord }: { mockDiscord?: "pass" | "fe
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [wide, setWide] = useState(true);
+  const [clanId, setClanId] = useState<string | null>(null);
 
   useEffect(() => {
     const m = () => setWide(window.innerWidth >= 1000);
@@ -88,19 +112,57 @@ export function ClanOnboardingForm({ mockDiscord }: { mockDiscord?: "pass" | "fe
     setDeptTick((t) => t + 1);
   };
 
-  // 실서비스: discord.com/oauth2/authorize?client_id=…&scope=bot&permissions=… 새 창 → 콜백 후 서버 확인
-  const connect = async () => {
+  // 서버 확인 — 서버는 30분 안에 내가 봇을 초대한 서버를 봅니다
+  const check = async () => {
     setDc("checking");
     setError(null);
     try {
       const r = await verifyClanDiscord(null, mockDiscord ?? "pass");
       setSv(r);
       setDc("done");
-    } catch {
+    } catch (e) {
       setDc("idle");
-      setError("디스코드 서버를 확인하지 못했어요. 잠시 후 다시 시도해 주세요.");
+      setError(e instanceof ApiError ? e.message : "디스코드 서버를 확인하지 못했어요. 잠시 후 다시 시도해 주세요.");
     }
   };
+
+  const connect = () => {
+    if (USE_MOCK) {
+      check();
+      return;
+    }
+    // 디스코드에 다녀오면 화면이 새로 열리므로, 적은 내용을 잠깐 저장해 둡니다
+    try {
+      sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ name, tag, depts, intro } satisfies Draft));
+    } catch {
+      /* 저장이 막혀 있으면 돌아와서 다시 적기 */
+    }
+    window.location.assign(`/api/clans/discord/invite?redirect=${encodeURIComponent("/me/clan/new")}`);
+  };
+
+  // 봇 초대에서 돌아왔을 때 — 적어 둔 내용 채우기 → 디스코드 단계 → 서버 확인
+  useEffect(() => {
+    if (!invite) return;
+    try {
+      const raw = sessionStorage.getItem(DRAFT_KEY);
+      if (raw) {
+        const d = JSON.parse(raw) as Draft;
+        setName(d.name ?? "");
+        setTag(d.tag ?? "");
+        if (Array.isArray(d.depts) && d.depts.length) setDepts(d.depts);
+        setIntro(d.intro ?? "");
+      }
+    } catch {
+      /* 없으면 빈 칸 */
+    }
+    setStep(2);
+    setMaxStep(2);
+    window.history.replaceState(null, "", "/me/clan/new"); // 새로고침해도 다시 확인하지 않게
+    if (invite.ok) check();
+    else setError(INVITE_ERROR[invite.code] ?? "봇 초대를 마치지 못했어요. 다시 초대해 주세요.");
+    // 처음 한 번만
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const next = async () => {
     if (step === 0 && type === "ORG") {
@@ -114,11 +176,19 @@ export function ClanOnboardingForm({ mockDiscord }: { mockDiscord?: "pass" | "fe
     if (!canNext) return;
     if (step === 2 && sv) {
       setBusy(true);
+      setError(null);
       try {
-        await createClan(null, { name: name.trim(), tag: tag.trim(), divisions: depts, intro: intro.trim(), discordServerId: sv.serverId });
+        const r = await createClan(null, { name: name.trim(), tag: tag.trim(), divisions: depts, intro: intro.trim(), discordServerId: sv.serverId });
+        setClanId(r.clanId);
+        try {
+          sessionStorage.removeItem(DRAFT_KEY);
+        } catch {
+          /* 무시 */
+        }
         go(3);
-      } catch {
-        setError("심사 신청을 보내지 못했어요. 잠시 후 다시 시도해 주세요.");
+      } catch (e) {
+        // 409 CLAN_TAG_TAKEN · DISCORD_SERVER_TAKEN · ALREADY_CLAN_STAFF · ALREADY_IN_CLAN_GAME 등은 서버 문구 그대로
+        setError(e instanceof ApiError ? e.message : "심사 신청을 보내지 못했어요. 잠시 후 다시 시도해 주세요.");
       } finally {
         setBusy(false);
       }
@@ -136,7 +206,9 @@ export function ClanOnboardingForm({ mockDiscord }: { mockDiscord?: "pass" | "fe
           ok: true,
           warn: sv.isNew,
           label: "서버 활동",
-          note: sv.isNew ? `생성 ${sv.age} — 운영팀이 활동 기록을 함께 봐요` : `생성 ${sv.age}${sv.recentActivity ? " · 최근 7일 메시지 있음" : ""}`,
+          note: sv.isNew
+            ? `생성 ${discordAge(sv.createdAt)} — 운영팀이 활동 기록을 함께 봐요`
+            : `생성 ${discordAge(sv.createdAt)}${sv.recentActivity ? " · 최근 7일 메시지 있음" : ""}`,
         },
       ]
     : [];
@@ -373,13 +445,15 @@ export function ClanOnboardingForm({ mockDiscord }: { mockDiscord?: "pass" | "fe
                   </span>
                   <span className="mt-0.5 block text-[13px] text-dim">올리지 않으면 첫 번째 게임 팀의 로고가 기본으로 보여요 · 정사각형 PNG·JPG 1MB 이하</span>
                 </div>
-                {/* TODO: 업로드 — POST /api/uploads (clan-logo) */}
-                <button
-                  type="button"
-                  className="ml-auto inline-flex h-10 flex-none items-center rounded-control border border-hair bg-bg px-3.5 text-[15px] font-semibold text-ink transition-[border-color] duration-200 ease-lfall hover:border-accent-fill"
-                >
-                  이미지 선택
-                </button>
+                {/* 클랜 로고는 서버에 저장할 칸이 아직 없어 목업에서만 버튼을 보여요 */}
+                {USE_MOCK && (
+                  <button
+                    type="button"
+                    className="ml-auto inline-flex h-10 flex-none items-center rounded-control border border-hair bg-bg px-3.5 text-[15px] font-semibold text-ink transition-[border-color] duration-200 ease-lfall hover:border-accent-fill"
+                  >
+                    이미지 선택
+                  </button>
+                )}
               </div>
             </section>
           )}
@@ -417,7 +491,7 @@ export function ClanOnboardingForm({ mockDiscord }: { mockDiscord?: "pass" | "fe
                   >
                     디스코드에서 봇 초대하기
                   </button>
-                  <span className="text-[13px] text-dim">새 창에서 서버를 고르고 승인하면 이 화면으로 돌아와요.</span>
+                  <span className="text-[13px] text-dim">디스코드에서 서버를 고르고 승인하면 이 화면으로 돌아와요. 적은 내용은 그대로 남아 있어요.</span>
                 </div>
               )}
 
@@ -437,7 +511,7 @@ export function ClanOnboardingForm({ mockDiscord }: { mockDiscord?: "pass" | "fe
                     <div className="min-w-0 flex-1">
                       <div className="text-[17px] font-extrabold text-ink">{sv.name}</div>
                       <div className="tabular mt-0.5 text-[13px] text-dim">
-                        멤버 {sv.members}명 · 생성 {sv.age} · 서버 ID {sv.serverId}
+                        멤버 {sv.members}명 · 생성 {discordAge(sv.createdAt)} · 서버 ID {sv.serverId}
                       </div>
                     </div>
                     <button type="button" onClick={() => setDc("idle")} className="flex-none text-[13px] font-bold text-accent">
@@ -521,24 +595,23 @@ export function ClanOnboardingForm({ mockDiscord }: { mockDiscord?: "pass" | "fe
               </ol>
               <div className="grid gap-2 rounded-control bg-surface-2 px-4 py-3.5">
                 <strong className="text-[15px] font-extrabold text-ink">승인 전에 할 수 있는 것</strong>
-                <span className="text-[15px] text-ink">· 클랜 페이지 꾸미기 — &ldquo;인증 대기&rdquo; 배지와 함께 공개돼요</span>
-                <span className="text-[15px] text-ink">· 클랜원 모집 공고 미리 써두기 — 승인되면 바로 공개할 수 있어요</span>
-                <span className="text-[15px] text-dim">· 클랜대전 신청 · 순위표 참여는 승인 후부터</span>
+                <span className="text-[15px] text-ink">· 클랜 페이지 확인 — 승인 전에는 클랜장에게만 보여요</span>
+                <span className="text-[15px] text-dim">· 클랜 관리 · 클랜원 모집 글 · 클랜대전은 승인 후부터</span>
               </div>
               <div className="flex flex-wrap gap-2.5">
-                {/* 승인 전에도 클랜 관리에서 모집 설정·소개를 꾸밀 수 있습니다 */}
+                {/* 심사 중인 클랜은 클랜장만 볼 수 있어요 (서버: 다른 사람에겐 404) */}
                 <Link
-                  href="/me/clan"
+                  href={!USE_MOCK && clanId ? `/clans/${clanId}` : "/clans"}
                   className="inline-flex h-[46px] items-center rounded-control bg-accent-fill px-5 text-[15px] font-extrabold text-accent-fill-ink"
                   style={primaryShadow}
                 >
-                  클랜 관리로
+                  클랜 페이지 보기
                 </Link>
                 <Link
-                  href="/postings/new"
+                  href="/clans"
                   className="inline-flex h-[46px] items-center rounded-control border border-hair px-[18px] text-[15px] font-bold text-ink transition-[border-color] duration-200 ease-lfall hover:border-accent-fill"
                 >
-                  클랜원 모집 공고 쓰기
+                  클랜 둘러보기
                 </Link>
               </div>
             </section>

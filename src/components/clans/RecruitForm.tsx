@@ -87,7 +87,7 @@ export function RecruitForm({ clan, initial, recruitId }: { clan: RecruitClanBri
   function pickImage(file?: File | null) {
     setDrag(false);
     if (!file) return;
-    if (!RECRUIT_IMAGE_TYPES.includes(file.type)) return setImgError("PNG · JPG · WEBP · GIF 이미지만 올릴 수 있어요.");
+    if (!RECRUIT_IMAGE_TYPES.includes(file.type)) return setImgError("PNG · JPG · WEBP 이미지만 올릴 수 있어요.");
     if (file.size > RECRUIT_IMAGE_MAX_MB * 1024 * 1024) return setImgError(`${RECRUIT_IMAGE_MAX_MB}MB 이하 이미지만 올릴 수 있어요.`);
     const url = URL.createObjectURL(file);
     const im = new Image();
@@ -377,7 +377,7 @@ export function RecruitForm({ clan, initial, recruitId }: { clan: RecruitClanBri
                     }`}
                   >
                     <span className="text-[15px] font-bold text-ink">이미지를 끌어다 놓거나 눌러서 고르세요</span>
-                    <span className="text-[13px]">PNG · JPG · WEBP · GIF — 모집 조건을 담은 세로 포스터도 잘리지 않아요</span>
+                    <span className="text-[13px]">PNG · JPG · WEBP — 모집 조건을 담은 세로 포스터도 잘리지 않아요</span>
                   </button>
                 )}
                 {imgError && <p className="mt-1.5 text-[13px] font-semibold text-danger">{imgError}</p>}

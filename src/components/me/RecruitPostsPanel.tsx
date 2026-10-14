@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { closeRecruit, deleteRecruit } from "@/lib/api";
+import { ApiError, closeRecruit, deleteRecruit } from "@/lib/api";
 import { readSession } from "@/lib/session";
 import { MyRecruitRow, RecruitStatus } from "@/lib/clan-recruit";
 
@@ -17,7 +17,11 @@ const dLeftOf = (closesAt: string | null) => {
   const t = new Date();
   return Math.max(0, Math.round((+new Date(y, m - 1, d) - +new Date(t.getFullYear(), t.getMonth(), t.getDate())) / 86400000));
 };
-const md = (iso: string) => `${iso.slice(5, 7)}.${iso.slice(8, 10)}`;
+/** 서버 시각(UTC ISO) → 내 시간대 MM.DD */
+const md = (iso: string) => {
+  const d = new Date(iso);
+  return `${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")}`;
+};
 const btn = "inline-flex h-[34px] items-center rounded-control border border-hair px-3 text-[13px] font-bold transition-[border-color,color] duration-200 ease-lfall";
 
 /** 클랜 관리 · 모집 글 탭 — 클랜 전체 단위 모집 글 (게시 중 · 임시저장 · 마감) */
@@ -31,8 +35,8 @@ export function RecruitPostsPanel({ clanId, initial, onGoRequests, say }: { clan
     try {
       await fn();
       say(ok);
-    } catch {
-      say("처리하지 못했어요. 잠시 후 다시 시도해 주세요");
+    } catch (e) {
+      say(e instanceof ApiError ? e.message : "처리하지 못했어요. 잠시 후 다시 시도해 주세요");
     } finally {
       setBusy(null);
     }
@@ -76,9 +80,12 @@ export function RecruitPostsPanel({ clanId, initial, onGoRequests, say }: { clan
                 </button>
               )}
               <div className="flex gap-1.5">
-                <Link href={`/clans/recruit/${p.recruitId}/edit`} className={`${btn} text-ink hover:border-accent-fill`}>
-                  {p.status === "DRAFT" ? "이어 쓰기" : "수정"}
-                </Link>
+                {/* 마감된 글은 서버가 수정을 막아요 (409 RECRUIT_CLOSED) */}
+                {p.status !== "CLOSED" && (
+                  <Link href={`/clans/recruit/${p.recruitId}/edit`} className={`${btn} text-ink hover:border-accent-fill`}>
+                    {p.status === "DRAFT" ? "이어 쓰기" : "수정"}
+                  </Link>
+                )}
                 {p.status === "OPEN" && (
                   <button
                     type="button"

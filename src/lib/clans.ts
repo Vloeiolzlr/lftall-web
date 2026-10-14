@@ -21,8 +21,8 @@ export interface DiscordServerCheck {
   serverId: string;
   name: string;
   members: number;
-  /** 사람이 읽는 생성 시기 (예: "1년 2개월") */
-  age: string;
+  /** 디스코드 서버가 만들어진 시각 (UTC ISO) — 화면에는 discordAge() 로 "1년 2개월" 처럼 */
+  createdAt: string;
   /** 봇을 초대한 계정이 서버 주인이거나 '서버 관리' 권한 보유 */
   inviterIsAdmin: boolean;
   /** 최근 7일 메시지 있음 */
@@ -41,19 +41,53 @@ export interface ClanDraft {
 
 export const isClanTag = (t: string) => /^[A-Za-z0-9]{2,5}$/.test(t.trim());
 
+/** 서버 생성 시각 → "1년 2개월" · "3개월" · "5일" */
+export function discordAge(createdAt: string, now = new Date()): string {
+  const c = new Date(createdAt);
+  const days = Math.max(0, Math.floor((+now - +c) / 86400000));
+  let months = (now.getFullYear() - c.getFullYear()) * 12 + now.getMonth() - c.getMonth();
+  if (now.getDate() < c.getDate()) months -= 1;
+  if (months < 1) return `${days}일`;
+  const y = Math.floor(months / 12);
+  const m = months % 12;
+  return y ? (m ? `${y}년 ${m}개월` : `${y}년`) : `${m}개월`;
+}
+/** 서버 시각(UTC ISO) → "방금" · "12분 전" · "3시간 전" · "어제" · "4일 전" · "10.02". ISO 가 아니면(목업) 그대로 */
+export function agoLabel(iso: string, now = new Date()): string {
+  const t = Date.parse(iso);
+  if (!/^\d{4}-\d{2}-\d{2}T/.test(iso) || Number.isNaN(t)) return iso;
+  const min = Math.floor((+now - t) / 60000);
+  if (min < 1) return "방금";
+  if (min < 60) return `${min}분 전`;
+  if (min < 60 * 24) return `${Math.floor(min / 60)}시간 전`;
+  if (min < 60 * 48) return "어제";
+  if (min < 60 * 24 * 7) return `${Math.floor(min / 1440)}일 전`;
+  const d = new Date(t);
+  return `${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")}`;
+}
+/** 서버 시각(UTC ISO) → "2024.06". ISO 가 아니면(목업 "2024.06") 그대로 */
+export function monthLabel(iso: string): string {
+  const t = Date.parse(iso);
+  if (!/^\d{4}-\d{2}-\d{2}T/.test(iso) || Number.isNaN(t)) return iso;
+  const d = new Date(t);
+  return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, "0")}`;
+}
+const daysAgo = (days: number) => new Date(Date.now() - days * 86400000).toISOString();
+
 /** 목업 — /me/clan/new?discord=pass|fewMembers|notAdmin 로 실패 화면도 볼 수 있습니다 */
 export const MOCK_DISCORD: Record<"pass" | "fewMembers" | "notAdmin", DiscordServerCheck> = {
-  pass: { serverId: "1129…4471", name: "Busan Barrier 🛡", members: 38, age: "1년 2개월", inviterIsAdmin: true, recentActivity: true, isNew: false },
-  fewMembers: { serverId: "1201…0932", name: "BSB 연습방", members: 3, age: "5일", inviterIsAdmin: true, recentActivity: true, isNew: true },
-  notAdmin: { serverId: "0988…1120", name: "부산 오버워치 모임", members: 214, age: "2년", inviterIsAdmin: false, recentActivity: true, isNew: false },
+  pass: { serverId: "1129…4471", name: "Busan Barrier 🛡", members: 38, createdAt: daysAgo(430), inviterIsAdmin: true, recentActivity: true, isNew: false },
+  fewMembers: { serverId: "1201…0932", name: "BSB 연습방", members: 3, createdAt: daysAgo(5), inviterIsAdmin: true, recentActivity: true, isNew: true },
+  notAdmin: { serverId: "0988…1120", name: "부산 오버워치 모임", members: 214, createdAt: daysAgo(731), inviterIsAdmin: false, recentActivity: true, isNew: false },
 };
 
 /* ─────────── 클랜 프로필 · 가입 신청 ─────────── */
 
 export type ClanRole = "LEADER" | "STAFF" | "MEMBER";
 export const CLAN_ROLE_LABEL: Record<ClanRole, string> = { LEADER: "클랜장", STAFF: "운영진", MEMBER: "클랜원" };
-/** 보는 사람 — 서버가 세션 기준으로 내려줍니다 */
-export type ClanViewer = "guest" | "player" | "member" | "leader";
+/** 보는 사람 — 화면이 세션(GET /api/auth/me · /api/players/me)으로 정합니다.
+ *  leader = 클랜장 · 운영진(가입 신청을 받음), org = 구단 · 관리자 계정(가입 못 함) */
+export type ClanViewer = "guest" | "player" | "member" | "leader" | "org";
 
 export interface ClanMember {
   playerId: string;
@@ -212,19 +246,21 @@ export interface ClanSettings {
   schedule: string;
 }
 export type ClanManageRole = "leader" | "staff";
-/** 관리 화면용 신청 — 대전 경험 · 연결된 디스코드까지 */
+/** 관리 화면용 신청 — 클랜대전 경기 수 · 연결된 디스코드까지 (when 은 서버 시각 ISO) */
 export interface ManageJoinRequest extends JoinRequest {
-  experience: string;
+  /** 클랜대전 경기 수 (다른 클랜에서 뛴 것 포함) */
+  warMatches: number;
   discord: string;
 }
 
 export const divisionsOf = (c: ClanProfile): ClanDivision[] =>
   c.divisions ?? [{ game: c.game, server: c.server, leadId: c.members.find((m) => m.role === "LEADER")?.playerId ?? "", rating: CLAN_START_RATING, league: "배치 중" }];
 
+/** 관리 화면 설정 — 팀별 모집은 divisions[].recruit (없으면 대표 팀은 recruiting), 자동 거절은 서버가 안 내려줘서 끔 */
 export const settingsOf = (c: ClanProfile): ClanSettings => ({
   recruit: {
     [c.game]: { open: c.recruiting.open, want: c.recruiting.positions, minTier: c.recruiting.minTier },
-    ...(c.divisions ?? []).filter((d) => d.game !== c.game).reduce((a, d) => ({ ...a, [d.game]: { open: d.game === "발로란트", want: d.game === "발로란트" ? ["감시자"] : [], minTier: d.game === "발로란트" ? "초월자" : "다이아몬드" } }), {}),
+    ...(c.divisions ?? []).reduce((a, d) => (d.recruit ? { ...a, [d.game]: { ...d.recruit } } : a), {}),
   },
   open: c.recruiting.open,
   want: c.recruiting.positions,
@@ -238,9 +274,9 @@ export const settingsOf = (c: ClanProfile): ClanSettings => ({
 });
 
 export const mockManageRequests: ManageJoinRequest[] = [
-  { requestId: "q1", playerId: "pl-401", nickname: "WinterBear", position: "탱커", tier: "마스터", when: "2시간 전", experience: "다른 클랜 12전", discord: "winterbear#2041", message: "화·목 21시 내전 참여 가능합니다. 메인 라인하르트, 서브 윈스턴이에요." },
-  { requestId: "q2", playerId: "pl-402", nickname: "lumi_heal", position: "힐러", tier: "다이아몬드", when: "어제", experience: "없음", discord: "lumi#0520", message: "부산 사는 대학생이에요! 대회 경험 쌓고 싶어서 신청합니다." },
-  { requestId: "q3", playerId: "pl-403", nickname: "ggwp1004", position: "딜러", tier: "플래티넘", when: "2일 전", experience: "없음", discord: "ggwp#1004", message: "열심히 하겠습니다" },
+  { requestId: "q1", playerId: "pl-401", nickname: "WinterBear", position: "탱커", tier: "마스터", when: "2시간 전", warMatches: 12, discord: "winterbear#2041", message: "화·목 21시 내전 참여 가능합니다. 메인 라인하르트, 서브 윈스턴이에요." },
+  { requestId: "q2", playerId: "pl-402", nickname: "lumi_heal", position: "힐러", tier: "다이아몬드", when: "어제", warMatches: 0, discord: "lumi#0520", message: "부산 사는 대학생이에요! 대회 경험 쌓고 싶어서 신청합니다." },
+  { requestId: "q3", playerId: "pl-403", nickname: "ggwp1004", position: "딜러", tier: "플래티넘", when: "2일 전", warMatches: 0, discord: "ggwp#1004", message: "열심히 하겠습니다" },
 ];
 
 /* ── 목업: 오버워치 2 + 발로란트 두 팀 ── */
