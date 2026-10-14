@@ -30,8 +30,8 @@ const ORG_MENU: MenuItem[] = [
   { href: "/me/org", label: "구단 관리", sub: "내 공고 · 지원자", exact: true },
   { href: "/postings/new", label: "공고 등록", sub: "선수 · 스태프 모집" },
   { href: "/me/org/edit", label: "구단 정보 수정", sub: "소개 · 로고 · 인증" },
-  // TODO: 세션에 orgId 가 오면 /orgs/{orgId}
-  { href: "/orgs/o1", label: "구단 페이지 보기", sub: "다른 사람에게 보이는 화면" },
+  // /orgs/me 는 화면(orgs/[id]/page.tsx)이 내 구단 주소로 보내 줍니다 (목업은 o1)
+  { href: "/orgs/me", label: "구단 페이지 보기", sub: "다른 사람에게 보이는 화면" },
 ];
 const isOn = (pathname: string, href: string, exact?: boolean, also: string[] = []) =>
   pathname === href || (!exact && pathname.startsWith(`${href}/`)) || also.some((a) => pathname === a || pathname.startsWith(`${a}/`));

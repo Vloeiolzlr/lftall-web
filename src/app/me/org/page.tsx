@@ -25,6 +25,8 @@ export default async function OrgPage() {
       orgs.me(""),
       orgs.myPostings("") as Promise<MyPosting[]>,
     ]);
+    // 가입만 하고 구단 등록(활동 지역 등)을 아직 안 했으면 등록 화면으로
+    if (org.region === "") redirect("/me/org/new");
   }
 
   return (
