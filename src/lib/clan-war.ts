@@ -80,6 +80,12 @@ export interface ClanWarMatch {
   req?: { type: "RESCHEDULE" | "CANCEL"; by: "MINE" | "THEIRS"; when?: string; note?: string };
   /** 노쇼 신고로 분쟁이 된 경기 */
   noShow?: boolean;
+  /** 노쇼 경기만 — 신고한 쪽 (MINE 우리가 신고 · THEIRS 우리가 신고당함) */
+  noShowBy?: "MINE" | "THEIRS";
+  /** 신고당한 팀의 소명 기한 (ISO) */
+  explainUntil?: string;
+  /** 신고당한 팀이 소명했는지 */
+  explained?: boolean;
 }
 
 export const CANCEL_REASONS = ["인원 부족", "일정 겹침", "서버 · 기술 문제", "기타"];
@@ -198,7 +204,11 @@ export const mockClanWar: ClanWarData = {
         ["Seagull_bs", "척후대", "초월자"], ["Rin", "타격대", "불멸"], ["Haewol", "감시자", "다이아몬드"],
         ["Viper_kr", "감시자", "불멸"], ["jett_main", "타격대", "초월자"], ["Moa", "전략가", "다이아몬드"],
       ],
-      matches: [{ id: "v1", state: "INCOMING", kind: "매치", tag: "SPK", opp: "Spike Rush", oppRating: 1040, when: "10.10(금) 22:00", format: "단판", msg: "어센트 단판 어떠세요?", lineup: null }],
+      matches: [
+        { id: "v1", state: "INCOMING", kind: "매치", tag: "SPK", opp: "Spike Rush", oppRating: 1040, when: "10.10(금) 22:00", format: "단판", msg: "어센트 단판 어떠세요?", lineup: null },
+        { id: "v2", state: "DISPUTE", kind: "매치", tag: "RDX", opp: "Radiant X", oppRating: 1088, when: "10.08(수) 21:00", format: "단판", lineup: null,
+          noShow: true, noShowBy: "THEIRS", explainUntil: new Date(Date.now() + 20 * 3600000).toISOString(), explained: false },
+      ],
       opponents: [
         O("SPK", "Spike Rush", 1040, 9, 20, "6승 4패", 14), O("RDX", "Radiant X", 1088, 6, 20, "8승 3패", 18), O("HVN", "Haven Busan", 995, 13, 20, "3승 4패", 9),
         O("ACE", "Ace Clutch", 1150, 3, 20, "11승 2패", 21), O("BND", "Bind Squad", 1230, 18, 22, "9승 6패", 16),
