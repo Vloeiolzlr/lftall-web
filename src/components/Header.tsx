@@ -8,8 +8,8 @@ import { Logo } from "./Logo";
 import { UserMenu } from "./UserMenu";
 import { NotificationBell } from "./notifications/NotificationBell";
 import { readSession, useSessionUser } from "@/lib/session";
-import { getMyClanRole } from "@/lib/api";
-import { useCount } from "@/lib/counts";
+import { getInboxCount, getMyClanRole, USE_MOCK } from "@/lib/api";
+import { setCount, useCount } from "@/lib/counts";
 
 const BASE_NAV = [
   { href: "/postings", label: "공고" },
@@ -120,6 +120,18 @@ export function Header() {
   // 답을 기다리는 받은 신청 수 — 신청함에서 처리하면 바로 줄어요
   const pending = useCount("inbox");
   const n = user ? pending : 0;
+  // 서버 모드: 로그인 상태에서 화면을 옮길 때마다 받은 신청 수를 다시 받아요 (실패하면 그대로)
+  const loggedIn = !!user;
+  useEffect(() => {
+    if (USE_MOCK || !loggedIn) return;
+    let live = true;
+    getInboxCount(readSession()?.accessToken ?? null)
+      .then((c) => live && setCount("inbox", c))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [loggedIn, pathname]);
   const isOrg = user?.role === "ORG";
   // 내 클랜 역할 — 로그인한 선수만 묻습니다 (목업은 LEADER)
   const [clanRole, setClanRole] = useState<"LEADER" | "STAFF" | "MEMBER" | null>(null);

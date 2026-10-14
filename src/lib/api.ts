@@ -1062,6 +1062,13 @@ export async function getInbox(token: string | null): Promise<InboxItem[]> {
   return request<InboxItem[]>("/api/inbox", { token });
 }
 
+/** GET /api/inbox/count — 답을 기다리는 받은 신청 수 (헤더 배지) */
+export async function getInboxCount(token: string | null): Promise<number> {
+  if (USE_MOCK) return mockInbox.filter((x) => x.box === "received" && x.status === "PENDING").length;
+  const res = await request<{ pending: number }>("/api/inbox/count", { token });
+  return res.pending;
+}
+
 /** POST /api/inbox/{id}/accept — 내 디스코드를 신청자에게 공개 + 사이트 알림 · 디스코드 DM */
 export async function acceptInboxItem(token: string | null, id: string): Promise<void> {
   if (USE_MOCK) return;
