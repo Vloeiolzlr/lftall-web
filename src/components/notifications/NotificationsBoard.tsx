@@ -4,14 +4,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { AppNotification, NOTIFICATION_KIND, NotificationKind, notificationGroup, notificationTime } from "@/lib/notifications";
-import { markAllRead, markRead, useNotifications } from "@/lib/notification-store";
+import { loadMore, markAllRead, markRead, useNotifications } from "@/lib/notification-store";
 import { NotificationTile } from "./NotificationBell";
 
 type Filter = "ALL" | "UNREAD" | NotificationKind;
 const EASE = "cubic-bezier(0.4,0,0.2,1)";
 
 export function NotificationsBoard() {
-  const { items, unread } = useNotifications();
+  const { items, unread, hasMore, loadingMore } = useNotifications();
   const [filter, setFilter] = useState<Filter>("ALL");
   const [tick, setTick] = useState(0);
   const router = useRouter();
@@ -138,7 +138,18 @@ export function NotificationsBoard() {
           </section>
         ))}
 
-        {list.length === 0 && (
+        {hasMore && (
+          <button
+            type="button"
+            onClick={loadMore}
+            disabled={loadingMore}
+            className="inline-flex h-11 items-center justify-center rounded-control border border-hair bg-bg px-4 text-[15px] font-semibold text-ink transition-[border-color] duration-200 ease-lfall hover:border-accent-fill disabled:cursor-default disabled:text-dim"
+          >
+            {loadingMore ? "불러오는 중…" : "이전 알림 더 보기"}
+          </button>
+        )}
+
+        {list.length === 0 && !hasMore && (
           <div className="rounded-card border border-dashed border-hair px-4 py-10 text-center">
             <div className="text-[17px] font-extrabold text-ink">{filter === "UNREAD" ? "안 읽은 알림이 없어요" : "알림이 없어요"}</div>
             <p className="mt-1.5 text-[15px] text-dim">알림은 90일 동안 보관돼요.</p>

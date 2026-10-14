@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { FormTitleBand } from "@/components/FormTitleBand";
-import { deleteAccount, disconnectDiscord, discordConnectUrl, getMySettings, updateAlert, USE_MOCK } from "@/lib/api";
-import { readSession } from "@/lib/session";
+import { ApiError, deleteAccount, disconnectDiscord, discordConnectUrl, getMySettings, updateAlert, USE_MOCK } from "@/lib/api";
+import { clearSession, readSession } from "@/lib/session";
 import { smoothScrollToEl } from "@/lib/scroll";
-import { AccountSettings, ALERTS, AlertChannel, mockSettings } from "@/lib/settings";
+import { AccountSettings, ALERTS, AlertChannel, DISCORD_ERROR, LOGIN_LABEL, mockSettings } from "@/lib/settings";
 
 const SECTIONS = [
   { id: "sec-discord", label: "디스코드 연결" },
@@ -55,7 +55,9 @@ function Switch({
 
 export function SettingsView() {
   const sp = useSearchParams();
+  const router = useRouter();
   const [data, setData] = useState<AccountSettings | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<"disconnect" | "leave" | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [dTick, setDTick] = useState(0);
@@ -63,10 +65,10 @@ export function SettingsView() {
   const toastT = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const token = typeof window === "undefined" ? null : readSession()?.accessToken ?? null;
 
-  const say = (t: string) => {
+  const say = (t: string, ms = 1800) => {
     clearTimeout(toastT.current);
     setToast(t);
-    toastT.current = setTimeout(() => setToast(null), 1800);
+    toastT.current = setTimeout(() => setToast(null), ms);
   };
 
   useEffect(() => {
@@ -76,10 +78,20 @@ export function SettingsView() {
     const load = USE_MOCK
       ? Promise.resolve(mockSettings(role, sp.get("login") === "DISCORD" ? "DISCORD" : "GOOGLE"))
       : getMySettings(s?.accessToken ?? null, role);
-    load.then((d) => {
-      setData(d);
-      if (sp.get("discord") === "connected") say("디스코드를 연결했습니다");
-    });
+    load
+      .then((d) => {
+        setData(d);
+        // 디스코드 연결에서 돌아옴: ?discord=connected | error&code=… — 안내 후 주소에서 지움
+        const r = sp.get("discord");
+        if (r === "connected") say("디스코드를 연결했습니다");
+        else if (r === "error") say(DISCORD_ERROR[sp.get("code") ?? ""] ?? DISCORD_ERROR.DISCORD_FAILED, 3500);
+        if (r) router.replace("/me/settings", { scroll: false });
+      })
+      .catch((e: unknown) => {
+        if (e instanceof ApiError && e.status === 401) return router.replace("/login?next=/me/settings");
+        // 관리자 계정은 서버가 404
+        setFailed(e instanceof ApiError && e.status === 404 ? "이 계정에는 설정 화면이 없습니다." : "설정을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.");
+      });
     return () => clearTimeout(toastT.current);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -96,6 +108,14 @@ export function SettingsView() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data]);
 
+  if (failed) {
+    return (
+      <main className="mx-auto grid w-full max-w-[1280px] justify-items-start gap-3 px-6 py-16">
+        <h1 className="text-[32px] font-extrabold tracking-[-0.03em] text-ink">설정</h1>
+        <p className="text-[15px] text-dim">{failed}</p>
+      </main>
+    );
+  }
   if (!data) {
     return <div className="mx-auto h-[60vh] w-full max-w-[1280px] px-6" aria-busy />;
   }
@@ -140,13 +160,20 @@ export function SettingsView() {
   const applyConfirm = async () => {
     const c = confirm;
     setConfirm(null);
-    if (c === "disconnect") {
-      await disconnectDiscord(token);
-      setConnected(false);
-    } else if (c === "leave") {
-      if (USE_MOCK) return say("목업에서는 탈퇴가 실행되지 않습니다");
-      await deleteAccount(token);
-      window.location.href = "/";
+    try {
+      if (c === "disconnect") {
+        await disconnectDiscord(token);
+        setConnected(false);
+      } else if (c === "leave") {
+        if (USE_MOCK) return say("목업에서는 탈퇴가 실행되지 않습니다");
+        await deleteAccount(token);
+        // 서버가 세션 · 쿠키를 지웠으니 브라우저에 남은 로그인 정보도 지우고 첫 화면으로
+        clearSession();
+        window.location.assign("/");
+      }
+    } catch (e) {
+      // 409 CLAN_LEADER (클랜장은 넘기거나 해체 후) · DISCORD_LOGIN_ACCOUNT 등은 서버 문구 그대로
+      say(e instanceof ApiError && e.code ? e.message : "처리하지 못했습니다. 잠시 후 다시 시도해 주세요", 3500);
     }
   };
 
@@ -303,7 +330,7 @@ export function SettingsView() {
               <dt className="text-[15px] text-dim">로그인 방식</dt>
               <dd>
                 <span className="inline-flex items-center rounded-badge border border-hair bg-bg px-[9px] py-[3px] text-[13px] font-semibold text-ink">
-                  {data.loginMethod === "DISCORD" ? "디스코드" : "구글"}
+                  {LOGIN_LABEL[data.loginMethod] ?? data.loginMethod}
                 </span>
               </dd>
               <dt className="text-[15px] text-dim">이메일</dt>

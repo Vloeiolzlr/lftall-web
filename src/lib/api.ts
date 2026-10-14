@@ -1237,10 +1237,15 @@ export async function saveMyProfile(token: string | null, playerId: string, body
 
 /* ─────────── 알림 ─────────── */
 
-/** GET /api/notifications?cursor= — 최신순 · 90일 보관 · 사이트 알림은 설정과 상관없이 항상 쌓임 */
-export async function getNotifications(token: string | null): Promise<AppNotification[]> {
-  if (USE_MOCK) return mockNotifications();
-  return request<AppNotification[]>("/api/notifications", { token });
+/** 알림 한 번에 받는 개수 — 서버도 50개씩 */
+export const NOTIFICATION_PAGE = 50;
+
+/** GET /api/notifications?cursor= — 최신순 50개 · 90일 보관 · 사이트 알림은 설정과 상관없이 항상 쌓임.
+ *  cursor = 지금까지 받은 마지막 알림 id → 그보다 오래된 50개 */
+export async function getNotifications(token: string | null, cursor?: string): Promise<AppNotification[]> {
+  if (USE_MOCK) return cursor ? [] : mockNotifications();
+  const q = cursor ? `?cursor=${encodeURIComponent(cursor)}` : "";
+  return request<AppNotification[]>(`/api/notifications${q}`, { token });
 }
 
 /** POST /api/notifications/{id}/read */
