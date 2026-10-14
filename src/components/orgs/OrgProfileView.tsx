@@ -10,7 +10,9 @@ import { PageEntrance } from "@/components/PageEntrance";
 import { EntityAvatar } from "@/components/EntityAvatar";
 import { ReportButton } from "@/components/ReportButton";
 
-type DemoView = "GUEST" | "MEMBER" | "OWNER";
+/** 보는 사람 — 비로그인 · 로그인한 다른 사람 · 구단 본인 */
+export type OrgViewer = "GUEST" | "MEMBER" | "OWNER";
+type DemoView = OrgViewer;
 
 const DEMO_VIEWS: { value: DemoView; label: string }[] = [
   { value: "GUEST", label: "비로그인" },
@@ -33,14 +35,18 @@ export function OrgProfileView({
   org,
   postings,
   isOwner: initialOwner = false,
+  viewer,
 }: {
   org: OrgProfile;
   postings: JobPosting[];
   /** 세션의 orgId 가 일치하면 true — 넘기면 데모 스위치를 제거하세요 */
   isOwner?: boolean;
+  /** 서버 모드: 화면(page.tsx)이 판정한 보는 사람 — 있으면 데모 스위치를 숨기고 이 값으로 그립니다 */
+  viewer?: OrgViewer;
 }) {
-  // 데모 스위치 — 실제 배포에서는 세션에서 판정해 이 상태와 스위치를 제거하세요.
-  const [demoView, setDemoView] = useState<DemoView>(initialOwner ? "OWNER" : "MEMBER");
+  // 데모 스위치 — 목업에서만. 서버 모드는 viewer 로 고정
+  const [demoState, setDemoView] = useState<DemoView>(initialOwner ? "OWNER" : "MEMBER");
+  const demoView = viewer ?? demoState;
   const [tab, setTab] = useState<StatusTab>("OPEN");
 
   const guest = demoView === "GUEST";
@@ -63,6 +69,7 @@ export function OrgProfileView({
 
   return (
     <>
+      {!viewer && (
       <div className="border-b border-hair bg-surface">
         <div className="mx-auto flex max-w-[1280px] flex-wrap items-center gap-3 px-6 py-2.5">
           <span className="text-[13px] text-dim">데모 · 보는 사람</span>
@@ -89,6 +96,7 @@ export function OrgProfileView({
           </span>
         </div>
       </div>
+      )}
 
       {/* 상단 띠 · 사이드 카드가 들어올 때 차례로 등장합니다 */}
       <PageEntrance />

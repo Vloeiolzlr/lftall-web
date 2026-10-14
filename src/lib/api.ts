@@ -229,6 +229,8 @@ export const orgs = {
   me: (token: string) => request<OrgSummary>("/api/orgs/me", { token }),
   /** 구단 공개 프로필 — {id} 자리에 me 도 됨. 비로그인이면 discord · email 이 빠지고, 숨긴 구단은 본인 말고 404 */
   get: (id: string, token?: string | null) => request<OrgProfile>(`/api/orgs/${id}`, { token }),
+  /** 구단 공개 프로필의 공고 — 누구나 · 마감 포함 · 최근 등록순 (조회수 없음, 숨긴 공고는 본인만) */
+  postings: (id: string, token?: string | null) => request<JobPosting[]>(`/api/orgs/${id}/postings`, { token }),
   /** 내가 올린 공고 전체 (마감 포함) */
   myPostings: (token: string) => request<JobPosting[]>("/api/orgs/me/postings", { token }),
   /** 마감 처리 / 다시 모집 */
