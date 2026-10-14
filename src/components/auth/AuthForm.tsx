@@ -251,7 +251,18 @@ export function AuthForm({ mode: initialMode = "login" }: { mode?: Mode }) {
           </div>
         )}
 
-        <div className="grid gap-4">
+        {/* 입력칸에서 엔터를 누르면 로그인 · 가입 버튼과 같게 (한글 입력 조합 중 엔터와 체크박스는 빼고) */}
+        <div
+          className="grid gap-4"
+          onKeyDown={(e) => {
+            const t = e.target as HTMLElement;
+            if (e.key !== "Enter" || e.nativeEvent.isComposing || pending) return;
+            if (t instanceof HTMLInputElement && t.type !== "checkbox") {
+              e.preventDefault();
+              void submit();
+            }
+          }}
+        >
           <Input
             id="email"
             label="이메일"
