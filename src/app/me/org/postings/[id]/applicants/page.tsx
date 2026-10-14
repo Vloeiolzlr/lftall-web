@@ -1,22 +1,42 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { FormTitleBand, GLASS_BG } from "@/components/FormTitleBand";
 import { ApplicantsBoard } from "@/components/me/ApplicantsBoard";
-import { mockApplications } from "@/lib/applications";
+import { ApiError, getPostingApplications, postings as postingsApi, USE_MOCK } from "@/lib/api";
+import { ApplicationItem, mockApplications } from "@/lib/applications";
 import { mockPostings } from "@/lib/mock-data";
 import { ddayLabel } from "@/lib/postings";
+import { JobPosting } from "@/lib/types";
 
 export const metadata = { title: "지원자 목록 · LFTALL" };
 
+/** 서버 모드: GET /api/postings/{id} + GET /api/org/postings/{id}/applications.
+ *  쿠키 만료(401)면 로그인으로, 남의 공고(403 NOT_POSTING_OWNER) · 없는 공고(404)면 404 */
+async function load(id: string): Promise<{ posting: JobPosting; applications: ApplicationItem[] }> {
+  const fail = (e: unknown): never => {
+    if (e instanceof ApiError && e.status === 401) redirect(`/login?next=/me/org/postings/${id}/applicants`);
+    if (e instanceof ApiError && [400, 403, 404].includes(e.status)) notFound();
+    throw e;
+  };
+  const [posting, applications] = await Promise.all([
+    postingsApi.get(id).catch(fail),
+    getPostingApplications(null, id).catch(fail),
+  ]);
+  return { posting, applications };
+}
+
 // 공고를 올린 구단(ORG)만 볼 수 있는 화면입니다.
-// TODO: 세션 orgId !== posting.org.orgId 이면 404 — 서버가 403 을 주면 notFound() 로 처리하세요.
-//       실서비스: GET /api/org/postings/{id} + GET /api/org/postings/{id}/applications (api.ts › getPostingApplications)
 export default async function ApplicantsPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const posting = mockPostings.find((p) => p.postingId === id);
+  let posting: JobPosting | undefined;
+  let applications: ApplicationItem[];
+  if (USE_MOCK) {
+    posting = mockPostings.find((p) => p.postingId === id);
+    applications = mockApplications[id] ?? [];
+  } else {
+    ({ posting, applications } = await load(id));
+  }
   if (!posting) notFound();
-
-  const applications = mockApplications[id] ?? [];
   const dday = ddayLabel(posting);
   const tags = [
     posting.level === "PRO" ? "프로" : "아마추어",

@@ -2,6 +2,7 @@
 
 import { JobPosting, JobPostingDetail, PostingSection } from "@/lib/types";
 import { CAREERS, GAMES, STAFF_POSITIONS } from "@/lib/postings";
+import { toIso } from "@/components/ui/DatePicker";
 import { PostingForm, PostingFormValues } from "./PostingForm";
 
 /** 상세 응답의 sections[] 를 폼 블록으로 되돌립니다 */
@@ -20,7 +21,8 @@ function toBlocks(sections: PostingSection[] | undefined): PostingFormValues["bl
 
 /** GET /api/postings/{id} 응답 → 폼 초기값 */
 export function toFormValues(posting: JobPosting | JobPostingDetail): PostingFormValues {
-  const isStaff = STAFF_POSITIONS.includes(posting.position);
+  // 서버는 kind 를 줍니다. 목업 중 kind 가 없는 공고는 직무 이름으로 판단
+  const isStaff = posting.kind ? posting.kind === "STAFF" : STAFF_POSITIONS.includes(posting.position);
   const game = GAMES.includes(posting.gameTitle) ? posting.gameTitle : "all";
   const tierText = posting.requiredTier ?? "";
   // 스태프 공고는 requiredTier 자리에 경력이 들어옵니다 ("경력 3년 이상")
@@ -57,6 +59,22 @@ export function PostingEditor({ posting }: { posting: JobPosting | JobPostingDet
       orgName={posting.org.name}
       initialStatus={posting.status === "CLOSED" ? "CLOSED" : "OPEN"}
       initial={toFormValues(posting)}
+    />
+  );
+}
+
+/** "복제해서 새 공고" — 내 공고 내용을 채운 등록 폼. 제목 뒤에 (복사), 마감일은 3주 뒤로 새로 잡습니다 */
+export function PostingCopyForm({ posting, orgName }: { posting: JobPosting | JobPostingDetail; orgName: string }) {
+  const base = toFormValues(posting);
+  return (
+    <PostingForm
+      mode="create"
+      orgName={orgName}
+      initial={{
+        ...base,
+        title: `${base.title} (복사)`,
+        deadline: base.always ? "" : toIso(new Date(Date.now() + 21 * 86400000)),
+      }}
     />
   );
 }

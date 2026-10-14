@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { cancelMyApplication, getMyApplication, MyApplication, setPostingClosed } from "@/lib/api";
+import { cancelMyApplication, discordConnectUrl, getMyApplication, MyApplication, setPostingClosed } from "@/lib/api";
 import { readSession } from "@/lib/session";
 import { JobPosting, JobPostingDetail } from "@/lib/types";
-import { ddayLabel, EMPTY_FILTERS, toQueryString } from "@/lib/postings";
+import { dayOf, ddayLabel, EMPTY_FILTERS, toQueryString } from "@/lib/postings";
 import { glow } from "@/lib/home";
 import { PageEntrance } from "@/components/PageEntrance";
 import { Badge } from "@/components/ui/Badge";
@@ -32,6 +32,15 @@ const DEMO_APPLICANT: Applicant = {
 
 type DemoView = "GUEST" | "PLAYER" | "PLAYER_INCOMPLETE" | "OTHER_ORG" | "ORG";
 
+/** 서버 모드에서 page.tsx 가 로그인 쿠키로 판정한 보는 사람. ORG = 이 공고를 올린 구단 */
+export interface PostingViewer {
+  view: DemoView;
+  /** 선수일 때 — 지원 창에 보여 줄 내 프로필 · 연락처 */
+  applicant?: Applicant;
+  /** PLAYER_INCOMPLETE 일 때 비어 있는 프로필 항목 */
+  missingFields?: string[];
+}
+
 const DEMO_VIEWS: { value: DemoView; label: string; note: string }[] = [
   { value: "GUEST", label: "비로그인", note: "지원하기를 누르면 로그인 안내 창이 뜹니다. 연락처는 가려집니다." },
   { value: "PLAYER", label: "선수", note: "프로필이 완성된 선수 — 바로 지원할 수 있습니다." },
@@ -46,19 +55,23 @@ export function PostingDetail({
   posting,
   similar = [],
   isOwner: initialOwner = false,
+  viewer,
 }: {
   posting: JobPostingDetail;
   /** 같은 게임·포지션의 다른 구단 공고 (page.tsx 에서 pickSimilar 로 고름) */
   similar?: JobPosting[];
   /** 서버에서 소유자 판정이 되면 이 prop 으로 넘기고 데모 스위치는 제거하세요 */
   isOwner?: boolean;
+  /** 서버 모드에서 판정한 보는 사람 — 있으면 데모 스위치를 숨기고 이 값으로 고정합니다 */
+  viewer?: PostingViewer;
 }) {
-  // 데모 스위치 — 실제 배포에서는 세션에서 판정해 이 상태와 스위치를 제거하세요.
-  const [demoView, setDemoView] = useState<DemoView>(initialOwner ? "ORG" : "PLAYER");
+  // 데모 스위치 — 목업에서만 씁니다. 서버 모드는 viewer 로 고정
+  const [demoView, setDemoView] = useState<DemoView>(viewer?.view ?? (initialOwner ? "ORG" : "PLAYER"));
+  const applicant = viewer?.applicant ?? DEMO_APPLICANT;
   const ownerView = demoView === "ORG";
   const [closed, setClosed] = useState(posting.status === "CLOSED");
   const [applyOpen, setApplyOpen] = useState(false);
-  const [discordLinked, setDiscordLinked] = useState(true);
+  const [discordLinked, setDiscordLinked] = useState(viewer ? !!viewer.applicant?.discordLinked : true);
   const [toast, setToast] = useState<string | null>(null);
   const [applied, setApplied] = useState<MyApplication | null>(null);
 
@@ -102,7 +115,8 @@ export function PostingDetail({
 
   return (
     <>
-      {/* 데모용 뷰 스위치 — 서버에서 소유자 판정이 붙으면 이 블록을 지우세요 */}
+      {/* 데모용 뷰 스위치 — 목업에서만 보입니다 */}
+      {!viewer && (
       <div className="border-b border-hair bg-surface">
         <div className="mx-auto flex max-w-[1280px] flex-wrap items-center gap-3 px-6 py-2.5">
           <span className="text-[13px] text-dim">데모 · 보는 사람</span>
@@ -155,6 +169,7 @@ export function PostingDetail({
           )}
         </div>
       </div>
+      )}
 
       {/* 상단 띠 · 사이드 카드가 들어올 때 차례로 등장합니다 */}
       <PageEntrance />
@@ -219,7 +234,7 @@ export function PostingDetail({
               <Badge tone={ddayTone[dday.tone]} className="!px-3 !py-1.5 !text-[15px] !font-bold">
                 {dday.label}
               </Badge>
-              <span className="tabular text-[13px] text-dim">{posting.createdAt} 등록</span>
+              <span className="tabular text-[13px] text-dim">{dayOf(posting.createdAt)} 등록</span>
               {demoView === "PLAYER" && applied && (
                 <span
                   className="inline-flex items-center gap-1.5 rounded-badge bg-accent-soft px-2.5 py-1 text-[13px] font-bold text-accent"
@@ -316,17 +331,21 @@ export function PostingDetail({
                 postingTitle={posting.title}
                 viewer={demoView as Exclude<DemoView, "ORG">}
                 closed={closed || dday.tone === "closed"}
-                missingFields={demoView === "PLAYER_INCOMPLETE" ? ["포지션", "현재 티어"] : []}
+                missingFields={demoView === "PLAYER_INCOMPLETE" ? viewer?.missingFields ?? ["포지션", "현재 티어"] : []}
                 discord={org.discord}
                 email={org.email}
                 onApply={() => setApplyOpen(true)}
-                applied={applied}
+                applied={applied && { ...applied, appliedAt: dayOf(applied.appliedAt) }}
                 orgName={org.name}
-                applicantContact={{ email: DEMO_APPLICANT.email, discord: DEMO_APPLICANT.discord, discordLinked }}
+                applicantContact={{ email: applicant.email, discord: applicant.discord, discordLinked }}
                 onCancel={async () => {
-                  await cancelMyApplication(readSession()?.accessToken ?? null, posting.postingId);
-                  setApplied(null);
-                  say("지원을 취소했습니다");
+                  try {
+                    await cancelMyApplication(readSession()?.accessToken ?? null, posting.postingId);
+                    setApplied(null);
+                    say("지원을 취소했습니다");
+                  } catch {
+                    say("지원을 취소하지 못했어요. 잠시 후 다시 시도해 주세요");
+                  }
                 }}
               />
             )}
@@ -362,7 +381,7 @@ export function PostingDetail({
                     {closed ? "다시 모집하기" : "마감 처리"}
                   </Button>
                   <Link
-                    href="/postings/new"
+                    href={`/postings/new?from=${posting.postingId}`}
                     className="inline-flex h-10 items-center rounded-control border border-hair px-3.5 text-[15px] font-semibold text-ink transition-[border-color] duration-200 ease-lfall hover:border-accent-fill"
                   >
                     복제해서 새 공고
@@ -395,7 +414,7 @@ export function PostingDetail({
                   {posting.views.toLocaleString("ko-KR")}
                 </span>
                 <span className="text-sm text-dim">조회수</span>
-                <span className="ml-auto text-[13px] text-dim">{posting.createdAt} 등록</span>
+                <span className="ml-auto text-[13px] text-dim">{dayOf(posting.createdAt)} 등록</span>
               </div>
               <p className="mt-3 text-[13px] leading-snug text-dim">
                 {ownerView
@@ -493,7 +512,7 @@ export function PostingDetail({
       {applyOpen && (
         <ApplyDialog
           posting={posting}
-          applicant={{ ...DEMO_APPLICANT, discordLinked }}
+          applicant={{ ...applicant, discordLinked }}
           onClose={() => setApplyOpen(false)}
           onApplied={(res) => {
             setApplyOpen(false);
@@ -501,7 +520,11 @@ export function PostingDetail({
             say("지원했습니다");
           }}
           onLinkDiscord={() => {
-            // 실서비스: window.location.href = discordConnectUrl() — 돌아오면 지원 창을 다시 엽니다
+            // 서버 모드: 디스코드 승인 → 설정 화면으로 돌아옵니다
+            if (viewer) {
+              window.location.href = discordConnectUrl();
+              return;
+            }
             setDiscordLinked(true);
             say("디스코드를 연결했습니다");
           }}

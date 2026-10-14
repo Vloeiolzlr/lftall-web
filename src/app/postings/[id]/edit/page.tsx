@@ -1,22 +1,43 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { FormTitleBand } from "@/components/FormTitleBand";
 import { PostingEditor } from "@/components/postings/PostingEditor";
+import { ApiError, auth, orgs, postings as postingsApi, USE_MOCK } from "@/lib/api";
 import { mockPostings } from "@/lib/mock-data";
 import { mockPostingDetail } from "@/lib/mock-posting-detail";
+import { dayOf } from "@/lib/postings";
+import { JobPosting, JobPostingDetail } from "@/lib/types";
 
 export const metadata = { title: "공고 수정 · LFTALL" };
 
+/** 서버 모드: GET /api/postings/{id} 로 상세(sections · 연락처 포함)를 받고, 올린 구단이 아니면 404 */
+async function loadOwnPosting(id: string): Promise<JobPostingDetail> {
+  const who = await auth.me().catch((e: unknown) => {
+    if (e instanceof ApiError && e.status === 401) redirect(`/login?next=/postings/${id}/edit`);
+    throw e;
+  });
+  if (who.role !== "ORG") notFound();
+  const [posting, org] = await Promise.all([
+    postingsApi.get(id).catch((e: unknown) => {
+      if (e instanceof ApiError && (e.status === 404 || e.status === 400)) notFound();
+      throw e;
+    }),
+    orgs.me(""),
+  ]);
+  if (posting.org.orgId !== org.orgId) notFound();
+  return posting;
+}
+
 // ORG 소유자 전용 화면입니다.
-// TODO: 세션 orgId !== posting.org.orgId 이면 404 또는 /login 으로 보내세요.
-//       GET /api/postings/{id} 로 상세(sections 포함)를 받아 초기값으로 넘깁니다.
 export default async function EditPostingPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  // 상세 목업이 있는 공고는 sections 까지 채워진 쪽을 씁니다
-  const posting =
-    id === mockPostingDetail.postingId
-      ? mockPostingDetail
-      : mockPostings.find((p) => p.postingId === id);
+  // 목업: 상세 목업이 있는 공고는 sections 까지 채워진 쪽을 씁니다
+  let posting: JobPosting | JobPostingDetail | undefined;
+  if (USE_MOCK) {
+    posting = id === mockPostingDetail.postingId ? mockPostingDetail : mockPostings.find((p) => p.postingId === id);
+  } else {
+    posting = await loadOwnPosting(id);
+  }
   if (!posting) notFound();
 
   return (
@@ -34,7 +55,7 @@ export default async function EditPostingPage({ params }: { params: Promise<{ id
         </span>
         <h1 className="mt-3 text-[32px] font-extrabold tracking-tighter text-ink">공고 수정</h1>
         <p className="mt-1.5 text-[15px] text-dim">
-          {posting.org.name} · {posting.createdAt} 등록
+          {posting.org.name} · {dayOf(posting.createdAt)} 등록
         </p>
       </FormTitleBand>
 

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ThemeSync } from "@/components/ThemeSync";
 
 export const metadata = { title: "페이지를 찾을 수 없음 · LFTALL" };
 
@@ -7,6 +8,8 @@ export const metadata = { title: "페이지를 찾을 수 없음 · LFTALL" };
 export default function NotFound() {
   return (
     <>
+      {/* notFound() 로 들어오면 다크모드가 풀려서 다시 적용 */}
+      <ThemeSync />
       <main className="relative flex flex-1 items-center overflow-hidden">
         <div
           aria-hidden

@@ -10,6 +10,7 @@ import {
   GAMES,
   LEVELS,
   POSITIONS,
+  PostingCounts,
   PostingFilters,
   STAFF_POSITIONS,
   REGIONS,
@@ -30,12 +31,15 @@ export function PostingsBrowser({
   initialFilters = EMPTY_FILTERS,
   /** true = 서버가 이미 필터링한 결과 (GET /api/postings), false = 목업이라 클라이언트에서 필터 */
   serverFiltered = false,
+  serverCounts,
   error = null,
 }: {
   postings: JobPosting[];
   total?: number;
   initialFilters?: PostingFilters;
   serverFiltered?: boolean;
+  /** 서버 모드의 탭 건수 — 그 탭을 눌렀을 때의 totalElements (page.tsx 가 size=1 로 따로 물어봄) */
+  serverCounts?: PostingCounts;
   error?: string | null;
 }) {
   const router = useRouter();
@@ -74,17 +78,20 @@ export function PostingsBrowser({
   const kindCounts = (["PLAYER", "STAFF"] as PostingKind[]).map((k) => ({
     value: k,
     label: k === "PLAYER" ? "선수" : "스태프",
-    count: postings.filter(matchesExcept(f, ["kind"])).filter((p) => (p.kind ?? "PLAYER") === k).length,
+    count: serverCounts
+      ? serverCounts.kind[k]
+      : postings.filter(matchesExcept(f, ["kind"])).filter((p) => (p.kind ?? "PLAYER") === k).length,
   }));
-  // 서버 필터링 모드에서는 파셋 카운트 API 가 붙기 전까지 현재 결과 기준으로 셉니다.
-  // TODO: GET /api/postings/facets?… 가 생기면 그 값으로 대체
+  // 서버 모드는 page.tsx 가 받아 온 건수(serverCounts)를, 목업은 화면에서 셉니다.
   const levelCounts = useMemo(() => {
-    const base = serverFiltered ? postings : postings.filter(matchesExcept(f, ["level"]));
+    const base = postings.filter(matchesExcept(f, ["level"]));
     return LEVELS.map((l) => ({
       ...l,
-      count: base.filter((p) => l.value === "all" || p.level === l.value).length,
+      count: serverCounts
+        ? serverCounts.level[l.value]
+        : base.filter((p) => l.value === "all" || p.level === l.value).length,
     }));
-  }, [postings, f, serverFiltered]);
+  }, [postings, f, serverCounts]);
 
   const reset = () => {
     setF(EMPTY_FILTERS);

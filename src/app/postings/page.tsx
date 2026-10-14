@@ -1,10 +1,13 @@
 import { PostingsBrowser } from "@/components/postings/PostingsBrowser";
 import { postings as postingsApi, USE_MOCK } from "@/lib/api";
-import { RawSearchParams, filtersFromSearchParams, matchesExcept } from "@/lib/postings";
+import { PostingCounts, RawSearchParams, filtersFromSearchParams, matchesExcept } from "@/lib/postings";
 import { mockPostings } from "@/lib/mock-data";
 import { JobPosting } from "@/lib/types";
 
 export const metadata = { title: "구인공고 · LFTALL" };
+
+// 서버는 한 번에 50개까지 줍니다 (lftall-api MAX_PAGE_SIZE). 화면에 페이지 넘기기가 없어 첫 50개만 보여요.
+const PAGE_SIZE = 50;
 
 // 필터의 단일 소스는 URL 쿼리스트링입니다.
 // 서버가 붙으면 같은 파라미터가 그대로 GET /api/postings 로 넘어갑니다.
@@ -18,6 +21,7 @@ export default async function PostingsPage({
   let items: JobPosting[];
   let total: number;
   let serverFiltered: boolean;
+  let serverCounts: PostingCounts | undefined;
   let error: string | null = null;
 
   if (USE_MOCK) {
@@ -26,10 +30,23 @@ export default async function PostingsPage({
     serverFiltered = false; // 목업은 클라이언트에서 필터
   } else {
     try {
-      const page = await postingsApi.list(filters);
+      // 탭 건수: 그 탭을 눌렀을 때의 결과 수만 필요하니 size=1 로 totalElements 만 받습니다
+      const count = (patch: Partial<typeof filters>) =>
+        postingsApi.list({ ...filters, ...patch }, 0, 1).then((p) => p.totalElements);
+      const otherKind = filters.kind === "PLAYER" ? "STAFF" : "PLAYER";
+      const [page, other, pro, amateur] = await Promise.all([
+        postingsApi.list(filters, 0, PAGE_SIZE),
+        count({ kind: otherKind }),
+        count({ level: "PRO" }),
+        count({ level: "AMATEUR" }),
+      ]);
       items = page.content;
       total = page.totalElements;
       serverFiltered = true;
+      serverCounts = {
+        kind: { [filters.kind]: total, [otherKind]: other } as PostingCounts["kind"],
+        level: { all: pro + amateur, PRO: pro, AMATEUR: amateur },
+      };
     } catch (e) {
       items = [];
       total = 0;
@@ -46,6 +63,7 @@ export default async function PostingsPage({
         total={total}
         initialFilters={filters}
         serverFiltered={serverFiltered}
+        serverCounts={serverCounts}
         error={error}
       />
     </>

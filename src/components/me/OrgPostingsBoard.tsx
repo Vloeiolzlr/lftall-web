@@ -213,6 +213,9 @@ export function OrgPostingsBoard({ org, postings }: { org: OrgSummary; postings:
                 style={{
                   animation: `${rowAnim} .3s cubic-bezier(0.4,0,0.2,1) both`,
                   animationDelay: `${Math.min(i, 8) * 28}ms`,
+                  // 등장 애니메이션 때문에 행마다 쌓임 순서가 따로 생겨, 메뉴(z-30)가 바깥 닫기 막(z-20) 아래로 깔립니다.
+                  // 메뉴가 열린 행만 막 위로 올려 메뉴를 누를 수 있게 합니다.
+                  ...(open ? { position: "relative" as const, zIndex: 30 } : {}),
                 }}
                 className={`flex flex-wrap gap-3.5 p-4 ${last ? "" : "border-b border-hair"} ${
                   closed ? "bg-surface-2" : ""
@@ -317,7 +320,7 @@ export function OrgPostingsBoard({ org, postings }: { org: OrgSummary; postings:
                         {closed ? "다시 모집하기" : "마감 처리"}
                       </button>
                       <Link
-                        href="/postings/new"
+                        href={`/postings/new?from=${p.postingId}`}
                         className="flex h-9 items-center rounded-control px-2.5 text-[15px] font-medium text-ink hover:bg-surface-2"
                       >
                         복제해서 새 공고

@@ -1,10 +1,10 @@
 import { notFound } from "next/navigation";
-import { PostingDetail } from "@/components/postings/PostingDetail";
-import { postings as postingsApi, USE_MOCK } from "@/lib/api";
+import { PostingDetail, PostingViewer } from "@/components/postings/PostingDetail";
+import { ApiError, auth, orgs, players as playersApi, postings as postingsApi, USE_MOCK } from "@/lib/api";
 import { mockPostings } from "@/lib/mock-data";
 import { mockPostingDetail } from "@/lib/mock-posting-detail";
 import { EMPTY_FILTERS, pickSimilar } from "@/lib/postings";
-import { JobPosting, JobPostingDetail } from "@/lib/types";
+import { JobPosting, JobPostingDetail, PlayerProfile } from "@/lib/types";
 
 export const metadata = { title: "공고 상세 · LFTALL" };
 
@@ -24,11 +24,67 @@ function mockDetail(id: string): JobPostingDetail | null {
   } as JobPostingDetail;
 }
 
+/** 지원에 필요한데 비어 있는 프로필 항목 — 서버의 PROFILE_INCOMPLETE 규칙과 같게 (lftall-api ApplicationService.snapshot) */
+function missingFields(me: PlayerProfile, kind: "PLAYER" | "STAFF"): string[] {
+  const roles = me.roles ?? ["PLAYER"];
+  const out: string[] = [];
+  if (!me.gameTitle) out.push("게임");
+  if (!me.level) out.push("레벨");
+  if (!me.region) out.push("지역");
+  if (roles.includes("PLAYER")) {
+    if (!me.position) out.push("포지션");
+    if (!me.currentTier) out.push("현재 티어");
+  }
+  if (roles.includes("STAFF") && !me.staffPosition) out.push("스태프 직무");
+  if (!roles.includes(kind)) out.push(kind === "STAFF" ? "스태프 역할" : "선수 역할");
+  return out;
+}
+
+/** 서버 모드: 로그인 쿠키로 보는 사람을 판정합니다 (비로그인 · 선수 · 다른 구단 · 작성 구단) */
+async function resolveViewer(posting: JobPostingDetail): Promise<PostingViewer> {
+  const who = await auth.me().catch((e: unknown) => {
+    if (e instanceof ApiError && e.status === 401) return null;
+    throw e;
+  });
+  if (!who) return { view: "GUEST" };
+
+  if (who.role === "ORG") {
+    const org = await orgs.me("").catch(() => null);
+    return { view: org?.orgId === posting.org.orgId ? "ORG" : "OTHER_ORG" };
+  }
+  if (who.role !== "PLAYER") return { view: "OTHER_ORG" };
+
+  const me = await playersApi.get("me").catch(() => null);
+  if (!me) return { view: "PLAYER_INCOMPLETE", missingFields: ["프로필"] };
+  const kind = posting.kind ?? "PLAYER";
+  const staff = kind === "STAFF";
+  const missing = missingFields(me, kind);
+  return {
+    view: missing.length ? "PLAYER_INCOMPLETE" : "PLAYER",
+    missingFields: missing,
+    // 지원 창에 보여 줄 프로필 — 스태프 공고면 서버처럼 포지션 = 스태프 직무, 티어 = 스태프 경력
+    applicant: {
+      playerId: me.playerId,
+      nickname: me.nickname,
+      gameTitle: me.gameTitle,
+      position: (staff ? me.staffPosition : me.position) ?? "",
+      currentTier: (staff ? me.staffCareer : me.currentTier) ?? "",
+      region: me.region ?? "",
+      level: me.level,
+      discord: me.discord,
+      email: who.user.email,
+      discordLinked: !!me.discord,
+    },
+  };
+}
+
 export default async function PostingPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
 
   let posting: JobPostingDetail | null;
   let similar: JobPosting[] = [];
+  // 목업은 화면 위 데모 스위치로 보는 사람을 바꿔 봅니다 (viewer 없음)
+  let viewer: PostingViewer | undefined;
 
   if (USE_MOCK) {
     posting = mockDetail(id);
@@ -36,21 +92,21 @@ export default async function PostingPage({ params }: { params: Promise<{ id: st
   } else {
     try {
       posting = await postingsApi.get(id);
-    } catch {
-      posting = null;
+    } catch (e) {
+      if (e instanceof ApiError && (e.status === 404 || e.status === 400)) notFound();
+      throw e;
     }
-    if (posting) {
-      // TODO: 서버에 excludeOrg · limit 파라미터가 생기면 그쪽으로 넘기고 pickSimilar 는 정렬만 맡깁니다
-      try {
-        const page = await postingsApi.list(
-          { ...EMPTY_FILTERS, kind: posting.kind ?? "PLAYER", game: posting.gameTitle },
-          0,
-          12
-        );
-        similar = pickSimilar(page.content, posting);
-      } catch {
-        similar = [];
-      }
+    viewer = await resolveViewer(posting);
+    // TODO: 서버에 excludeOrg · limit 파라미터가 생기면 그쪽으로 넘기고 pickSimilar 는 정렬만 맡깁니다
+    try {
+      const page = await postingsApi.list(
+        { ...EMPTY_FILTERS, kind: posting.kind ?? "PLAYER", game: posting.gameTitle },
+        0,
+        12
+      );
+      similar = pickSimilar(page.content, posting);
+    } catch {
+      similar = [];
     }
   }
 
@@ -58,7 +114,7 @@ export default async function PostingPage({ params }: { params: Promise<{ id: st
 
   return (
     <>
-      <PostingDetail posting={posting} similar={similar} />
+      <PostingDetail posting={posting} similar={similar} viewer={viewer} />
     </>
   );
 }
