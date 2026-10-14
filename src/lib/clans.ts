@@ -52,6 +52,26 @@ export function discordAge(createdAt: string, now = new Date()): string {
   const m = months % 12;
   return y ? (m ? `${y}년 ${m}개월` : `${y}년`) : `${m}개월`;
 }
+/** 서버 시각(UTC ISO) → "방금" · "12분 전" · "3시간 전" · "어제" · "4일 전" · "10.02". ISO 가 아니면(목업) 그대로 */
+export function agoLabel(iso: string, now = new Date()): string {
+  const t = Date.parse(iso);
+  if (!/^\d{4}-\d{2}-\d{2}T/.test(iso) || Number.isNaN(t)) return iso;
+  const min = Math.floor((+now - t) / 60000);
+  if (min < 1) return "방금";
+  if (min < 60) return `${min}분 전`;
+  if (min < 60 * 24) return `${Math.floor(min / 60)}시간 전`;
+  if (min < 60 * 48) return "어제";
+  if (min < 60 * 24 * 7) return `${Math.floor(min / 1440)}일 전`;
+  const d = new Date(t);
+  return `${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")}`;
+}
+/** 서버 시각(UTC ISO) → "2024.06". ISO 가 아니면(목업 "2024.06") 그대로 */
+export function monthLabel(iso: string): string {
+  const t = Date.parse(iso);
+  if (!/^\d{4}-\d{2}-\d{2}T/.test(iso) || Number.isNaN(t)) return iso;
+  const d = new Date(t);
+  return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, "0")}`;
+}
 const daysAgo = (days: number) => new Date(Date.now() - days * 86400000).toISOString();
 
 /** 목업 — /me/clan/new?discord=pass|fewMembers|notAdmin 로 실패 화면도 볼 수 있습니다 */
@@ -65,8 +85,9 @@ export const MOCK_DISCORD: Record<"pass" | "fewMembers" | "notAdmin", DiscordSer
 
 export type ClanRole = "LEADER" | "STAFF" | "MEMBER";
 export const CLAN_ROLE_LABEL: Record<ClanRole, string> = { LEADER: "클랜장", STAFF: "운영진", MEMBER: "클랜원" };
-/** 보는 사람 — 서버가 세션 기준으로 내려줍니다 */
-export type ClanViewer = "guest" | "player" | "member" | "leader";
+/** 보는 사람 — 화면이 세션(GET /api/auth/me · /api/players/me)으로 정합니다.
+ *  leader = 클랜장 · 운영진(가입 신청을 받음), org = 구단 · 관리자 계정(가입 못 함) */
+export type ClanViewer = "guest" | "player" | "member" | "leader" | "org";
 
 export interface ClanMember {
   playerId: string;

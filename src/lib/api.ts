@@ -255,9 +255,9 @@ export async function updateAlert(token: string | null, alertId: string, channel
   await request<void>("/api/me/settings/alerts", { method: "PATCH", token, body: JSON.stringify({ alertId, channel, on }) });
 }
 
-/** 디스코드 OAuth 시작 주소 — 서버가 state 를 만들고 디스코드로 보낸 뒤 /me/settings?discord=connected 로 돌려보냅니다 */
-export function discordConnectUrl() {
-  return `/api/me/discord/connect?redirect=${encodeURIComponent("/me/settings")}`;
+/** 디스코드 OAuth 시작 주소 — 서버가 state 를 만들고 디스코드로 보낸 뒤 {back}?discord=connected 로 돌려보냅니다 */
+export function discordConnectUrl(back = "/me/settings") {
+  return `/api/me/discord/connect?redirect=${encodeURIComponent(back)}`;
 }
 
 /** DELETE /api/me/discord — 연결 해제. 서버는 DM 알림을 모두 끄고 공개 프로필의 디스코드 연락처를 숨깁니다 */

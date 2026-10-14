@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { cancelClanJoinRequest, decideClanJoinRequest, linkDiscord, sendClanJoinRequest } from "@/lib/api";
-import { CLAN_ROLE_LABEL, ClanDivision, ClanMember, ClanProfile, ClanRole, ClanViewer, DivisionRecruit, divisionsOf, JoinRequest } from "@/lib/clans";
+import { ApiError, USE_MOCK, cancelClanJoinRequest, decideClanJoinRequest, discordConnectUrl, linkDiscord, sendClanJoinRequest } from "@/lib/api";
+import { agoLabel, CLAN_ROLE_LABEL, ClanDivision, ClanMember, ClanProfile, ClanRole, ClanViewer, DivisionRecruit, divisionsOf, JoinRequest } from "@/lib/clans";
 import { GAME_CONFIG } from "@/lib/games";
 import { GameTitle } from "@/lib/types";
 import { gameLogoOf } from "@/components/EntityAvatar";
@@ -63,6 +63,8 @@ export function ClanProfileView({
   const [team, setTeam] = useState<"ALL" | GameTitle>("ALL");
   const div = team === "ALL" ? null : divisions.find((d) => d.game === team) ?? null;
   const firstOpen = divisions.find((d) => recOf(d).open) ?? divisions[0];
+  // 모집 중인 팀이 하나도 없으면 신청 버튼 대신 안내 (서버도 409 TEAM_NOT_RECRUITING)
+  const anyOpen = divisions.some((d) => recOf(d).open);
   const [joinGame, setJoinGame] = useState<GameTitle>(firstOpen.game);
   const jdiv = divisions.find((d) => d.game === joinGame) ?? divisions[0];
   const jrec = recOf(jdiv);
@@ -129,9 +131,17 @@ export function ClanProfileView({
   const posWanted = jrec.want.includes(joinPos);
   const msgOk = joinMsg.trim().length >= 10;
 
-  const decide = (r: JoinRequest, ok: boolean) => {
+  const errText = (e: unknown, fallback: string) => (e instanceof ApiError ? e.message : fallback);
+
+  const decide = async (r: JoinRequest, ok: boolean) => {
+    try {
+      await decideClanJoinRequest(null, clan.clanId, r.requestId, ok);
+    } catch (e) {
+      // 409 ALREADY_IN_CLAN_GAME · REQUEST_NOT_PENDING 등은 서버 문구 그대로
+      say(errText(e, "처리하지 못했어요. 잠시 후 다시 시도해 주세요"));
+      return;
+    }
     setLeaving(r.requestId);
-    decideClanJoinRequest(null, clan.clanId, r.requestId, ok).catch(() => say("처리하지 못했어요. 잠시 후 다시 시도해 주세요"));
     clearTimeout(rowT.current);
     rowT.current = setTimeout(() => {
       setLeaving(null);
@@ -139,7 +149,7 @@ export function ClanProfileView({
       if (ok)
         setMembers((xs) => [
           ...xs,
-          { playerId: r.playerId, nickname: r.nickname, role: "MEMBER", position: r.position, tier: r.tier, matches: 0, joinedAt: "", isNew: true, games: { [r.game ?? clan.game]: [r.position, r.tier] } },
+          { playerId: r.playerId, nickname: r.nickname, role: "MEMBER", position: r.position, tier: r.tier, matches: 0, joinedAt: new Date().toISOString(), isNew: true, games: { [r.game ?? clan.game]: [r.position, r.tier] } },
         ]);
       say(ok ? `${r.nickname}님을 클랜원으로 받았어요 · 디스코드 초대 링크를 보냈어요` : `${r.nickname}님의 신청을 거절했어요`);
     }, 220);
@@ -148,6 +158,11 @@ export function ClanProfileView({
   // 실서비스: 새 창에서 discord.com/oauth2/authorize?scope=identify%20guilds.join → 콜백이 POST /api/me/discord
   //          창이 닫히면 GET /api/me 로 discord 를 다시 읽습니다.
   const connectDiscord = async () => {
+    if (!USE_MOCK) {
+      // 서버: 디스코드 승인 화면에 다녀오면 이 클랜 페이지로 돌아옵니다 (연결된 아이디는 페이지가 다시 읽음)
+      window.location.assign(discordConnectUrl(`/clans/${clan.clanId}`));
+      return;
+    }
     setDcLinking(true);
     try {
       const { handle } = await linkDiscord(null);
@@ -172,14 +187,20 @@ export function ClanProfileView({
       setJoinOpen(false);
       setPending(true);
       say("가입 신청을 보냈어요 · 클랜장이 확인하면 알려드릴게요");
-    } catch {
-      say("신청을 보내지 못했어요. 이미 다른 클랜에 있거나 대기 중인 신청이 있는지 확인해 주세요");
+    } catch (e) {
+      // 409 ALREADY_IN_CLAN_GAME · JOIN_REQUEST_PENDING · TEAM_NOT_RECRUITING · DISCORD_NOT_LINKED 등
+      say(errText(e, "신청을 보내지 못했어요. 이미 다른 클랜에 있거나 대기 중인 신청이 있는지 확인해 주세요"));
     } finally {
       setBusy(false);
     }
   };
   const cancel = async () => {
-    await cancelClanJoinRequest(null, clan.clanId).catch(() => undefined);
+    try {
+      await cancelClanJoinRequest(null, clan.clanId);
+    } catch (e) {
+      say(errText(e, "신청을 취소하지 못했어요. 잠시 후 다시 시도해 주세요"));
+      return;
+    }
     setPending(false);
     say("가입 신청을 취소했어요");
   };
@@ -187,13 +208,17 @@ export function ClanProfileView({
   const ctaNote =
     viewer === "guest"
       ? "선수 프로필이 있어야 신청할 수 있어요"
+      : viewer === "org"
+        ? "선수 계정만 클랜에 가입할 수 있어요"
       : isLeader
         ? "클랜장"
         : isMember
           ? "디스코드 · 내전 일정은 클랜 관리에서"
           : pending
             ? "클랜장이 확인하면 알림으로 알려드려요"
-            : `모집 중 팀 ${divisions.filter((d) => recOf(d).open).length}개 · 팀을 골라 신청해요`;
+            : anyOpen
+              ? `모집 중 팀 ${divisions.filter((d) => recOf(d).open).length}개 · 팀을 골라 신청해요`
+              : "클랜이 모집을 열면 신청할 수 있어요";
 
   const pickTab = (v: Tab) => {
     if (v === tab) return;
@@ -248,7 +273,10 @@ export function ClanProfileView({
                   로그인하고 가입 신청
                 </Link>
               )}
-              {viewer === "player" && !pending && (
+              {viewer === "player" && !pending && !anyOpen && (
+                <span className="inline-flex h-[46px] items-center rounded-control border border-hair px-4 text-[15px] font-extrabold text-dim">지금은 모집하지 않아요</span>
+              )}
+              {viewer === "player" && !pending && anyOpen && (
                 <button
                   type="button"
                   onClick={() => {
@@ -277,7 +305,6 @@ export function ClanProfileView({
                 <span className="inline-flex h-[46px] items-center rounded-control border border-hair px-4 text-[15px] font-extrabold text-ink">클랜원</span>
               )}
               {isLeader && (
-                // TODO: /me/clan (클랜 관리)
                 <Link href="/me/clan" className={`${primary} gap-2`}>
                   클랜 관리
                   {requests.length > 0 && (
@@ -464,7 +491,7 @@ export function ClanProfileView({
                                 <span className="rounded-badge border border-hair px-[7px] py-px text-[13px] font-semibold text-dim">{rg} 팀</span>
                                 <span className="rounded-badge bg-surface-2 px-[7px] py-px text-[13px] font-semibold text-ink">{r.position}</span>
                                 <span className={`tabular rounded-badge px-[7px] py-px text-[13px] font-bold ${ok ? "bg-accent-soft text-accent" : "bg-danger-soft text-danger"}`}>{r.tier}</span>
-                                <span className="tabular text-[13px] text-dim">{r.when}</span>
+                                <span className="tabular text-[13px] text-dim">{agoLabel(r.when)}</span>
                               </div>
                               <p className="mt-1 truncate text-[13px] text-ink">&ldquo;{r.message}&rdquo;</p>
                             </div>
@@ -657,10 +684,10 @@ export function ClanProfileView({
             </dl>
             {clan.recruiting.postingId && (
               <Link
-                href={`/postings/${clan.recruiting.postingId}`}
+                href={`/clans/recruit/${clan.recruiting.postingId}`}
                 className="inline-flex h-10 items-center justify-center rounded-control border border-hair text-[15px] font-bold text-ink transition-[border-color,background-color] duration-200 ease-lfall hover:border-accent-fill hover:bg-surface-2"
               >
-                모집 공고 보기
+                클랜원 모집 글 보기
               </Link>
             )}
           </section>
