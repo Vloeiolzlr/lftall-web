@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { dismissReport, resolveReport } from "@/lib/api";
+import { ApiError, dismissReport, getReports, resolveReport, USE_MOCK } from "@/lib/api";
+import { adminTime } from "@/lib/admin";
 import {
   ACTION_LABEL,
   ownerTemplate,
@@ -39,10 +40,11 @@ const danger =
 const field =
   "w-full rounded-control border border-hair bg-surface px-3 text-[15px] text-ink outline-none transition-[border-color,box-shadow] duration-200 ease-lfall placeholder:text-dim focus:border-accent-fill focus:shadow-[0_0_0_3px_var(--accent-soft)]";
 
-const nowStamp = () => {
-  const d = new Date();
-  const p = (n: number) => String(n).padStart(2, "0");
-  return `${p(d.getMonth() + 1)}.${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+/** 서버 에러 코드 → 문구 (lftall-api #41) */
+const REPORT_ERRORS: Record<string, string> = {
+  ALREADY_DECIDED: "다른 관리자가 이미 처리한 신고예요. 목록을 다시 불러왔습니다.",
+  NOT_FOUND: "신고 대상을 찾을 수 없어요 (삭제됐을 수 있어요). 목록을 다시 불러왔습니다.",
+  SUPER_ONLY: "영구 정지는 최고관리자만 할 수 있어요.",
 };
 
 function statusOf(r: ReportCase): [string, string] {
@@ -110,10 +112,22 @@ export function ReportsBoard({ initial, focusId }: { initial: ReportCase[]; focu
     setTick((t) => t + 1);
   };
   const message = ownerMsg ?? (sel ? ownerTemplate(sel.kind, act, days) : "");
+  const fail = async (e: unknown) => {
+    const code = e instanceof ApiError ? e.code ?? "" : "";
+    say(REPORT_ERRORS[code] ?? (e instanceof ApiError ? e.message : "처리하지 못했습니다. 잠시 후 다시 시도해 주세요"));
+    if (!USE_MOCK && e instanceof ApiError && (e.status === 409 || e.status === 404)) {
+      await getReports(null).then(setItems, () => {});
+      setActionOpen(false);
+      setDismissOpen(false);
+      refocus();
+    }
+  };
   const permBlocked = act === "SUSPEND" && days === "PERM" && !isSuper;
 
-  const settle = (id: string, patch: Partial<ReportCase>, text: string) => {
-    const next = items.map((r) => (r.reportId === id ? { ...r, ...patch } : r));
+  // 서버 모드는 목록을 다시 받아 처리자 · 시각 · 메모를 서버 값으로 맞춥니다
+  const settle = async (id: string, patch: Partial<ReportCase>, text: string) => {
+    const local = items.map((r) => (r.reportId === id ? { ...r, ...patch } : r));
+    const next = USE_MOCK ? local : await getReports(null).catch(() => local);
     setItems(next);
     setSelId(next.filter((r) => r.status === "OPEN").sort(reportOrder)[0]?.reportId ?? null);
     setTick((t) => t + 1);
@@ -137,13 +151,13 @@ export function ReportsBoard({ initial, focusId }: { initial: ReportCase[]; focu
         memo: memo.trim(),
       });
       const label = act === "SUSPEND" ? (days === "PERM" ? "영구 정지" : `정지 ${days}일`) : act === "WARN" ? "경고" : "숨김";
-      settle(
+      await settle(
         sel.reportId,
-        { status: "CLOSED", action: act, decidedBy: actor, decidedAt: nowStamp(), decisionNote: sel.reports[0].reason + (memo.trim() ? ` · ${memo.trim()}` : "") },
+        { status: "CLOSED", action: act, decidedBy: actor, decidedAt: new Date().toISOString(), decisionNote: sel.reports[0].reason + (memo.trim() ? ` · ${memo.trim()}` : "") },
         `${sel.kind} 신고를 ${label} 처리했습니다`
       );
-    } catch {
-      say("처리하지 못했습니다. 잠시 후 다시 시도해 주세요");
+    } catch (e) {
+      await fail(e);
     } finally {
       setBusy(false);
     }
@@ -154,9 +168,9 @@ export function ReportsBoard({ initial, focusId }: { initial: ReportCase[]; focu
     setBusy(true);
     try {
       await dismissReport(null, sel.reportId, memo.trim());
-      settle(sel.reportId, { status: "CLOSED", action: "DISMISS", decidedBy: actor, decidedAt: nowStamp(), decisionNote: memo.trim() || "운영정책 위반 확인 안 됨" }, "신고를 기각했습니다");
-    } catch {
-      say("처리하지 못했습니다. 잠시 후 다시 시도해 주세요");
+      await settle(sel.reportId, { status: "CLOSED", action: "DISMISS", decidedBy: actor, decidedAt: new Date().toISOString(), decisionNote: memo.trim() || "운영정책 위반 확인 안 됨" }, "신고를 기각했습니다");
+    } catch (e) {
+      await fail(e);
     } finally {
       setBusy(false);
     }
@@ -247,7 +261,7 @@ export function ReportsBoard({ initial, focusId }: { initial: ReportCase[]; focu
                 </span>
                 <span className="truncate text-[15px] font-bold text-ink">{r.target}</span>
                 <span className="tabular text-[13px] text-dim">
-                  {open ? `신고 ${r.reports.length}명 · ${r.firstAt} 첫 신고` : `${r.decidedBy} · ${r.decidedAt}`}
+                  {open ? `신고 ${r.reports.length}명 · ${adminTime(r.firstAt)} 첫 신고` : `${r.decidedBy} · ${adminTime(r.decidedAt)}`}
                 </span>
               </button>
             );
@@ -271,7 +285,7 @@ export function ReportsBoard({ initial, focusId }: { initial: ReportCase[]; focu
                 <span className="rounded-badge border border-hair bg-surface px-[9px] py-[3px] text-[13px] font-bold text-ink">{sel.kind} 신고</span>
                 {sel.urgent && <span className="rounded-badge bg-danger-soft px-[9px] py-[3px] text-[13px] font-bold text-danger">긴급</span>}
                 <span className={`rounded-badge px-[9px] py-[3px] text-[13px] font-bold ${st[1]}`}>{st[0]}</span>
-                <span className="tabular ml-auto text-[13px] text-dim">{sel.firstAt} 첫 신고</span>
+                <span className="tabular ml-auto text-[13px] text-dim">{adminTime(sel.firstAt)} 첫 신고</span>
               </div>
               <h2 className="text-[26px] font-extrabold tracking-[-0.03em] text-ink [text-wrap:pretty]">{sel.target}</h2>
               <div className="flex flex-wrap gap-x-3.5 gap-y-1.5 text-[13px] text-dim">
@@ -330,7 +344,7 @@ export function ReportsBoard({ initial, focusId }: { initial: ReportCase[]; focu
                         <div className="flex flex-wrap items-center gap-1.5">
                           <strong className="text-[15px] font-bold text-ink">{x.by}</strong>
                           <span className="text-[13px] font-bold text-danger">{x.reason}</span>
-                          <span className="tabular ml-auto text-[13px] text-dim">{x.at}</span>
+                          <span className="tabular ml-auto text-[13px] text-dim">{adminTime(x.at)}</span>
                         </div>
                         <p className="mt-1 text-[15px] leading-relaxed text-dim [text-wrap:pretty]">{x.text || "추가 설명 없음"}</p>
                       </div>
@@ -383,7 +397,7 @@ export function ReportsBoard({ initial, focusId }: { initial: ReportCase[]; focu
               <div className="flex flex-wrap items-center gap-2 border-t border-hair bg-surface px-6 py-3.5 text-[13px] text-dim">
                 <span className={`rounded-badge px-2 py-0.5 text-[13px] font-bold ${st[1]}`}>{ACTION_LABEL[sel.action ?? "HIDE"]}</span>
                 <strong className="text-ink">{sel.decidedBy}</strong>
-                <span className="tabular">{sel.decidedAt}</span>
+                <span className="tabular">{adminTime(sel.decidedAt)}</span>
                 <span>{sel.decisionNote}</span>
               </div>
             )}

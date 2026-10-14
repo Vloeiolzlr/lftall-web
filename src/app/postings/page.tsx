@@ -1,5 +1,5 @@
 import { PostingsBrowser } from "@/components/postings/PostingsBrowser";
-import { postings as postingsApi, USE_MOCK } from "@/lib/api";
+import { getBanners, postings as postingsApi, USE_MOCK } from "@/lib/api";
 import { PostingCounts, RawSearchParams, filtersFromSearchParams, matchesExcept } from "@/lib/postings";
 import { mockPostings } from "@/lib/mock-data";
 import { JobPosting } from "@/lib/types";
@@ -17,6 +17,9 @@ export default async function PostingsPage({
   searchParams: Promise<RawSearchParams>;
 }) {
   const filters = filtersFromSearchParams(await searchParams);
+  // 목록 중간 배너 — 노출 중인 것 중 하나를 요청마다 골라요 (새로고침마다 바뀜)
+  const listBanners = await getBanners("list");
+  const listBanner = listBanners[Math.floor(Math.random() * listBanners.length)];
 
   let items: JobPosting[];
   let total: number;
@@ -65,6 +68,7 @@ export default async function PostingsPage({
         serverFiltered={serverFiltered}
         serverCounts={serverCounts}
         error={error}
+        listBanner={listBanner}
       />
     </>
   );

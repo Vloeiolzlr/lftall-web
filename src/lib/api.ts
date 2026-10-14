@@ -9,10 +9,11 @@ import { ApplicationItem, mockApplications } from "./applications";
 import { AdminDashboard, AdminLevel, AdminMe, mockAdminDashboard, mockAdminMe } from "./admin";
 import { mockVerifications, VerifyRequest } from "./admin-verify";
 import { mockReports, ReportCase, ReportKind, SuspendDays } from "./admin-reports";
-import { Member, mockMembers, SuspendLen } from "./admin-members";
+import { Member, MemberRole, mockMembers, SuspendLen } from "./admin-members";
 import { AdminPosting, mockAdminPostings } from "./admin-postings";
 import { AdminBanner, BannerMap, BannerSlotId, mockBanners } from "./admin-banners";
-import { AdminNotice, mockNotices } from "./admin-notices";
+import { Banner, BannerSlot, DEFAULT_BANNERS, PublicBanner, toBanner } from "./home";
+import { AdminNotice, mockNotices, mockReach, NoticeAudience, Reach } from "./admin-notices";
 import { AdminAccount, mockAdminAccounts } from "./admin-admins";
 import { AUDIT_KINDS, AuditEntry, AuditKind, AuditRange, inRange, mockAudit } from "./admin-audit";
 import { mockPublicNotices, Notice } from "./notices";
@@ -466,10 +467,15 @@ export async function dismissReport(token: string | null, id: string, memo: stri
 
 /* ─────────── 회원 관리 ─────────── */
 
-/** GET /api/admin/members — 목업은 전체를 내려주고 화면에서 거릅니다. 서버 검색은 ?q=&role=&status= */
-export async function getMembers(token: string | null): Promise<Member[]> {
+/** GET /api/admin/members?q=&role= — 최근 가입순 최대 MEMBER_LIMIT 명. q = 이름 · 이메일 일부.
+ *  상태(?status=)는 보내지 않고 화면에서 나눠요 (상태 칩마다 건수를 보여 주려고). 목업은 전체를 주고 화면에서 거릅니다 */
+export async function getMembers(token: string | null, f: { q?: string; role?: MemberRole } = {}): Promise<Member[]> {
   if (USE_MOCK) return mockMembers;
-  return request<Member[]>("/api/admin/members", { token });
+  const qs = new URLSearchParams();
+  if (f.q) qs.set("q", f.q);
+  if (f.role) qs.set("role", f.role);
+  const tail = qs.toString();
+  return request<Member[]>(`/api/admin/members${tail ? `?${tail}` : ""}`, { token });
 }
 
 /** POST /api/admin/members/{id}/suspend — 영구(PERM)는 서버도 SUPER 만 허용 */
@@ -502,10 +508,15 @@ export async function withdrawMember(token: string | null, id: string, memo: str
 
 /* ─────────── 공고 관리 ─────────── */
 
-/** GET /api/admin/postings — 숨김·마감 포함 전체. openReports 는 미처리 신고 수 */
-export async function getAdminPostings(token: string | null): Promise<AdminPosting[]> {
+/** GET /api/admin/postings?q=&level= — 숨김·마감 포함, 최근 등록순 최대 POSTING_LIMIT 건 + 미처리 신고 공고. openReports 는 미처리 신고 수.
+ *  상태(?status=)는 보내지 않고 화면에서 나눠요 (칩마다 건수). 목업은 전체를 주고 화면에서 거릅니다 */
+export async function getAdminPostings(token: string | null, f: { q?: string; level?: "PRO" | "AMATEUR" } = {}): Promise<AdminPosting[]> {
   if (USE_MOCK) return mockAdminPostings;
-  return request<AdminPosting[]>("/api/admin/postings", { token });
+  const qs = new URLSearchParams();
+  if (f.q) qs.set("q", f.q);
+  if (f.level) qs.set("level", f.level);
+  const tail = qs.toString();
+  return request<AdminPosting[]>(`/api/admin/postings${tail ? `?${tail}` : ""}`, { token });
 }
 
 /** POST /api/admin/postings/{id}/hide — resolveReports 면 연결된 미처리 신고도 HIDE 로 함께 종료 */
@@ -538,6 +549,18 @@ export async function deleteAdminPosting(token: string | null, id: string, memo:
 
 /* ─────────── 배너 관리 ─────────── */
 
+/** GET /api/banners?slot= — 지금 노출 중인 배너 (노출 순서, 로그인 없이). 목업이거나 서버에 하나도 없으면 · 못 받으면 기본 배너 (lib/home.ts) */
+export async function getBanners(slot: BannerSlot): Promise<Banner[]> {
+  const fallback = DEFAULT_BANNERS[slot];
+  if (USE_MOCK) return fallback;
+  try {
+    const items = await request<PublicBanner[]>(`/api/banners?slot=${slot}`);
+    return items.length ? items.map(toBanner) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 /** GET /api/admin/banners — 슬롯별 전체 (꺼짐·예약·종료 포함), 배열 순서 = 노출 순서 */
 export async function getAdminBanners(token: string | null): Promise<BannerMap> {
   if (USE_MOCK) return structuredClone(mockBanners);
@@ -550,7 +573,7 @@ export async function saveBannerSlot(token: string | null, slot: BannerSlotId, i
   await request<void>(`/api/admin/banners/${slot}`, { method: "PUT", token, body: JSON.stringify({ items }) });
 }
 
-/** POST /api/admin/uploads (multipart) → { url } — 목업은 브라우저 미리보기 URL */
+/** POST /api/admin/uploads (multipart, 용도 BANNER 고정) → { url } (공개 주소) — 목업은 브라우저 미리보기 URL */
 export async function uploadBannerImage(token: string | null, file: File): Promise<string> {
   if (USE_MOCK) return URL.createObjectURL(file);
   const body = new FormData();
@@ -560,7 +583,11 @@ export async function uploadBannerImage(token: string | null, file: File): Promi
     body,
     headers: token ? { Authorization: `Bearer ${token}` } : undefined,
   });
-  if (!res.ok) throw new ApiError(res.status, "업로드에 실패했습니다", "UPLOAD_FAILED");
+  if (!res.ok) {
+    // 서버 에러 바디 { code, message } — FILE_TOO_LARGE · UNSUPPORTED_FILE_TYPE · INVALID_FILE …
+    const err = await res.json().catch(() => ({}) as Record<string, unknown>);
+    throw new ApiError(res.status, (err.message as string) ?? "업로드에 실패했습니다", (err.code as string) ?? "UPLOAD_FAILED");
+  }
   return ((await res.json()) as { url: string }).url;
 }
 
@@ -570,6 +597,12 @@ export async function uploadBannerImage(token: string | null, file: File): Promi
 export async function getAdminNotices(token: string | null): Promise<AdminNotice[]> {
   if (USE_MOCK) return structuredClone(mockNotices);
   return request<AdminNotice[]>("/api/admin/notices", { token });
+}
+
+/** GET /api/admin/notices/reach?audience= — 받는 사람 수 { mail, dm, ad } */
+export async function getNoticeReach(token: string | null, audience: NoticeAudience): Promise<Reach> {
+  if (USE_MOCK) return mockReach[audience];
+  return request<Reach>(`/api/admin/notices/reach?audience=${audience}`, { token });
 }
 
 /** PUT /api/admin/notices/{id} (새 공지는 POST /api/admin/notices) — 임시저장 */
