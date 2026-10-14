@@ -213,6 +213,9 @@ export function OrgPostingsBoard({ org, postings }: { org: OrgSummary; postings:
                 style={{
                   animation: `${rowAnim} .3s cubic-bezier(0.4,0,0.2,1) both`,
                   animationDelay: `${Math.min(i, 8) * 28}ms`,
+                  // 등장 애니메이션 때문에 행마다 쌓임 순서가 따로 생겨, 메뉴(z-30)가 바깥 닫기 막(z-20) 아래로 깔립니다.
+                  // 메뉴가 열린 행만 막 위로 올려 메뉴를 누를 수 있게 합니다.
+                  ...(open ? { position: "relative" as const, zIndex: 30 } : {}),
                 }}
                 className={`flex flex-wrap gap-3.5 p-4 ${last ? "" : "border-b border-hair"} ${
                   closed ? "bg-surface-2" : ""
