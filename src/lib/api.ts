@@ -361,6 +361,26 @@ export async function getAdminMe(token: string | null): Promise<AdminMe> {
   return request<AdminMe>("/api/admin/me", { token });
 }
 
+/** PATCH /api/admin/me { name } (1~20자) → 204. 처리 기록의 예전 이름은 그대로 남아요 */
+export async function renameAdmin(token: string | null, name: string): Promise<void> {
+  if (USE_MOCK) return;
+  await request<void>("/api/admin/me", { method: "PATCH", token, body: JSON.stringify({ name }) });
+}
+
+/** 관리자 사이드바 배지 — 대기 중인 건수 */
+export interface AdminCounts {
+  verify: number;
+  clans: number;
+  disputes: number;
+  reports: number;
+}
+
+/** GET /api/admin/counts (BACKEND.md 6장, API.md 에는 없음) */
+export async function getAdminCounts(token: string | null): Promise<AdminCounts> {
+  if (USE_MOCK) return { verify: 4, clans: 3, disputes: 2, reports: 7 };
+  return request<AdminCounts>("/api/admin/counts", { token });
+}
+
 /** GET /api/admin/dashboard — 대기 건수 · 지표 · 일별 추이(30일) · 대기열 상위 · 최근 처리 기록 */
 export async function getAdminDashboard(token: string | null): Promise<AdminDashboard> {
   if (USE_MOCK) return mockAdminDashboard;

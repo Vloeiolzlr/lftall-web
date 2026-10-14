@@ -1,12 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { createContext, ReactNode, useContext, useEffect, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { createContext, FormEvent, ReactNode, useContext, useEffect, useState } from "react";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { AdminLevel, AdminMe, ADMIN_NAV, findAdminItem } from "@/lib/admin";
 import { EntityAvatar } from "@/components/EntityAvatar";
-import { CountKey, useCount } from "@/lib/counts";
+import { CountKey, setCounts, useCount } from "@/lib/counts";
+import { ApiError, USE_MOCK, getAdminCounts, renameAdmin } from "@/lib/api";
+import { logout } from "@/lib/session";
+import { Dialog } from "@/components/ui/Dialog";
+import { Input } from "@/components/ui/Input";
+
+/** 사이드바 건수 다시 불러오기 간격 (알림 · 신청함과 같은 30초) */
+const COUNTS_EVERY = 30_000;
 
 /** 사이드바 건수 — 처리 화면이 알린 값을 바로 씁니다 (연동 안 된 메뉴는 정의값) */
 const LIVE: Record<string, CountKey> = { verify: "admin:verify", clans: "admin:clans", disputes: "admin:disputes", reports: "admin:reports" };
@@ -29,10 +36,34 @@ const hrefOf = (slug: string) => (slug ? `/admin/${slug}` : "/admin");
 
 export function AdminShell({ me: initialMe, children }: { me: AdminMe; children: ReactNode }) {
   const pathname = usePathname() ?? "/admin";
-  // 데모 — 권한 등급 미리보기. 실서비스에서는 GET /api/admin/me 의 level 을 그대로 씁니다.
+  const router = useRouter();
+  // 목업 모드만: 권한 등급 미리보기 토글. 서버 모드는 GET /api/admin/me 의 level 그대로
   const [level, setLevel] = useState<AdminLevel>(initialMe.level);
-  const me: AdminMe = level === "SUPER" ? { ...initialMe, level, name: "준호" } : { ...initialMe, level, name: "민지" };
-  const isSuper = level === "SUPER";
+  const [name, setName] = useState(initialMe.name);
+  const me: AdminMe = USE_MOCK
+    ? level === "SUPER"
+      ? { ...initialMe, level, name: "준호" }
+      : { ...initialMe, level, name: "민지" }
+    : { ...initialMe, name };
+  const isSuper = me.level === "SUPER";
+  const [renaming, setRenaming] = useState(false);
+
+  // 사이드바 건수 — 처음 한 번 + 30초마다 (처리 화면이 setCount 로 바로 고친 값도 이걸로 맞춰짐)
+  useEffect(() => {
+    const load = () =>
+      getAdminCounts(null)
+        .then((c) => setCounts({ "admin:verify": c.verify, "admin:clans": c.clans, "admin:disputes": c.disputes, "admin:reports": c.reports }))
+        .catch(() => {});
+    load();
+    const t = setInterval(load, COUNTS_EVERY);
+    return () => clearInterval(t);
+  }, []);
+
+  const onLogout = async () => {
+    await logout();
+    // 쿠키가 지워졌으니 페이지째 이동 (관리 화면 캐시도 버림)
+    window.location.assign("/admin/login");
+  };
 
   const slug = pathname.replace(/^\/admin\/?/, "").split("/")[0];
   const current = findAdminItem(slug);
@@ -97,13 +128,23 @@ export function AdminShell({ me: initialMe, children }: { me: AdminMe; children:
             <div className="flex items-center gap-2.5 rounded-control border border-hair p-2.5">
               <EntityAvatar admin className="flex h-9 w-9 flex-none items-center justify-center rounded-full border border-hair text-[13px] font-extrabold" fallback={me.name.slice(0, 1)} />
               <div className="min-w-0 flex-1">
-                <div className="text-[15px] font-bold text-ink">{me.name}</div>
+                <div className="truncate text-[15px] font-bold text-ink">{me.name}</div>
                 <div className="text-[13px] text-dim">{isSuper ? "최고관리자" : "운영자"}</div>
               </div>
+              <button type="button" onClick={() => setRenaming(true)} className="flex-none text-[13px] font-bold text-dim hover:text-ink" title="이름 바꾸기">
+                수정
+              </button>
             </div>
             <Link href="/" className="flex h-9 items-center rounded-control px-2.5 text-[13px] font-semibold text-dim transition-colors duration-200 ease-lfall hover:bg-surface-2 hover:text-ink">
               사이트로 이동 ↗
             </Link>
+            <button
+              type="button"
+              onClick={onLogout}
+              className="flex h-9 items-center rounded-control px-2.5 text-left text-[13px] font-semibold text-dim transition-colors duration-200 ease-lfall hover:bg-surface-2 hover:text-ink"
+            >
+              로그아웃
+            </button>
           </div>
         </aside>
 
@@ -123,25 +164,27 @@ export function AdminShell({ me: initialMe, children }: { me: AdminMe; children:
                 />
               </label>
               <div className="ml-auto flex items-center gap-2">
-                <div className="flex gap-1 rounded-control bg-surface-2 p-1" title="데모 — 권한 등급 미리보기">
-                  {(
-                    [
-                      ["SUPER", "최고관리자"],
-                      ["OPERATOR", "운영자"],
-                    ] as const
-                  ).map(([v, label]) => (
-                    <button
-                      key={v}
-                      type="button"
-                      onClick={() => setLevel(v)}
-                      className={`h-7 whitespace-nowrap rounded-control px-2.5 text-[13px] font-semibold transition-colors duration-200 ease-lfall ${
-                        level === v ? "bg-bg text-ink" : "text-dim"
-                      }`}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
+                {USE_MOCK && (
+                  <div className="flex gap-1 rounded-control bg-surface-2 p-1" title="데모 — 권한 등급 미리보기">
+                    {(
+                      [
+                        ["SUPER", "최고관리자"],
+                        ["OPERATOR", "운영자"],
+                      ] as const
+                    ).map(([v, label]) => (
+                      <button
+                        key={v}
+                        type="button"
+                        onClick={() => setLevel(v)}
+                        className={`h-7 whitespace-nowrap rounded-control px-2.5 text-[13px] font-semibold transition-colors duration-200 ease-lfall ${
+                          level === v ? "bg-bg text-ink" : "text-dim"
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                )}
                 <ThemeToggle />
               </div>
             </div>
@@ -157,6 +200,17 @@ export function AdminShell({ me: initialMe, children }: { me: AdminMe; children:
           )}
         </div>
       </div>
+      {renaming && (
+        <RenameDialog
+          current={me.name}
+          onClose={() => setRenaming(false)}
+          onSaved={(n) => {
+            setName(n);
+            setRenaming(false);
+            router.refresh();
+          }}
+        />
+      )}
     </AdminCtx.Provider>
   );
 }
@@ -176,5 +230,55 @@ export function AdminPlaceholder({ title, desc, badge = "다음 단계에서 만
         </Link>
       </div>
     </main>
+  );
+}
+
+/** 내 이름 바꾸기 — PATCH /api/admin/me. 처리 기록의 예전 이름은 그때 이름 그대로 남아요 */
+function RenameDialog({ current, onClose, onSaved }: { current: string; onClose: () => void; onSaved: (name: string) => void }) {
+  const [value, setValue] = useState(current);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+
+  async function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    const n = value.trim();
+    if (!n || n.length > 20) return setError("이름은 1~20자로 입력해 주세요.");
+    if (n === current) return onClose();
+    setPending(true);
+    try {
+      await renameAdmin(null, n);
+      onSaved(n);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "바꾸지 못했어요. 잠시 후 다시 시도해 주세요.");
+      setPending(false);
+    }
+  }
+
+  return (
+    <Dialog onClose={onClose} maxWidth={420} label="이름 바꾸기">
+      <form onSubmit={onSubmit} className="grid gap-4" noValidate>
+        <div>
+          <h2 className="text-[17px] font-extrabold tracking-[-0.02em] text-ink">이름 바꾸기</h2>
+          <p className="mt-1.5 text-[15px] text-dim">새 처리 기록부터 이 이름으로 남아요. 지난 기록은 그대로예요.</p>
+        </div>
+        <Input id="admin-name" label="이름" maxLength={20} autoFocus value={value} error={error ?? undefined} onChange={(e) => setValue(e.target.value)} />
+        <div className="flex gap-2.5">
+          <button
+            type="submit"
+            disabled={pending}
+            className="inline-flex h-11 items-center rounded-control bg-accent-fill px-5 text-[15px] font-extrabold text-accent-fill-ink transition-[filter,opacity] duration-200 ease-lfall hover:brightness-95 disabled:opacity-45"
+          >
+            {pending ? "저장 중…" : "저장"}
+          </button>
+          <button
+            type="button"
+            onClick={onClose}
+            className="inline-flex h-11 items-center rounded-control border border-hair px-[18px] text-[15px] font-bold text-ink transition-[border-color] duration-200 ease-lfall hover:border-accent-fill"
+          >
+            취소
+          </button>
+        </div>
+      </form>
+    </Dialog>
   );
 }
