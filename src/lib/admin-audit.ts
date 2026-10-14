@@ -1,17 +1,18 @@
 // 처리 기록 — 데이터 형태 · 종류 묶음 · 목업
-// 실서비스: GET /api/admin/audit?from=&to=&actor=&kind=&q=&cursor= (최신순, 커서 페이지네이션) · SUPER 만
+// 실서비스: GET /api/admin/audit?range=&kind=&actor=&q= (최신순 최대 1000건) · SUPER 만
 
 import { AuditTone } from "./admin";
 
 export interface AuditEntry {
   id: string;
-  /** "YYYY-MM-DD HH:mm" */
+  /** ISO UTC — 화면에서 adminTime() 으로 표시 */
   at: string;
   actor: string; // "운영자 민지"
   action: string;
   tone: AuditTone;
   target: string;
   note: string;
+  /** 가린 값 ("211.234.*.*") */
   ip: string;
   /** 바로가기 — /admin/{link} */
   link?: "verify" | "reports" | "members" | "postings" | "banners" | "notices" | "admins";
@@ -27,7 +28,10 @@ export const AUDIT_RANGES: [AuditRange, string][] = [
   ["ALL", "전체"],
 ];
 
-/** 처리 종류 묶음 — 서버에 kind 로 보내면 같은 규칙으로 거릅니다 */
+/** 서버가 한 번에 주는 최대 건수 — 이만큼 오면 기간을 좁혀 보라고 안내 */
+export const AUDIT_LIMIT = 1000;
+
+/** 처리 종류 묶음 — 서버는 기록의 종류(category)로 거르고, 함수는 목업에서만 씁니다 */
 export const AUDIT_KINDS: [AuditKind, string, (e: AuditEntry) => boolean][] = [
   ["ALL", "전체", () => true],
   ["REVIEW", "인증 심사", (e) => e.action === "승인" || e.action === "반려"],
@@ -48,16 +52,18 @@ export const AUDIT_LINK_LABEL: Record<NonNullable<AuditEntry["link"]>, string> =
   admins: "관리자 계정에서 보기",
 };
 
+/** 목업 거르기용 — 오늘(보는 사람 날짜) 기준 며칠 전인지 */
 export function daysAgo(at: string, today = new Date()) {
-  const [y, m, d] = at.slice(0, 10).split("-").map(Number);
-  const t = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-  return Math.round((+t - +new Date(y, m - 1, d)) / 86400000);
+  const d = new Date(at);
+  const t0 = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  const d0 = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  return Math.round((+t0 - +d0) / 86400000);
 }
 export const inRange = (e: AuditEntry, r: AuditRange, today?: Date) => r === "ALL" || daysAgo(e.at, today) <= (r === "TODAY" ? 0 : Number(r));
-export const shortAt = (at: string) => at.slice(5).replace("-", ".");
 
+// 목업 시각은 한국 시간 "YYYY-MM-DD HH:mm" 으로 적고 서버처럼 ISO 로 바꿔 둡니다
 const E = (id: string, at: string, actor: string, action: string, tone: AuditTone, target: string, note: string, ip: string, link?: AuditEntry["link"]): AuditEntry => ({
-  id, at, actor, action, tone, target, note, ip, link,
+  id, at: new Date(`${at.replace(" ", "T")}:00+09:00`).toISOString(), actor, action, tone, target, note, ip, link,
 });
 
 export const mockAudit: AuditEntry[] = [

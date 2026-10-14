@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { exportAuditCsv } from "@/lib/api";
-import { AuditTone } from "@/lib/admin";
-import { AUDIT_KINDS, AUDIT_LINK_LABEL, AUDIT_RANGES, AuditEntry, AuditKind, AuditRange, inRange, shortAt } from "@/lib/admin-audit";
+import { exportAuditCsv, getAuditLog } from "@/lib/api";
+import { AuditTone, adminTime } from "@/lib/admin";
+import { AUDIT_KINDS, AUDIT_LIMIT, AUDIT_LINK_LABEL, AUDIT_RANGES, AuditEntry, AuditKind, AuditRange } from "@/lib/admin-audit";
 import { Toast } from "@/components/ui/Dialog";
 import { EntityAvatar } from "@/components/EntityAvatar";
 
@@ -22,8 +22,14 @@ const chipCls = (on: boolean, hot = false) =>
     on ? "border-accent-fill bg-accent-soft text-accent" : `border-hair bg-bg hover:border-accent-fill ${hot ? "text-danger" : "text-ink"}`
   }`;
 
+// 기간 · 처리 종류 · 검색어는 서버가 거르고(최대 1000건), 관리자는 받은 기록 안에서 화면이 거릅니다.
+// 처음 목록은 page.tsx 가 "최근 30일" 로 받아 둔 값
 export function AuditBoard({ initial }: { initial: AuditEntry[] }) {
+  const [rows, setRows] = useState(initial);
+  const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState(false);
   const [query, setQuery] = useState("");
+  const [q, setQ] = useState(""); // 입력이 멈추고 0.3초 뒤의 검색어 (서버에 보내는 값)
   const [range, setRange] = useState<AuditRange>("30");
   const [kind, setKind] = useState<AuditKind>("ALL");
   const [actor, setActor] = useState<string>("ALL");
@@ -58,12 +64,39 @@ export function AuditBoard({ initial }: { initial: AuditEntry[] }) {
     setTick((t) => t + 1);
   };
 
-  // TODO: 서버 필터로 바꿀 때는 이 값들을 URL 에 올리고 커서로 이어 받기
-  const q = query.trim().toLowerCase();
-  const base = useMemo(() => initial.filter((e) => inRange(e, range) && (!q || `${e.target} ${e.note}`.toLowerCase().includes(q))), [initial, range, q]);
-  const kindFn = (AUDIT_KINDS.find((k) => k[0] === kind) ?? AUDIT_KINDS[0])[2];
-  const actors = useMemo(() => [...new Set(initial.map((e) => e.actor))], [initial]);
-  const list = useMemo(() => base.filter((e) => kindFn(e) && (actor === "ALL" || e.actor === actor)), [base, kindFn, actor]);
+  useEffect(() => {
+    const t = setTimeout(() => setQ(query.trim()), 300);
+    return () => clearTimeout(t);
+  }, [query]);
+
+  // 기간 · 종류 · 검색어가 바뀌면 서버에서 다시 받기 (처음 값은 page.tsx 가 받은 것이라 건너뜀)
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    let live = true;
+    setLoading(true);
+    getAuditLog(null, { range, kind, q })
+      .then((xs) => {
+        if (!live) return;
+        setRows(xs);
+        setLoadError(false);
+        setTick((t) => t + 1);
+      })
+      .catch(() => live && setLoadError(true))
+      .finally(() => live && setLoading(false));
+    return () => {
+      live = false;
+    };
+  }, [range, kind, q]);
+
+  const actors = useMemo(() => {
+    const names = [...new Set(rows.map((e) => e.actor))];
+    return actor !== "ALL" && !names.includes(actor) ? [...names, actor] : names;
+  }, [rows, actor]);
+  const list = useMemo(() => rows.filter((e) => actor === "ALL" || e.actor === actor), [rows, actor]);
   const shown = list.slice(0, limit);
   const hasFilter = !!(query || kind !== "ALL" || actor !== "ALL" || range !== "30");
 
@@ -130,10 +163,9 @@ export function AuditBoard({ initial }: { initial: AuditEntry[] }) {
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           <span className={rowLbl}>처리</span>
-          {AUDIT_KINDS.map(([v, label, fn]) => (
+          {AUDIT_KINDS.map(([v, label]) => (
             <button key={v} type="button" aria-pressed={kind === v} onClick={() => kind !== v && refilter(() => setKind(v))} className={chipCls(kind === v, v === "IRREVERSIBLE")}>
               {label}
-              <span className="tabular font-bold opacity-80">{base.filter((e) => fn(e) && (actor === "ALL" || e.actor === actor)).length}</span>
             </button>
           ))}
         </div>
@@ -142,7 +174,7 @@ export function AuditBoard({ initial }: { initial: AuditEntry[] }) {
           {["ALL", ...actors].map((v) => (
             <button key={v} type="button" aria-pressed={actor === v} onClick={() => actor !== v && refilter(() => setActor(v))} className={chipCls(actor === v)}>
               {v === "ALL" ? "전체" : v}
-              <span className="tabular font-bold opacity-80">{base.filter((e) => kindFn(e) && (v === "ALL" || e.actor === v)).length}</span>
+              <span className="tabular font-bold opacity-80">{v === "ALL" ? rows.length : rows.filter((e) => e.actor === v).length}</span>
             </button>
           ))}
         </div>
@@ -151,6 +183,9 @@ export function AuditBoard({ initial }: { initial: AuditEntry[] }) {
       <div className="flex flex-wrap items-baseline gap-2 px-0.5">
         <strong className="tabular text-[15px] font-extrabold text-ink">{list.length.toLocaleString("ko-KR")}건</strong>
         <span className="text-[13px] text-dim">모든 관리자 처리는 자동으로 기록되며 수정·삭제할 수 없습니다 · 3년 보관</span>
+        {loading && <span className="text-[13px] text-dim">불러오는 중…</span>}
+        {loadError && <span className="text-[13px] font-semibold text-danger">불러오지 못했어요. 거르기를 다시 눌러 보세요</span>}
+        {rows.length >= AUDIT_LIMIT && <span className="text-[13px] font-semibold text-danger">최근 {AUDIT_LIMIT.toLocaleString("ko-KR")}건까지만 보여요 · 기간을 좁히거나 검색해 보세요</span>}
         {hasFilter && (
           <button
             type="button"
@@ -193,7 +228,9 @@ export function AuditBoard({ initial }: { initial: AuditEntry[] }) {
                 onClick={() => setOpenId(open ? null : e.id)}
                 className={`grid w-full ${cols} items-center gap-3.5 px-[18px] py-3 text-left transition-[background-color] duration-200 hover:bg-surface`}
               >
-                <span className="tabular text-[13px] text-dim">{shortAt(e.at)}</span>
+                <span suppressHydrationWarning className="tabular text-[13px] text-dim">
+                  {adminTime(e.at)}
+                </span>
                 {!narrow && (
                   <span className="flex min-w-0 items-center gap-2">
                     <EntityAvatar admin className="flex h-[26px] w-[26px] flex-none items-center justify-center rounded-full border border-hair text-[13px] font-extrabold" fallback={name.slice(0, 1)} />
@@ -214,17 +251,19 @@ export function AuditBoard({ initial }: { initial: AuditEntry[] }) {
                 >
                   {(
                     [
-                      ["시각", e.at.replaceAll("-", ".")],
+                      ["시각", adminTime(e.at, true)],
                       ["관리자", e.actor],
                       ["처리", e.action],
                       ["대상", e.target],
                       ["메모", e.note || "—"],
-                      ["접속 IP", e.ip],
+                      ["접속 IP", e.ip || "—"],
                     ] as const
                   ).map(([k, v]) => (
                     <div key={k} className="flex gap-3 text-[15px]">
                       <span className="w-[84px] flex-none text-[13px] text-dim">{k}</span>
-                      <span className="tabular min-w-0 text-ink [overflow-wrap:anywhere]">{v}</span>
+                      <span suppressHydrationWarning className="tabular min-w-0 text-ink [overflow-wrap:anywhere]">
+                        {v}
+                      </span>
                     </div>
                   ))}
                   {e.link && (

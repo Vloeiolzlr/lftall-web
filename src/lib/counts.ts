@@ -6,16 +6,18 @@
 //          이후에는 처리 응답이나 30초 간격 다시 불러오기로 맞춥니다 (refreshCounts).
 
 import { useSyncExternalStore } from "react";
+import { USE_MOCK } from "./api";
 import { mockInbox } from "./inbox";
 
 export type CountKey = "inbox" | "admin:verify" | "admin:clans" | "admin:disputes" | "admin:reports";
 
 const INITIAL: Record<CountKey, number> = {
   inbox: mockInbox.filter((x) => x.box === "received" && x.status === "PENDING").length,
-  "admin:verify": 4,
-  "admin:clans": 3,
-  "admin:disputes": 2,
-  "admin:reports": 7,
+  // 서버 모드는 0 에서 시작해 GET /api/admin/counts 로 채웁니다 (AdminShell)
+  "admin:verify": USE_MOCK ? 4 : 0,
+  "admin:clans": USE_MOCK ? 3 : 0,
+  "admin:disputes": USE_MOCK ? 2 : 0,
+  "admin:reports": USE_MOCK ? 7 : 0,
 };
 
 let counts = { ...INITIAL };

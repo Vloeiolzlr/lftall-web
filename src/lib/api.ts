@@ -14,7 +14,7 @@ import { AdminPosting, mockAdminPostings } from "./admin-postings";
 import { AdminBanner, BannerMap, BannerSlotId, mockBanners } from "./admin-banners";
 import { AdminNotice, mockNotices } from "./admin-notices";
 import { AdminAccount, mockAdminAccounts } from "./admin-admins";
-import { AuditEntry, AuditKind, AuditRange, mockAudit } from "./admin-audit";
+import { AUDIT_KINDS, AuditEntry, AuditKind, AuditRange, inRange, mockAudit } from "./admin-audit";
 import { mockPublicNotices, Notice } from "./notices";
 import { BoardForm, BoardGameData, BoardPost, BoardPosition, BoardViewer, mockBoardPosts, mockBoardViewers, mockValBoardPosts, mockValBoardViewers, OW_BOARD, publicBoards, ServerBoardGameData, ServerBoardPost, ServerBoardViewer, toBoardGame, toBoardPost, toBoardViewer, VAL_BOARD } from "./clan-board";
 import { ClanWarData, mockClanWar, ServerClanWarData, toClanWar } from "./clan-war";
@@ -142,6 +142,49 @@ export const auth = {
   me: () => request<AuthMe>("/api/auth/me"),
   /** Google · Discord 로그인 시작 주소 — 끝나면 서버가 로그인 쿠키를 심고 화면으로 돌려보냅니다 */
   oauthUrl: (provider: "google" | "discord") => `/oauth2/authorization/${provider}`,
+};
+
+/* ─────────── 관리자 로그인 · 초대 수락 ─────────── */
+
+/** 비밀번호가 맞으면 받는 1회용 확인 (5분). setup 이면 인증 앱을 처음 등록 → otpauthUrl 을 앱에 넣고 코드 입력 */
+export interface AdminChallenge {
+  challenge: string;
+  setup: boolean;
+  otpauthUrl?: string;
+}
+
+/** 초대 메일 링크를 열었을 때 — expiresAt 은 ISO UTC */
+export interface AdminInviteInfo {
+  name: string;
+  email: string;
+  level: AdminLevel;
+  expiresAt: string;
+}
+
+const MOCK_OTPAUTH = "otpauth://totp/LFTALL:junho%40lftall.gg?secret=JBSWY3DPEHPK3PXP&issuer=LFTALL&digits=6&period=30";
+
+/** 관리자는 일반 로그인(/api/auth/login)이 안 되고 여기로만 들어옵니다 (lftall-api #37, #51) */
+export const adminAuth = {
+  /** POST /api/auth/admin/login — 틀리면 401 INVALID_CREDENTIALS (일반 로그인과 같은 문구) */
+  login: async (email: string, password: string): Promise<AdminChallenge> => {
+    if (USE_MOCK) return { challenge: "mock", setup: email.startsWith("new"), otpauthUrl: email.startsWith("new") ? MOCK_OTPAUTH : undefined };
+    return request<AdminChallenge>("/api/auth/admin/login", { method: "POST", body: JSON.stringify({ email, password }) });
+  },
+  /** POST /api/auth/admin/verify — 맞으면 로그인 쿠키(12시간). 401 INVALID_CODE · TOO_MANY_ATTEMPTS · CHALLENGE_EXPIRED */
+  verify: async (challenge: string, code: string): Promise<AuthTokens> => {
+    if (USE_MOCK) return { accessToken: "mock-admin", role: "ADMIN", user: { displayName: "준호", email: "junho@lftall.gg", provider: "email" } };
+    return request<AuthTokens>("/api/auth/admin/verify", { method: "POST", body: JSON.stringify({ challenge, code }) });
+  },
+  /** GET /api/auth/admin/invite?token= — 404 INVITE_NOT_FOUND · 410 INVITE_EXPIRED */
+  invite: async (token: string): Promise<AdminInviteInfo> => {
+    if (USE_MOCK) return { name: "도윤", email: "doyun@lftall.gg", level: "OPERATOR", expiresAt: new Date(Date.now() + 48 * 3600 * 1000).toISOString() };
+    return request<AdminInviteInfo>(`/api/auth/admin/invite?token=${encodeURIComponent(token)}`);
+  },
+  /** POST /api/auth/admin/invite/accept → 204. 2단계 인증은 다음 관리자 로그인에서 등록. 409 EMAIL_IN_USE */
+  acceptInvite: async (token: string, password: string): Promise<void> => {
+    if (USE_MOCK) return;
+    await request<void>("/api/auth/admin/invite/accept", { method: "POST", body: JSON.stringify({ token, password }) });
+  },
 };
 
 /* ─────────── 공고 ─────────── */
@@ -316,6 +359,26 @@ export async function getPostingApplications(token: string | null, postingId: st
 export async function getAdminMe(token: string | null): Promise<AdminMe> {
   if (USE_MOCK) return mockAdminMe;
   return request<AdminMe>("/api/admin/me", { token });
+}
+
+/** PATCH /api/admin/me { name } (1~20자) → 204. 처리 기록의 예전 이름은 그대로 남아요 */
+export async function renameAdmin(token: string | null, name: string): Promise<void> {
+  if (USE_MOCK) return;
+  await request<void>("/api/admin/me", { method: "PATCH", token, body: JSON.stringify({ name }) });
+}
+
+/** 관리자 사이드바 배지 — 대기 중인 건수 */
+export interface AdminCounts {
+  verify: number;
+  clans: number;
+  disputes: number;
+  reports: number;
+}
+
+/** GET /api/admin/counts (BACKEND.md 6장, API.md 에는 없음) */
+export async function getAdminCounts(token: string | null): Promise<AdminCounts> {
+  if (USE_MOCK) return { verify: 4, clans: 3, disputes: 2, reports: 7 };
+  return request<AdminCounts>("/api/admin/counts", { token });
 }
 
 /** GET /api/admin/dashboard — 대기 건수 · 지표 · 일별 추이(30일) · 대기열 상위 · 최근 처리 기록 */
@@ -584,34 +647,61 @@ export async function resetAdminTwoFactor(token: string | null, id: string): Pro
 
 /* ─────────── 처리 기록 (SUPER 만) ─────────── */
 
-/** GET /api/admin/audit — 목업은 전체를 내려주고 화면에서 거릅니다 */
-export async function getAuditLog(token: string | null): Promise<AuditEntry[]> {
-  if (USE_MOCK) return mockAudit;
-  return request<AuditEntry[]>("/api/admin/audit", { token });
+/** 처리 기록 거르기 — actor 는 기록에 남은 이름 그대로 ("운영자 민지") */
+export interface AuditFilters {
+  range?: AuditRange;
+  kind?: AuditKind;
+  actor?: string;
+  q?: string;
 }
 
-/** GET /api/admin/audit/export?range=&kind=&actor=&q= → CSV 파일. 서버는 내보낸 사실도 기록에 남깁니다 */
+/** GET /api/admin/audit?range=&kind=&actor=&q= — 서버가 걸러서 최신순 최대 1000건 (AUDIT_LIMIT).
+ *  목업은 같은 규칙으로 화면 쪽에서 거릅니다 */
+export async function getAuditLog(token: string | null, f: AuditFilters = {}): Promise<AuditEntry[]> {
+  if (USE_MOCK) {
+    const kindFn = (AUDIT_KINDS.find((k) => k[0] === (f.kind ?? "ALL")) ?? AUDIT_KINDS[0])[2];
+    const q = f.q?.trim().toLowerCase();
+    return mockAudit.filter(
+      (e) =>
+        inRange(e, f.range ?? "ALL") &&
+        kindFn(e) &&
+        (!f.actor || f.actor === "ALL" || e.actor === f.actor) &&
+        (!q || `${e.target} ${e.note}`.toLowerCase().includes(q))
+    );
+  }
+  const qs = new URLSearchParams(Object.entries(f).filter(([, v]) => v) as [string, string][]).toString();
+  return request<AuditEntry[]>(`/api/admin/audit${qs ? `?${qs}` : ""}`, { token });
+}
+
+/** GET /api/admin/audit/export?range=&kind=&actor=&q= → CSV 파일 (서버가 만듦: BOM · 한국 시간 · IP 가림 · 파일 이름).
+ *  서버는 내보낸 사실도 기록에 남깁니다. 로그인은 쿠키로 (같은 주소라 fetch 가 자동으로 보냄) */
 export async function exportAuditCsv(
   token: string | null,
   filters: { range: AuditRange; kind: AuditKind; actor: string; q: string },
   rows: AuditEntry[]
 ): Promise<void> {
   let blob: Blob;
+  let fileName = `lftall-audit-${new Date().toISOString().slice(0, 10)}.csv`;
   if (USE_MOCK) {
     const esc = (v: string) => `"${v.replaceAll('"', '""')}"`;
     const head = ["시각", "관리자", "처리", "대상", "메모", "접속 IP"];
-    const body = rows.map((r) => [r.at, r.actor, r.action, r.target, r.note, r.ip].map(esc).join(","));
+    const body = rows.map((r) => [new Date(r.at).toLocaleString("ko-KR"), r.actor, r.action, r.target, r.note, r.ip].map(esc).join(","));
     blob = new Blob(["\uFEFF" + [head.join(","), ...body].join("\n")], { type: "text/csv;charset=utf-8" });
   } else {
     const qs = new URLSearchParams({ ...filters }).toString();
-    const res = await fetch(`/api/admin/audit/export?${qs}`, { headers: token ? { Authorization: `Bearer ${token}` } : undefined });
+    const res = await fetch(`/api/admin/audit/export?${qs}`, {
+      credentials: "same-origin",
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    });
     if (!res.ok) throw new ApiError(res.status, "내보내기에 실패했습니다", "EXPORT_FAILED");
     blob = await res.blob();
+    // Content-Disposition: attachment; filename="lftall-audit-2026-10-13.csv"
+    fileName = /filename="?([^";]+)"?/.exec(res.headers.get("Content-Disposition") ?? "")?.[1] ?? fileName;
   }
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = `lftall-audit-${new Date().toISOString().slice(0, 10)}.csv`;
+  link.download = fileName;
   link.click();
   URL.revokeObjectURL(url);
 }
