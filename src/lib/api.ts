@@ -507,10 +507,15 @@ export async function withdrawMember(token: string | null, id: string, memo: str
 
 /* ─────────── 공고 관리 ─────────── */
 
-/** GET /api/admin/postings — 숨김·마감 포함 전체. openReports 는 미처리 신고 수 */
-export async function getAdminPostings(token: string | null): Promise<AdminPosting[]> {
+/** GET /api/admin/postings?q=&level= — 숨김·마감 포함, 최근 등록순 최대 POSTING_LIMIT 건 + 미처리 신고 공고. openReports 는 미처리 신고 수.
+ *  상태(?status=)는 보내지 않고 화면에서 나눠요 (칩마다 건수). 목업은 전체를 주고 화면에서 거릅니다 */
+export async function getAdminPostings(token: string | null, f: { q?: string; level?: "PRO" | "AMATEUR" } = {}): Promise<AdminPosting[]> {
   if (USE_MOCK) return mockAdminPostings;
-  return request<AdminPosting[]>("/api/admin/postings", { token });
+  const qs = new URLSearchParams();
+  if (f.q) qs.set("q", f.q);
+  if (f.level) qs.set("level", f.level);
+  const tail = qs.toString();
+  return request<AdminPosting[]>(`/api/admin/postings${tail ? `?${tail}` : ""}`, { token });
 }
 
 /** POST /api/admin/postings/{id}/hide — resolveReports 면 연결된 미처리 신고도 HIDE 로 함께 종료 */

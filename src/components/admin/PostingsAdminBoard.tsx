@@ -2,10 +2,13 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { closeAdminPosting, deleteAdminPosting, hideAdminPosting, unhideAdminPosting } from "@/lib/api";
+import { ApiError, closeAdminPosting, deleteAdminPosting, getAdminPostings, hideAdminPosting, unhideAdminPosting, USE_MOCK } from "@/lib/api";
+import { adminTime } from "@/lib/admin";
 import {
   AdminPosting,
+  deadlineLabel,
   matchPosting,
+  POSTING_LIMIT,
   POSTING_REASONS,
   postingMessage,
   PostingFilter,
@@ -48,10 +51,14 @@ const primaryShadow = { boxShadow: "0 0 0 1px var(--accent-fill), 0 8px 24px col
 const field =
   "w-full rounded-control border border-hair bg-surface px-3 text-[15px] text-ink outline-none transition-[border-color,box-shadow] duration-200 ease-lfall placeholder:text-dim focus:border-accent-fill focus:shadow-[0_0_0_3px_var(--accent-soft)]";
 
-const nowStamp = () => {
-  const d = new Date();
-  const p = (n: number) => String(n).padStart(2, "0");
-  return `${p(d.getMonth() + 1)}.${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+const nowIso = () => new Date().toISOString();
+/** 서버 에러 코드 → 문구 (lftall-api #47). 상태가 바뀐 경우는 목록을 다시 읽어요 */
+const POSTING_ERRORS: Record<string, string> = {
+  ALREADY_HIDDEN: "이미 숨긴 공고예요. 목록을 다시 불러왔습니다.",
+  NOT_HIDDEN: "이미 다시 공개된 공고예요. 목록을 다시 불러왔습니다.",
+  ALREADY_CLOSED: "이미 마감된 공고예요. 목록을 다시 불러왔습니다.",
+  SUPER_ONLY: "공고 삭제는 최고관리자만 할 수 있어요.",
+  NOT_FOUND: "공고를 찾을 수 없어요 (이미 삭제됐을 수 있어요). 목록을 다시 불러왔습니다.",
 };
 
 function statusOf(p: AdminPosting): [string, string] {
@@ -100,7 +107,34 @@ export function PostingsAdminBoard({ initial, initialFilter = "ALL" }: { initial
     toastT.current = setTimeout(() => setToast(null), 2000);
   };
 
+  // 서버 모드: 검색어 · 수준은 서버에서 거르고, 상태 칩은 받은 목록에서 나눕니다 (칩마다 건수 표시)
   const q = query.trim().toLowerCase();
+  const fetchArgs = useRef<{ q: string; level: "ALL" | "PRO" | "AMATEUR" }>({ q: "", level: "ALL" });
+  fetchArgs.current = { q: query.trim(), level };
+  const reload = () => {
+    const a = fetchArgs.current;
+    return getAdminPostings(null, { q: a.q || undefined, level: a.level === "ALL" ? undefined : a.level });
+  };
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    if (USE_MOCK) return;
+    let alive = true;
+    const t = setTimeout(() => {
+      reload().then(
+        (xs) => alive && setItems(xs),
+        () => alive && say("목록을 불러오지 못했어요. 잠시 후 다시 시도해 주세요")
+      );
+    }, 300);
+    return () => {
+      alive = false;
+      clearTimeout(t);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [q, level]);
   const base = useMemo(
     () => items.filter((p) => (level === "ALL" || p.level === level) && (!q || p.title.toLowerCase().includes(q) || p.org.toLowerCase().includes(q))),
     [items, level, q]
@@ -130,14 +164,25 @@ export function PostingsAdminBoard({ initial, initialFilter = "ALL" }: { initial
     setBusy(true);
     try {
       await fn();
-    } catch {
-      say("처리하지 못했습니다. 잠시 후 다시 시도해 주세요");
+    } catch (e) {
+      const code = e instanceof ApiError ? e.code ?? "" : "";
+      say(POSTING_ERRORS[code] ?? (e instanceof ApiError ? e.message : "처리하지 못했습니다. 잠시 후 다시 시도해 주세요"));
+      if (!USE_MOCK && e instanceof ApiError && (e.status === 409 || e.status === 404)) {
+        await reload().then(setItems, () => {});
+        setModal(null);
+        setTick((t) => t + 1);
+      }
     } finally {
       setBusy(false);
     }
   };
-  const settle = (id: string, patch: Partial<AdminPosting>, hist: Omit<PostingHistory, "at" | "by">, text: string) => {
-    setItems((xs) => xs.map((p) => (p.postingId === id ? { ...p, ...patch, history: [{ ...hist, at: nowStamp(), by: actor }, ...p.history] } : p)));
+  // 서버 모드는 목록을 다시 받아 처리자 · 시각 · 신고 수를 서버 값으로 맞춥니다
+  const settle = async (id: string, patch: Partial<AdminPosting>, hist: Omit<PostingHistory, "at" | "by">, text: string) => {
+    const local = (xs: AdminPosting[]) =>
+      xs.map((p) => (p.postingId === id ? { ...p, ...patch, history: [{ ...hist, at: nowIso(), by: actor }, ...p.history] } : p));
+    if (USE_MOCK) setItems(local);
+    else await reload().then(setItems, () => setItems(local));
+    setSelId(id);
     setTick((t) => t + 1);
     setModal(null);
     say(text);
@@ -152,12 +197,12 @@ export function PostingsAdminBoard({ initial, initialFilter = "ALL" }: { initial
     const linked = sel.openReports > 0 && resolveLinked;
     run(async () => {
       await hideAdminPosting(null, sel.postingId, { reason, message, memo: memo.trim(), resolveReports: linked });
-      settle(
+      await settle(
         sel.postingId,
         {
           status: "HIDDEN",
           prevStatus: sel.status === "CLOSED" ? "CLOSED" : "OPEN",
-          hidden: { at: nowStamp(), by: actor, reason },
+          hidden: { at: nowIso(), by: actor, reason },
           openReports: linked ? 0 : sel.openReports,
         },
         { action: "숨김", tone: "hide", note: note(reason) },
@@ -169,18 +214,19 @@ export function PostingsAdminBoard({ initial, initialFilter = "ALL" }: { initial
     sel &&
     run(async () => {
       await closeAdminPosting(null, sel.postingId, { message, memo: memo.trim() });
-      settle(sel.postingId, { status: "CLOSED", overdue: false }, { action: "강제 마감", tone: "close", note: note(sel.overdue ? "마감 기한 지남" : "관리자 마감") }, "공고를 마감했습니다");
+      await settle(sel.postingId, { status: "CLOSED", overdue: false }, { action: "강제 마감", tone: "close", note: note(sel.overdue ? "마감 기한 지남" : "관리자 마감") }, "공고를 마감했습니다");
     });
   const onUnhide = () =>
     sel &&
     run(async () => {
       await unhideAdminPosting(null, sel.postingId, memo.trim());
-      settle(sel.postingId, { status: sel.prevStatus ?? "OPEN", hidden: undefined }, { action: "숨김 해제", tone: "release", note: note("재공개") }, "공고를 다시 공개했습니다");
+      await settle(sel.postingId, { status: sel.prevStatus ?? "OPEN", hidden: undefined }, { action: "숨김 해제", tone: "release", note: note("재공개") }, "공고를 다시 공개했습니다");
     });
   const onDelete = () =>
     sel &&
     isSuper &&
     confirm.trim() === "삭제" &&
+    !!memo.trim() &&
     run(async () => {
       await deleteAdminPosting(null, sel.postingId, memo.trim());
       setItems((xs) => xs.filter((p) => p.postingId !== sel.postingId));
@@ -201,9 +247,9 @@ export function PostingsAdminBoard({ initial, initialFilter = "ALL" }: { initial
       <textarea value={message} onChange={(e) => setMsg(e.target.value.slice(0, 500))} rows={4} maxLength={500} className={`${field} block resize-y py-3 leading-relaxed`} />
     </label>
   );
-  const MemoBox = (ph: string) => (
+  const MemoBox = (ph: string, required = false) => (
     <label className="mt-3 block">
-      <span className="mb-1.5 block text-[13px] font-semibold text-dim">내부 메모 (선택 · 처리 기록에만 남음)</span>
+      <span className="mb-1.5 block text-[13px] font-semibold text-dim">{required ? "삭제 사유 (필수 · 처리 기록에 남음)" : "내부 메모 (선택 · 처리 기록에만 남음)"}</span>
       <input value={memo} onChange={(e) => setMemo(e.target.value)} placeholder={ph} className={`${field} h-11`} />
     </label>
   );
@@ -283,7 +329,9 @@ export function PostingsAdminBoard({ initial, initialFilter = "ALL" }: { initial
               </button>
             );
           })}
-          <span className="tabular ml-auto text-[13px] text-dim">{list.length}건</span>
+          <span className="tabular ml-auto text-[13px] text-dim">
+            {list.length}건{items.length >= POSTING_LIMIT ? ` · 최근 등록 ${POSTING_LIMIT}건까지 보여요, 더 찾으려면 검색하세요` : ""}
+          </span>
         </div>
       </div>
 
@@ -313,7 +361,7 @@ export function PostingsAdminBoard({ initial, initialFilter = "ALL" }: { initial
                 </span>
                 <span className={`truncate text-[15px] font-bold ${p.status === "HIDDEN" ? "text-dim" : "text-ink"}`}>{p.title}</span>
                 <span className="tabular truncate text-[13px] text-dim">
-                  {p.game} · {p.position} · 지원 {p.applies} · {p.deadline ? `${p.deadline.slice(5)} 마감` : "상시"}
+                  {p.game} · {p.position} · 지원 {p.applies} · {p.deadline ? `${deadlineLabel(p.deadline, true)} 마감` : "상시"}
                 </span>
               </button>
             );
@@ -360,7 +408,7 @@ export function PostingsAdminBoard({ initial, initialFilter = "ALL" }: { initial
                 <div className="grid gap-1 rounded-control border border-hair bg-surface-2 px-3.5 py-3">
                   <strong className="text-[15px] font-extrabold text-ink">숨김 처리된 공고</strong>
                   <span className="tabular text-[13px] text-dim">
-                    {sel.hidden.at} · {sel.hidden.by} · {sel.hidden.reason}
+                    {adminTime(sel.hidden.at)} · {sel.hidden.by} · {sel.hidden.reason}
                   </span>
                 </div>
               )}
@@ -382,8 +430,8 @@ export function PostingsAdminBoard({ initial, initialFilter = "ALL" }: { initial
                     [
                       ["조회", sel.views.toLocaleString("ko-KR"), false],
                       ["지원", `${sel.applies}명`, false],
-                      ["등록", sel.createdAt, false],
-                      ["마감", sel.deadline ?? "상시 모집", !!sel.overdue && sel.status === "OPEN"],
+                      ["등록", adminTime(sel.createdAt, true).slice(0, 10), false],
+                      ["마감", sel.deadline ? deadlineLabel(sel.deadline) : "상시 모집", !!sel.overdue && sel.status === "OPEN"],
                     ] as const
                   ).map(([k, v, hot]) => (
                     <div key={k} className="rounded-control border border-hair bg-surface px-3.5 py-3">
@@ -414,7 +462,7 @@ export function PostingsAdminBoard({ initial, initialFilter = "ALL" }: { initial
                   <div className="grid border-t border-hair">
                     {sel.history.map((h, i) => (
                       <div key={i} className="grid grid-cols-[96px_minmax(0,1fr)] items-start gap-3 border-b border-hair py-3">
-                        <span className="tabular text-[13px] text-dim">{h.at}</span>
+                        <span className="tabular text-[13px] text-dim">{adminTime(h.at)}</span>
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-1.5">
                             <span className={`rounded-badge px-[7px] py-px text-[13px] font-bold ${HIST[h.tone]}`}>{h.action}</span>
@@ -560,9 +608,9 @@ export function PostingsAdminBoard({ initial, initialFilter = "ALL" }: { initial
             </span>
             <input value={confirm} onChange={(e) => setConfirm(e.target.value)} className={`${field} h-11 focus:!border-danger focus:!shadow-[0_0_0_3px_var(--danger-soft)]`} />
           </label>
-          {MemoBox("예) 불법 광고 — 법무 검토 후 삭제")}
+          {MemoBox("예) 불법 광고 — 법무 검토 후 삭제", true)}
           <div className="mt-5 flex flex-wrap gap-2.5">
-            <button type="button" disabled={confirm.trim() !== "삭제" || busy} onClick={onDelete} className={dangerBtn}>
+            <button type="button" disabled={confirm.trim() !== "삭제" || !memo.trim() || busy} onClick={onDelete} className={dangerBtn}>
               {busy ? "처리 중…" : "삭제"}
             </button>
             {Cancel}
