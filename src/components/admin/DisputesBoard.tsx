@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { decideClanWarDispute } from "@/lib/api";
+import { ApiError, decideClanWarDispute, getClanWarDisputes, USE_MOCK } from "@/lib/api";
+import { adminTime } from "@/lib/admin";
+import { daysSince } from "@/lib/admin-verify";
 import { ClanWarDispute, DISPUTE_KIND, DISPUTE_SCORES, DisputeOutcome, DisputeSide, disputeDelta } from "@/lib/admin-disputes";
 import { Toast } from "@/components/ui/Dialog";
 import { useAdmin } from "./AdminShell";
@@ -11,15 +13,17 @@ type Tab = "OPEN" | "DECIDED";
 const EASE = "cubic-bezier(0.4,0,0.2,1)";
 const h3 = "text-[17px] font-extrabold tracking-[-0.02em] text-ink";
 const fmtD = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : "±0");
-const daysAgo = (iso: string) => {
-  const [y, m, d] = iso.split("-").map(Number);
-  const t = new Date();
-  return Math.max(0, Math.round((+new Date(t.getFullYear(), t.getMonth(), t.getDate()) - +new Date(y, m - 1, d)) / 86400000));
+/** 서버 에러 코드 → 문구 (lftall-api #43) */
+const DISPUTE_ERRORS: Record<string, string> = {
+  ALREADY_DECIDED: "이미 판정된 분쟁이에요 (자동 몰수 포함). 목록을 다시 불러왔습니다.",
+  NOT_FOUND: "분쟁을 찾을 수 없어요. 목록을 다시 불러왔습니다.",
+  SCORE_REQUIRED: "이긴 팀 기준 최종 스코어를 골라 주세요.",
 };
-const nowStamp = () => {
-  const d = new Date();
-  const p = (n: number) => String(n).padStart(2, "0");
-  return `${p(d.getMonth() + 1)}.${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+/** 그 팀 시각 옆 꼬리말 — score 로 무엇을 한 시각인지 알 수 있어요 */
+const atLabel = (x: DisputeSide) => {
+  if (!x.at) return x.score === "응답 없음" ? "아직 소명하지 않았어요" : x.score === "미입력" ? "결과를 입력하지 않았어요" : "";
+  const what = x.score === "노쇼 신고" ? "신고" : x.score === "소명" ? "소명" : "입력";
+  return `${adminTime(x.at)} ${what}`;
 };
 
 function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
@@ -40,6 +44,7 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
 function SideCard({ x, noshow, picked }: { x: DisputeSide; noshow: boolean; picked: boolean }) {
   const claim = noshow ? "" : (() => {
     const [p, q] = x.score.split(" : ").map(Number);
+    if (Number.isNaN(p) || Number.isNaN(q)) return ""; // "미입력"
     return p > q ? "승리 주장" : "패배 인정";
   })();
   return (
@@ -61,7 +66,7 @@ function SideCard({ x, noshow, picked }: { x: DisputeSide; noshow: boolean; pick
         <span className="tabular text-[26px] font-extrabold tracking-[-0.02em] text-ink">{x.score}</span>
         {claim && <span className={`text-[13px] font-bold ${claim === "승리 주장" ? "text-accent" : "text-dim"}`}>{claim}</span>}
       </div>
-      <div className="tabular text-[13px] text-dim">{x.at}</div>
+      <div className="tabular text-[13px] text-dim">{atLabel(x)}</div>
       <div className="grid grid-cols-3 gap-1.5">
         {x.shots.map((src, i) =>
           src ? (
@@ -173,12 +178,24 @@ export function DisputesBoard({ initial }: { initial: ClanWarDispute[] }) {
     setBusy(true);
     try {
       await decideClanWarDispute(null, sel.id, { outcome: out, score: finalScore, reason: memo.trim() });
-      setItems((xs) => xs.map((d) => (d.id === sel.id ? { ...d, status: "DECIDED", decidedAt: `${nowStamp()} · ${actor}`, decision: `${text} · ${memo.trim()}` } : d)));
+      // 서버 모드는 목록을 다시 받아 판정 문구 · 시각 · 메모를 서버 값으로 맞춥니다
+      const local = () =>
+        setItems((xs) =>
+          xs.map((d) => (d.id === sel.id ? { ...d, status: "DECIDED", decidedAt: new Date().toISOString(), decision: `${actor} · ${text} · ${memo.trim()}` } : d))
+        );
+      if (USE_MOCK) local();
+      else await getClanWarDisputes(null).then(setItems, local);
       setSelId(null);
       reset();
       say(`판정했어요 · ${text}`);
-    } catch {
-      say("판정하지 못했어요. 잠시 후 다시 시도해 주세요");
+    } catch (e) {
+      const code = e instanceof ApiError ? e.code ?? "" : "";
+      say(DISPUTE_ERRORS[code] ?? (e instanceof ApiError ? e.message : "판정하지 못했어요. 잠시 후 다시 시도해 주세요"));
+      if (!USE_MOCK && e instanceof ApiError && (e.status === 409 || e.status === 404)) {
+        await getClanWarDisputes(null).then(setItems, () => {});
+        setSelId(null);
+        reset();
+      }
     } finally {
       setBusy(false);
     }
@@ -224,7 +241,7 @@ export function DisputesBoard({ initial }: { initial: ClanWarDispute[] }) {
           {list.map((d) => {
             const on = sel?.id === d.id;
             const k = DISPUTE_KIND[d.kind];
-            const age = daysAgo(d.opened);
+            const age = daysSince(d.opened);
             const open = d.status === "OPEN";
             return (
               <button
@@ -247,14 +264,14 @@ export function DisputesBoard({ initial }: { initial: ClanWarDispute[] }) {
                       open && age >= 2 ? "bg-danger-soft text-danger" : "bg-surface-2 text-dim"
                     }`}
                   >
-                    {open ? (age === 0 ? "오늘" : `${age}일${age >= 2 ? " 경과" : ""}`) : (d.decidedAt ?? "").split(" ")[0]}
+                    {open ? (age === 0 ? "오늘" : `${age}일${age >= 2 ? " 경과" : ""}`) : adminTime(d.decidedAt).split(" ")[0]}
                   </span>
                 </span>
                 <span className="tabular truncate text-[15px] font-bold text-ink">
                   [{d.a.tag}] vs [{d.b.tag}]
                 </span>
                 <span className="tabular truncate text-[13px] text-dim">
-                  {d.game} · {d.format} · {d.when}
+                  {d.game} · {d.format} · {adminTime(d.when)}
                 </span>
               </button>
             );
@@ -278,13 +295,13 @@ export function DisputesBoard({ initial }: { initial: ClanWarDispute[] }) {
               <span className="tabular text-[15px] font-bold text-ink">
                 [{sel.a.tag}] {sel.a.name} vs [{sel.b.tag}] {sel.b.name}
               </span>
-              <span className="tabular ml-auto text-[13px] text-dim">접수 {sel.opened.replaceAll("-", ".")}</span>
+              <span className="tabular ml-auto text-[13px] text-dim">접수 {adminTime(sel.opened, true)}</span>
             </div>
 
             <div className="grid gap-[22px] px-6 py-[22px]">
               {sel.status === "DECIDED" && (
                 <div className="grid gap-1 rounded-control bg-accent-soft px-3.5 py-3">
-                  <strong className="tabular text-[15px] font-extrabold text-accent">판정 완료 · {sel.decidedAt}</strong>
+                  <strong className="tabular text-[15px] font-extrabold text-accent">판정 완료 · {adminTime(sel.decidedAt, true)}</strong>
                   <span className="text-[13px] text-ink">{sel.decision}</span>
                 </div>
               )}
@@ -293,7 +310,7 @@ export function DisputesBoard({ initial }: { initial: ClanWarDispute[] }) {
                 {[
                   ["게임", sel.game],
                   ["방식", sel.format],
-                  ["일시", sel.when],
+                  ["일시", adminTime(sel.when, true)],
                   ["구분", sel.promo ? "승강전 · 레이팅 1.5배" : "매치"],
                 ].map(([k, v]) => (
                   <div key={k} className="flex gap-3 border-b border-hair py-[11px]">
