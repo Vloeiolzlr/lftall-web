@@ -39,6 +39,17 @@ export const ADMIN_NAV: AdminNavGroup[] = [
 ];
 
 export const ADMIN_ITEMS = ADMIN_NAV.flatMap((g) => g.items);
+
+/** 서버 시각(ISO UTC)을 보는 사람 시간대로 — "10.05 14:22", withYear 면 "2026.10.05 14:22".
+ *  서버 화면과 브라우저의 시간대가 다를 수 있으니 표시하는 곳에 suppressHydrationWarning 을 붙여 주세요. */
+export function adminTime(iso?: string | null, withYear = false) {
+  if (!iso) return "-";
+  const d = new Date(iso);
+  if (Number.isNaN(+d)) return iso;
+  const p = (n: number) => String(n).padStart(2, "0");
+  const md = `${p(d.getMonth() + 1)}.${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+  return withYear ? `${d.getFullYear()}.${md}` : md;
+}
 export const findAdminItem = (slug: string) => ADMIN_ITEMS.find((i) => i.slug === slug);
 
 /* ─────────── 대시보드 ─────────── */
