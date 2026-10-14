@@ -144,6 +144,49 @@ export const auth = {
   oauthUrl: (provider: "google" | "discord") => `/oauth2/authorization/${provider}`,
 };
 
+/* ─────────── 관리자 로그인 · 초대 수락 ─────────── */
+
+/** 비밀번호가 맞으면 받는 1회용 확인 (5분). setup 이면 인증 앱을 처음 등록 → otpauthUrl 을 앱에 넣고 코드 입력 */
+export interface AdminChallenge {
+  challenge: string;
+  setup: boolean;
+  otpauthUrl?: string;
+}
+
+/** 초대 메일 링크를 열었을 때 — expiresAt 은 ISO UTC */
+export interface AdminInviteInfo {
+  name: string;
+  email: string;
+  level: AdminLevel;
+  expiresAt: string;
+}
+
+const MOCK_OTPAUTH = "otpauth://totp/LFTALL:junho%40lftall.gg?secret=JBSWY3DPEHPK3PXP&issuer=LFTALL&digits=6&period=30";
+
+/** 관리자는 일반 로그인(/api/auth/login)이 안 되고 여기로만 들어옵니다 (lftall-api #37, #51) */
+export const adminAuth = {
+  /** POST /api/auth/admin/login — 틀리면 401 INVALID_CREDENTIALS (일반 로그인과 같은 문구) */
+  login: async (email: string, password: string): Promise<AdminChallenge> => {
+    if (USE_MOCK) return { challenge: "mock", setup: email.startsWith("new"), otpauthUrl: email.startsWith("new") ? MOCK_OTPAUTH : undefined };
+    return request<AdminChallenge>("/api/auth/admin/login", { method: "POST", body: JSON.stringify({ email, password }) });
+  },
+  /** POST /api/auth/admin/verify — 맞으면 로그인 쿠키(12시간). 401 INVALID_CODE · TOO_MANY_ATTEMPTS · CHALLENGE_EXPIRED */
+  verify: async (challenge: string, code: string): Promise<AuthTokens> => {
+    if (USE_MOCK) return { accessToken: "mock-admin", role: "ADMIN", user: { displayName: "준호", email: "junho@lftall.gg", provider: "email" } };
+    return request<AuthTokens>("/api/auth/admin/verify", { method: "POST", body: JSON.stringify({ challenge, code }) });
+  },
+  /** GET /api/auth/admin/invite?token= — 404 INVITE_NOT_FOUND · 410 INVITE_EXPIRED */
+  invite: async (token: string): Promise<AdminInviteInfo> => {
+    if (USE_MOCK) return { name: "도윤", email: "doyun@lftall.gg", level: "OPERATOR", expiresAt: new Date(Date.now() + 48 * 3600 * 1000).toISOString() };
+    return request<AdminInviteInfo>(`/api/auth/admin/invite?token=${encodeURIComponent(token)}`);
+  },
+  /** POST /api/auth/admin/invite/accept → 204. 2단계 인증은 다음 관리자 로그인에서 등록. 409 EMAIL_IN_USE */
+  acceptInvite: async (token: string, password: string): Promise<void> => {
+    if (USE_MOCK) return;
+    await request<void>("/api/auth/admin/invite/accept", { method: "POST", body: JSON.stringify({ token, password }) });
+  },
+};
+
 /* ─────────── 공고 ─────────── */
 
 // 서버가 페이지네이션을 붙일 것을 전제한 래퍼. 목업 경로도 같은 형태로 맞춥니다.
