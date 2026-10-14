@@ -1,5 +1,7 @@
 // 회원 관리 — 데이터 형태 · 목업 · 안내문 템플릿
-// 실서비스: GET /api/admin/members?q=&role=&status=
+import { adminTime } from "./admin";
+// 실서비스: GET /api/admin/members?q=&role=&status= (최근 가입순 최대 MEMBER_LIMIT 명)
+// 시각은 모두 ISO UTC → 화면에서 adminTime() · ymd() 로 (lftall-api #45)
 
 export type MemberRole = "PLAYER" | "ORG";
 export type MemberStatus = "ACTIVE" | "SUSPENDED" | "WITHDRAWING";
@@ -8,6 +10,7 @@ export type SuspendLen = "3" | "7" | "30" | "PERM";
 export type HistTone = "warn" | "suspend" | "release" | "neutral";
 
 export interface MemberHistory {
+  /** ISO UTC */
   at: string;
   action: string;
   tone: HistTone;
@@ -21,7 +24,9 @@ export interface Member {
   role: MemberRole;
   email: string;
   status: MemberStatus;
+  /** ISO UTC */
   joinedAt: string;
+  /** ISO UTC (접속 기록이 없으면 가입 시각) */
   lastSeenAt: string;
   loginMethod: "구글" | "디스코드" | "이메일";
   discord: string; // "미연결" 이면 DM 불가
@@ -30,9 +35,9 @@ export interface Member {
   applies: number;
   reportsReceived: number;
   warns: number;
-  /** 정지 중일 때 */
+  /** 정지 중일 때. until = 해제 시각 (ISO UTC, 정지한 때 + days × 24시간), 영구면 없음. expiresToday = 오늘(한국 날짜) 안에 풀림 */
   suspend?: { days: SuspendLen; until?: string; reason: string; by: string; expiresToday?: boolean };
-  /** 탈퇴 대기일 때 */
+  /** 탈퇴 대기일 때 (ISO UTC) */
   withdrawRequestedAt?: string;
   history: MemberHistory[];
 }
@@ -46,13 +51,20 @@ export const SUSPEND_LENGTHS: [SuspendLen, string][] = [
 ];
 /** 경고가 이 횟수에 닿으면 서버가 자동 7일 정지 */
 export const WARN_LIMIT = 3;
+/** 서버가 한 번에 주는 최대 인원 — 넘으면 검색으로 찾기 */
+export const MEMBER_LIMIT = 200;
 
 export const isExpiring = (m: Member) => m.status === "SUSPENDED" && !!m.suspend?.expiresToday;
 export const matchFilter = (m: Member, f: MemberFilter) => (f === "ALL" ? true : f === "EXPIRING" ? isExpiring(m) : m.status === f);
 
-export function addDays(n: number, from = new Date(2026, 9, 5)) {
-  const d = new Date(from);
-  d.setDate(d.getDate() + n);
+/** 지금부터 n일 뒤 (ISO UTC) — 서버와 같이 n × 24시간 */
+export const suspendUntil = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString();
+
+/** ISO → 보는 사람 시간대 날짜 "2026.10.05" */
+export function ymd(iso?: string | null) {
+  if (!iso) return "-";
+  const d = new Date(iso);
+  if (Number.isNaN(+d)) return iso;
   const p = (x: number) => String(x).padStart(2, "0");
   return `${d.getFullYear()}.${p(d.getMonth() + 1)}.${p(d.getDate())}`;
 }
@@ -62,7 +74,7 @@ export function memberMessage(kind: "warn" | "suspend", name: string, reason: st
   if (kind === "warn")
     return `안녕하세요, LFTALL 운영팀입니다.\n${name}님의 활동 중 운영정책 위반(${why})이 확인되어 경고 1회가 기록되었습니다.\n경고가 ${WARN_LIMIT}회 쌓이면 7일간 이용이 제한됩니다.`;
   const len = days === "PERM" ? "영구" : `${days}일간`;
-  const until = days === "PERM" ? "" : `\n정지는 ${addDays(Number(days))} 자정에 자동으로 해제됩니다.`;
+  const until = days === "PERM" ? "" : `\n정지는 ${days}일 뒤 (${adminTime(suspendUntil(Number(days)), true)}) 자동으로 해제됩니다.`;
   return `안녕하세요, LFTALL 운영팀입니다.\n운영정책 위반(${why})으로 ${name}님의 계정이 ${len} 정지되었습니다.${until}\n\n이의가 있으시면 운영팀 문의로 연락해 주세요.`;
 }
 
@@ -70,48 +82,48 @@ const H = (at: string, action: string, tone: HistTone, note: string, by: string)
 
 export const mockMembers: Member[] = [
   {
-    memberId: "m1", name: "boost_master", role: "PLAYER", email: "boost.ow@gmail.com", status: "ACTIVE", joinedAt: "2026.09.23", lastSeenAt: "10.05 14:40",
+    memberId: "m1", name: "boost_master", role: "PLAYER", email: "boost.ow@gmail.com", status: "ACTIVE", joinedAt: "2026-09-23T01:00:00Z", lastSeenAt: "2026-10-05T05:40:00Z",
     loginMethod: "구글", discord: "boost#0001", postings: 4, applies: 0, reportsReceived: 3, warns: 1,
-    history: [H("10.01 11:20", "경고", "warn", "공고 본문에 외부 연락처 기재", "운영자 서연")],
+    history: [H("2026-10-01T02:20:00Z", "경고", "warn", "공고 본문에 외부 연락처 기재", "운영자 서연")],
   },
   {
-    memberId: "m2", name: "Faker_real", role: "PLAYER", email: "faker.real.kr@gmail.com", status: "ACTIVE", joinedAt: "2026.10.02", lastSeenAt: "10.05 10:02",
+    memberId: "m2", name: "Faker_real", role: "PLAYER", email: "faker.real.kr@gmail.com", status: "ACTIVE", joinedAt: "2026-10-02T01:00:00Z", lastSeenAt: "2026-10-05T01:02:00Z",
     loginMethod: "구글", discord: "미연결", postings: 0, applies: 2, reportsReceived: 2, warns: 0, history: [],
   },
   {
-    memberId: "m3", name: "spam_ow", role: "PLAYER", email: "spam.ow@naver.com", status: "SUSPENDED", joinedAt: "2026.08.14", lastSeenAt: "10.05 11:38",
+    memberId: "m3", name: "spam_ow", role: "PLAYER", email: "spam.ow@naver.com", status: "SUSPENDED", joinedAt: "2026-08-14T01:00:00Z", lastSeenAt: "2026-10-05T02:38:00Z",
     loginMethod: "이메일", discord: "spam#4421", postings: 9, applies: 0, reportsReceived: 6, warns: 3,
-    suspend: { days: "7", until: "2026.10.12", reason: "반복 스팸 공고", by: "최고관리자 준호" },
+    suspend: { days: "7", until: "2026-10-12T14:40:00Z", reason: "반복 스팸 공고", by: "최고관리자 준호" },
     history: [
-      H("10.05 11:40", "정지 7일", "suspend", "반복 스팸 공고", "최고관리자 준호"),
-      H("09.28 16:10", "경고", "warn", "스팸·광고", "운영자 민지"),
-      H("09.20 09:44", "경고", "warn", "스팸·광고", "운영자 민지"),
-      H("09.11 13:02", "경고", "warn", "연락처 외부 유도", "운영자 서연"),
+      H("2026-10-05T02:40:00Z", "정지 7일", "suspend", "반복 스팸 공고", "최고관리자 준호"),
+      H("2026-09-28T07:10:00Z", "경고", "warn", "스팸·광고", "운영자 민지"),
+      H("2026-09-20T00:44:00Z", "경고", "warn", "스팸·광고", "운영자 민지"),
+      H("2026-09-11T04:02:00Z", "경고", "warn", "연락처 외부 유도", "운영자 서연"),
     ],
   },
   {
-    memberId: "m4", name: "night_ow", role: "PLAYER", email: "night.ow@gmail.com", status: "SUSPENDED", joinedAt: "2026.06.02", lastSeenAt: "10.02 23:10",
+    memberId: "m4", name: "night_ow", role: "PLAYER", email: "night.ow@gmail.com", status: "SUSPENDED", joinedAt: "2026-06-02T01:00:00Z", lastSeenAt: "2026-10-02T14:10:00Z",
     loginMethod: "디스코드", discord: "night#1188", postings: 0, applies: 7, reportsReceived: 2, warns: 1,
-    suspend: { days: "3", until: "2026.10.05", reason: "욕설·비하", by: "운영자 민지", expiresToday: true },
-    history: [H("10.02 23:30", "정지 3일", "suspend", "욕설·비하", "운영자 민지"), H("09.15 21:05", "경고", "warn", "욕설·비하", "운영자 서연")],
+    suspend: { days: "3", until: "2026-10-05T14:40:00Z", reason: "욕설·비하", by: "운영자 민지", expiresToday: true },
+    history: [H("2026-10-02T14:30:00Z", "정지 3일", "suspend", "욕설·비하", "운영자 민지"), H("2026-09-15T12:05:00Z", "경고", "warn", "욕설·비하", "운영자 서연")],
   },
   {
-    memberId: "m5", name: "Phoenix Rising", role: "ORG", email: "contact@phoenixrising.gg", status: "SUSPENDED", joinedAt: "2026.09.01", lastSeenAt: "09.28 18:12",
+    memberId: "m5", name: "Phoenix Rising", role: "ORG", email: "contact@phoenixrising.gg", status: "SUSPENDED", joinedAt: "2026-09-01T01:00:00Z", lastSeenAt: "2026-09-28T09:12:00Z",
     loginMethod: "이메일", discord: "phoenix#7777", postings: 2, applies: 0, reportsReceived: 4, warns: 0,
-    suspend: { days: "7", until: "2026.10.05", reason: "허위 정보", by: "운영자 서연", expiresToday: true },
-    history: [H("09.28 18:30", "정지 7일", "suspend", "허위 정보 — 연봉 조건 과장", "운영자 서연")],
+    suspend: { days: "7", until: "2026-10-05T14:40:00Z", reason: "허위 정보", by: "운영자 서연", expiresToday: true },
+    history: [H("2026-09-28T09:30:00Z", "정지 7일", "suspend", "허위 정보 — 연봉 조건 과장", "운영자 서연")],
   },
   {
-    memberId: "m6", name: "Haewol", role: "PLAYER", email: "haewol@lftall.gg", status: "ACTIVE", joinedAt: "2026.03.11", lastSeenAt: "10.05 15:01",
+    memberId: "m6", name: "Haewol", role: "PLAYER", email: "haewol@lftall.gg", status: "ACTIVE", joinedAt: "2026-03-11T01:00:00Z", lastSeenAt: "2026-10-05T06:01:00Z",
     loginMethod: "디스코드", discord: "haewol#0420", postings: 0, applies: 12, reportsReceived: 0, warns: 0, history: [],
   },
   {
-    memberId: "m7", name: "T1 Overwatch", role: "ORG", email: "ow@t1.gg", status: "ACTIVE", joinedAt: "2026.02.20", lastSeenAt: "10.05 13:30",
+    memberId: "m7", name: "T1 Overwatch", role: "ORG", email: "ow@t1.gg", status: "ACTIVE", joinedAt: "2026-02-20T01:00:00Z", lastSeenAt: "2026-10-05T04:30:00Z",
     loginMethod: "구글", discord: "t1ow#0001", verified: true, postings: 6, applies: 0, reportsReceived: 0, warns: 0, history: [],
   },
   {
-    memberId: "m8", name: "old_tank", role: "PLAYER", email: "oldtank@hanmail.net", status: "WITHDRAWING", joinedAt: "2025.12.03", lastSeenAt: "09.30 08:15",
-    loginMethod: "이메일", discord: "미연결", postings: 0, applies: 3, reportsReceived: 0, warns: 0, withdrawRequestedAt: "2026.09.30",
-    history: [H("09.30 08:20", "탈퇴 처리", "neutral", "본인 요청 (문의 #1038)", "최고관리자 준호")],
+    memberId: "m8", name: "old_tank", role: "PLAYER", email: "oldtank@hanmail.net", status: "WITHDRAWING", joinedAt: "2025-12-03T01:00:00Z", lastSeenAt: "2026-09-29T23:15:00Z",
+    loginMethod: "이메일", discord: "미연결", postings: 0, applies: 3, reportsReceived: 0, warns: 0, withdrawRequestedAt: "2026-09-30T01:00:00Z",
+    history: [H("2026-09-29T23:20:00Z", "탈퇴 처리", "neutral", "본인 요청 (문의 #1038)", "최고관리자 준호")],
   },
 ];

@@ -9,7 +9,7 @@ import { ApplicationItem, mockApplications } from "./applications";
 import { AdminDashboard, AdminLevel, AdminMe, mockAdminDashboard, mockAdminMe } from "./admin";
 import { mockVerifications, VerifyRequest } from "./admin-verify";
 import { mockReports, ReportCase, ReportKind, SuspendDays } from "./admin-reports";
-import { Member, mockMembers, SuspendLen } from "./admin-members";
+import { Member, MemberRole, mockMembers, SuspendLen } from "./admin-members";
 import { AdminPosting, mockAdminPostings } from "./admin-postings";
 import { AdminBanner, BannerMap, BannerSlotId, mockBanners } from "./admin-banners";
 import { AdminNotice, mockNotices } from "./admin-notices";
@@ -466,10 +466,15 @@ export async function dismissReport(token: string | null, id: string, memo: stri
 
 /* ─────────── 회원 관리 ─────────── */
 
-/** GET /api/admin/members — 목업은 전체를 내려주고 화면에서 거릅니다. 서버 검색은 ?q=&role=&status= */
-export async function getMembers(token: string | null): Promise<Member[]> {
+/** GET /api/admin/members?q=&role= — 최근 가입순 최대 MEMBER_LIMIT 명. q = 이름 · 이메일 일부.
+ *  상태(?status=)는 보내지 않고 화면에서 나눠요 (상태 칩마다 건수를 보여 주려고). 목업은 전체를 주고 화면에서 거릅니다 */
+export async function getMembers(token: string | null, f: { q?: string; role?: MemberRole } = {}): Promise<Member[]> {
   if (USE_MOCK) return mockMembers;
-  return request<Member[]>("/api/admin/members", { token });
+  const qs = new URLSearchParams();
+  if (f.q) qs.set("q", f.q);
+  if (f.role) qs.set("role", f.role);
+  const tail = qs.toString();
+  return request<Member[]>(`/api/admin/members${tail ? `?${tail}` : ""}`, { token });
 }
 
 /** POST /api/admin/members/{id}/suspend — 영구(PERM)는 서버도 SUPER 만 허용 */

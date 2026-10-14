@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { suspendMember, unsuspendMember, warnMember, withdrawMember } from "@/lib/api";
+import { ApiError, getMembers, suspendMember, unsuspendMember, USE_MOCK, warnMember, withdrawMember } from "@/lib/api";
+import { adminTime } from "@/lib/admin";
 import {
-  addDays,
   HistTone,
   isExpiring,
   matchFilter,
@@ -12,11 +12,14 @@ import {
   MEMBER_REASONS,
   memberMessage,
   MemberFilter,
+  MEMBER_LIMIT,
   MemberHistory,
   MemberRole,
   SUSPEND_LENGTHS,
   SuspendLen,
+  suspendUntil,
   WARN_LIMIT,
+  ymd,
 } from "@/lib/admin-members";
 import { Dialog, Toast } from "@/components/ui/Dialog";
 import { useAdmin } from "./AdminShell";
@@ -57,10 +60,12 @@ const pill = (on: boolean) =>
     on ? "border-danger bg-danger-soft text-danger" : "border-hair bg-surface text-ink"
   }`;
 
-const nowStamp = () => {
-  const d = new Date();
-  const p = (n: number) => String(n).padStart(2, "0");
-  return `${p(d.getMonth() + 1)}.${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+/** 서버 에러 코드 → 문구 (lftall-api #45). 상태가 바뀐 경우는 목록을 다시 읽어요 */
+const MEMBER_ERRORS: Record<string, string> = {
+  NOT_SUSPENDED: "이미 정지가 풀린 회원이에요. 목록을 다시 불러왔습니다.",
+  ALREADY_WITHDRAWING: "이미 탈퇴 처리 중인 회원이에요. 목록을 다시 불러왔습니다.",
+  MEMBER_WITHDRAWING: "탈퇴 처리 중인 회원은 경고 · 정지할 수 없어요. 목록을 다시 불러왔습니다.",
+  NOT_FOUND: "회원을 찾을 수 없어요. 목록을 다시 불러왔습니다.",
 };
 const initialOf = (m: Member) => (m.role === "ORG" ? m.name.replace(/\s/g, "").slice(0, 2).toUpperCase() : m.name.slice(0, 1).toUpperCase());
 
@@ -109,8 +114,34 @@ export function MembersBoard({ initial, initialFilter = "ALL" }: { initial: Memb
     toastT.current = setTimeout(() => setToast(null), 2000);
   };
 
-  // TODO: 서버 검색으로 바꿀 때는 query·role·filter 를 URL 로 올리고 디바운스해서 재조회
+  // 서버 모드: 검색어 · 가입 유형은 서버에서 거르고 (최근 가입순 MEMBER_LIMIT 명), 상태 칩은 받은 목록에서 나눕니다 (칩마다 건수 표시)
   const q = query.trim().toLowerCase();
+  const fetchArgs = useRef<{ q: string; role: "ALL" | MemberRole }>({ q: "", role: "ALL" });
+  fetchArgs.current = { q: query.trim(), role };
+  const reload = () => {
+    const a = fetchArgs.current;
+    return getMembers(null, { q: a.q || undefined, role: a.role === "ALL" ? undefined : a.role });
+  };
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    if (USE_MOCK) return;
+    let alive = true;
+    const t = setTimeout(() => {
+      reload().then(
+        (xs) => alive && setItems(xs),
+        () => alive && say("목록을 불러오지 못했어요. 잠시 후 다시 시도해 주세요")
+      );
+    }, 300);
+    return () => {
+      alive = false;
+      clearTimeout(t);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [q, role]);
   const base = useMemo(
     () => items.filter((m) => (role === "ALL" || m.role === role) && (!q || m.name.toLowerCase().includes(q) || m.email.toLowerCase().includes(q))),
     [items, role, q]
@@ -135,9 +166,13 @@ export function MembersBoard({ initial, initialFilter = "ALL" }: { initial: Memb
   const permBlocked = days === "PERM" && !isSuper;
   const note = (b: string) => b + (memo.trim() ? ` · ${memo.trim()}` : "");
 
-  // 같은 회원에 머무르며 상세만 갱신합니다
-  const settle = (id: string, patch: Partial<Member>, hist: Omit<MemberHistory, "at" | "by">, text: string) => {
-    setItems((xs) => xs.map((m) => (m.memberId === id ? { ...m, ...patch, history: [{ ...hist, at: nowStamp(), by: actor }, ...m.history] } : m)));
+  // 같은 회원에 머무르며 상세만 갱신합니다. 서버 모드는 목록을 다시 받아 처리자 · 시각 · 해제 시각을 서버 값으로 맞춥니다
+  const settle = async (id: string, patch: Partial<Member>, hist: Omit<MemberHistory, "at" | "by">, text: string) => {
+    const local = (xs: Member[]) =>
+      xs.map((m) => (m.memberId === id ? { ...m, ...patch, history: [{ ...hist, at: new Date().toISOString(), by: actor }, ...m.history] } : m));
+    if (USE_MOCK) setItems(local);
+    else await reload().then(setItems, () => setItems(local));
+    setSelId(id);
     setTick((t) => t + 1);
     setModal(null);
     say(text);
@@ -148,8 +183,14 @@ export function MembersBoard({ initial, initialFilter = "ALL" }: { initial: Memb
     setBusy(true);
     try {
       await fn();
-    } catch {
-      say("처리하지 못했습니다. 잠시 후 다시 시도해 주세요");
+    } catch (e) {
+      const code = e instanceof ApiError ? e.code ?? "" : "";
+      say(MEMBER_ERRORS[code] ?? (e instanceof ApiError ? e.message : "처리하지 못했습니다. 잠시 후 다시 시도해 주세요"));
+      if (!USE_MOCK && e instanceof ApiError && (e.status === 409 || e.status === 404)) {
+        await reload().then(setItems, () => {});
+        setModal(null);
+        setTick((t) => t + 1);
+      }
     } finally {
       setBusy(false);
     }
@@ -162,9 +203,9 @@ export function MembersBoard({ initial, initialFilter = "ALL" }: { initial: Memb
       ? run(async () => {
           await suspendMember(null, sel.memberId, { days, reason, message, memo: memo.trim() });
           const label = days === "PERM" ? "영구 정지" : `정지 ${days}일`;
-          settle(
+          await settle(
             sel.memberId,
-            { status: "SUSPENDED", suspend: { days, until: days === "PERM" ? undefined : addDays(Number(days)), reason, by: actor } },
+            { status: "SUSPENDED", suspend: { days, until: days === "PERM" ? undefined : suspendUntil(Number(days)), reason, by: actor } },
             { action: label, tone: "suspend", note: note(reason) },
             `${sel.name} 계정을 ${label} 처리했습니다`
           );
@@ -178,10 +219,10 @@ export function MembersBoard({ initial, initialFilter = "ALL" }: { initial: Memb
           await warnMember(null, sel.memberId, { reason, message, memo: memo.trim() });
           const warns = sel.warns + 1;
           const auto = warns >= WARN_LIMIT;
-          settle(
+          await settle(
             sel.memberId,
             auto
-              ? { warns, status: "SUSPENDED", suspend: { days: "7", until: addDays(7), reason: `경고 ${WARN_LIMIT}회 누적`, by: "자동" } }
+              ? { warns, status: "SUSPENDED", suspend: { days: "7", until: suspendUntil(7), reason: `경고 ${WARN_LIMIT}회 누적`, by: "자동" } }
               : { warns },
             { action: auto ? "경고 · 자동 정지 7일" : "경고", tone: auto ? "suspend" : "warn", note: note(reason) },
             auto ? `경고 ${WARN_LIMIT}회 누적으로 ${sel.name} 계정이 7일 정지됐습니다` : `${sel.name}에게 경고를 보냈습니다`
@@ -193,7 +234,7 @@ export function MembersBoard({ initial, initialFilter = "ALL" }: { initial: Memb
     sel &&
     run(async () => {
       await unsuspendMember(null, sel.memberId, memo.trim());
-      settle(sel.memberId, { status: "ACTIVE", suspend: undefined }, { action: "정지 해제", tone: "release", note: note("수동 해제") }, `${sel.name} 정지를 해제했습니다`);
+      await settle(sel.memberId, { status: "ACTIVE", suspend: undefined }, { action: "정지 해제", tone: "release", note: note("수동 해제") }, `${sel.name} 정지를 해제했습니다`);
     });
 
   const onWithdraw = () =>
@@ -202,9 +243,9 @@ export function MembersBoard({ initial, initialFilter = "ALL" }: { initial: Memb
     confirm === sel.name &&
     run(async () => {
       await withdrawMember(null, sel.memberId, memo.trim());
-      settle(
+      await settle(
         sel.memberId,
-        { status: "WITHDRAWING", suspend: undefined, withdrawRequestedAt: addDays(0) },
+        { status: "WITHDRAWING", suspend: undefined, withdrawRequestedAt: new Date().toISOString() },
         { action: "탈퇴 처리", tone: "neutral", note: note("관리자 처리") },
         `${sel.name} 계정을 탈퇴 대기로 바꿨습니다`
       );
@@ -321,7 +362,9 @@ export function MembersBoard({ initial, initialFilter = "ALL" }: { initial: Memb
               </button>
             );
           })}
-          <span className="tabular ml-auto text-[13px] text-dim">{list.length}명</span>
+          <span className="tabular ml-auto text-[13px] text-dim">
+            {list.length}명{items.length >= MEMBER_LIMIT ? ` · 최근 가입 ${MEMBER_LIMIT}명까지 보여요, 더 찾으려면 검색하세요` : ""}
+          </span>
         </div>
       </div>
 
@@ -400,7 +443,7 @@ export function MembersBoard({ initial, initialFilter = "ALL" }: { initial: Memb
                   <div className="flex flex-wrap items-center gap-2">
                     <strong className="text-[15px] font-extrabold text-danger">{sel.suspend.days === "PERM" ? "영구 정지" : `${sel.suspend.days}일 정지 중`}</strong>
                     <span className="tabular text-[13px] text-danger">
-                      {sel.suspend.days === "PERM" ? "해제 전까지" : `${sel.suspend.until} 자정 자동 해제${sel.suspend.expiresToday ? " · 오늘" : ""}`}
+                      {sel.suspend.days === "PERM" ? "해제 전까지" : `${adminTime(sel.suspend.until, true)} 자동 해제${sel.suspend.expiresToday ? " · 오늘" : ""}`}
                     </span>
                   </div>
                   <span className="text-[13px] text-ink">
@@ -411,7 +454,7 @@ export function MembersBoard({ initial, initialFilter = "ALL" }: { initial: Memb
               {sel.status === "WITHDRAWING" && (
                 <div className="flex flex-wrap items-center gap-2 rounded-control border border-hair bg-surface-2 px-3.5 py-3 text-[13px] text-ink">
                   <strong className="font-extrabold">탈퇴 대기</strong>
-                  <span className="tabular text-dim">{sel.withdrawRequestedAt} 요청 · 30일 뒤 개인정보 삭제</span>
+                  <span className="tabular text-dim">{ymd(sel.withdrawRequestedAt)} 요청 · 30일 뒤 개인정보 삭제</span>
                 </div>
               )}
 
@@ -419,8 +462,8 @@ export function MembersBoard({ initial, initialFilter = "ALL" }: { initial: Memb
                 <h3 className={`${h3} mb-2.5`}>기본 정보</h3>
                 <dl className="grid border-t border-hair [grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))]">
                   {[
-                    ["가입", sel.joinedAt],
-                    ["마지막 접속", sel.lastSeenAt],
+                    ["가입", ymd(sel.joinedAt)],
+                    ["마지막 접속", adminTime(sel.lastSeenAt, true)],
                     ["가입 방식", sel.loginMethod],
                     ["디스코드", sel.discord],
                     ["회원 ID", sel.memberId.toUpperCase()],
@@ -462,7 +505,7 @@ export function MembersBoard({ initial, initialFilter = "ALL" }: { initial: Memb
                   <div className="grid border-t border-hair">
                     {sel.history.map((h, i) => (
                       <div key={i} className="grid grid-cols-[96px_minmax(0,1fr)] items-start gap-3 border-b border-hair py-3">
-                        <span className="tabular text-[13px] text-dim">{h.at}</span>
+                        <span className="tabular text-[13px] text-dim">{adminTime(h.at)}</span>
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-1.5">
                             <span className={`rounded-badge px-[7px] py-px text-[13px] font-bold ${HIST[h.tone]}`}>{h.action}</span>
