@@ -5,6 +5,7 @@ import { ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "re
 import {
   acceptClanWar,
   answerClanWarRequest,
+  ApiError,
   cancelClanWar,
   declineClanWar,
   proposeClanWarTime,
@@ -24,6 +25,7 @@ import {
   forfeitScore,
   leagueIdx,
   leagueName,
+  PLACEMENT_GAMES,
   ratingDeltas,
   SCORE_OPTIONS,
   WAR_STATE,
@@ -140,9 +142,15 @@ function TeamBoard({
   const bump = () => setTick((t) => t + 1);
   const anim = `${tick % 2 ? "lf-in-b" : "lf-in-a"} .3s ${EASE} both`;
 
-  // 내 리그 — 배정값. 레이팅으로 바뀌지 않고 승강전 결과로만 오르내립니다
-  const [myIdx, setMyIdx] = useState(() => LI(clan.rating));
+  // 내 리그 — 서버가 배정한 값. 레이팅으로 바뀌지 않고 승강전 결과로만 오르내립니다.
+  // league 가 null 이면 배치 중 (배치 5경기 뒤 출전 명단 평균 티어로 정해져요)
+  const placing = team.league === null;
+  const [myIdx, setMyIdx] = useState(() => {
+    const i = team.leagues.findIndex(([n]) => n === team.league);
+    return i >= 0 ? i : LI(clan.rating);
+  });
   const myLeague = team.leagues[myIdx][0];
+  const leagueBadge = placing ? `배치 중 ${team.placementPlayed}/${PLACEMENT_GAMES}` : myLeague;
   const active = matches.filter((m) => m.state !== "DONE");
   const list = useMemo(() => [...active].sort((a, b) => ORDER[a.state] - ORDER[b.state]), [active]);
   const sel = list.find((x) => x.id === selId) ?? list[0];
@@ -155,8 +163,9 @@ function TeamBoard({
     setBusy(true);
     try {
       await fn();
-    } catch {
-      say("처리하지 못했어요. 잠시 후 다시 시도해 주세요");
+    } catch (e) {
+      // 서버 문구 그대로 (명단 조건 · 평균 티어 · 기한 지남 등)
+      say(e instanceof ApiError && e.message ? e.message : "처리하지 못했어요. 잠시 후 다시 시도해 주세요");
     } finally {
       setBusy(false);
     }
@@ -234,11 +243,13 @@ function TeamBoard({
   const posOf = (n: string) => roster.find((r) => r[0] === n)?.[1] ?? "";
   const cnt = (pos: string) => (pos === "_ANY" ? Math.min(picks.length, 5) : picks.filter((n) => posOf(n) === pos).length);
   const subCount = Math.max(0, picks.length - 5);
-  // 출전 명단 평균 티어 — 리그보다 두 단계 이상 높으면 저장 불가 (스머프 방지)
-  const leagueTierIdx = team.tiers.indexOf(LN(clan.rating));
-  const pickTiers = picks.slice(0, 5).map((n) => team.tiers.indexOf(roster.find((r) => r[0] === n)?.[2] ?? ""));
+  // 출전 명단 평균 티어 — 리그보다 두 단계 이상 높으면 저장 불가 (스머프 방지) · 배치 중에는 검사하지 않아요
+  // 티어는 "마스터 2" 처럼 단계가 붙어 올 수 있어 이름만 봐요 · 티어를 안 넣은 선수는 평균에서 빠져요
+  const leagueTierIdx = team.tiers.indexOf(myLeague);
+  const tierIdx = (n: string) => team.tiers.indexOf((roster.find((r) => r[0] === n)?.[2] ?? "").split(" ")[0]);
+  const pickTiers = picks.slice(0, 5).map(tierIdx).filter((i) => i >= 0);
   const avgIdx = pickTiers.length ? Math.round(pickTiers.reduce((a, b) => a + b, 0) / pickTiers.length) : -1;
-  const avgTooHigh = avgIdx >= 0 && avgIdx - leagueTierIdx >= 2;
+  const avgTooHigh = !placing && avgIdx >= 0 && leagueTierIdx >= 0 && avgIdx - leagueTierIdx >= 2;
   const luOk = Object.entries(team.need).every(([p, n]) => cnt(p) >= n) && picks.length <= 7 && !avgTooHigh;
 
   /* ── 선택한 대전 상세 ── */
@@ -344,7 +355,7 @@ function TeamBoard({
           className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-4 border-b border-hair p-6"
           style={{ background: "radial-gradient(60% 140% at 50% 0%, color-mix(in oklch, var(--accent-fill) 8%, transparent), transparent 70%)" }}
         >
-          <Side tag={clan.tag} name={clan.name} sub={`${rating.toLocaleString("ko-KR")} · ${myLeague}`} />
+          <Side tag={clan.tag} name={clan.name} sub={`${rating.toLocaleString("ko-KR")} · ${leagueBadge}`} />
           <div className="grid justify-items-center gap-1">
             <span className={`tabular text-[32px] font-extrabold tracking-[-0.02em] ${ours ? "text-ink" : "text-dim"}`}>{ours || (sel.state === "CONFIRM" ? "? : ?" : "vs")}</span>
             <span className={`rounded-badge px-2 py-0.5 text-[13px] font-extrabold ${st.cls}`}>{st.label}</span>
@@ -538,9 +549,9 @@ function TeamBoard({
                 <div className="text-[13px] font-extrabold tracking-[.04em] text-dim">[{clan.tag}] {team.game} 팀 · {team.server}</div>
                 <div className="mt-0.5 flex items-baseline gap-1.5">
                   <span className="text-[20px] font-extrabold text-ink">{rating.toLocaleString("ko-KR")}</span>
-                  <span className="rounded-badge bg-accent-soft px-1.5 text-[13px] font-extrabold text-accent">{myLeague}</span>
+                  <span className="rounded-badge bg-accent-soft px-1.5 text-[13px] font-extrabold text-accent">{leagueBadge}</span>
                   <span className="text-[13px] text-dim">
-                    리그 {clan.rank}위 / {clan.size} · {clan.record}
+                    {placing ? "배치가 끝나면 리그 순위가 보여요" : `리그 ${clan.rank}위 / ${clan.size}`} · {clan.record}
                   </span>
                 </div>
               </div>
@@ -769,11 +780,13 @@ function TeamBoard({
           <div className={`tabular mt-3 flex items-center gap-2 rounded-control px-3 py-2.5 text-[13px] leading-[1.55] text-ink ${avgTooHigh ? "bg-danger-soft" : "bg-surface-2"}`}>
             <strong className={`flex-none font-extrabold ${avgTooHigh ? "text-danger" : "text-accent"}`}>{avgTooHigh ? "×" : "✓"}</strong>
             <span>
-              {avgIdx < 0
-                ? `출전 명단 평균 티어가 ${LN(clan.rating)}보다 두 단계 이상 높으면 저장할 수 없어요.`
-                : avgTooHigh
-                  ? `주전 평균 ${team.tiers[avgIdx]} — ${LN(clan.rating)} 리그보다 두 단계 이상 높아 저장할 수 없어요.`
-                  : `주전 평균 ${team.tiers[avgIdx]} · ${LN(clan.rating)} 리그 기준 문제없어요.`}
+              {placing
+                ? `배치 중이라 평균 티어 제한이 없어요 · 배치 ${PLACEMENT_GAMES}경기 출전 명단의 평균 티어로 리그가 정해져요.`
+                : avgIdx < 0
+                  ? `출전 명단 평균 티어가 ${myLeague}보다 두 단계 이상 높으면 저장할 수 없어요.`
+                  : avgTooHigh
+                    ? `주전 평균 ${team.tiers[avgIdx]} — ${myLeague} 리그보다 두 단계 이상 높아 저장할 수 없어요.`
+                    : `주전 평균 ${team.tiers[avgIdx]} · ${myLeague} 리그 기준 문제없어요.`}
             </span>
           </div>
         </Dialog>
