@@ -673,28 +673,35 @@ export async function getAuditLog(token: string | null, f: AuditFilters = {}): P
   return request<AuditEntry[]>(`/api/admin/audit${qs ? `?${qs}` : ""}`, { token });
 }
 
-/** GET /api/admin/audit/export?range=&kind=&actor=&q= → CSV 파일. 서버는 내보낸 사실도 기록에 남깁니다 */
+/** GET /api/admin/audit/export?range=&kind=&actor=&q= → CSV 파일 (서버가 만듦: BOM · 한국 시간 · IP 가림 · 파일 이름).
+ *  서버는 내보낸 사실도 기록에 남깁니다. 로그인은 쿠키로 (같은 주소라 fetch 가 자동으로 보냄) */
 export async function exportAuditCsv(
   token: string | null,
   filters: { range: AuditRange; kind: AuditKind; actor: string; q: string },
   rows: AuditEntry[]
 ): Promise<void> {
   let blob: Blob;
+  let fileName = `lftall-audit-${new Date().toISOString().slice(0, 10)}.csv`;
   if (USE_MOCK) {
     const esc = (v: string) => `"${v.replaceAll('"', '""')}"`;
     const head = ["시각", "관리자", "처리", "대상", "메모", "접속 IP"];
-    const body = rows.map((r) => [r.at, r.actor, r.action, r.target, r.note, r.ip].map(esc).join(","));
+    const body = rows.map((r) => [new Date(r.at).toLocaleString("ko-KR"), r.actor, r.action, r.target, r.note, r.ip].map(esc).join(","));
     blob = new Blob(["\uFEFF" + [head.join(","), ...body].join("\n")], { type: "text/csv;charset=utf-8" });
   } else {
     const qs = new URLSearchParams({ ...filters }).toString();
-    const res = await fetch(`/api/admin/audit/export?${qs}`, { headers: token ? { Authorization: `Bearer ${token}` } : undefined });
+    const res = await fetch(`/api/admin/audit/export?${qs}`, {
+      credentials: "same-origin",
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    });
     if (!res.ok) throw new ApiError(res.status, "내보내기에 실패했습니다", "EXPORT_FAILED");
     blob = await res.blob();
+    // Content-Disposition: attachment; filename="lftall-audit-2026-10-13.csv"
+    fileName = /filename="?([^";]+)"?/.exec(res.headers.get("Content-Disposition") ?? "")?.[1] ?? fileName;
   }
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = `lftall-audit-${new Date().toISOString().slice(0, 10)}.csv`;
+  link.download = fileName;
   link.click();
   URL.revokeObjectURL(url);
 }
