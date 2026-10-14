@@ -6,7 +6,7 @@ import { APPLICATION_STATUS, ApplicationItem, ApplicationStatus, noticeFor } fro
 import { saveApplicationMemo, setApplicationStatus } from "@/lib/api";
 import { readSession } from "@/lib/session";
 import { Dialog } from "@/components/ui/Dialog";
-import { TIERS } from "@/lib/postings";
+import { dayOf, TIERS } from "@/lib/postings";
 import { JobPosting } from "@/lib/types";
 
 type Filter = "ALL" | "MATCH";
@@ -21,6 +21,15 @@ const nowMD = () => {
   return `${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")}`;
 };
 type Sort = "LATEST" | "TIER";
+
+/** 서버 시각(UTC ISO) → 알림 표시용 "10.08". 목업처럼 이미 "MM.DD" 면 그대로 */
+const md = (at: string) => (/^\d{2}\.\d{2}$/.test(at) ? at : dayOf(at).slice(5).replace("-", "."));
+/** 서버 응답의 시각을 화면 모양으로 — appliedAt 은 "YYYY-MM-DD", 알림 시각은 "MM.DD" */
+const toView = (a: ApplicationItem): ApplicationItem => ({
+  ...a,
+  appliedAt: dayOf(a.appliedAt),
+  notices: a.notices?.map((n) => ({ ...n, at: md(n.at) })),
+});
 
 const ANIMS = ["lf-in-a", "lf-in-b", "lf-in-c"];
 
@@ -42,7 +51,7 @@ function DiscordMark() {
 }
 
 export function ApplicantsBoard({ posting, applications: initial }: { posting: JobPosting; applications: ApplicationItem[] }) {
-  const [applications, setApplications] = useState(initial);
+  const [applications, setApplications] = useState(() => initial.map(toView));
   const [filter, setFilter] = useState<Filter>("ALL");
   const [stFilter, setStFilter] = useState<StFilter>("ALL");
   const [memoOpen, setMemoOpen] = useState<string | null>(null);
@@ -103,7 +112,7 @@ export function ApplicantsBoard({ posting, applications: initial }: { posting: J
     try {
       const res = await setApplicationStatus(token(), posting.postingId, a.applicationId, to);
       // 서버가 보낸 알림을 돌려주면 그 값을, 목업이면 규칙대로 기록합니다
-      const sent = res.notified ?? (kind === "first" || kind === "flip" ? { kind: to as "PASS" | "FAIL", at: nowMD() } : null);
+      const sent = res.notified ? { ...res.notified, at: md(res.notified.at) } : (kind === "first" || kind === "flip" ? { kind: to as "PASS" | "FAIL", at: nowMD() } : null);
       patch(a.applicationId, { status: to, notices: sent ? [...(a.notices ?? []), sent] : a.notices });
       const last = a.notices?.[a.notices.length - 1];
       say(
