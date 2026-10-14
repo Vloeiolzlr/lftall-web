@@ -21,8 +21,8 @@ export interface DiscordServerCheck {
   serverId: string;
   name: string;
   members: number;
-  /** 사람이 읽는 생성 시기 (예: "1년 2개월") */
-  age: string;
+  /** 디스코드 서버가 만들어진 시각 (UTC ISO) — 화면에는 discordAge() 로 "1년 2개월" 처럼 */
+  createdAt: string;
   /** 봇을 초대한 계정이 서버 주인이거나 '서버 관리' 권한 보유 */
   inviterIsAdmin: boolean;
   /** 최근 7일 메시지 있음 */
@@ -41,11 +41,24 @@ export interface ClanDraft {
 
 export const isClanTag = (t: string) => /^[A-Za-z0-9]{2,5}$/.test(t.trim());
 
+/** 서버 생성 시각 → "1년 2개월" · "3개월" · "5일" */
+export function discordAge(createdAt: string, now = new Date()): string {
+  const c = new Date(createdAt);
+  const days = Math.max(0, Math.floor((+now - +c) / 86400000));
+  let months = (now.getFullYear() - c.getFullYear()) * 12 + now.getMonth() - c.getMonth();
+  if (now.getDate() < c.getDate()) months -= 1;
+  if (months < 1) return `${days}일`;
+  const y = Math.floor(months / 12);
+  const m = months % 12;
+  return y ? (m ? `${y}년 ${m}개월` : `${y}년`) : `${m}개월`;
+}
+const daysAgo = (days: number) => new Date(Date.now() - days * 86400000).toISOString();
+
 /** 목업 — /me/clan/new?discord=pass|fewMembers|notAdmin 로 실패 화면도 볼 수 있습니다 */
 export const MOCK_DISCORD: Record<"pass" | "fewMembers" | "notAdmin", DiscordServerCheck> = {
-  pass: { serverId: "1129…4471", name: "Busan Barrier 🛡", members: 38, age: "1년 2개월", inviterIsAdmin: true, recentActivity: true, isNew: false },
-  fewMembers: { serverId: "1201…0932", name: "BSB 연습방", members: 3, age: "5일", inviterIsAdmin: true, recentActivity: true, isNew: true },
-  notAdmin: { serverId: "0988…1120", name: "부산 오버워치 모임", members: 214, age: "2년", inviterIsAdmin: false, recentActivity: true, isNew: false },
+  pass: { serverId: "1129…4471", name: "Busan Barrier 🛡", members: 38, createdAt: daysAgo(430), inviterIsAdmin: true, recentActivity: true, isNew: false },
+  fewMembers: { serverId: "1201…0932", name: "BSB 연습방", members: 3, createdAt: daysAgo(5), inviterIsAdmin: true, recentActivity: true, isNew: true },
+  notAdmin: { serverId: "0988…1120", name: "부산 오버워치 모임", members: 214, createdAt: daysAgo(731), inviterIsAdmin: false, recentActivity: true, isNew: false },
 };
 
 /* ─────────── 클랜 프로필 · 가입 신청 ─────────── */
