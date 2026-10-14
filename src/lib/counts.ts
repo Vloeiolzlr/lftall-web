@@ -12,7 +12,8 @@ import { mockInbox } from "./inbox";
 export type CountKey = "inbox" | "admin:verify" | "admin:clans" | "admin:disputes" | "admin:reports";
 
 const INITIAL: Record<CountKey, number> = {
-  inbox: mockInbox.filter((x) => x.box === "received" && x.status === "PENDING").length,
+  // 서버 모드는 0 에서 시작해 GET /api/inbox/count 로 채웁니다 (Header)
+  inbox: USE_MOCK ? mockInbox.filter((x) => x.box === "received" && x.status === "PENDING").length : 0,
   // 서버 모드는 0 에서 시작해 GET /api/admin/counts 로 채웁니다 (AdminShell)
   "admin:verify": USE_MOCK ? 4 : 0,
   "admin:clans": USE_MOCK ? 3 : 0,
