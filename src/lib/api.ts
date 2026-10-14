@@ -17,7 +17,7 @@ import { AdminAccount, mockAdminAccounts } from "./admin-admins";
 import { AuditEntry, AuditKind, AuditRange, mockAudit } from "./admin-audit";
 import { mockPublicNotices, Notice } from "./notices";
 import { BoardGameData, BoardPost, BoardPosition, BoardViewer, mockBoardPosts, mockBoardViewers, mockValBoardPosts, mockValBoardViewers, OW_BOARD, VAL_BOARD } from "./clan-board";
-import { ClanWarData, mockClanWar } from "./clan-war";
+import { ClanWarData, mockClanWar, ServerClanWarData, toClanWar } from "./clan-war";
 import { ListClan, mockClanList } from "./clan-list";
 import { InboxItem, mockInbox } from "./inbox";
 import { AppNotification, mockNotifications } from "./notifications";
@@ -838,17 +838,19 @@ export async function cancelBoardApply(token: string | null, id: string): Promis
 
 /* ─────────── 클랜대전 ─────────── */
 
-/** GET /api/clan-wars/me — 우리 클랜 레이팅·리그 순위 + 진행 중 대전 + 상대 후보 + 기록 + 클랜원 명단 */
-export async function getClanWar(token: string | null): Promise<ClanWarData> {
+/** GET /api/clan-wars/me — 클랜의 게임 팀마다 레이팅 · 리그 순위 + 진행 중 대전 + 기록 + 팀 명단.
+ *  클랜장 · 운영진 · 팀장이 아니면(관리하는 승인 클랜이 없으면) 서버가 404 → null */
+export async function getClanWar(token: string | null): Promise<ClanWarData | null> {
   if (USE_MOCK) return structuredClone(mockClanWar);
-  return request<ClanWarData>("/api/clan-wars/me", { token });
+  try {
+    return toClanWar(await request<ServerClanWarData>("/api/clan-wars/me", { token }));
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 404) return null;
+    throw e;
+  }
 }
 
-/** POST /api/clan-wars { opponentTag, proposedAt, format, message } — 상대에게 사이트 알림 + 디스코드 DM */
-export async function sendClanWarChallenge(token: string | null, body: { opponentTag: string; proposedAt: string; format: string; message: string }): Promise<{ id: string }> {
-  if (USE_MOCK) return { id: `w${Date.now()}` };
-  return request<{ id: string }>("/api/clan-wars", { method: "POST", token, body: JSON.stringify(body) });
-}
+// 대전 만들기는 대전 게시판 상대 구함 수락(POST /api/inbox/{id}/accept)으로만 — POST /api/clan-wars 는 없어요
 
 /** POST /api/clan-wars/{id}/accept · /decline · DELETE /api/clan-wars/{id} (보낸 신청 취소) */
 export async function acceptClanWar(token: string | null, id: string): Promise<void> {
@@ -876,9 +878,11 @@ export async function reportClanWar(token: string | null, id: string, score: str
   await request<void>(`/api/clan-wars/${id}/report`, { method: "POST", token, body: JSON.stringify({ score, screenshots }) });
 }
 
-/** POST /api/clan-wars/{id}/reschedule { at, message } — 받은 신청이면 역제안(OUTGOING), 잡힌 경기면 변경 요청(req) */
-export async function proposeClanWarTime(token: string | null, id: string, at: string, message: string): Promise<void> {
+/** POST /api/clan-wars/{id}/reschedule { at, message } — 받은 신청이면 역제안(OUTGOING), 잡힌 경기면 변경 요청(req).
+ *  local 은 내 컴퓨터 시간대 "2026-10-20T21:00" → UTC ISO 로 바꿔 보내요 */
+export async function proposeClanWarTime(token: string | null, id: string, local: string, message: string): Promise<void> {
   if (USE_MOCK) return;
+  const at = new Date(local).toISOString();
   await request<void>(`/api/clan-wars/${id}/reschedule`, { method: "POST", token, body: JSON.stringify({ at, message }) });
 }
 
@@ -902,6 +906,12 @@ export async function withdrawClanWarRequest(token: string | null, id: string): 
 export async function reportClanWarNoShow(token: string | null, id: string, text: string, screenshots: string[]): Promise<void> {
   if (USE_MOCK) return;
   await request<void>(`/api/clan-wars/${id}/no-show`, { method: "POST", token, body: JSON.stringify({ text, screenshots }) });
+}
+
+/** POST /api/clan-wars/{id}/no-show/explain { text, screenshots } — 신고당한 팀이 24시간 안에 한 번 (글 필수, 스크린샷 5장까지) */
+export async function explainClanWarNoShow(token: string | null, id: string, text: string, screenshots: string[]): Promise<void> {
+  if (USE_MOCK) return;
+  await request<void>(`/api/clan-wars/${id}/no-show/explain`, { method: "POST", token, body: JSON.stringify({ text, screenshots }) });
 }
 
 /* ─────────── 클랜 찾기 ─────────── */

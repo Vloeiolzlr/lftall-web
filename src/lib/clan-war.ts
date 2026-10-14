@@ -1,5 +1,6 @@
 // 클랜대전 — 게임 팀별 리그 · 레이팅 · 매치 상태 · 목업
-// 실서비스: GET /api/clan-wars/me → 클랜의 게임 팀마다 레이팅·대전·상대 후보·기록이 따로 옵니다
+// 실서비스: GET /api/clan-wars/me → 클랜의 게임 팀마다 레이팅·대전·기록이 따로 옵니다
+// 서버는 시각을 ISO, 전적을 { w, l } 로 보내고 화면 문구는 아래 toClanWar 가 만듭니다 (#25 결정)
 
 /** 리그 = 게임 티어 이름. 배치는 출전 명단 평균 티어, 이후는 레이팅 구간으로 오르내립니다 */
 export type Leagues = [string, number][];
@@ -64,7 +65,10 @@ export interface ClanWarMatch {
   tag: string;
   opp: string;
   oppRating: number;
+  /** 표시용 일시 "10.09(목) 21:00" */
   when: string;
+  /** 경기 시각 (ISO) — 서버 연결일 때만 */
+  at?: string;
   format: string;
   msg?: string;
   /** 우리 기준 스코어 "3 : 2" */
@@ -124,6 +128,10 @@ export interface WarTeam {
   rank: number;
   size: number;
   record: string;
+  /** 배정된 리그 — null 이면 배치 중 (5경기를 치르면 출전 명단 평균 티어로 정해져요) */
+  league: string | null;
+  /** 배치 경기 치른 수 (0 ~ 5) */
+  placementPlayed: number;
   /** [닉네임, 포지션, 티어] */
   roster: [string, string, string][];
   matches: ClanWarMatch[];
@@ -149,7 +157,7 @@ export const mockClanWar: ClanWarData = {
       need: { 탱커: 1, 딜러: 2, 힐러: 2 },
       formats: [["3판 2선승", "2세트 선승"], ["5판 3선승", "3세트 선승"]],
       unit: "세트", needNote: "탱커 1 · 딜러 2 · 힐러 2, 교체 선수는 2명까지예요.",
-      rating: 1284, rank: 3, size: 24, record: "18승 7패",
+      rating: 1284, rank: 3, size: 24, record: "18승 7패", league: "마스터", placementPlayed: 5,
       roster: [
         ["barrier_kim", "탱커", "그랜드마스터"], ["Jangsan", "탱커", "마스터"], ["Kkomi", "탱커", "다이아몬드"],
         ["Seagull_bs", "딜러", "마스터"], ["Rin", "딜러", "그랜드마스터"], ["Gyeol", "딜러", "다이아몬드"], ["ToTo", "딜러", "다이아몬드"],
@@ -185,7 +193,7 @@ export const mockClanWar: ClanWarData = {
       need: { _ANY: 5 },
       formats: [["단판", "맵 1개"], ["3판 2선승", "맵 3개"]],
       unit: "맵", needNote: "역할 상관없이 5명, 교체 선수는 2명까지예요. 역할(타격대·척후대·감시자·전략가)은 참고로만 보여요.",
-      rating: 1012, rank: 12, size: 20, record: "1승 1패",
+      rating: 1012, rank: 0, size: 0, record: "1승 1패", league: null, placementPlayed: 2,
       roster: [
         ["Seagull_bs", "척후대", "초월자"], ["Rin", "타격대", "불멸"], ["Haewol", "감시자", "다이아몬드"],
         ["Viper_kr", "감시자", "불멸"], ["jett_main", "타격대", "초월자"], ["Moa", "전략가", "다이아몬드"],
@@ -202,3 +210,58 @@ export const mockClanWar: ClanWarData = {
     },
   ],
 };
+
+/* ── 서버 응답 → 화면 모양 ── */
+
+export const PLACEMENT_GAMES = 5;
+const DOW = ["일", "월", "화", "수", "목", "금", "토"];
+const p2 = (n: number) => String(n).padStart(2, "0");
+
+/** ISO → "10.09(목) 21:00" (내 컴퓨터 시간대) */
+export function warWhen(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(+d)) return iso;
+  return `${p2(d.getMonth() + 1)}.${p2(d.getDate())}(${DOW[d.getDay()]}) ${p2(d.getHours())}:${p2(d.getMinutes())}`;
+}
+/** ISO → "2026.10.03" */
+export function warDate(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(+d)) return iso;
+  return `${d.getFullYear()}.${p2(d.getMonth() + 1)}.${p2(d.getDate())}`;
+}
+export const recordLabel = (r: { w: number; l: number }) => `${r.w}승 ${r.l}패`;
+
+/** GET /api/clan-wars/me 그대로의 모양 */
+export interface ServerWarMatch extends Omit<ClanWarMatch, "when" | "at" | "req"> {
+  when: string;
+  req?: { type: "RESCHEDULE" | "CANCEL"; by: "MINE" | "THEIRS"; when?: string; note?: string };
+}
+export interface ServerWarTeam extends Omit<WarTeam, "record" | "matches" | "opponents" | "history"> {
+  record: { w: number; l: number };
+  matches: ServerWarMatch[];
+  opponents: unknown[];
+  history: (Omit<WarHistory, "date"> & { date: string })[];
+}
+export interface ServerClanWarData {
+  clan: { tag: string; name: string };
+  teams: ServerWarTeam[];
+}
+
+export function toClanWar(s: ServerClanWarData): ClanWarData {
+  return {
+    clan: s.clan,
+    teams: s.teams.map((t) => ({
+      ...t,
+      record: recordLabel(t.record),
+      matches: t.matches.map((m) => ({
+        ...m,
+        when: warWhen(m.when),
+        at: m.when,
+        req: m.req ? { ...m.req, when: m.req.when ? warWhen(m.req.when) : undefined } : undefined,
+      })),
+      // 상대 찾기는 대전 게시판에서만 — 서버는 항상 빈 배열
+      opponents: [],
+      history: t.history.map((h) => ({ ...h, date: warDate(h.date) })),
+    })),
+  };
+}
