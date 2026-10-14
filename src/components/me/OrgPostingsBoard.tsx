@@ -320,7 +320,7 @@ export function OrgPostingsBoard({ org, postings }: { org: OrgSummary; postings:
                         {closed ? "다시 모집하기" : "마감 처리"}
                       </button>
                       <Link
-                        href="/postings/new"
+                        href={`/postings/new?from=${p.postingId}`}
                         className="flex h-9 items-center rounded-control px-2.5 text-[15px] font-medium text-ink hover:bg-surface-2"
                       >
                         복제해서 새 공고

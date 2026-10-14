@@ -381,7 +381,7 @@ export function PostingDetail({
                     {closed ? "다시 모집하기" : "마감 처리"}
                   </Button>
                   <Link
-                    href="/postings/new"
+                    href={`/postings/new?from=${posting.postingId}`}
                     className="inline-flex h-10 items-center rounded-control border border-hair px-3.5 text-[15px] font-semibold text-ink transition-[border-color] duration-200 ease-lfall hover:border-accent-fill"
                   >
                     복제해서 새 공고

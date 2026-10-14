@@ -2,6 +2,7 @@
 
 import { JobPosting, JobPostingDetail, PostingSection } from "@/lib/types";
 import { CAREERS, GAMES, STAFF_POSITIONS } from "@/lib/postings";
+import { toIso } from "@/components/ui/DatePicker";
 import { PostingForm, PostingFormValues } from "./PostingForm";
 
 /** 상세 응답의 sections[] 를 폼 블록으로 되돌립니다 */
@@ -58,6 +59,22 @@ export function PostingEditor({ posting }: { posting: JobPosting | JobPostingDet
       orgName={posting.org.name}
       initialStatus={posting.status === "CLOSED" ? "CLOSED" : "OPEN"}
       initial={toFormValues(posting)}
+    />
+  );
+}
+
+/** "복제해서 새 공고" — 내 공고 내용을 채운 등록 폼. 제목 뒤에 (복사), 마감일은 3주 뒤로 새로 잡습니다 */
+export function PostingCopyForm({ posting, orgName }: { posting: JobPosting | JobPostingDetail; orgName: string }) {
+  const base = toFormValues(posting);
+  return (
+    <PostingForm
+      mode="create"
+      orgName={orgName}
+      initial={{
+        ...base,
+        title: `${base.title} (복사)`,
+        deadline: base.always ? "" : toIso(new Date(Date.now() + 21 * 86400000)),
+      }}
     />
   );
 }

@@ -1,25 +1,46 @@
 import { redirect } from "next/navigation";
 import { FormTitleBand, GLASS_BG } from "@/components/FormTitleBand";
 import { PostingForm } from "@/components/postings/PostingForm";
-import { ApiError, auth, orgs, USE_MOCK } from "@/lib/api";
+import { PostingCopyForm } from "@/components/postings/PostingEditor";
+import { ApiError, auth, orgs, postings as postingsApi, USE_MOCK } from "@/lib/api";
+import { mockPostings } from "@/lib/mock-data";
 import { mockOrg } from "@/lib/mock-org";
+import { mockPostingDetail } from "@/lib/mock-posting-detail";
+import { JobPosting, JobPostingDetail } from "@/lib/types";
 
 export const metadata = { title: "공고 등록 · LFTALL" };
 
 // ORG 권한 전용 화면입니다. 로그인 쿠키가 없으면 middleware.ts 가 먼저 /login 으로 보냅니다.
 // 서버 모드: 쿠키가 만료됐으면 로그인으로, 구단 계정이 아니면 구단 계정 만들기로 보냅니다.
-async function myOrgName(): Promise<string> {
-  if (USE_MOCK) return mockOrg.name;
+async function myOrg(): Promise<{ orgId: string; name: string }> {
+  if (USE_MOCK) return mockOrg;
   const who = await auth.me().catch((e: unknown) => {
     if (e instanceof ApiError && e.status === 401) redirect("/login?next=/postings/new");
     throw e;
   });
   if (who.role !== "ORG") redirect("/me/org/new");
-  return (await orgs.me("")).name;
+  return orgs.me("");
 }
 
-export default async function NewPostingPage() {
-  const orgName = await myOrgName();
+/** ?from=<공고 id> — 복제할 원본. 내 구단 공고가 아니거나 못 불러오면 빈 폼으로 */
+async function copySource(from: string | undefined, orgId: string): Promise<JobPosting | JobPostingDetail | null> {
+  if (!from) return null;
+  if (USE_MOCK) {
+    return from === mockPostingDetail.postingId ? mockPostingDetail : mockPostings.find((p) => p.postingId === from) ?? null;
+  }
+  const p = await postingsApi.get(from).catch(() => null);
+  return p && p.org.orgId === orgId ? p : null;
+}
+
+export default async function NewPostingPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const from = (await searchParams).from;
+  const org = await myOrg();
+  const orgName = org.name;
+  const source = await copySource(Array.isArray(from) ? from[0] : from, org.orgId);
   return (
     <>
       <FormTitleBand>
@@ -41,7 +62,7 @@ export default async function NewPostingPage() {
       </FormTitleBand>
 
       <main className="mx-auto w-full max-w-[1280px] px-6 pb-24 pt-7">
-        <PostingForm orgName={orgName} />
+        {source ? <PostingCopyForm posting={source} orgName={orgName} /> : <PostingForm orgName={orgName} />}
       </main>
     </>
   );
