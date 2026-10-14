@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { AdminDashboard as Data, AuditTone, Metric } from "@/lib/admin";
+import { AdminDashboard as Data, AuditTone, Metric, adminTime } from "@/lib/admin";
+import { agoLabel } from "@/lib/clans";
 import { useAdmin } from "./AdminShell";
 import { EntityAvatar } from "@/components/EntityAvatar";
 
@@ -25,6 +26,14 @@ const TONE: Record<AuditTone, string> = {
 };
 const TODO_HREF = { verify: "/admin/verify", reports: "/admin/reports", members: "/admin/members?status=EXPIRING" } as const;
 
+/** "2026-10-05" (한국 날짜) → 그 날짜의 Date (막대 날짜 · 요일 계산용) */
+const dateOf = (ymd: string) => {
+  const [y, m, d] = ymd.split("-").map(Number);
+  return new Date(y, (m || 1) - 1, d || 1);
+};
+const dayLabel = (d: Date) =>
+  `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")} (${"일월화수목금토"[d.getDay()]})`;
+
 function Delta({ pct }: { pct: number }) {
   const up = pct >= 0;
   return (
@@ -45,12 +54,13 @@ export function AdminDashboard({ data }: { data: Data }) {
   const kpi = (k: Metric) => {
     const now = sum(k, -7);
     const prev = sum(k, -14, -7);
-    return { now, pct: Math.round(((now - prev) / prev) * 100) };
+    // 직전 7일이 0 이면 비율을 못 내니 0% 로
+    return { now, pct: prev ? Math.round(((now - prev) / prev) * 100) : 0 };
   };
 
   const vals = data.series[metric].slice(-range);
-  const max = Math.max(...vals);
-  const end = new Date(2026, 9, 5); // TODO: 서버 기준일
+  const max = Math.max(1, ...vals);
+  const end = dateOf(data.today); // 서버 기준일 (한국 날짜) — 마지막 막대
   const mIdx = METRICS.findIndex((m) => m[0] === metric);
 
   return (
@@ -59,7 +69,7 @@ export function AdminDashboard({ data }: { data: Data }) {
       <section className="grid gap-3">
         <div className="flex items-baseline gap-2.5">
           <h2 className="text-[26px] font-extrabold tracking-[-0.03em] text-ink">오늘 처리할 일</h2>
-          <span className="tabular text-[15px] text-dim">{data.today}</span>
+          <span className="tabular text-[15px] text-dim">{dayLabel(end)}</span>
         </div>
         <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(240px,1fr))]">
           {data.todos.map((t) => (
@@ -243,7 +253,9 @@ export function AdminDashboard({ data }: { data: Data }) {
                 <div className="flex items-center gap-1.5">
                   <span className="rounded-badge border border-hair bg-bg px-[7px] py-px text-[13px] font-bold text-ink">{r.kind}</span>
                   <span className={`text-[13px] font-bold ${r.urgent ? "text-danger" : "text-ink"}`}>{r.reason}</span>
-                  <span className="tabular ml-auto text-[13px] text-dim">{r.meta}</span>
+                  <span suppressHydrationWarning className="tabular ml-auto text-[13px] text-dim">
+                    {r.firstAt ? `${r.meta} · ${agoLabel(r.firstAt)}` : r.meta}
+                  </span>
                 </div>
                 <div className="flex items-center gap-2.5">
                   <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-ink">{r.target}</span>
@@ -271,7 +283,9 @@ export function AdminDashboard({ data }: { data: Data }) {
         <div className="grid">
           {data.audit.map((l, i) => (
             <div key={l.id} className={`grid grid-cols-[96px_minmax(0,1fr)_auto] items-center gap-3.5 px-1 py-3 ${i ? "border-t border-hair" : ""}`}>
-              <span className="tabular text-[13px] text-dim">{l.time}</span>
+              <span suppressHydrationWarning className="tabular text-[13px] text-dim">
+                {adminTime(l.time)}
+              </span>
               <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-[15px] text-ink">
                 <strong className="font-bold">{l.actor}</strong>
                 <span className={`rounded-badge px-[7px] py-px text-[13px] font-bold ${TONE[l.tone]}`}>{l.action}</span>
