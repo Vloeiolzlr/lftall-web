@@ -20,7 +20,8 @@ function toBlocks(sections: PostingSection[] | undefined): PostingFormValues["bl
 
 /** GET /api/postings/{id} 응답 → 폼 초기값 */
 export function toFormValues(posting: JobPosting | JobPostingDetail): PostingFormValues {
-  const isStaff = STAFF_POSITIONS.includes(posting.position);
+  // 서버는 kind 를 줍니다. 목업 중 kind 가 없는 공고는 직무 이름으로 판단
+  const isStaff = posting.kind ? posting.kind === "STAFF" : STAFF_POSITIONS.includes(posting.position);
   const game = GAMES.includes(posting.gameTitle) ? posting.gameTitle : "all";
   const tierText = posting.requiredTier ?? "";
   // 스태프 공고는 requiredTier 자리에 경력이 들어옵니다 ("경력 3년 이상")
