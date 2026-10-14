@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { approveVerification, rejectVerification } from "@/lib/api";
+import { ApiError, approveVerification, getVerifications, rejectVerification, USE_MOCK } from "@/lib/api";
+import { adminTime } from "@/lib/admin";
 import { daysSince, REJECT_REASONS, rejectTemplate, VERIFY_CHECKS, VerifyRequest, VerifyStatus } from "@/lib/admin-verify";
 import { useAdmin } from "./AdminShell";
 import { DocViewer } from "./DocViewer";
@@ -28,10 +29,12 @@ const field =
 
 const sortFor = (tab: VerifyStatus) => (a: VerifyRequest, b: VerifyRequest) =>
   tab === "PENDING" ? a.submittedAt.localeCompare(b.submittedAt) : b.submittedAt.localeCompare(a.submittedAt);
-const nowStamp = () => {
-  const d = new Date();
-  const p = (n: number) => String(n).padStart(2, "0");
-  return `${p(d.getMonth() + 1)}.${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+const firstPendingOf = (xs: VerifyRequest[]) => xs.filter((v) => v.status === "PENDING").sort(sortFor("PENDING"))[0];
+
+/** 서버 에러 코드 → 문구 (lftall-api #37) */
+const VERIFY_ERRORS: Record<string, string> = {
+  ALREADY_DECIDED: "이미 다른 관리자가 처리한 신청이에요. 목록을 다시 불러왔습니다.",
+  NOT_FOUND: "신청을 찾을 수 없어요. 목록을 다시 불러왔습니다.",
 };
 
 function ageBadge(v: VerifyRequest) {
@@ -76,7 +79,7 @@ export function VerifyBoard({ initial, focusOrg }: { initial: VerifyRequest[]; f
   // 사이드바 · 헤더 배지에 지금 대기 건수를 알립니다
   useEffect(() => setCount("admin:verify", items.filter((x) => x.status === "PENDING").length), [items]);
   const [tab, setTab] = useState<VerifyStatus>("PENDING");
-  const firstPending = [...initial].filter((v) => v.status === "PENDING").sort(sortFor("PENDING"))[0];
+  const firstPending = firstPendingOf(initial);
   const [selId, setSelId] = useState<string | null>(
     (focusOrg && initial.find((v) => v.orgId === focusOrg)?.verificationId) || firstPending?.verificationId || null
   );
@@ -127,13 +130,16 @@ export function VerifyBoard({ initial, focusOrg }: { initial: VerifyRequest[]; f
     setTick((t) => t + 1);
   };
 
-  // 처리 후 다음 대기 건으로
-  const settle = (id: string, patch: Partial<VerifyRequest>, text: string) => {
-    const next = items.map((v) => (v.verificationId === id ? { ...v, ...patch } : v));
+  // 처리 후 다음 대기 건으로 — 서버 모드는 목록을 다시 받아 처리자 · 시각 · 메모를 서버 값으로 맞춥니다
+  const show = (next: VerifyRequest[]) => {
     setItems(next);
-    const np = next.filter((v) => v.status === "PENDING").sort(sortFor("PENDING"))[0];
-    setSelId(np?.verificationId ?? null);
+    setSelId(firstPendingOf(next)?.verificationId ?? null);
     setTick((t) => t + 1);
+  };
+  const reload = async () => show(await getVerifications(null));
+  const settle = async (id: string, patch: Partial<VerifyRequest>, text: string) => {
+    if (USE_MOCK) show(items.map((v) => (v.verificationId === id ? { ...v, ...patch } : v)));
+    else await reload().catch(() => show(items.map((v) => (v.verificationId === id ? { ...v, ...patch } : v))));
     setChecked({});
     setApproveOpen(false);
     setRejectOpen(false);
@@ -145,14 +151,24 @@ export function VerifyBoard({ initial, focusOrg }: { initial: VerifyRequest[]; f
     say(text);
   };
 
+  const fail = async (e: unknown) => {
+    const code = e instanceof ApiError ? e.code ?? "" : "";
+    say(VERIFY_ERRORS[code] ?? (e instanceof ApiError ? e.message : "처리하지 못했습니다. 잠시 후 다시 시도해 주세요"));
+    if (!USE_MOCK && e instanceof ApiError && (e.status === 409 || e.status === 404)) {
+      setApproveOpen(false);
+      setRejectOpen(false);
+      await reload().catch(() => {});
+    }
+  };
+
   const onApprove = async () => {
     if (!sel || busy) return;
     setBusy(true);
     try {
       await approveVerification(null, sel.verificationId, memo.trim());
-      settle(sel.verificationId, { status: "APPROVED", decidedBy: actor, decidedAt: nowStamp(), decisionNote: memo.trim() || "서류 확인" }, `${sel.orgName} 인증을 승인했습니다`);
-    } catch {
-      say("처리하지 못했습니다. 잠시 후 다시 시도해 주세요");
+      await settle(sel.verificationId, { status: "APPROVED", decidedBy: actor, decidedAt: new Date().toISOString(), decisionNote: memo.trim() || "서류 확인" }, `${sel.orgName} 인증을 승인했습니다`);
+    } catch (e) {
+      await fail(e);
     } finally {
       setBusy(false);
     }
@@ -169,9 +185,9 @@ export function VerifyBoard({ initial, focusOrg }: { initial: VerifyRequest[]; f
     try {
       await rejectVerification(null, sel.verificationId, { reasons, message, allowResubmit });
       const note = reasons.join(" · ") + (allowResubmit ? " · 재제출 가능" : "");
-      settle(sel.verificationId, { status: "REJECTED", decidedBy: actor, decidedAt: nowStamp(), decisionNote: note }, `${sel.orgName} 인증을 반려했습니다`);
-    } catch {
-      say("처리하지 못했습니다. 잠시 후 다시 시도해 주세요");
+      await settle(sel.verificationId, { status: "REJECTED", decidedBy: actor, decidedAt: new Date().toISOString(), decisionNote: note }, `${sel.orgName} 인증을 반려했습니다`);
+    } catch (e) {
+      await fail(e);
     } finally {
       setBusy(false);
     }
@@ -228,7 +244,7 @@ export function VerifyBoard({ initial, focusOrg }: { initial: VerifyRequest[]; f
                     {v.resubmit && <span className="flex-none rounded-badge border border-hair px-1.5 text-[13px] font-semibold text-dim">재제출</span>}
                   </span>
                   <span className="mt-0.5 block text-[13px] text-dim">
-                    {v.status === "PENDING" ? `${v.game} · ${v.level} · 서류 ${v.docs.length}개` : `${v.decidedBy} · ${v.decidedAt}`}
+                    {v.status === "PENDING" ? `${v.game} · ${v.level} · 서류 ${v.docs.length}개` : `${v.decidedBy ?? "-"} · ${adminTime(v.decidedAt)}`}
                   </span>
                 </span>
                 <span className={`tabular flex-none rounded-badge px-[7px] py-0.5 text-[13px] font-bold ${a.cls}`}>{a.label}</span>
@@ -263,7 +279,7 @@ export function VerifyBoard({ initial, focusOrg }: { initial: VerifyRequest[]; f
                 </div>
               </div>
               <div className="tabular flex-none text-right text-[13px] leading-relaxed text-dim">
-                <div>{sel.submittedAt.replaceAll("-", ".")} 신청</div>
+                <div>{adminTime(sel.submittedAt, true)} 신청</div>
                 <div>{sel.applicantEmail}</div>
               </div>
             </div>
@@ -293,7 +309,7 @@ export function VerifyBoard({ initial, focusOrg }: { initial: VerifyRequest[]; f
                   <h3 className="text-[17px] font-extrabold tracking-[-0.02em] text-ink">제출 서류</h3>
                   <span className="tabular text-[13px] text-dim">{sel.docs.length}개</span>
                 </div>
-                <DocViewer docs={sel.docs} wide={wide} uploadedAt={sel.submittedAt.replaceAll("-", ".")} />
+                <DocViewer docs={sel.docs} wide={wide} uploadedAt={adminTime(sel.submittedAt, true)} />
               </section>
 
               <section>
@@ -352,7 +368,7 @@ export function VerifyBoard({ initial, focusOrg }: { initial: VerifyRequest[]; f
             ) : (
               <div className="flex flex-wrap items-center gap-2 border-t border-hair bg-surface px-6 py-3.5 text-[13px] text-dim">
                 <strong className="text-ink">{sel.decidedBy}</strong>
-                <span className="tabular">{sel.decidedAt}</span>
+                <span className="tabular">{adminTime(sel.decidedAt, true)}</span>
                 <span>{sel.decisionNote}</span>
               </div>
             )}

@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { approveClan, rejectClan } from "@/lib/api";
+import { ApiError, approveClan, getAdminClanApplications, rejectClan, USE_MOCK } from "@/lib/api";
+import { adminTime } from "@/lib/admin";
+import { daysSince } from "@/lib/admin-verify";
 import {
   ClanApplication,
   CLAN_REJECT_REASONS,
@@ -13,6 +15,7 @@ import {
   freshTeams,
   isLowActivity,
   leadGame,
+  serverAge,
 } from "@/lib/admin-clans";
 import { gameLogoOf } from "@/components/EntityAvatar";
 import { Dialog, Toast } from "@/components/ui/Dialog";
@@ -40,16 +43,10 @@ const primary =
   "inline-flex h-11 items-center rounded-control bg-accent-fill px-5 text-[15px] font-extrabold text-accent-fill-ink transition-[filter,opacity] duration-200 ease-lfall hover:brightness-95";
 const primaryShadow = { boxShadow: "0 0 0 1px var(--accent-fill), 0 8px 24px color-mix(in srgb, var(--accent-fill) 30%, transparent)" };
 
-// 기준일 — TODO: 서버 시각
-const TODAY = new Date(2026, 9, 5);
-const daysAgo = (iso: string) => {
-  const [y, m, d] = iso.split("-").map(Number);
-  return Math.round((+TODAY - +new Date(y, m - 1, d)) / 86400000);
-};
-const nowStamp = () => {
-  const d = new Date();
-  const p = (n: number) => String(n).padStart(2, "0");
-  return `${p(d.getMonth() + 1)}.${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+/** 서버 에러 코드 → 문구 (lftall-api #39) */
+const CLAN_ERRORS: Record<string, string> = {
+  ALREADY_DECIDED: "이미 다른 관리자가 처리한 신청이에요. 목록을 다시 불러왔습니다.",
+  NOT_FOUND: "신청을 찾을 수 없어요. 목록을 다시 불러왔습니다.",
 };
 
 function Logo({ game, className }: { game: string; className: string }) {
@@ -123,15 +120,19 @@ export function ClansReviewBoard({ initial }: { initial: ClanApplication[] }) {
     setTick((t) => t + 1);
   };
 
-  const decide = (id: string, patch: Partial<ClanApplication>, text: string) => {
-    setItems((xs) => {
-      const next = xs.map((c) => (c.clanId === id ? { ...c, ...patch } : c));
-      const pending = next.filter((c) => c.status === "PENDING").sort((a, b) => a.submittedAt.localeCompare(b.submittedAt))[0];
-      setSelId(pending ? pending.clanId : id);
-      if (!pending) setTab(patch.status ?? "PENDING");
-      return next;
-    });
+  // 다음 대기 건으로 — 없으면 방금 처리한 건을 그 탭에서 보여 줍니다
+  const show = (next: ClanApplication[], id?: string, status?: ClanReviewStatus) => {
+    setItems(next);
+    const pending = next.filter((c) => c.status === "PENDING").sort((a, b) => a.submittedAt.localeCompare(b.submittedAt))[0];
+    setSelId(pending ? pending.clanId : id ?? null);
+    if (!pending && status) setTab(status);
     setTick((t) => t + 1);
+  };
+  // 서버 모드는 목록을 다시 받아 처리자 · 시각 · 결정 문구를 서버 값으로 맞춥니다
+  const decide = async (id: string, patch: Partial<ClanApplication>, text: string) => {
+    const local = () => show(items.map((c) => (c.clanId === id ? { ...c, ...patch } : c)), id, patch.status);
+    if (USE_MOCK) local();
+    else await getAdminClanApplications(null).then((next) => show(next, id, patch.status), local);
     setModal(null);
     say(text);
   };
@@ -141,8 +142,13 @@ export function ClansReviewBoard({ initial }: { initial: ClanApplication[] }) {
     setBusy(true);
     try {
       await fn();
-    } catch {
-      say("처리하지 못했습니다. 잠시 후 다시 시도해 주세요");
+    } catch (e) {
+      const code = e instanceof ApiError ? e.code ?? "" : "";
+      say(CLAN_ERRORS[code] ?? (e instanceof ApiError ? e.message : "처리하지 못했습니다. 잠시 후 다시 시도해 주세요"));
+      if (!USE_MOCK && e instanceof ApiError && (e.status === 409 || e.status === 404)) {
+        setModal(null);
+        await getAdminClanApplications(null).then((next) => show(next), () => {});
+      }
     } finally {
       setBusy(false);
     }
@@ -152,7 +158,7 @@ export function ClansReviewBoard({ initial }: { initial: ClanApplication[] }) {
     sel &&
     run(async () => {
       await approveClan(null, sel.clanId, memo.trim());
-      decide(sel.clanId, { status: "APPROVED", decidedAt: nowStamp(), decision: actor + (memo.trim() ? ` · ${memo.trim()}` : "") }, `[${sel.tag}] ${sel.name} 클랜을 승인했습니다`);
+      await decide(sel.clanId, { status: "APPROVED", decidedAt: new Date().toISOString(), decision: actor + (memo.trim() ? ` · ${memo.trim()}` : "") }, `[${sel.tag}] ${sel.name} 클랜을 승인했습니다`);
     });
   const onReject = () => {
     if (!sel) return;
@@ -162,9 +168,9 @@ export function ClansReviewBoard({ initial }: { initial: ClanApplication[] }) {
     }
     run(async () => {
       await rejectClan(null, sel.clanId, { reasons, message, allowResubmit: resubmit });
-      decide(
+      await decide(
         sel.clanId,
-        { status: "REJECTED", decidedAt: nowStamp(), decision: `${actor} · ${reasons.join(" · ")} · ${resubmit ? "재신청 가능" : "재신청 불가"}` },
+        { status: "REJECTED", decidedAt: new Date().toISOString(), decision: `${actor} · ${reasons.join(" · ")} · ${resubmit ? "재신청 가능" : "재신청 불가"}` },
         `[${sel.tag}] ${sel.name} 신청을 반려했습니다`
       );
     });
@@ -203,7 +209,7 @@ export function ClansReviewBoard({ initial }: { initial: ClanApplication[] }) {
         <div className={`grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2 ${wide ? "sticky top-[88px]" : ""}`}>
           {list.map((c) => {
             const on = sel?.clanId === c.clanId;
-            const d = daysAgo(c.submittedAt);
+            const d = daysSince(c.submittedAt);
             const pend = c.status === "PENDING";
             const risk = clanRisks(c);
             return (
@@ -237,7 +243,7 @@ export function ClansReviewBoard({ initial }: { initial: ClanApplication[] }) {
                     !pend ? "bg-surface-2 text-dim" : d >= 3 ? "bg-danger-soft text-danger" : d === 0 ? "bg-accent-soft text-accent" : "bg-surface-2 text-dim"
                   }`}
                 >
-                  {pend ? (d === 0 ? "오늘" : `${d}일${d >= 3 ? " 경과" : ""}`) : (c.decidedAt ?? "").split(" ")[0]}
+                  {pend ? (d === 0 ? "오늘" : `${d}일${d >= 3 ? " 경과" : ""}`) : adminTime(c.decidedAt).split(" ")[0]}
                 </span>
               </button>
             );
@@ -281,13 +287,13 @@ export function ClansReviewBoard({ initial }: { initial: ClanApplication[] }) {
             <div className="grid gap-[22px] px-6 py-[22px]">
               {sel.status === "REJECTED" && (
                 <div className="grid gap-1 rounded-control border border-danger bg-danger-soft px-3.5 py-3">
-                  <strong className="tabular text-[15px] font-extrabold text-danger">반려됨 · {sel.decidedAt}</strong>
+                  <strong className="tabular text-[15px] font-extrabold text-danger">반려됨 · {adminTime(sel.decidedAt, true)}</strong>
                   <span className="text-[13px] text-ink">{sel.decision}</span>
                 </div>
               )}
               {sel.status === "APPROVED" && (
                 <div className="grid gap-1 rounded-control bg-accent-soft px-3.5 py-3">
-                  <strong className="tabular text-[15px] font-extrabold text-accent">인증 클랜 · {sel.decidedAt}</strong>
+                  <strong className="tabular text-[15px] font-extrabold text-accent">인증 클랜 · {adminTime(sel.decidedAt, true)}</strong>
                   <span className="text-[13px] text-ink">{sel.decision}</span>
                 </div>
               )}
@@ -377,7 +383,7 @@ export function ClansReviewBoard({ initial }: { initial: ClanApplication[] }) {
               <section>
                 <div className="mb-2.5 flex flex-wrap items-baseline gap-2">
                   <h3 className={h3}>디스코드 자동 확인</h3>
-                  <span className="tabular text-[13px] text-dim">{sel.discord.checkedAt} 봇 확인</span>
+                  <span className="tabular text-[13px] text-dim">{adminTime(sel.discord.checkedAt)} 봇 확인</span>
                 </div>
                 <div className="mb-2.5 flex flex-wrap items-center gap-3 rounded-card border border-hair bg-surface px-4 py-3.5">
                   <span className="flex h-11 w-11 flex-none items-center justify-center rounded-[14px] bg-[#5865F2] text-[15px] font-extrabold text-white">
@@ -394,8 +400,8 @@ export function ClansReviewBoard({ initial }: { initial: ClanApplication[] }) {
                   {(
                     [
                       ["클랜원", `${sel.discord.members}명`, sel.discord.members < 10],
-                      ["서버 생성", sel.discord.age, sel.discord.isNew],
-                      ["최근 7일 메시지", `${sel.discord.msgs7d.toLocaleString("ko-KR")}건`, sel.discord.msgs7d < 30],
+                      ["서버 생성", serverAge(sel.discord.createdAt), sel.discord.isNew],
+                      ["최근 7일 활동", sel.discord.recentActivity ? "있음" : "없음", !sel.discord.recentActivity],
                       ["클랜장 권한", sel.discord.inviter.includes("주인") ? "서버 주인" : "관리자", false],
                     ] as const
                   ).map(([k, v, warn]) => (
@@ -430,7 +436,7 @@ export function ClansReviewBoard({ initial }: { initial: ClanApplication[] }) {
                           ? `비슷한 이름: ${sel.similar.join(", ")}`
                           : "비슷한 이름의 구단·클랜이 없어요"
                         : r.key === "activity"
-                          ? `생성 ${sel.discord.age} · 최근 7일 메시지 ${sel.discord.msgs7d}건${low ? " — 활동이 적어요" : ""}`
+                          ? `생성 ${serverAge(sel.discord.createdAt)} · 최근 7일 활동 ${sel.discord.recentActivity ? "있음" : "없음"}${low ? " — 활동이 적어요" : ""}`
                           : r.note;
                     const warn = (r.key === "impersonate" && sel.similar.length > 0) || (r.key === "activity" && low);
                     return (
@@ -469,7 +475,7 @@ export function ClansReviewBoard({ initial }: { initial: ClanApplication[] }) {
                   {(
                     [
                       ["클랜장", sel.applicant],
-                      ["신청일", sel.submittedAt.replaceAll("-", ".")],
+                      ["신청일", adminTime(sel.submittedAt, true)],
                       ["신청 종류", sel.kind === "ADD_TEAM" ? "팀 추가 (인증 클랜)" : "새 클랜"],
                       ["시작 위치", "새 팀마다 레이팅 1,000 · 배치 5경기"],
                     ] as const
