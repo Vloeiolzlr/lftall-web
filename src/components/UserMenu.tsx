@@ -4,17 +4,19 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { applicantSummary } from "@/lib/applications";
+import { getPublicNotices, orgs, USE_MOCK } from "@/lib/api";
 import { mockPostings } from "@/lib/mock-data";
-import { logout as endSession, SessionUser } from "@/lib/session";
+import { logout as endSession, readSession, SessionUser } from "@/lib/session";
 import { isNewNotice, mockPublicNotices } from "@/lib/notices";
+import { applicantsOf, MyPosting } from "@/components/me/OrgPostingsBoard";
 
 type Item = { href: string; label: string; badge?: string };
 
-// 새 지원 건수 — 실서비스: GET /api/org/me/summary { newApplicants }
-// 새 공지 수 — 실서비스: GET /api/notices?since=마지막 확인 시각 (또는 GET /api/me/summary)
-const newNoticeCount = () => mockPublicNotices.filter((n) => isNewNotice(n)).length;
+// 새 공지 수 — 3일 안에 올라온 공지 (서버: GET /api/notices)
+// 새 지원 건수 — 24시간 안에 지원이 들어온 내 공고 수 (서버: GET /api/orgs/me/postings 의 hasNewApplicants)
+const mockNoticeCount = () => mockPublicNotices.filter((n) => isNewNotice(n)).length;
 
-function newApplicantCount() {
+function mockApplicantCount() {
   return mockPostings.filter((p) => p.org.orgId === "o1" && applicantSummary(p.postingId).hasNew).length;
 }
 
@@ -23,9 +25,31 @@ export function UserMenu({ user }: { user: SessionUser }) {
   const wrap = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
   const isOrg = user.role === "ORG";
-  const fresh = isOrg ? newApplicantCount() : 0;
-  const notices = newNoticeCount();
+  const [fresh, setFresh] = useState(() => (USE_MOCK && isOrg ? mockApplicantCount() : 0));
+  const [notices, setNotices] = useState(() => (USE_MOCK ? mockNoticeCount() : 0));
   const noticeBadge = notices ? `새 글 ${notices}` : undefined;
+
+  // 서버 모드: 새 공지는 한 번, 새 지원은 화면을 옮길 때마다 다시 받아요 (실패하면 배지 없음)
+  useEffect(() => {
+    if (USE_MOCK) return;
+    let live = true;
+    getPublicNotices()
+      .then((list) => live && setNotices(list.filter((n) => isNewNotice(n)).length))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, []);
+  useEffect(() => {
+    if (USE_MOCK || !isOrg) return;
+    let live = true;
+    (orgs.myPostings(readSession()?.accessToken ?? "") as Promise<MyPosting[]>)
+      .then((list) => live && setFresh(list.filter((p) => applicantsOf(p).hasNew).length))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [isOrg, pathname]);
 
   // 페이지가 바뀌면 닫기
   useEffect(() => {

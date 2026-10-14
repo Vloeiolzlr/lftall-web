@@ -11,7 +11,11 @@ import { EntityAvatar } from "@/components/EntityAvatar";
 import { readSession } from "@/lib/session";
 
 type Tab = "OPEN" | "CLOSED" | "ALL";
-export type MyPosting = JobPosting & { views: number };
+/** GET /api/orgs/me/postings — 조회수 · 지원 집계(취소 제외 수 · 24시간 안 새 지원)가 붙어 옵니다. 목업은 집계가 없어 mockApplications 로 셉니다 */
+export type MyPosting = JobPosting & { views: number; applicantCount?: number; hasNewApplicants?: boolean };
+
+export const applicantsOf = (p: MyPosting) =>
+  p.applicantCount === undefined ? applicantSummary(p.postingId) : { count: p.applicantCount, hasNew: !!p.hasNewApplicants };
 
 const ddayClass = {
   urgent: "bg-danger-soft text-danger",
@@ -261,8 +265,8 @@ export function OrgPostingsBoard({ org, postings }: { org: OrgSummary; postings:
                     className="-mx-2 -my-1 block min-w-16 rounded-control px-2 py-1 text-right transition-colors duration-200 ease-lfall hover:bg-accent-soft"
                   >
                     <div className="flex items-center justify-end gap-1.5">
-                      {applicantSummary(p.postingId).hasNew && <span className="block h-1.5 w-1.5 rounded-full bg-accent-fill" aria-label="새 지원" />}
-                      <span className="tabular text-[17px] font-bold text-accent">{applicantSummary(p.postingId).count}</span>
+                      {applicantsOf(p).hasNew && <span className="block h-1.5 w-1.5 rounded-full bg-accent-fill" aria-label="새 지원" />}
+                      <span className="tabular text-[17px] font-bold text-accent">{applicantsOf(p).count}</span>
                     </div>
                     <div className="mt-0.5 text-[13px] text-dim">지원자</div>
                   </Link>
