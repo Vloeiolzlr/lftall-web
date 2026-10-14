@@ -359,7 +359,15 @@ export function AuthForm({ mode: initialMode = "login" }: { mode?: Mode }) {
                 className="mt-0.5 h-4 w-4 accent-accent-fill"
               />
               <span>
-                이용약관 및 개인정보 처리방침에 동의합니다.{" "}
+                {/* 링크는 새 탭 — 쓰던 가입 내용이 그대로 남습니다 (label 안의 링크를 눌러도 체크는 바뀌지 않음) */}
+                <a href="/terms" target="_blank" rel="noopener noreferrer" className="font-semibold text-accent underline underline-offset-2">
+                  이용약관
+                </a>{" "}
+                및{" "}
+                <a href="/privacy" target="_blank" rel="noopener noreferrer" className="font-semibold text-accent underline underline-offset-2">
+                  개인정보처리방침
+                </a>
+                에 동의하며, 만 14세 이상입니다.{" "}
                 {errors.agree && <strong className="text-danger">{errors.agree}</strong>}
               </span>
             </label>
