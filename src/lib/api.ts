@@ -772,6 +772,13 @@ export async function kickClanMember(token: string | null, id: string, playerId:
   await request<void>(`/api/clans/${id}/members/${playerId}`, { method: "DELETE", token });
 }
 
+/** DELETE /api/clans/{id}/members/me — 클랜원 · 운영진 본인 탈퇴 (클랜장은 409 LEADER_CANNOT_LEAVE).
+ *  모든 게임 팀 명단에서 빠지고, 팀장이었다면 그 팀 팀장은 클랜장으로 */
+export async function leaveClan(token: string | null, id: string): Promise<void> {
+  if (USE_MOCK) return;
+  await request<void>(`/api/clans/${id}/members/me`, { method: "DELETE", token });
+}
+
 /** POST /api/clans/{id}/transfer { playerId } — 나는 운영진이 됩니다 */
 export async function transferClanLeader(token: string | null, id: string, playerId: string): Promise<void> {
   if (USE_MOCK) return;

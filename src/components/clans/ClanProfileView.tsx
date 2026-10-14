@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ApiError, USE_MOCK, cancelClanJoinRequest, decideClanJoinRequest, discordConnectUrl, linkDiscord, sendClanJoinRequest } from "@/lib/api";
+import { ApiError, USE_MOCK, cancelClanJoinRequest, decideClanJoinRequest, discordConnectUrl, leaveClan, linkDiscord, sendClanJoinRequest } from "@/lib/api";
 import { agoLabel, CLAN_ROLE_LABEL, ClanDivision, ClanMember, ClanProfile, ClanRole, ClanViewer, DivisionRecruit, divisionsOf, JoinRequest } from "@/lib/clans";
 import { GAME_CONFIG } from "@/lib/games";
 import { GameTitle } from "@/lib/types";
@@ -45,10 +45,13 @@ function Avatar({ game, className }: { game: string; className: string }) {
 export function ClanProfileView({
   clan,
   viewer,
+  myRole,
   me,
 }: {
   clan: ClanProfile;
   viewer: ClanViewer;
+  /** 내 역할 — viewer "leader" 는 클랜장 · 운영진을 함께 뜻해서, 운영진 탈퇴 버튼 · 문구에 씁니다 */
+  myRole?: ClanRole;
   /** 가입 신청 창을 채울 내 프로필 값 · 연결된 디스코드 아이디(없으면 미연결) */
   /** 내 프로필 — games 에 게임별 [포지션, 티어] 가 있으면 가입 신청에 미리 채웁니다 */
   me?: { position?: string; tier?: string; discord?: string; games?: Partial<Record<GameTitle, [string, string]>> };
@@ -78,6 +81,8 @@ export function ClanProfileView({
   const asideRec = recOf(asideDiv);
   const isLeader = viewer === "leader";
   const isMember = viewer === "member" || isLeader;
+  // 클랜장은 탈퇴 대신 위임 · 해체 (서버도 409 LEADER_CANNOT_LEAVE)
+  const canLeave = viewer === "member" || (isLeader && myRole === "STAFF");
 
   const [tab, setTab] = useState<Tab>("members");
   const [tick, setTick] = useState(0);
@@ -103,6 +108,7 @@ export function ClanProfileView({
   const [dcJustLinked, setDcJustLinked] = useState(false);
   const [wide, setWide] = useState(true);
   const [toast, setToast] = useState<string | null>(null);
+  const [leaveOpen, setLeaveOpen] = useState(false);
   const toastT = useRef<ReturnType<typeof setTimeout>>();
   const rowT = useRef<ReturnType<typeof setTimeout>>();
 
@@ -205,13 +211,30 @@ export function ClanProfileView({
     say("가입 신청을 취소했어요");
   };
 
+  const leave = async () => {
+    setBusy(true);
+    try {
+      await leaveClan(null, clan.clanId);
+    } catch (e) {
+      setBusy(false);
+      setLeaveOpen(false);
+      say(errText(e, "탈퇴하지 못했어요. 잠시 후 다시 시도해 주세요"));
+      return;
+    }
+    setLeaveOpen(false);
+    say(`[${clan.tag}] ${clan.name}에서 탈퇴했어요`);
+    // 보는 사람 · 상단 메뉴가 바뀌므로 새로 읽습니다 (목업은 그대로)
+    if (!USE_MOCK) setTimeout(() => window.location.assign(`/clans/${clan.clanId}`), 900);
+    else setBusy(false);
+  };
+
   const ctaNote =
     viewer === "guest"
       ? "선수 프로필이 있어야 신청할 수 있어요"
       : viewer === "org"
         ? "선수 계정만 클랜에 가입할 수 있어요"
       : isLeader
-        ? "클랜장"
+        ? myRole === "STAFF" ? "운영진" : "클랜장"
         : isMember
           ? "디스코드 · 내전 일정은 클랜 관리에서"
           : pending
@@ -311,6 +334,11 @@ export function ClanProfileView({
                     <span className="tabular rounded-full bg-accent-fill-ink px-[7px] py-px text-[13px] font-extrabold text-accent-fill">{requests.length}</span>
                   )}
                 </Link>
+              )}
+              {canLeave && (
+                <button type="button" onClick={() => setLeaveOpen(true)} className="text-[13px] font-bold text-dim transition-colors duration-200 hover:text-danger">
+                  클랜 탈퇴
+                </button>
               )}
               {viewer === "player" && !pending && !discord && (
                 <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-ink">
@@ -862,6 +890,31 @@ export function ClanProfileView({
               {busy ? "보내는 중…" : "신청 보내기"}
             </button>
             <button type="button" onClick={() => setJoinOpen(false)} className={ghost}>
+              취소
+            </button>
+          </div>
+        </Dialog>
+      )}
+
+      {leaveOpen && (
+        <Dialog onClose={() => !busy && setLeaveOpen(false)} maxWidth={440} label="클랜 탈퇴">
+          <h2 className="text-[17px] font-extrabold text-ink">
+            [{clan.tag}] {clan.name}에서 탈퇴할까요?
+          </h2>
+          <p className="mt-2 text-[15px] leading-relaxed text-ink">
+            모든 게임 팀 명단에서 빠지고, 디스코드 클랜원 역할도 회수돼요. 팀장이었다면 그 팀 팀장은 클랜장이 맡아요.
+          </p>
+          <p className="mt-1.5 text-[13px] text-dim">다시 들어오려면 가입 신청을 새로 보내야 해요.</p>
+          <div className="mt-5 flex flex-wrap gap-2.5">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={leave}
+              className="inline-flex h-[46px] items-center rounded-control bg-danger px-[22px] text-[15px] font-extrabold text-white transition-[filter] duration-200 ease-lfall hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-45"
+            >
+              {busy ? "처리 중…" : "탈퇴하기"}
+            </button>
+            <button type="button" disabled={busy} onClick={() => setLeaveOpen(false)} className={ghost}>
               취소
             </button>
           </div>

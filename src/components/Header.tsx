@@ -7,7 +7,8 @@ import { ThemeToggle } from "./ThemeToggle";
 import { Logo } from "./Logo";
 import { UserMenu } from "./UserMenu";
 import { NotificationBell } from "./notifications/NotificationBell";
-import { useSessionUser } from "@/lib/session";
+import { readSession, useSessionUser } from "@/lib/session";
+import { getMyClanRole } from "@/lib/api";
 import { useCount } from "@/lib/counts";
 
 const BASE_NAV = [
@@ -18,12 +19,15 @@ const BASE_NAV = [
 type MenuItem = { href: string; label: string; sub: string; exact?: boolean; badge?: number; login?: boolean; also?: string[]; group?: string };
 
 // 클랜 쪽 화면은 "클랜 ▾" 하나로 묶습니다 — 신청함도 여기 (대전 · 용병 · 가입 신청이 모이는 곳)
-const clanMenu = (pending: number): MenuItem[] => [
+// 그냥 클랜원은 관리 화면 대신 "내 클랜"(클랜 페이지 · 탈퇴) — 클랜장 · 운영진 · 클랜 없음은 "내 클랜 관리"
+const clanMenu = (pending: number, member: boolean): MenuItem[] => [
   { href: "/clans", label: "클랜 둘러보기", sub: "찾기 · 랭킹 · 클랜원 모집", exact: true, also: ["/clans/ranking", "/clans/recruit"], group: "둘러보기" },
   { href: "/clans/board", group: "내 활동", label: "대전 게시판", sub: "대전 · 승강전 신청 · 용병 구하기" },
   { href: "/clans/war", label: "클랜대전", sub: "잡힌 경기 · 결과 입력 · 레이팅" },
   { href: "/inbox", label: "신청함", sub: "받은 · 보낸 신청 수락 · 거절", badge: pending, login: true },
-  { href: "/me/clan", label: "내 클랜 관리", sub: "클랜장 · 운영진", login: true },
+  member
+    ? { href: "/clans/me", label: "내 클랜", sub: "클랜 정보 · 탈퇴", login: true }
+    : { href: "/me/clan", label: "내 클랜 관리", sub: "클랜장 · 운영진", login: true },
 ];
 // 구단으로 로그인하면 "구단 ▾" 이 생깁니다
 const ORG_MENU: MenuItem[] = [
@@ -116,8 +120,19 @@ export function Header() {
   // 답을 기다리는 받은 신청 수 — 신청함에서 처리하면 바로 줄어요
   const pending = useCount("inbox");
   const n = user ? pending : 0;
-  const clanItems = clanMenu(n).filter((m) => !m.login || user);
   const isOrg = user?.role === "ORG";
+  // 내 클랜 역할 — 로그인한 선수만 묻습니다 (목업은 LEADER)
+  const [clanRole, setClanRole] = useState<"LEADER" | "STAFF" | "MEMBER" | null>(null);
+  const isPlayer = user?.role === "PLAYER";
+  useEffect(() => {
+    if (!isPlayer) return setClanRole(null);
+    let live = true;
+    getMyClanRole(readSession()?.accessToken ?? null).then((r) => live && setClanRole(r));
+    return () => {
+      live = false;
+    };
+  }, [isPlayer]);
+  const clanItems = clanMenu(n, clanRole === "MEMBER").filter((m) => !m.login || user);
 
   return (
     <header className="sticky top-0 z-10 border-b border-hair bg-bg">
