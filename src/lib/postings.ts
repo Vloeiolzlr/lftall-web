@@ -60,6 +60,12 @@ export interface PostingFilters {
   includeClosed: boolean;
 }
 
+/** 서버 모드 탭 건수 — 구분(선수 · 스태프) · 레벨(전체 · 프로 · 아마추어) 탭을 눌렀을 때 나올 공고 수 */
+export interface PostingCounts {
+  kind: Record<PostingKind, number>;
+  level: Record<"all" | PostingLevel, number>;
+}
+
 export const EMPTY_FILTERS: PostingFilters = {
   query: "",
   kind: "PLAYER",
@@ -121,6 +127,15 @@ export function byDeadline(a: JobPosting, b: JobPosting) {
 function localDay(iso: string) {
   const [y, m, d] = iso.split("-").map(Number);
   return new Date(y, m - 1, d);
+}
+
+/** 서버 시각(UTC ISO "2026-10-12T04:20:15Z") → 내 시간대 날짜 "2026-10-12". 이미 날짜만 있으면 그대로 (목업) */
+export function dayOf(iso: string) {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  const two = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
 }
 
 /** 시각이 아니라 날짜(자정) 기준으로만 비교해, 렌더 시간에 따라 라벨이 바뀌지 않게 합니다. */
