@@ -5,6 +5,11 @@ const API = process.env.NEXT_PUBLIC_API_BASE_URL;
 
 const nextConfig = {
   reactStrictMode: true,
+  // 다른 화면으로 갔다 돌아올 때 30초 동안 예전 화면을 다시 쓰던 캐시를 끕니다 (Next 14.2 기본값 30초).
+  // 공고 · 프로필을 고친 뒤 새로고침 없이 바로 바뀐 내용이 보입니다. 뒤로 가기는 그대로 빠릅니다.
+  experimental: {
+    staleTimes: { dynamic: 0 },
+  },
   // 화면(3000)으로 온 /api · /oauth2 요청을 서버로 넘깁니다.
   // 브라우저 입장에서는 같은 주소라 로그인 쿠키가 그대로 오가고, CORS 설정도 필요 없어요.
   async rewrites() {
