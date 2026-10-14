@@ -4,6 +4,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  ApiError,
+  USE_MOCK,
+  addClanDivision,
   decideClanJoinRequest,
   disbandClan,
   kickClanMember,
@@ -12,6 +15,7 @@ import {
   updateClanSettings,
 } from "@/lib/api";
 import {
+  agoLabel,
   CLAN_ROLE_LABEL,
   CLAN_SERVERS,
   CLAN_START_RATING,
@@ -26,6 +30,7 @@ import {
   divisionsOf,
   isClanTag,
   ManageJoinRequest,
+  monthLabel,
   settingsOf,
 } from "@/lib/clans";
 import { GAME_CONFIG, GAME_LIST, tierAtLeast } from "@/lib/games";
@@ -150,7 +155,11 @@ export function ClanManageBoard({
   const dirty = (Object.keys(saved) as (keyof ClanSettings)[]).some((k) => JSON.stringify(draft[k]) !== JSON.stringify(saved[k]));
   const set = (p: Partial<ClanSettings>) => setDraft((d) => ({ ...d, ...p }));
   const anim = `${tick % 2 ? "lf-in-b" : "lf-in-a"} .3s ${EASE} both`;
-  const recOf = (s: ClanSettings, g: GameTitle): DivisionRecruit => s.recruit[g] ?? { open: false, want: [], minTier: GAME_CONFIG[g].defaultMinTier };
+  // 서버가 최소 티어를 비워 보낼 수 있어 게임 기본값으로 채움
+  const recOf = (s: ClanSettings, g: GameTitle): DivisionRecruit => {
+    const r = s.recruit[g];
+    return r ? { open: r.open, want: r.want ?? [], minTier: r.minTier || GAME_CONFIG[g].defaultMinTier } : { open: false, want: [], minTier: GAME_CONFIG[g].defaultMinTier };
+  };
   const rec = div ? recOf(draft, div.game) : null;
   const setRec = (p: Partial<DivisionRecruit>) => div && setDraft((d) => ({ ...d, recruit: { ...d.recruit, [div.game]: { ...recOf(d, div.game), ...p } } }));
   const reqGame = (r: ManageJoinRequest) => r.game ?? clan.game;
@@ -177,9 +186,17 @@ export function ClanManageBoard({
     setMenu(null);
   };
 
-  const decide = (r: ManageJoinRequest, ok: boolean) => {
+  const errText = (e: unknown, fallback = "처리하지 못했어요. 잠시 후 다시 시도해 주세요") => (e instanceof ApiError ? e.message : fallback);
+
+  const decide = async (r: ManageJoinRequest, ok: boolean) => {
+    try {
+      await decideClanJoinRequest(null, clan.clanId, r.requestId, ok);
+    } catch (e) {
+      // 409 ALREADY_IN_CLAN_GAME · REQUEST_NOT_PENDING 등은 서버 문구 그대로
+      say(errText(e));
+      return;
+    }
     setLeaving(r.requestId);
-    decideClanJoinRequest(null, clan.clanId, r.requestId, ok).catch(() => say("처리하지 못했어요. 잠시 후 다시 시도해 주세요"));
     clearTimeout(rowT.current);
     rowT.current = setTimeout(() => {
       setLeaving(null);
@@ -187,7 +204,7 @@ export function ClanManageBoard({
       if (ok)
         setMembers((xs) => [
           ...xs,
-          { playerId: r.playerId, nickname: r.nickname, role: "MEMBER", position: r.position, tier: r.tier, matches: 0, joinedAt: new Date().toISOString().slice(0, 7).replace("-", "."), games: { [reqGame(r)]: [r.position, r.tier] } },
+          { playerId: r.playerId, nickname: r.nickname, role: "MEMBER", position: r.position, tier: r.tier, matches: 0, joinedAt: new Date().toISOString(), games: { [reqGame(r)]: [r.position, r.tier] } },
         ]);
       say(ok ? `${r.nickname}님을 ${reqGame(r)} 팀으로 받았어요 · 디스코드 초대와 팀 역할을 보냈어요` : `${r.nickname}님의 신청을 거절했어요`);
     }, 220);
@@ -198,14 +215,48 @@ export function ClanManageBoard({
       say("태그는 영문·숫자 2~5자로 입력해 주세요");
       return;
     }
+    // 바뀐 칸만 보냄 — 서버는 보낸 칸만 바꾸고, 이름 · 태그를 보내면 30일 제한을 셈 (운영진은 정보 칸을 보내면 403)
+    const body: Partial<ClanSettings> = {};
+    (Object.keys(draft) as (keyof ClanSettings)[]).forEach((k) => {
+      if (JSON.stringify(draft[k]) !== JSON.stringify(saved[k])) Object.assign(body, { [k]: draft[k] });
+    });
+    if (body.recruit) {
+      const changed = (Object.keys(draft.recruit) as GameTitle[]).filter((g) => JSON.stringify(draft.recruit[g]) !== JSON.stringify(saved.recruit[g]));
+      body.recruit = Object.fromEntries(changed.map((g) => [g, draft.recruit[g]]));
+    }
+    if (Object.keys(body).length === 0) return;
     setBusy(true);
     try {
-      await updateClanSettings(null, clan.clanId, draft);
+      await updateClanSettings(null, clan.clanId, body);
       setSaved(draft);
       setPosError(false);
       say("저장했어요");
-    } catch {
-      say("저장하지 못했어요. 잠시 후 다시 시도해 주세요");
+    } catch (e) {
+      // 409 NAME_CHANGE_TOO_SOON · CLAN_TAG_TAKEN 등
+      say(errText(e, "저장하지 못했어요. 잠시 후 다시 시도해 주세요"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // 팀별 모집 — 클랜원 탭에서 팀을 고르면 바로 저장 (운영진도 가능)
+  const recDirty = !!div && JSON.stringify(recOf(draft, div.game)) !== JSON.stringify(recOf(saved, div.game));
+  const saveRec = async () => {
+    if (!div || busy) return;
+    const g = div.game;
+    const r = recOf(draft, g);
+    if (r.open && r.want.length === 0) {
+      setPosError(true);
+      return;
+    }
+    setBusy(true);
+    try {
+      await updateClanSettings(null, clan.clanId, { recruit: { [g]: r } });
+      setSaved((s) => ({ ...s, recruit: { ...s.recruit, [g]: r } }));
+      setPosError(false);
+      say(r.open ? `${g} 팀 모집을 열었어요 · 클랜 페이지에서 가입 신청을 받아요` : `${g} 팀 모집을 닫았어요`);
+    } catch (e) {
+      say(errText(e, "저장하지 못했어요. 잠시 후 다시 시도해 주세요"));
     } finally {
       setBusy(false);
     }
@@ -250,8 +301,8 @@ export function ClanManageBoard({
         return;
       }
       setConfirm(null);
-    } catch {
-      say("처리하지 못했어요. 잠시 후 다시 시도해 주세요");
+    } catch (e) {
+      say(errText(e));
     } finally {
       setBusy(false);
     }
@@ -377,6 +428,73 @@ export function ClanManageBoard({
         <div key={`${tab}-${tick}`} className="grid gap-4" style={{ animation: anim }}>
           {tab === "members" && (
             <>
+              {div && rec && (
+                <section className={`${card} grid gap-3.5 p-5`}>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <div className="min-w-[220px] flex-1">
+                      <Switch
+                        on={rec.open}
+                        onClick={() => {
+                          setRec({ open: !rec.open });
+                          setPosError(false);
+                        }}
+                      >
+                        <span>
+                          <span className="block text-[15px] font-extrabold text-ink">{div.game} 팀 모집</span>
+                          <span className="mt-0.5 block text-[13px] text-dim">
+                            {rec.open ? "클랜 페이지에서 이 팀으로 가입 신청을 받아요" : "꺼 두면 클랜 페이지에서 이 팀으로 신청할 수 없어요"}
+                          </span>
+                        </span>
+                      </Switch>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={!recDirty || busy}
+                      onClick={saveRec}
+                      className="inline-flex h-10 flex-none items-center rounded-control bg-accent-fill px-4 text-[15px] font-extrabold text-accent-fill-ink transition-[filter,opacity] duration-200 ease-lfall hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-45"
+                    >
+                      {busy ? "저장 중…" : "모집 설정 저장"}
+                    </button>
+                  </div>
+                  {rec.open && (
+                    <div className="grid gap-3" style={{ animation: `lf-in-a .25s ${EASE} both` }}>
+                      <div>
+                        <span className="mb-1.5 block text-[13px] font-semibold text-dim">모집 포지션</span>
+                        <div className="flex flex-wrap gap-1.5">
+                          {positions.map((p) => {
+                            const on = rec.want.includes(p);
+                            return (
+                              <button
+                                key={p}
+                                type="button"
+                                aria-pressed={on}
+                                onClick={() => {
+                                  setRec({ want: on ? rec.want.filter((x) => x !== p) : [...rec.want, p] });
+                                  setPosError(false);
+                                }}
+                                className={`inline-flex h-9 items-center rounded-control border px-3 text-[15px] font-bold transition-[border-color,background-color,color] duration-200 ease-lfall ${chip(on)}`}
+                              >
+                                {p}
+                              </button>
+                            );
+                          })}
+                        </div>
+                        {posError && <p className="mt-1.5 text-[13px] font-semibold text-danger">모집할 포지션을 하나 이상 골라 주세요</p>}
+                      </div>
+                      <label className="block max-w-[240px]">
+                        <span className="mb-1.5 block text-[13px] font-semibold text-dim">최소 티어 (미만이면 신청에 &ldquo;티어 미달&rdquo; 표시)</span>
+                        <select value={rec.minTier} onChange={(e) => setRec({ minTier: e.target.value })} className={input}>
+                          {tiers.map((t) => (
+                            <option key={t} value={t}>
+                              {t}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    </div>
+                  )}
+                </section>
+              )}
               <div className="flex flex-wrap items-center gap-2.5">
                 <label className="relative block max-w-[360px] flex-[1_1_260px]">
                   <span aria-hidden className="absolute left-3 top-1/2 -translate-y-1/2 text-[15px] text-dim">
@@ -435,7 +553,8 @@ export function ClanManageBoard({
                   if (isLeader && m.role === "STAFF") actions.push({ label: "운영진 해제", run: () => ask("demote", m) });
                   if (isLeader && m.role !== "LEADER") actions.push({ label: "클랜장 넘기기", run: () => ask("transfer", m) });
                   const mg = gamesOf(m);
-                  if (isLeader && div && div.leadId !== m.playerId)
+                  // 팀장 지정 · 한 팀에서만 빼기는 서버 API 가 아직 없어 목업에서만
+                  if (USE_MOCK && isLeader && div && div.leadId !== m.playerId)
                     actions.unshift({
                       label: `${div.game} 팀장으로 지정`,
                       run: () => {
@@ -447,7 +566,7 @@ export function ClanManageBoard({
                     });
                   if (m.role === "MEMBER" || (isLeader && m.role === "STAFF"))
                     actions.push(
-                      div && mg.length > 1
+                      USE_MOCK && div && mg.length > 1
                         ? {
                             label: `${div.game} 팀에서 빼기`,
                             danger: true,
@@ -506,7 +625,7 @@ export function ClanManageBoard({
                       {wide && (
                         <>
                           <span className="tabular text-[15px] font-semibold text-ink">{m.matches}전</span>
-                          <span className="tabular text-[13px] text-dim">{m.joinedAt}</span>
+                          <span className="tabular text-[13px] text-dim">{monthLabel(m.joinedAt)}</span>
                         </>
                       )}
                       <div data-member-menu className="relative justify-self-end">
@@ -585,7 +704,7 @@ export function ClanManageBoard({
                               {r.nickname}
                             </Link>
                             <div className="tabular mt-0.5 text-[13px] text-dim">
-                              {r.when} · 대전 경험 {r.experience}
+                              {agoLabel(r.when)} · 클랜대전 {r.warMatches > 0 ? `${r.warMatches}전` : "경험 없음"}
                             </div>
                           </div>
                           <span
@@ -689,7 +808,8 @@ export function ClanManageBoard({
 
               <section className={`${card} grid gap-3 p-6`}>
                 <h2 className="text-[17px] font-extrabold text-ink">디스코드 서버</h2>
-                {/* TODO: GET /api/clans/{id}/discord — 서버 이름·아이콘·멤버 수·봇 상태 */}
+                {/* 서버 이름 · 봇 상태를 주는 API 가 아직 없어 목업에서만 카드를 보여요 */}
+                {USE_MOCK && (
                 <div className="flex flex-wrap items-center gap-3 rounded-card border border-hair bg-bg px-4 py-3.5">
                   <span className="flex h-11 w-11 flex-none items-center justify-center rounded-[14px] bg-[#5865F2] text-[15px] font-extrabold text-white">
                     {saved.name.replace(/[^A-Za-z]/g, "").slice(0, 2).toUpperCase()}
@@ -700,6 +820,7 @@ export function ClanManageBoard({
                   </div>
                   <span className="flex-none rounded-badge bg-accent-soft px-2 py-0.5 text-[13px] font-bold text-accent">정상</span>
                 </div>
+                )}
                 <span className="text-[13px] text-dim">서버를 바꾸려면 운영팀 확인을 다시 받아야 해요. 봇을 서버에서 내보내면 가입 승인·대전 알림이 멈춰요.</span>
               </section>
 
@@ -781,7 +902,8 @@ export function ClanManageBoard({
         <Dialog onClose={() => setAddOpen(false)} maxWidth={480} label="게임 팀 추가">
           <h2 className="text-[17px] font-extrabold text-ink">게임 팀 추가</h2>
           <p className="mt-2 text-[15px] leading-relaxed text-dim">
-            클랜 인증은 그대로 이어져요. 새 팀은 레이팅 {CLAN_START_RATING.toLocaleString("ko-KR")}점, 클랜원 0명으로 시작하고 모집은 꺼진 상태예요.
+            {USE_MOCK ? "클랜 인증은 그대로 이어져요. " : "운영팀이 확인한 뒤 팀이 열려요 (보통 1~2일, 그전엔 클랜 페이지에 안 보여요). "}
+            새 팀은 레이팅 {CLAN_START_RATING.toLocaleString("ko-KR")}점, 클랜장 1명으로 시작하고 모집은 꺼진 상태예요.
           </p>
           <span className="mb-1.5 mt-4 block text-[13px] font-semibold text-dim">게임</span>
           <div className="grid gap-1.5">
@@ -817,11 +939,24 @@ export function ClanManageBoard({
           <div className="mt-5 flex flex-wrap gap-2.5">
             <button
               type="button"
-              disabled={!addGame}
-              onClick={() => {
-                if (!addGame) return;
-                // TODO: POST /api/clans/{id}/divisions { game, server } — 팀장은 만든 사람(클랜장)
+              disabled={!addGame || busy}
+              onClick={async () => {
+                if (!addGame || busy) return;
                 const g = addGame;
+                if (!USE_MOCK) {
+                  // 서버: 심사 대기로 신청만 (409 TEAM_EXISTS · CLAN_REVIEW_PENDING · ALREADY_IN_CLAN_GAME 등)
+                  setBusy(true);
+                  try {
+                    await addClanDivision(null, clan.clanId, { game: g, server: addServer });
+                    setAddOpen(false);
+                    say(`${g} 팀 추가를 신청했어요 · 운영팀이 확인하면 알려드려요`);
+                  } catch (e) {
+                    say(errText(e));
+                  } finally {
+                    setBusy(false);
+                  }
+                  return;
+                }
                 const blank: DivisionRecruit = { open: false, want: [], minTier: GAME_CONFIG[g].defaultMinTier };
                 setDivisions((xs) => [...xs, { game: g, server: addServer, leadId: myPlayerId, rating: CLAN_START_RATING, league: "배치 중" }]);
                 setSaved((s) => ({ ...s, recruit: { ...s.recruit, [g]: blank } }));
@@ -833,7 +968,7 @@ export function ClanManageBoard({
               }}
               className="inline-flex h-[46px] items-center rounded-control bg-accent-fill px-[22px] text-[15px] font-extrabold text-accent-fill-ink transition-[filter,opacity] duration-200 ease-lfall hover:brightness-95 disabled:opacity-45"
             >
-              팀 만들기
+              {USE_MOCK ? "팀 만들기" : busy ? "보내는 중…" : "추가 신청"}
             </button>
             <button
               type="button"

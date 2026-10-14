@@ -246,19 +246,21 @@ export interface ClanSettings {
   schedule: string;
 }
 export type ClanManageRole = "leader" | "staff";
-/** 관리 화면용 신청 — 대전 경험 · 연결된 디스코드까지 */
+/** 관리 화면용 신청 — 클랜대전 경기 수 · 연결된 디스코드까지 (when 은 서버 시각 ISO) */
 export interface ManageJoinRequest extends JoinRequest {
-  experience: string;
+  /** 클랜대전 경기 수 (다른 클랜에서 뛴 것 포함) */
+  warMatches: number;
   discord: string;
 }
 
 export const divisionsOf = (c: ClanProfile): ClanDivision[] =>
   c.divisions ?? [{ game: c.game, server: c.server, leadId: c.members.find((m) => m.role === "LEADER")?.playerId ?? "", rating: CLAN_START_RATING, league: "배치 중" }];
 
+/** 관리 화면 설정 — 팀별 모집은 divisions[].recruit (없으면 대표 팀은 recruiting), 자동 거절은 서버가 안 내려줘서 끔 */
 export const settingsOf = (c: ClanProfile): ClanSettings => ({
   recruit: {
     [c.game]: { open: c.recruiting.open, want: c.recruiting.positions, minTier: c.recruiting.minTier },
-    ...(c.divisions ?? []).filter((d) => d.game !== c.game).reduce((a, d) => ({ ...a, [d.game]: { open: d.game === "발로란트", want: d.game === "발로란트" ? ["감시자"] : [], minTier: d.game === "발로란트" ? "초월자" : "다이아몬드" } }), {}),
+    ...(c.divisions ?? []).reduce((a, d) => (d.recruit ? { ...a, [d.game]: { ...d.recruit } } : a), {}),
   },
   open: c.recruiting.open,
   want: c.recruiting.positions,
@@ -272,9 +274,9 @@ export const settingsOf = (c: ClanProfile): ClanSettings => ({
 });
 
 export const mockManageRequests: ManageJoinRequest[] = [
-  { requestId: "q1", playerId: "pl-401", nickname: "WinterBear", position: "탱커", tier: "마스터", when: "2시간 전", experience: "다른 클랜 12전", discord: "winterbear#2041", message: "화·목 21시 내전 참여 가능합니다. 메인 라인하르트, 서브 윈스턴이에요." },
-  { requestId: "q2", playerId: "pl-402", nickname: "lumi_heal", position: "힐러", tier: "다이아몬드", when: "어제", experience: "없음", discord: "lumi#0520", message: "부산 사는 대학생이에요! 대회 경험 쌓고 싶어서 신청합니다." },
-  { requestId: "q3", playerId: "pl-403", nickname: "ggwp1004", position: "딜러", tier: "플래티넘", when: "2일 전", experience: "없음", discord: "ggwp#1004", message: "열심히 하겠습니다" },
+  { requestId: "q1", playerId: "pl-401", nickname: "WinterBear", position: "탱커", tier: "마스터", when: "2시간 전", warMatches: 12, discord: "winterbear#2041", message: "화·목 21시 내전 참여 가능합니다. 메인 라인하르트, 서브 윈스턴이에요." },
+  { requestId: "q2", playerId: "pl-402", nickname: "lumi_heal", position: "힐러", tier: "다이아몬드", when: "어제", warMatches: 0, discord: "lumi#0520", message: "부산 사는 대학생이에요! 대회 경험 쌓고 싶어서 신청합니다." },
+  { requestId: "q3", playerId: "pl-403", nickname: "ggwp1004", position: "딜러", tier: "플래티넘", when: "2일 전", warMatches: 0, discord: "ggwp#1004", message: "열심히 하겠습니다" },
 ];
 
 /* ── 목업: 오버워치 2 + 발로란트 두 팀 ── */

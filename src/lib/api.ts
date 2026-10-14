@@ -754,6 +754,12 @@ export async function updateClanSettings(token: string | null, id: string, body:
   await request<void>(`/api/clans/${id}`, { method: "PATCH", token, body: JSON.stringify(body) });
 }
 
+/** POST /api/clans/{id}/divisions { game, server } — 클랜장만. 운영팀 심사 뒤 팀이 열려요 (그전엔 어디에도 안 보임) */
+export async function addClanDivision(token: string | null, id: string, body: { game: string; server: ClanServer }): Promise<void> {
+  if (USE_MOCK) return;
+  await request<void>(`/api/clans/${id}/divisions`, { method: "POST", token, body: JSON.stringify(body) });
+}
+
 /** PATCH /api/clans/{id}/members/{playerId} { role } — 클랜장만 */
 export async function setClanMemberRole(token: string | null, id: string, playerId: string, role: Exclude<ClanRole, "LEADER">): Promise<void> {
   if (USE_MOCK) return;
