@@ -7,16 +7,16 @@ import { IntroSplash, INTRO_SCRIPT } from "@/components/home/IntroSplash";
 import { ScrollReveal } from "@/components/home/ScrollReveal";
 import { HeroEntrance } from "@/components/home/HeroEntrance";
 import { NoticeStrip } from "@/components/home/NoticeStrip";
-import { getBanners, getPublicNotices } from "@/lib/api";
+import { getBanners, getPublicNotices, postings as postingsApi, USE_MOCK } from "@/lib/api";
 import { ACCENT_CTA_SHADOW, GAME_TILES, glow, HERO_GAMES } from "@/lib/home";
 import { mockPostings } from "@/lib/mock-data";
 import { byDeadline, EMPTY_FILTERS, PostingFilters, STAFF_POSITIONS, toQueryString } from "@/lib/postings";
+import { JobPosting } from "@/lib/types";
 
 export const metadata = { title: "LFTALL · e스포츠 구인구직" };
 
-// TODO: 실데이터 연동 시
-//   마감 임박   → GET /api/postings?kind=PLAYER&sort=deadline&deadlineWithin=7&limit=4
-//   스태프 채용 → GET /api/postings?kind=STAFF&limit=2
+// 마감 임박 · 스태프 채용은 GET /api/postings 에서 받습니다.
+// 서버 목록은 열린 공고만, 마감 가까운 순(상시모집은 뒤)이라 앞에서 몇 개만 받아 7일 안의 것만 남깁니다.
 // 지표(진행 중 공고 수·인증 구단 수 등)는 서비스 안정화 후 노출 예정입니다.
 // 히어로 칩·보조 버튼 — 패턴이 비치도록 반투명 surface
 const GLASS = { background: "color-mix(in srgb, var(--surface) 80%, transparent)" } as const;
@@ -24,27 +24,40 @@ const GLASS = { background: "color-mix(in srgb, var(--surface) 80%, transparent)
 const linkFor = (patch: Partial<PostingFilters>) =>
   `/postings${toQueryString({ ...EMPTY_FILTERS, ...patch })}`;
 
+const URGENT_DAYS = 7;
+
 const daysLeft = (deadline: string) => {
   const [y, m, d] = deadline.split("-").map(Number);
   const now = new Date();
   return Math.round((+new Date(y, m - 1, d) - +new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000);
 };
 
+const isUrgent = (p: JobPosting) => p.status !== "CLOSED" && !!p.deadline && daysLeft(p.deadline) <= URGENT_DAYS;
+
+/** 메인 공고 두 칸 — 목업은 mockPostings 에서 거르고, 서버는 kind 별로 열린 공고를 마감 가까운 순으로 받습니다. 실패하면 빈 칸 */
+async function homePostings(): Promise<{ urgent: JobPosting[]; staff: JobPosting[] }> {
+  if (USE_MOCK) {
+    const isStaff = (p: JobPosting) => STAFF_POSITIONS.includes(p.position);
+    return {
+      urgent: mockPostings.filter((p) => !isStaff(p) && isUrgent(p)).sort(byDeadline).slice(0, 4),
+      staff: mockPostings.filter((p) => p.status !== "CLOSED" && isStaff(p)).slice(0, 2),
+    };
+  }
+  const [players, staffs] = await Promise.all([
+    postingsApi.list({ ...EMPTY_FILTERS, kind: "PLAYER" }, 0, 4).then((p) => p.content, () => []),
+    postingsApi.list({ ...EMPTY_FILTERS, kind: "STAFF" }, 0, 2).then((p) => p.content, () => []),
+  ]);
+  return { urgent: players.filter(isUrgent), staff: staffs };
+}
+
 export default async function HomePage() {
   // 배너는 관리자 › 배너 관리에서 노출 중인 것 (없으면 기본 배너)
-  const [notices, heroSlides, bandBanners] = await Promise.all([
+  const [notices, heroSlides, bandBanners, { urgent, staff }] = await Promise.all([
     getPublicNotices().catch(() => []),
     getBanners("hero"),
     getBanners("band"),
+    homePostings(),
   ]);
-  const isStaff = (p: { position: string }) => STAFF_POSITIONS.includes(p.position);
-
-  const urgent = mockPostings
-    .filter((p) => p.status !== "CLOSED" && !!p.deadline && !isStaff(p) && daysLeft(p.deadline) <= 7)
-    .sort(byDeadline)
-    .slice(0, 4);
-
-  const staff = mockPostings.filter((p) => p.status !== "CLOSED" && isStaff(p)).slice(0, 2);
 
   return (
     <>
@@ -130,6 +143,9 @@ export default async function HomePage() {
             {urgent.map((p) => (
               <JobCard key={p.postingId} posting={p} />
             ))}
+            {urgent.length === 0 && (
+              <p className="px-6 py-10 text-center text-[15px] text-dim">7일 안에 마감되는 공고가 없어요.</p>
+            )}
           </div>
         </section>
 
@@ -154,7 +170,7 @@ export default async function HomePage() {
                   프로필 만들기
                 </Link>
                 <Link
-                  href="/players/pl-204"
+                  href={USE_MOCK ? "/players/pl-204" : "/players"}
                   className="inline-flex h-10 items-center rounded-control border border-hair bg-bg px-4 text-[15px] font-semibold text-ink transition-[border-color] duration-200 ease-lfall hover:border-accent-fill"
                 >
                   예시 보기
@@ -235,6 +251,11 @@ export default async function HomePage() {
                 </div>
               </Link>
             ))}
+            {staff.length === 0 && (
+              <p className="rounded-card border border-hair bg-surface px-6 py-10 text-center text-[15px] text-dim">
+                지금 모집 중인 스태프 공고가 없어요.
+              </p>
+            )}
           </div>
         </section>
 
