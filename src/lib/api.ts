@@ -21,7 +21,7 @@ import { ClanWarData, mockClanWar } from "./clan-war";
 import { ListClan, mockClanList } from "./clan-list";
 import { InboxItem, mockInbox } from "./inbox";
 import { AppNotification, mockNotifications } from "./notifications";
-import { mockRecruitClan, mockRecruitDetail, mockRecruitList, RecruitClanBrief, RecruitDetail, RecruitFormValues, RecruitListItem } from "./clan-recruit";
+import { mockMyRecruits, mockRecruitClan, mockRecruitDetail, mockRecruitList, MyRecruitRow, RecruitClanBrief, RecruitDetail, RecruitFormValues, RecruitListItem } from "./clan-recruit";
 import { ClanProfile, ClanRole, ClanServer, ClanSettings, DiscordServerCheck, MOCK_DISCORD, ManageJoinRequest, mockClanProfile, mockManageRequests } from "./clans";
 import { ClanApplication, mockClanApplications } from "./admin-clans";
 import { ClanWarDispute, DisputeOutcome, mockDisputes } from "./admin-disputes";
@@ -1102,6 +1102,12 @@ export async function saveRecruit(
     token,
     body: JSON.stringify(values),
   });
+}
+
+/** GET /api/clans/{clanId}/recruits?status=ALL — 클랜 관리 · 모집 글 탭 (게시 중 · 임시저장 · 마감, 클랜장 · 운영진) */
+export async function getClanRecruits(token: string | null, clanId: string): Promise<MyRecruitRow[]> {
+  if (USE_MOCK) return structuredClone(mockMyRecruits);
+  return request<MyRecruitRow[]>(`/api/clans/${clanId}/recruits?status=ALL`, { token });
 }
 
 /** DELETE /api/clans/{clanId}/recruits/{recruitId} · POST …/close (먼저 마감) */

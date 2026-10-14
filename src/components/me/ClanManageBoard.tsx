@@ -38,7 +38,7 @@ import { GameTitle } from "@/lib/types";
 import { gameLogoOf } from "@/components/EntityAvatar";
 import { Dialog, Toast } from "@/components/ui/Dialog";
 import { RecruitPostsPanel } from "./RecruitPostsPanel";
-import { mockMyRecruits } from "@/lib/clan-recruit";
+import { MyRecruitRow } from "@/lib/clan-recruit";
 
 type Tab = "members" | "requests" | "recruit" | "info";
 type Confirm = { kind: "kick" | "promote" | "demote" | "transfer" | "disband"; member?: ClanMember } | null;
@@ -80,11 +80,14 @@ function Switch({ on, onClick, big = false, children }: { on: boolean; onClick: 
 export function ClanManageBoard({
   clan,
   initialRequests,
+  initialRecruits,
   myRole,
   myPlayerId,
 }: {
   clan: ClanProfile;
   initialRequests: ManageJoinRequest[];
+  /** 모집 글 탭 — GET /api/clans/{id}/recruits?status=ALL */
+  initialRecruits: MyRecruitRow[];
   myRole: ClanManageRole;
   myPlayerId: string;
 }) {
@@ -312,7 +315,7 @@ export function ClanManageBoard({
     [
       ["members", "클랜원", deptMembers.length, false],
       ["requests", "가입 신청", deptRequests.length, deptRequests.length > 0],
-      ["recruit", "모집 글", mockMyRecruits.filter((r) => r.status === "OPEN").length, false],
+      ["recruit", "모집 글", initialRecruits.filter((r) => r.status === "OPEN").length, false],
       ["info", "클랜 정보", null, false],
     ] as const
   ).filter(([v]) => isLeader || v !== "info");
@@ -762,7 +765,7 @@ export function ClanManageBoard({
           {tab === "recruit" && (
             <RecruitPostsPanel
               clanId={clan.clanId}
-              initial={mockMyRecruits}
+              initial={initialRecruits}
               onGoRequests={() => {
                 setTab("requests");
                 setTick((t) => t + 1);
