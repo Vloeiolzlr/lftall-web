@@ -7,8 +7,8 @@ import { IntroSplash, INTRO_SCRIPT } from "@/components/home/IntroSplash";
 import { ScrollReveal } from "@/components/home/ScrollReveal";
 import { HeroEntrance } from "@/components/home/HeroEntrance";
 import { NoticeStrip } from "@/components/home/NoticeStrip";
-import { getPublicNotices } from "@/lib/api";
-import { ACCENT_CTA_SHADOW, BAND_BANNERS, GAME_TILES, glow, HERO_GAMES, HERO_SLIDES } from "@/lib/home";
+import { getBanners, getPublicNotices } from "@/lib/api";
+import { ACCENT_CTA_SHADOW, GAME_TILES, glow, HERO_GAMES } from "@/lib/home";
 import { mockPostings } from "@/lib/mock-data";
 import { byDeadline, EMPTY_FILTERS, PostingFilters, STAFF_POSITIONS, toQueryString } from "@/lib/postings";
 
@@ -16,7 +16,6 @@ export const metadata = { title: "LFTALL · e스포츠 구인구직" };
 
 // TODO: 실데이터 연동 시
 //   마감 임박   → GET /api/postings?kind=PLAYER&sort=deadline&deadlineWithin=7&limit=4
-//   배너        → GET /api/banners (lib/home.ts 의 HERO_SLIDES · BAND_BANNERS 자리)
 //   스태프 채용 → GET /api/postings?kind=STAFF&limit=2
 // 지표(진행 중 공고 수·인증 구단 수 등)는 서비스 안정화 후 노출 예정입니다.
 // 히어로 칩·보조 버튼 — 패턴이 비치도록 반투명 surface
@@ -32,7 +31,12 @@ const daysLeft = (deadline: string) => {
 };
 
 export default async function HomePage() {
-  const notices = await getPublicNotices().catch(() => []);
+  // 배너는 관리자 › 배너 관리에서 노출 중인 것 (없으면 기본 배너)
+  const [notices, heroSlides, bandBanners] = await Promise.all([
+    getPublicNotices().catch(() => []),
+    getBanners("hero"),
+    getBanners("band"),
+  ]);
   const isStaff = (p: { position: string }) => STAFF_POSITIONS.includes(p.position);
 
   const urgent = mockPostings
@@ -98,12 +102,12 @@ export default async function HomePage() {
             </div>
           </div>
 
-          <HeroCarousel slides={HERO_SLIDES} />
+          <HeroCarousel slides={heroSlides} />
         </div>
       </section>
 
       <section data-reveal className="mx-auto w-full max-w-[1280px] px-6 pt-8">
-        <BandCarousel banners={BAND_BANNERS} />
+        <BandCarousel banners={bandBanners} />
       </section>
 
       {/* 한 줄 공지 — 상단 띠에 떠 있는 공지는 빼고 최신 3개 */}

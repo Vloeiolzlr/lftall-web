@@ -23,7 +23,7 @@ import { JobCard } from "@/components/JobCard";
 import { Button } from "@/components/ui/Button";
 import { Select } from "@/components/ui/Select";
 import { BannerLayer } from "@/components/home/BannerLayer";
-import { glow, LIST_BANNER, LIST_BANNER_AFTER } from "@/lib/home";
+import { Banner, glow, LIST_BANNER, LIST_BANNER_AFTER } from "@/lib/home";
 
 export function PostingsBrowser({
   postings,
@@ -33,6 +33,7 @@ export function PostingsBrowser({
   serverFiltered = false,
   serverCounts,
   error = null,
+  listBanner = LIST_BANNER,
 }: {
   postings: JobPosting[];
   total?: number;
@@ -41,6 +42,8 @@ export function PostingsBrowser({
   /** 서버 모드의 탭 건수 — 그 탭을 눌렀을 때의 totalElements (page.tsx 가 size=1 로 따로 물어봄) */
   serverCounts?: PostingCounts;
   error?: string | null;
+  /** 목록 중간 배너 (page.tsx 가 GET /api/banners?slot=list 에서 하나 골라 줌) */
+  listBanner?: Banner;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -334,7 +337,7 @@ export function PostingsBrowser({
                         <div style={anim} className="border-b border-hair bg-bg px-4 py-3 last:border-b-0">
                           {/* 배너 이미지와 같은 6:1 비율 — 화면 폭이 바뀌어도 잘리지 않아요 */}
                           <div className="relative aspect-[6/1] overflow-hidden rounded-control border border-hair bg-surface">
-                            <BannerLayer banner={LIST_BANNER} active />
+                            <BannerLayer banner={listBanner} active />
                           </div>
                         </div>
                       )}
