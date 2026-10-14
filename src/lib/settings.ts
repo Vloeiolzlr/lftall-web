@@ -1,7 +1,18 @@
 import { UserRole } from "./types";
 
 export type AlertChannel = "email" | "dm";
-export type LoginMethod = "GOOGLE" | "DISCORD";
+export type LoginMethod = "EMAIL" | "GOOGLE" | "DISCORD";
+
+/** 계정 칸의 로그인 방식 이름 */
+export const LOGIN_LABEL: Record<LoginMethod, string> = { EMAIL: "이메일", GOOGLE: "구글", DISCORD: "디스코드" };
+
+/** 디스코드 연결에서 돌아올 때 ?discord=error&code= 의 code → 안내 문구 */
+export const DISCORD_ERROR: Record<string, string> = {
+  DISCORD_TAKEN: "다른 회원이 이미 연결한 디스코드 계정입니다",
+  DISCORD_CANCELED: "디스코드 연결을 취소했습니다",
+  DISCORD_STATE: "연결 시간이 지났습니다. 다시 시도해 주세요",
+  DISCORD_FAILED: "디스코드 연결에 실패했습니다. 잠시 후 다시 시도해 주세요",
+};
 
 export type AlertDef = { id: string; label: string; desc: string };
 export type AlertPref = { email: boolean; dm: boolean };
@@ -14,7 +25,7 @@ export type DiscordLink = {
   connectedAt?: string;
 };
 
-/** GET /api/me/settings 응답 */
+/** GET /api/me/settings 응답 — 관리자 계정은 404 */
 export type AccountSettings = {
   role: Exclude<UserRole, "ADMIN">;
   loginMethod: LoginMethod;
