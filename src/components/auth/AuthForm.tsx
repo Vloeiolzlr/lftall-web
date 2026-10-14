@@ -1,8 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { ApiError, USE_MOCK, auth } from "@/lib/api";
+import { PASSWORD_HINT, passwordProblem } from "@/lib/password";
 import { postLoginPath, safeNextPath, saveSession } from "@/lib/session";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
@@ -81,7 +83,7 @@ export function AuthForm({ mode: initialMode = "login" }: { mode?: Mode }) {
     if (!email.trim()) e.email = "이메일을 입력하세요";
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) e.email = "이메일 형식이 올바르지 않습니다";
     if (!pw) e.pw = "비밀번호를 입력하세요";
-    else if (isSignup && pw.length < 8) e.pw = "8자 이상이어야 합니다";
+    else if (isSignup && passwordProblem(pw)) e.pw = passwordProblem(pw)!; // 로그인은 예전 비밀번호도 되게 검사 안 함
     if (isSignup) {
       if (pw2 !== pw) e.pw2 = "비밀번호가 일치하지 않습니다";
       if (role === "PLAYER" && !nickname.trim()) e.nickname = "닉네임을 입력하세요";
@@ -276,11 +278,12 @@ export function AuthForm({ mode: initialMode = "login" }: { mode?: Mode }) {
             id="pw"
             label="비밀번호"
             type="password"
-            placeholder="8자 이상"
+            placeholder={isSignup ? "8~72자 · 영문 · 숫자 · 특수문자" : "비밀번호"}
             value={pw}
             error={errors.pw}
             onChange={(e) => setPw(e.target.value)}
           />
+          {isSignup && !errors.pw && <p className="-mt-2.5 text-[13px] text-dim">{PASSWORD_HINT}</p>}
 
           {isSignup && (
             <Input
@@ -341,9 +344,9 @@ export function AuthForm({ mode: initialMode = "login" }: { mode?: Mode }) {
                 />
                 로그인 상태 유지
               </label>
-              <a href="#" className="ml-auto text-[15px] font-medium text-accent">
+              <Link href="/forgot" className="ml-auto text-[15px] font-medium text-accent">
                 비밀번호를 잊으셨나요?
-              </a>
+              </Link>
             </div>
           )}
 
@@ -420,12 +423,25 @@ export function AuthForm({ mode: initialMode = "login" }: { mode?: Mode }) {
                 디스코드
               </Button>
             </div>
-            <p className="mt-2.5 text-[13px] text-dim">
-              {USE_MOCK
-                ? "목업 모드에서는 소셜 로그인을 쓸 수 없어요."
-                : isSignup && role === "ORG"
-                  ? "구단 계정은 이메일로 가입해 주세요."
-                  : "처음이면 선수 계정으로 가입돼요."}
+            <p className="mt-2.5 text-[13px] leading-relaxed text-dim">
+              {USE_MOCK ? (
+                "목업 모드에서는 소셜 로그인을 쓸 수 없어요."
+              ) : isSignup && role === "ORG" ? (
+                "구단 계정은 이메일로 가입해 주세요."
+              ) : (
+                // 소셜로 처음 들어오면 바로 가입돼서, 서버가 그때를 약관 동의 시각으로 남깁니다 (lftall-api #69)
+                <>
+                  처음이면 선수 계정으로 가입돼요. 계속하면{" "}
+                  <a href="/terms" target="_blank" rel="noopener noreferrer" className="font-semibold text-accent underline underline-offset-2">
+                    이용약관
+                  </a>{" "}
+                  ·{" "}
+                  <a href="/privacy" target="_blank" rel="noopener noreferrer" className="font-semibold text-accent underline underline-offset-2">
+                    개인정보처리방침
+                  </a>
+                  에 동의하며 만 14세 이상입니다.
+                </>
+              )}
             </p>
           </div>
         </div>
