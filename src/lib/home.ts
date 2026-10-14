@@ -1,9 +1,15 @@
 import { GameTitle } from "./types";
 
 // 홈 배너 — 운영자가 이미지를 교체하는 자리입니다.
-// TODO: GET /api/banners?slot=hero|band 로 교체. src 가 비어 있으면 자리 표시가 보입니다.
-/** src = 다크 모드 이미지, srcLight = 라이트 모드 이미지 (없으면 src 를 둘 다에) */
-export type Banner = { src?: string; srcLight?: string; alt: string; href?: string; placeholder: string };
+// 서버 모드: GET /api/banners?slot=hero|band|list (관리자 › 배너 관리에서 노출 중인 것) — api.ts › getBanners().
+// 아래 HERO_SLIDES · BAND_BANNERS · LIST_BANNER 는 목업 모드와, 서버에 노출 중인 배너가 하나도 없을 때 쓰는 기본 배너예요.
+// src 가 비어 있으면 자리 표시가 보입니다.
+/** src = 다크 모드 이미지, srcLight = 라이트 모드 이미지 (없으면 src 를 둘 다에), newTab = 새 창으로 열기 */
+export type Banner = { src?: string; srcLight?: string; alt: string; href?: string; newTab?: boolean; placeholder: string };
+
+/** GET /api/banners 한 건 (lftall-api #49 PublicBanner) */
+export type PublicBanner = { bannerId: string; imageUrl: string; alt: string; href: string; newTab: boolean };
+export const toBanner = (b: PublicBanner): Banner => ({ src: b.imageUrl, alt: b.alt, href: b.href || undefined, newTab: b.newTab, placeholder: b.alt });
 
 // 이미지: public/banners/ (4:3 1200×900 · 띠 1800×270)
 export const HERO_SLIDES: Banner[] = [
@@ -18,7 +24,6 @@ export const BAND_BANNERS: Banner[] = [
 ];
 
 // 공고 목록 중간 배너 — LIST_BANNER_AFTER 번째 공고 뒤. 결과가 그보다 적으면 맨 끝에 붙습니다.
-// TODO: GET /api/banners?slot=list
 export const LIST_BANNER: Banner = {
   src: "/banners/list-sponsor.png",
   srcLight: "/banners/list-sponsor-light.png",
@@ -27,6 +32,10 @@ export const LIST_BANNER: Banner = {
   placeholder: "목록 배너 — 스폰서 모집 (1200×200, 6:1)",
 };
 export const LIST_BANNER_AFTER = 5;
+
+export type BannerSlot = "hero" | "band" | "list";
+/** 슬롯별 기본 배너 — 목업 모드 · 서버에 노출 중인 배너가 없을 때 */
+export const DEFAULT_BANNERS: Record<BannerSlot, Banner[]> = { hero: HERO_SLIDES, band: BAND_BANNERS, list: [LIST_BANNER] };
 
 // 게임별 카드. 로고 PNG 에 흰 배경이 있어 카드 상단은 라이트·다크 공통 흰 바탕입니다.
 // logoInset: 로고 비율이 제각각이라 여백으로 시각 크기를 맞춥니다.

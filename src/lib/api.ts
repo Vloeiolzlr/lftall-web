@@ -12,6 +12,7 @@ import { mockReports, ReportCase, ReportKind, SuspendDays } from "./admin-report
 import { Member, MemberRole, mockMembers, SuspendLen } from "./admin-members";
 import { AdminPosting, mockAdminPostings } from "./admin-postings";
 import { AdminBanner, BannerMap, BannerSlotId, mockBanners } from "./admin-banners";
+import { Banner, BannerSlot, DEFAULT_BANNERS, PublicBanner, toBanner } from "./home";
 import { AdminNotice, mockNotices } from "./admin-notices";
 import { AdminAccount, mockAdminAccounts } from "./admin-admins";
 import { AUDIT_KINDS, AuditEntry, AuditKind, AuditRange, inRange, mockAudit } from "./admin-audit";
@@ -547,6 +548,18 @@ export async function deleteAdminPosting(token: string | null, id: string, memo:
 }
 
 /* ─────────── 배너 관리 ─────────── */
+
+/** GET /api/banners?slot= — 지금 노출 중인 배너 (노출 순서, 로그인 없이). 목업이거나 서버에 하나도 없으면 · 못 받으면 기본 배너 (lib/home.ts) */
+export async function getBanners(slot: BannerSlot): Promise<Banner[]> {
+  const fallback = DEFAULT_BANNERS[slot];
+  if (USE_MOCK) return fallback;
+  try {
+    const items = await request<PublicBanner[]>(`/api/banners?slot=${slot}`);
+    return items.length ? items.map(toBanner) : fallback;
+  } catch {
+    return fallback;
+  }
+}
 
 /** GET /api/admin/banners — 슬롯별 전체 (꺼짐·예약·종료 포함), 배열 순서 = 노출 순서 */
 export async function getAdminBanners(token: string | null): Promise<BannerMap> {

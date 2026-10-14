@@ -25,7 +25,13 @@ export function BannerLayer({ banner, active }: { banner: Banner; active: boolea
       }`}
     >
       {banner.href ? (
-        <a href={banner.href} tabIndex={active ? 0 : -1} className="block h-full w-full">
+        <a
+          href={banner.href}
+          target={banner.newTab ? "_blank" : undefined}
+          rel={banner.newTab ? "noopener noreferrer" : undefined}
+          tabIndex={active ? 0 : -1}
+          className="block h-full w-full"
+        >
           {body}
         </a>
       ) : (
