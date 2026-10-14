@@ -141,6 +141,16 @@ export const auth = {
   logout: () => request<void>("/api/auth/logout", { method: "POST" }),
   /** 로그인 안 했으면 401 */
   me: () => request<AuthMe>("/api/auth/me"),
+  /** 비밀번호 찾기 — 가입 여부와 상관없이 204 (lftall-api #69). 가입된 이메일이면 /reset?token= 링크 메일 (30분 · 1회용) */
+  forgotPassword: async (email: string): Promise<void> => {
+    if (USE_MOCK) return;
+    await request<void>("/api/auth/password/forgot", { method: "POST", body: JSON.stringify({ email }) });
+  },
+  /** 메일 링크의 token 으로 새 비밀번호 → 204, 모든 기기 로그아웃. 400 RESET_LINK_INVALID (틀림 · 만료 · 이미 씀) · VALIDATION_FAILED */
+  resetPassword: async (token: string, password: string): Promise<void> => {
+    if (USE_MOCK) return;
+    await request<void>("/api/auth/password/reset", { method: "POST", body: JSON.stringify({ token, password }) });
+  },
   /** Google · Discord 로그인 시작 주소 — 끝나면 서버가 로그인 쿠키를 심고 화면으로 돌려보냅니다 */
   oauthUrl: (provider: "google" | "discord") => `/oauth2/authorization/${provider}`,
 };
