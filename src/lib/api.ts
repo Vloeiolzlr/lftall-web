@@ -13,7 +13,7 @@ import { Member, MemberRole, mockMembers, SuspendLen } from "./admin-members";
 import { AdminPosting, mockAdminPostings } from "./admin-postings";
 import { AdminBanner, BannerMap, BannerSlotId, mockBanners } from "./admin-banners";
 import { Banner, BannerSlot, DEFAULT_BANNERS, PublicBanner, toBanner } from "./home";
-import { AdminNotice, mockNotices } from "./admin-notices";
+import { AdminNotice, mockNotices, mockReach, NoticeAudience, Reach } from "./admin-notices";
 import { AdminAccount, mockAdminAccounts } from "./admin-admins";
 import { AUDIT_KINDS, AuditEntry, AuditKind, AuditRange, inRange, mockAudit } from "./admin-audit";
 import { mockPublicNotices, Notice } from "./notices";
@@ -597,6 +597,12 @@ export async function uploadBannerImage(token: string | null, file: File): Promi
 export async function getAdminNotices(token: string | null): Promise<AdminNotice[]> {
   if (USE_MOCK) return structuredClone(mockNotices);
   return request<AdminNotice[]>("/api/admin/notices", { token });
+}
+
+/** GET /api/admin/notices/reach?audience= — 받는 사람 수 { mail, dm, ad } */
+export async function getNoticeReach(token: string | null, audience: NoticeAudience): Promise<Reach> {
+  if (USE_MOCK) return mockReach[audience];
+  return request<Reach>(`/api/admin/notices/reach?audience=${audience}`, { token });
 }
 
 /** PUT /api/admin/notices/{id} (새 공지는 POST /api/admin/notices) — 임시저장 */

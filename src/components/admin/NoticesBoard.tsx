@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { deleteNotice, endNotice, publishNotice, saveNoticeDraft } from "@/lib/api";
+import { ApiError, deleteNotice, endNotice, getAdminNotices, getNoticeReach, publishNotice, saveNoticeDraft, USE_MOCK } from "@/lib/api";
+import { adminTime } from "@/lib/admin";
 import {
   AdminNotice,
   fmt,
@@ -10,14 +11,15 @@ import {
   NOTICE_FIELDS,
   NOTICE_KINDS,
   NOTICE_STATE,
+  NoticeAudience,
   NoticeStatus,
   nowLocal,
+  Reach,
   sendCounts,
 } from "@/lib/admin-notices";
 import { DateTimeField, timeValid } from "@/components/ui/DateTimeField";
 import { Toggle } from "@/components/ui/Toggle";
 import { Dialog, Toast } from "@/components/ui/Dialog";
-import { useAdmin } from "./AdminShell";
 
 const TABS: ["ALL" | NoticeStatus, string][] = [
   ["ALL", "전체"],
@@ -43,13 +45,17 @@ const chip = (on: boolean) =>
     on ? "border-accent-fill bg-accent-soft text-accent" : "border-hair bg-surface text-ink"
   }`;
 
-const stamp = () => fmt(nowLocal()).slice(5);
+const nowIso = () => new Date().toISOString();
+/** 서버 에러 코드 → 문구 (lftall-api #49). 상태가 바뀐 경우는 목록을 다시 읽어요 */
+const NOTICE_ERRORS: Record<string, string> = {
+  NOTICE_NOT_DRAFT: "게시 중이거나 예약된 공지는 임시저장할 수 없어요. 목록을 다시 불러왔습니다.",
+  NOTICE_NOT_LIVE: "이미 내려간 공지예요. 목록을 다시 불러왔습니다.",
+  NOTICE_LIVE: "게시 중이거나 예약된 공지는 먼저 내린 뒤 삭제할 수 있어요. 목록을 다시 불러왔습니다.",
+  NOT_FOUND: "공지를 찾을 수 없어요. 목록을 다시 불러왔습니다.",
+};
 let uid = 10;
 
 export function NoticesBoard({ initial }: { initial: AdminNotice[] }) {
-  const { me, isSuper } = useAdmin();
-  const actor = `${isSuper ? "최고관리자" : "운영자"} ${me.name}`;
-
   const [items, setItems] = useState(initial);
   const [tab, setTab] = useState<"ALL" | NoticeStatus>("ALL");
   const [selId, setSelId] = useState<string | null>(null);
@@ -78,6 +84,9 @@ export function NoticesBoard({ initial }: { initial: AdminNotice[] }) {
     toastT.current = setTimeout(() => setToast(null), 2000);
   };
 
+  // 받는 사람 수 — 받는 대상별로 한 번씩 서버에서 받아 둡니다 (목업은 mockReach)
+  const [reach, setReach] = useState<Partial<Record<NoticeAudience, Reach>>>(USE_MOCK ? mockReach : {});
+
   const list = useMemo(
     () => items.filter((n) => tab === "ALL" || n.status === tab).sort((a, b) => ORDER[a.status] - ORDER[b.status] || (b.start || "9").localeCompare(a.start || "9")),
     [items, tab]
@@ -95,12 +104,28 @@ export function NoticesBoard({ initial }: { initial: AdminNotice[] }) {
   const future = !!cur?.start && cur.start > now;
   const sent = !!cur?.sent;
   const willSend = !!cur && !sent && (cur.mail || cur.dm);
-  const counts = cur ? sendCounts(cur, mockReach[cur.audience]) : { mail: 0, dm: 0 };
+  const audience = cur?.audience ?? "ALL";
+  const needReach = !!cur && !cur.sent && (cur.mail || cur.dm);
+  useEffect(() => {
+    if (!needReach || reach[audience]) return;
+    let alive = true;
+    getNoticeReach(null, audience).then(
+      (r) => alive && setReach((m) => ({ ...m, [audience]: r })),
+      () => {}
+    );
+    return () => {
+      alive = false;
+    };
+  }, [needReach, audience, reach]);
+  const curReach = reach[audience];
+  const counts = cur && curReach ? sendCounts(cur, curReach) : { mail: 0, dm: 0 };
   const sendSummary = !willSend
     ? sent
       ? "이미 발송함"
       : "보내지 않음"
-    : [counts.mail && `이메일 ${counts.mail.toLocaleString("ko-KR")}명`, counts.dm && `디스코드 DM ${counts.dm.toLocaleString("ko-KR")}명`].filter(Boolean).join(" · ");
+    : !curReach
+      ? "인원 확인 중…"
+      : [counts.mail && `이메일 ${counts.mail.toLocaleString("ko-KR")}명`, counts.dm && `디스코드 DM ${counts.dm.toLocaleString("ko-KR")}명`].filter(Boolean).join(" · ");
   const kind = NOTICE_KINDS.find((k) => k.value === (cur?.kind ?? "UPDATE"))!;
   const canPublish = !!cur && (dirty || cur.status === "DRAFT" || cur.status === "ENDED");
   const live = cur?.status === "PUBLISHED" || cur?.status === "ENDED";
@@ -143,7 +168,7 @@ export function NoticesBoard({ initial }: { initial: AdminNotice[] }) {
     }
     const nn: AdminNotice = {
       noticeId: `new-${uid++}`, kind: "UPDATE", title: "", body: "", pinned: false, start: "", end: "",
-      status: "DRAFT", mail: false, dm: false, audience: "ALL", updated: "아직 저장 안 됨", isNew: true,
+      status: "DRAFT", mail: false, dm: false, audience: "ALL", updated: "", isNew: true,
     };
     setItems((xs) => [nn, ...xs]);
     setTab("ALL");
@@ -158,14 +183,27 @@ export function NoticesBoard({ initial }: { initial: AdminNotice[] }) {
     setBusy(true);
     try {
       await fn();
-    } catch {
-      say("처리하지 못했습니다. 잠시 후 다시 시도해 주세요");
+    } catch (e) {
+      const code = e instanceof ApiError ? e.code ?? "" : "";
+      // 시각 · 기간이 맞지 않는 400 VALIDATION_FAILED 는 서버 문구를 그대로 보여 줘요
+      say(NOTICE_ERRORS[code] ?? (e instanceof ApiError ? e.message : "처리하지 못했습니다. 잠시 후 다시 시도해 주세요"));
+      if (!USE_MOCK && e instanceof ApiError && (e.status === 409 || e.status === 404)) {
+        await getNoticeList();
+        setConfirmOpen(false);
+        setSelId(null);
+        setDraft(null);
+        setTick((t) => t + 1);
+      }
     } finally {
       setBusy(false);
     }
   };
-  const replace = (n: AdminNotice) => {
-    setItems((xs) => xs.map((x) => (x.noticeId === n.noticeId ? n : x)));
+  // 서버 모드는 목록을 다시 받아요 (새 공지 아이디 · 상태 · 발송 시각 · 상단 띠 해제를 서버 값으로)
+  const getNoticeList = () => getAdminNotices(null).then(setItems, () => {});
+  const replace = async (n: AdminNotice, oldId = n.noticeId) => {
+    const local = (xs: AdminNotice[]) => xs.map((x) => (x.noticeId === oldId ? n : x));
+    if (USE_MOCK) setItems(local);
+    else await getAdminNotices(null).then(setItems, () => setItems(local));
     setSelId(n.noticeId);
     setDraft(null);
     setTried(false);
@@ -174,9 +212,9 @@ export function NoticesBoard({ initial }: { initial: AdminNotice[] }) {
   const onDraft = () =>
     cur &&
     run(async () => {
-      const saved = { ...cur, isNew: false, status: "DRAFT" as const, updated: `${stamp()} · ${actor}` };
+      const saved = { ...cur, isNew: false, status: "DRAFT" as const, updated: nowIso() };
       const res = await saveNoticeDraft(null, saved);
-      replace({ ...saved, noticeId: res.noticeId });
+      await replace({ ...saved, noticeId: res.noticeId }, cur.noticeId);
       say("임시저장했습니다");
     });
   const onPublishClick = () => {
@@ -192,15 +230,18 @@ export function NoticesBoard({ initial }: { initial: AdminNotice[] }) {
     run(async () => {
       const status: NoticeStatus = future ? "SCHEDULED" : cur.end && cur.end <= now ? "ENDED" : "PUBLISHED";
       const res = await publishNotice(null, { ...cur, isNew: false }, willSend);
-      replace({
-        ...cur,
-        noticeId: res.noticeId,
-        isNew: false,
-        status,
-        start: cur.start || now,
-        sent: willSend ? `${future ? `${fmt(cur.start)} 예약` : stamp()} · ${sendSummary}` : cur.sent,
-        updated: `${stamp()} · ${actor}`,
-      });
+      await replace(
+        {
+          ...cur,
+          noticeId: res.noticeId,
+          isNew: false,
+          status,
+          start: cur.start || now,
+          sent: willSend ? nowIso() : cur.sent,
+          updated: nowIso(),
+        },
+        cur.noticeId
+      );
       setTab("ALL");
       setTick((t) => t + 1);
       setConfirmOpen(false);
@@ -210,7 +251,7 @@ export function NoticesBoard({ initial }: { initial: AdminNotice[] }) {
     cur &&
     run(async () => {
       await endNotice(null, cur.noticeId);
-      replace({ ...cur, status: "ENDED", end: now, pinned: false, updated: `${stamp()} · ${actor}` });
+      await replace({ ...cur, status: "ENDED", end: now, pinned: false, updated: nowIso() });
       setTick((t) => t + 1);
       say("게시를 내렸습니다");
     });
@@ -282,7 +323,7 @@ export function NoticesBoard({ initial }: { initial: AdminNotice[] }) {
                 <span className="min-w-0 truncate text-[15px] font-bold text-ink">{src.title || "제목 없음"}</span>
                 <span className="tabular min-w-0 truncate text-[13px] text-dim">
                   {n.status === "DRAFT"
-                    ? `마지막 저장 ${n.updated.split(" · ")[0]}`
+                    ? `마지막 저장 ${adminTime(n.updated)}`
                     : `${fmt(src.start) || "즉시"} → ${fmt(src.end) || "계속"}${n.sent ? " · 알림 발송" : ""}`}
                 </span>
               </button>
@@ -305,7 +346,7 @@ export function NoticesBoard({ initial }: { initial: AdminNotice[] }) {
             <div className="flex flex-wrap items-center gap-2 border-b border-hair px-6 py-[18px]">
               <span className={`rounded-badge px-[9px] py-[3px] text-[13px] font-bold ${st[1]}`}>{st[0]}</span>
               {dirty && <span className="rounded-badge border border-accent-fill px-2 py-0.5 text-[13px] font-bold text-accent">저장 안 된 변경</span>}
-              <span className="tabular ml-auto min-w-0 truncate text-[13px] text-dim">{isNew ? "아직 저장 안 됨" : `마지막 수정 ${cur.updated}`}</span>
+              <span className="tabular ml-auto min-w-0 truncate text-[13px] text-dim">{isNew ? "아직 저장 안 됨" : `마지막 수정 ${adminTime(cur.updated)}`}</span>
             </div>
 
             <div className="grid gap-[22px] px-6 py-[22px]">
@@ -393,8 +434,8 @@ export function NoticesBoard({ initial }: { initial: AdminNotice[] }) {
                 </div>
                 {sent ? (
                   <div className="tabular flex flex-wrap items-center gap-2 rounded-control bg-accent-soft px-3.5 py-2.5 text-[13px] text-ink">
-                    <strong className="font-extrabold text-accent">발송 완료</strong>
-                    <span>{cur.sent}</span>
+                    <strong className="font-extrabold text-accent">{cur.sent && cur.sent > nowIso() ? "발송 예약" : "발송 완료"}</strong>
+                    <span>{adminTime(cur.sent)} · 알림은 한 번만 보낼 수 있어요</span>
                   </div>
                 ) : (
                   <div className="grid gap-3">
@@ -412,7 +453,6 @@ export function NoticesBoard({ initial }: { initial: AdminNotice[] }) {
                             </button>
                           ))}
                         </div>
-                        {/* TODO: GET /api/admin/notices/reach 로 실제 인원 */}
                         <p className="tabular mt-2 text-[13px] text-ink">
                           받는 사람 · {sendSummary}
                           {cur.kind === "EVENT" ? " (광고 수신 동의자만)" : ""}
