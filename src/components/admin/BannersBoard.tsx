@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { saveBannerSlot, uploadBannerImage } from "@/lib/api";
+import { ApiError, getAdminBanners, saveBannerSlot, uploadBannerImage, USE_MOCK } from "@/lib/api";
+import { adminTime } from "@/lib/admin";
 import {
   AdminBanner,
   BANNER_SLOTS,
@@ -17,7 +18,6 @@ import {
 import { DatePicker } from "@/components/ui/DatePicker";
 import { Toggle } from "@/components/ui/Toggle";
 import { Dialog, Toast } from "@/components/ui/Dialog";
-import { useAdmin } from "./AdminShell";
 
 const STATE_CLS: Record<BannerState | "새 배너", string> = {
   "노출 중": "bg-accent-soft text-accent",
@@ -38,17 +38,9 @@ const primaryShadow = { boxShadow: "0 0 0 1px var(--accent-fill), 0 8px 24px col
 const iconBtn =
   "inline-flex h-[30px] w-[30px] items-center justify-center rounded-control border border-hair bg-bg text-[13px] font-extrabold text-ink transition-[border-color] duration-200 ease-lfall hover:border-accent-fill disabled:cursor-default disabled:opacity-35 disabled:hover:border-hair";
 
-const nowStamp = () => {
-  const d = new Date();
-  const p = (n: number) => String(n).padStart(2, "0");
-  return `${p(d.getMonth() + 1)}.${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
-};
 let uid = 100;
 
 export function BannersBoard({ initial }: { initial: BannerMap }) {
-  const { me, isSuper } = useAdmin();
-  const actor = `${isSuper ? "최고관리자" : "운영자"} ${me.name}`;
-
   const [banners, setBanners] = useState(initial);
   const [slotId, setSlotId] = useState<BannerSlotId>("hero");
   const [selId, setSelId] = useState<string | null>(null);
@@ -112,8 +104,10 @@ export function BannersBoard({ initial }: { initial: BannerMap }) {
     setTick((t) => t + 1);
   };
 
-  // 순서는 바로 저장합니다 — PUT 으로 슬롯 전체를 보냅니다
-  const persist = async (next: AdminBanner[], text?: string) => {
+  // 순서는 바로 저장합니다 — PUT 으로 슬롯 전체를 보냅니다.
+  // 서버 모드는 저장 뒤 슬롯을 다시 받아요: 새 배너("new-…")가 서버 아이디를 받고, updated 도 서버 시각으로 맞춰집니다.
+  // keepAt = 저장 뒤 고를 배너의 자리 (새 배너는 아이디가 바뀌어 자리로 찾음)
+  const persist = async (next: AdminBanner[], text?: string, keepAt?: number) => {
     setBusy(true);
     try {
       await saveBannerSlot(
@@ -121,11 +115,20 @@ export function BannersBoard({ initial }: { initial: BannerMap }) {
         slotId,
         next.filter((b) => !b.isNew)
       );
-      setBanners((m) => ({ ...m, [slotId]: next }));
+      if (USE_MOCK) setBanners((m) => ({ ...m, [slotId]: next }));
+      else {
+        const fresh = await getAdminBanners(null).catch(() => null);
+        if (fresh) {
+          const unsaved = next.filter((b) => b.isNew);
+          setBanners((m) => ({ ...m, [slotId]: [...fresh[slotId], ...unsaved] }));
+          if (keepAt !== undefined && fresh[slotId][keepAt]) setSelId(fresh[slotId][keepAt].bannerId);
+        } else setBanners((m) => ({ ...m, [slotId]: next }));
+      }
       if (text) say(text);
       return true;
-    } catch {
-      say("저장하지 못했습니다. 잠시 후 다시 시도해 주세요");
+    } catch (e) {
+      // BANNER_LIMIT · VALIDATION_FAILED 는 서버 문구를 그대로 보여 줘요
+      say(e instanceof ApiError ? e.message : "저장하지 못했습니다. 잠시 후 다시 시도해 주세요");
       return false;
     } finally {
       setBusy(false);
@@ -148,7 +151,7 @@ export function BannersBoard({ initial }: { initial: BannerMap }) {
     if (list.some((b) => b.isNew)) return;
     const nb: AdminBanner = {
       bannerId: `new-${uid++}`, name: "새 배너", imageUrl: "", alt: "", href: "", newTab: false,
-      start: todayIso(), end: "", on: true, updated: "아직 저장 안 됨", isNew: true,
+      start: todayIso(), end: "", on: true, updated: "", isNew: true,
     };
     setBanners((m) => ({ ...dropUnsaved(m), [slotId]: [...m[slotId].filter((b) => !b.isNew), nb] }));
     setSelId(nb.bannerId);
@@ -165,8 +168,8 @@ export function BannersBoard({ initial }: { initial: BannerMap }) {
     try {
       const url = await uploadBannerImage(null, f);
       patch({ imageUrl: url });
-    } catch {
-      say("업로드하지 못했습니다");
+    } catch (e) {
+      say(e instanceof ApiError ? e.message : "업로드하지 못했습니다");
     } finally {
       setUploading(false);
     }
@@ -178,9 +181,10 @@ export function BannersBoard({ initial }: { initial: BannerMap }) {
       setTried(true);
       return;
     }
-    const saved: AdminBanner = { ...cur, isNew: false, name: cur.name.trim() || "이름 없음", updated: `${nowStamp()} · ${actor}` };
+    const saved: AdminBanner = { ...cur, isNew: false, name: cur.name.trim() || "이름 없음", updated: new Date().toISOString() };
     const next = list.map((b) => (b.bannerId === cur.bannerId ? saved : b));
-    if (await persist(next, isNew ? "배너를 등록했습니다" : "배너를 저장했습니다")) {
+    const at = next.findIndex((b) => b.bannerId === cur.bannerId);
+    if (await persist(next, isNew ? "배너를 등록했습니다" : "배너를 저장했습니다", at)) {
       setDraft(null);
       setTried(false);
     }
@@ -316,7 +320,7 @@ export function BannersBoard({ initial }: { initial: BannerMap }) {
               <h2 className="min-w-0 truncate text-[26px] font-extrabold tracking-[-0.03em] text-ink">{cur.name || "이름 없음"}</h2>
               <span className={`rounded-badge px-[9px] py-[3px] text-[13px] font-bold ${STATE_CLS[st]}`}>{st}</span>
               {dirty && <span className="rounded-badge border border-accent-fill px-2 py-0.5 text-[13px] font-bold text-accent">저장 안 된 변경</span>}
-              <span className="tabular ml-auto min-w-0 truncate text-[13px] text-dim">{isNew ? "아직 저장 안 됨" : `마지막 수정 ${cur.updated}`}</span>
+              <span className="tabular ml-auto min-w-0 truncate text-[13px] text-dim">{isNew ? "아직 저장 안 됨" : `마지막 수정 ${adminTime(cur.updated)}`}</span>
             </div>
 
             <div className="grid gap-[22px] px-6 py-[22px]">

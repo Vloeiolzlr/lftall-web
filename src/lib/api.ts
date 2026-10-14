@@ -560,7 +560,7 @@ export async function saveBannerSlot(token: string | null, slot: BannerSlotId, i
   await request<void>(`/api/admin/banners/${slot}`, { method: "PUT", token, body: JSON.stringify({ items }) });
 }
 
-/** POST /api/admin/uploads (multipart) → { url } — 목업은 브라우저 미리보기 URL */
+/** POST /api/admin/uploads (multipart, 용도 BANNER 고정) → { url } (공개 주소) — 목업은 브라우저 미리보기 URL */
 export async function uploadBannerImage(token: string | null, file: File): Promise<string> {
   if (USE_MOCK) return URL.createObjectURL(file);
   const body = new FormData();
@@ -570,7 +570,11 @@ export async function uploadBannerImage(token: string | null, file: File): Promi
     body,
     headers: token ? { Authorization: `Bearer ${token}` } : undefined,
   });
-  if (!res.ok) throw new ApiError(res.status, "업로드에 실패했습니다", "UPLOAD_FAILED");
+  if (!res.ok) {
+    // 서버 에러 바디 { code, message } — FILE_TOO_LARGE · UNSUPPORTED_FILE_TYPE · INVALID_FILE …
+    const err = await res.json().catch(() => ({}) as Record<string, unknown>);
+    throw new ApiError(res.status, (err.message as string) ?? "업로드에 실패했습니다", (err.code as string) ?? "UPLOAD_FAILED");
+  }
   return ((await res.json()) as { url: string }).url;
 }
 
