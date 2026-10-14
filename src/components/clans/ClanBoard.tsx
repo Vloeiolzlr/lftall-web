@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { createContext, ReactNode, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { applyBoardPost, cancelBoardApply, closeBoardPost, createBoardPost, updateBoardPost } from "@/lib/api";
+import { ApiError, applyBoardPost, cancelBoardApply, closeBoardPost, createBoardPost, updateBoardPost, USE_MOCK } from "@/lib/api";
 import {
   avgTier,
   BOARD_KIND,
   BOARD_MAX_DAYS,
+  BoardForm,
   BoardGame,
   BoardGameData,
   BoardKind,
@@ -37,6 +38,15 @@ const KINDS: [KindFilter, string][] = [
 /** 지금 보고 있는 게임의 설정 — 명단 상자 · 신청창까지 같은 값을 씁니다 */
 const CfgCtx = createContext<BoardGame>(OW_BOARD);
 const EASE = "cubic-bezier(0.4,0,0.2,1)";
+/** 서버 에러 문구 그대로 (디스코드 미연결 · 리그 다름 · 글 수 제한 등) */
+const errText = (e: unknown, fallback: string) => (e instanceof ApiError && e.message ? e.message : fallback);
+const p2 = (n: number) => String(n).padStart(2, "0");
+/** 글쓰기 · 신청을 못 할 때 안내 */
+const READ_ONLY_NOTE: Record<NonNullable<BoardViewer["readOnly"]>, string> = {
+  login: "로그인하면 글을 쓰고 신청할 수 있어요.",
+  player: "대전 게시판 글쓰기 · 신청은 선수 계정만 할 수 있어요.",
+  profile: "내 프로필에 주 게임을 등록하면 그 게임 게시판에 글을 쓰고 신청할 수 있어요.",
+};
 
 const lbl = "mb-1.5 block text-[13px] font-semibold text-dim";
 const field =
@@ -196,8 +206,8 @@ function GameBoard({ initial, viewer, gameBar, onCount }: { initial: BoardPost[]
       setApplied((a) => ({ ...a, [target.id]: true }));
       setApplyId(null);
       say(`${target.author}에게 ${target.kind === "MERC_OFFER" ? "제안" : "신청"}을 보냈어요 · 내 디스코드를 함께 보냈어요`);
-    } catch {
-      say("보내지 못했어요. 잠시 후 다시 시도해 주세요");
+    } catch (e) {
+      say(errText(e, "보내지 못했어요. 잠시 후 다시 시도해 주세요"));
     } finally {
       setBusy(false);
     }
@@ -211,8 +221,8 @@ function GameBoard({ initial, viewer, gameBar, onCount }: { initial: BoardPost[]
         return n;
       });
       say("신청을 취소했어요");
-    } catch {
-      say("취소하지 못했어요");
+    } catch (e) {
+      say(errText(e, "취소하지 못했어요"));
     }
   };
 
@@ -250,6 +260,14 @@ function GameBoard({ initial, viewer, gameBar, onCount }: { initial: BoardPost[]
     setWBody(x.body === "—" ? "" : x.body);
     if (x.roster) setWRoster(x.roster.map((m) => m[0]));
     if (x.minTier) setWMin(x.minTier);
+    // 서버 글이면 경기 시각 · 방식도 채워요
+    if (x.startsAt) {
+      const d = new Date(x.startsAt);
+      setWDate(isoOf(d));
+      setWTime(`${p2(d.getHours())}:${p2(d.getMinutes())}`);
+    }
+    const f = x.meta.split(" · ")[0];
+    if (cfg.formats.includes(f)) setWFmt(f);
   };
 
   const openWrite = () => {
@@ -311,8 +329,20 @@ function GameBoard({ initial, viewer, gameBar, onCount }: { initial: BoardPost[]
         mercTier: myTier && wPos[0] ? [wPos[0], myTier] : undefined,
         mine: true,
       };
+      // 서버 요청 — 화면 문구(when · meta · authorMeta)는 빼고 원본 값만, 시각은 UTC ISO
+      const form: BoardForm = {
+        game: cfg.code,
+        kind: wK,
+        title: post.title,
+        needs: post.needs,
+        startsAt: new Date(`${wDate}T${wTime}`).toISOString(),
+        format: wFmt,
+        body: wBody.trim(),
+        roster: post.roster,
+        minTier: post.minTier && post.minTier !== "상관없음" ? post.minTier : undefined,
+      };
       if (editId) {
-        await updateBoardPost(null, editId, { ...post, id: editId, startsAt: `${wDate}T${wTime}` });
+        await updateBoardPost(null, editId, form);
         setPosts((xs) => xs.map((y) => (y.id === editId ? { ...post, id: editId } : y)));
         setWriteOpen(false);
         setEditId(null);
@@ -320,14 +350,14 @@ function GameBoard({ initial, viewer, gameBar, onCount }: { initial: BoardPost[]
         say("글을 수정했어요 · 신청한 사람에게 알림이 가요");
         return;
       }
-      const { id } = await createBoardPost(null, { ...post, startsAt: `${wDate}T${wTime}` });
+      const { id } = await createBoardPost(null, form);
       setPosts((xs) => [{ ...post, id }, ...xs]);
       setWriteOpen(false);
       setKind("ALL");
       setTick((t) => t + 1);
       say("글을 올렸어요 · 경기 시간이 지나면 자동으로 내려가요");
-    } catch {
-      say("올리지 못했어요. 잠시 후 다시 시도해 주세요");
+    } catch (e) {
+      say(errText(e, "올리지 못했어요. 잠시 후 다시 시도해 주세요"));
     } finally {
       setBusy(false);
     }
@@ -368,9 +398,17 @@ function GameBoard({ initial, viewer, gameBar, onCount }: { initial: BoardPost[]
             <h1 className="text-[32px] font-extrabold tracking-[-0.03em] text-ink">대전 게시판</h1>
             <p className="mt-2 text-[15px] text-dim [text-wrap:pretty]">오늘·이번 주 경기 상대와 용병을 찾는 곳이에요. 글은 경기 시간이 지나면 자동으로 내려가요.</p>
           </div>
-          <button type="button" onClick={openWrite} className={primary} style={primaryShadow}>
-            글쓰기
-          </button>
+          {viewer.readOnly === "login" ? (
+            <Link href="/login?next=/clans/board" className={primary} style={primaryShadow}>
+              로그인하고 글쓰기
+            </Link>
+          ) : viewer.readOnly ? (
+            <span className="max-w-[320px] text-[13px] text-dim">{READ_ONLY_NOTE[viewer.readOnly]}</span>
+          ) : (
+            <button type="button" onClick={openWrite} className={primary} style={primaryShadow}>
+              글쓰기
+            </button>
+          )}
         </div>
       </section>
 
@@ -430,6 +468,8 @@ function GameBoard({ initial, viewer, gameBar, onCount }: { initial: BoardPost[]
             // 상대 구함·용병 지원은 클랜만 · 용병 구함은 선수(용병)만 / 상대 구함은 같은 리그끼리만 (클랜대전과 같은 규칙)
             const allowed = x.kind === "MERC_WANTED" ? !isClan : isClan;
             const reach = x.kind !== "MATCH" || x.league === myLeague || !!x.promo;
+            // 작성자 화면 — 서버가 준 href, 목업은 예전 주소
+            const authorHref = x.href ?? (USE_MOCK ? (x.tag ? `/clans/${x.tag.toLowerCase()}` : `/players/${x.author}`) : null);
             const needs = Object.entries(x.needs.reduce<Record<string, number>>((a, n) => ((a[n] = (a[n] || 0) + 1), a), {}));
             return (
               <article
@@ -508,13 +548,25 @@ function GameBoard({ initial, viewer, gameBar, onCount }: { initial: BoardPost[]
                   <span className="min-w-0 flex-1">
                     <span className="flex min-w-0 items-center gap-1.5">
                       {x.tag && <span className="tabular flex-none text-[13px] font-extrabold tracking-[.04em] text-dim">[{x.tag}]</span>}
-                      <Link href={x.tag ? `/clans/${x.tag.toLowerCase()}` : `/players/${x.author}`} className="truncate text-[15px] font-bold text-ink hover:text-accent">
-                        {x.author}
-                      </Link>
+                      {authorHref ? (
+                        <Link href={authorHref} className="truncate text-[15px] font-bold text-ink hover:text-accent">
+                          {x.author}
+                        </Link>
+                      ) : (
+                        <span className="truncate text-[15px] font-bold text-ink">{x.author}</span>
+                      )}
                     </span>
                     <span className="tabular block text-[13px] text-dim">{x.authorMeta}</span>
                   </span>
-                  {!mine && allowed && reach && !sent && (
+                  {viewer.readOnly === "login" && !mine && (
+                    <Link
+                      href="/login?next=/clans/board"
+                      className="inline-flex h-9 flex-none items-center rounded-control border border-hair px-3.5 text-[13px] font-extrabold text-ink transition-[border-color] duration-200 ease-lfall hover:border-accent-fill"
+                    >
+                      로그인하고 {k.cta}
+                    </Link>
+                  )}
+                  {!viewer.readOnly && !mine && allowed && reach && !sent && (
                     <button
                       type="button"
                       onClick={() => openApply(x)}
@@ -548,8 +600,8 @@ function GameBoard({ initial, viewer, gameBar, onCount }: { initial: BoardPost[]
                             setPosts((xs) => xs.filter((y) => y.id !== x.id));
                             setTick((t) => t + 1);
                             say("글을 마감했어요 · 받은 신청은 마감됨으로 바뀌어요");
-                          } catch {
-                            say("마감하지 못했어요. 잠시 후 다시 시도해 주세요");
+                          } catch (e) {
+                            say(errText(e, "마감하지 못했어요. 잠시 후 다시 시도해 주세요"));
                           }
                         }}
                         className="inline-flex h-9 items-center rounded-control border border-hair px-3 text-[13px] font-bold text-ink hover:border-accent-fill"

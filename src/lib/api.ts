@@ -16,7 +16,7 @@ import { AdminNotice, mockNotices } from "./admin-notices";
 import { AdminAccount, mockAdminAccounts } from "./admin-admins";
 import { AuditEntry, AuditKind, AuditRange, mockAudit } from "./admin-audit";
 import { mockPublicNotices, Notice } from "./notices";
-import { BoardGameData, BoardPost, BoardPosition, BoardViewer, mockBoardPosts, mockBoardViewers, mockValBoardPosts, mockValBoardViewers, OW_BOARD, VAL_BOARD } from "./clan-board";
+import { BoardForm, BoardGameData, BoardPost, BoardPosition, BoardViewer, mockBoardPosts, mockBoardViewers, mockValBoardPosts, mockValBoardViewers, OW_BOARD, publicBoards, ServerBoardGameData, ServerBoardPost, ServerBoardViewer, toBoardGame, toBoardPost, toBoardViewer, VAL_BOARD } from "./clan-board";
 import { ClanWarData, mockClanWar, ServerClanWarData, toClanWar } from "./clan-war";
 import { ListClan, mockClanList } from "./clan-list";
 import { InboxItem, mockInbox } from "./inbox";
@@ -793,32 +793,41 @@ export async function disbandClan(token: string | null, id: string): Promise<voi
 
 /* ─────────── 대전 게시판 ─────────── */
 
-/** GET /api/board?game=&server= — 경기 시간이 지나지 않은 글만 */
+/** GET /api/board?game=&server= — 로그인 없이도, 경기 시간이 지나지 않은 열린 글만 */
 export async function getBoardPosts(): Promise<BoardPost[]> {
   if (USE_MOCK) return structuredClone(mockBoardPosts);
-  return request<BoardPost[]>("/api/board");
+  return (await request<ServerBoardPost[]>("/api/board")).map(toBoardPost);
 }
 
 /** GET /api/board/games — 클랜 팀이 있는 게임마다 게시판 설정 · 글 · 보는 사람(그 게임 팀 명단)
- *  선수는 프로필에 등록한 게임만 */
+ *  팀이 없는 선수는 프로필 주 게임 하나. 로그인 전(401) · 구단 계정(403) · 주 게임 없음([])이면
+ *  GET /api/board 로 공개 목록만 읽기 전용으로 보여 줘요 */
 export async function getBoardGames(token: string | null, mockAs: "leader" | "player" = "leader"): Promise<BoardGameData[]> {
   if (USE_MOCK)
     return [
       { cfg: OW_BOARD, posts: structuredClone(mockBoardPosts), viewer: mockBoardViewers[mockAs] },
       { cfg: VAL_BOARD, posts: structuredClone(mockValBoardPosts), viewer: mockValBoardViewers[mockAs] },
     ];
-  return request<BoardGameData[]>("/api/board/games", { token });
+  let readOnly: NonNullable<BoardViewer["readOnly"]> = "profile";
+  try {
+    const games = (await request<ServerBoardGameData[]>("/api/board/games", { token })).map(toBoardGame).filter((g): g is BoardGameData => !!g);
+    if (games.length > 0) return games;
+  } catch (e) {
+    if (!(e instanceof ApiError) || (e.status !== 401 && e.status !== 403)) throw e;
+    readOnly = e.status === 401 ? "login" : "player";
+  }
+  return publicBoards(await request<ServerBoardPost[]>("/api/board", { token }), readOnly);
 }
 
 /** GET /api/board/me — 보는 사람: 클랜장·운영진이면 클랜(명단 포함), 선수면 포지션별 티어 */
 export async function getBoardViewer(token: string | null, mockAs: "leader" | "player" = "leader"): Promise<BoardViewer> {
   if (USE_MOCK) return mockBoardViewers[mockAs];
-  return request<BoardViewer>("/api/board/me", { token });
+  return toBoardViewer(await request<ServerBoardViewer>("/api/board/me", { token }));
 }
 
-/** POST /api/board { kind, title, positions, startsAt, format, body, roster?(상대 구함 ≥5 · 용병 구함 ≥1), minTier? }
- *  용병 지원 글의 티어는 서버가 프로필의 포지션별 티어를 붙입니다 */
-export async function createBoardPost(token: string | null, body: BoardPost & { startsAt: string }): Promise<{ id: string }> {
+/** POST /api/board { game, kind, title, needs, startsAt(UTC ISO), format, body, roster?(상대 구함 ≥5 · 용병 구함 ≥1), minTier? }
+ *  용병 지원 글의 티어 · 리그는 서버가 프로필로 정합니다 */
+export async function createBoardPost(token: string | null, body: BoardForm): Promise<{ id: string }> {
   if (USE_MOCK) return { id: `n${Date.now()}` };
   return request<{ id: string }>("/api/board", { method: "POST", token, body: JSON.stringify(body) });
 }
@@ -1179,7 +1188,7 @@ export async function getMyClanRole(token: string | null): Promise<"LEADER" | "S
 }
 
 /** PATCH /api/board/{id} — 내 글 수정 (종류는 못 바꿈). 신청한 사람에게 "글이 수정됐어요" 알림 */
-export async function updateBoardPost(token: string | null, id: string, body: BoardPost & { startsAt: string }): Promise<void> {
+export async function updateBoardPost(token: string | null, id: string, body: BoardForm): Promise<void> {
   if (USE_MOCK) return;
   await request<void>(`/api/board/${id}`, { method: "PATCH", token, body: JSON.stringify(body) });
 }
