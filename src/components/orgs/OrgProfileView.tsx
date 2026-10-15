@@ -110,8 +110,8 @@ export function OrgProfileView({
         />
         <div className="relative mx-auto w-full max-w-[1280px] px-6 pb-9 pt-6">
           <nav data-enter="0" className="mb-6 flex items-center gap-2 text-[13px] text-dim">
-            <Link href="/postings" className="text-dim transition-colors duration-200 ease-lfall hover:text-accent">
-              구인공고
+            <Link href="/orgs" className="text-dim transition-colors duration-200 ease-lfall hover:text-accent">
+              구단 찾기
             </Link>
             <span>›</span>
             <span className="text-ink">{org.name}</span>
