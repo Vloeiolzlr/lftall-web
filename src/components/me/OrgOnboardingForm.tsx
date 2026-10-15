@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ApiError, saveOrg, uploadFile } from "@/lib/api";
+import { ApiError, OrgVerification, saveOrg, uploadFile } from "@/lib/api";
 import { readSession, saveSession } from "@/lib/session";
 import { GameTitle, PostingLevel } from "@/lib/types";
 import { GAMES } from "@/lib/postings";
@@ -87,11 +87,13 @@ export function OrgOnboardingForm({
   /** 수정 모드의 초기값 — 저장 기준선이 되기도 합니다 */
   initial?: OrgFormValues;
   orgId?: string;
-  /** 이미 인증된 구단이면 VERIFIED, 심사 중이면 PENDING */
-  verifyStatus?: "VERIFIED" | "PENDING" | "NONE";
+  /** GET /api/orgs/me 의 verification — 인증 · 심사 중이면 인증 칸을 막습니다 */
+  verifyStatus?: OrgVerification;
 }) {
-  // 인증 상태 — 심사 신청에 성공하거나 서버가 "이미 심사 중"(409) 이라고 하면 PENDING 으로 바꿉니다
-  const [status, setStatus] = useState(verifyStatus);
+  // 인증 상태 — 심사 신청에 성공하거나 서버가 409 로 알려 주면 그 상태로 바꿉니다
+  const [status, setStatus] = useState<OrgVerification>(verifyStatus);
+  // 반려 뒤 다시 낼 수 없는 신청 — 서버가 409 RESUBMIT_NOT_ALLOWED 로 알려 줄 때만 압니다
+  const [noResubmit, setNoResubmit] = useState(false);
   const isEdit = mode === "edit";
   const base: OrgFormValues = initial ?? DEFAULTS;
 
@@ -139,6 +141,9 @@ export function OrgOnboardingForm({
 
   const verified = status === "VERIFIED";
   const pending = status === "PENDING";
+  const rejected = status === "REJECTED";
+  // 인증 완료 · 심사 중 · 재제출 불가면 인증 방법을 고를 수 없게 막습니다
+  const verifyLocked = verified || pending || noResubmit;
 
   function apply(values: OrgFormValues) {
     setName(values.name);
@@ -276,6 +281,13 @@ export function OrgOnboardingForm({
       }
     } catch (e) {
       if (e instanceof ApiError && e.code === "VERIFICATION_PENDING") setStatus("PENDING");
+      if (e instanceof ApiError && e.code === "ALREADY_VERIFIED") setStatus("VERIFIED");
+      if (e instanceof ApiError && e.code === "RESUBMIT_NOT_ALLOWED") setNoResubmit(true);
+      // 막힌 인증 신청은 "나중에" 로 되돌려 두면 나머지 변경은 다시 저장할 수 있습니다
+      if (e instanceof ApiError && ["VERIFICATION_PENDING", "ALREADY_VERIFIED", "RESUBMIT_NOT_ALLOWED"].includes(e.code ?? "")) {
+        setVerify("LATER");
+        setVerifyFile(null);
+      }
       setSaveError(e instanceof ApiError ? e.message : "저장하지 못했어요. 잠시 후 다시 시도해 주세요");
       setSubmitted(false);
     } finally {
@@ -613,24 +625,39 @@ export function OrgOnboardingForm({
             <h2 className="mb-1.5 text-[17px] font-bold tracking-tight text-ink">구단 인증</h2>
             <p className="mb-[18px] text-[13px] leading-relaxed text-dim">
               {verified
-                ? "이미 인증된 구단입니다. 사업자 정보나 리그 소속이 바뀐 경우에만 자료를 다시 제출하세요."
+                ? "이미 인증된 구단입니다. 사업자 정보나 리그 소속이 바뀌면 운영팀에 문의해 주세요."
                 : pending
                   ? "인증 심사 중입니다. 결과가 나오면 알림으로 알려드려요. 심사 중에는 자료를 다시 낼 수 없어요."
-                  : "인증 없이도 공고는 올릴 수 있습니다. 자료를 제출하면 영업일 기준 2~3일 안에 심사됩니다."}
+                  : noResubmit
+                    ? "지난 신청은 다시 제출할 수 없어요. 운영팀에 문의해 주세요."
+                    : rejected
+                      ? "지난 인증 신청이 반려됐어요. 반려 사유는 알림에서 확인하고, 자료를 고쳐 다시 제출할 수 있어요."
+                      : "인증 없이도 공고는 올릴 수 있습니다. 자료를 제출하면 영업일 기준 2~3일 안에 심사됩니다."}
             </p>
 
-            <div className="mb-5 grid gap-2.5">
+            {(verified || pending || rejected) && (
+              <div
+                className={`mb-[18px] inline-flex items-center rounded-badge px-2.5 py-1 text-[13px] font-semibold ${
+                  rejected ? "border border-danger bg-danger-soft text-danger" : "bg-accent-soft text-accent"
+                }`}
+              >
+                {verified ? "인증 완료" : pending ? "심사 중" : "반려됨"}
+              </div>
+            )}
+
+            <div className={`mb-5 grid gap-2.5 ${verifyLocked ? "opacity-50" : ""}`} aria-disabled={verifyLocked}>
               {VERIFY_OPTIONS.map((o) => {
                 const on = verify === o.value;
                 return (
                   <button
                     key={o.value}
                     type="button"
+                    disabled={verifyLocked}
                     onClick={() => {
                       setVerify(o.value);
                       touched();
                     }}
-                    className={`flex items-start gap-3 rounded-control border p-4 text-left transition-[border-color] duration-200 ease-lfall hover:border-accent-fill ${
+                    className={`flex items-start gap-3 rounded-control border p-4 text-left transition-[border-color] duration-200 ease-lfall disabled:cursor-not-allowed ${verifyLocked ? "" : "hover:border-accent-fill"} ${
                       on ? "border-accent-fill bg-accent-soft" : "border-hair bg-bg"
                     }`}
                   >
@@ -650,7 +677,7 @@ export function OrgOnboardingForm({
               })}
             </div>
 
-            {verify !== "LATER" && (
+            {verify !== "LATER" && !verifyLocked && (
               <div className="grid gap-3 border-t border-hair pt-5">
                 <div>
                   <div className="mb-2 text-[15px] font-semibold text-ink">
