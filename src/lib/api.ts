@@ -2,7 +2,8 @@
 // 서버가 준비되기 전에는 NEXT_PUBLIC_API_BASE_URL 을 비워두면 목업으로 동작합니다.
 // 값이 있으면 next.config.mjs 가 /api · /oauth2 를 그 서버로 넘깁니다(프록시).
 // 그래서 요청은 항상 같은 주소(/api/...)로 보내고, 로그인 쿠키도 같은 주소에 저장됩니다.
-import { JobPosting, JobPostingDetail, OrgProfile, PlayerProfile, PlayerSummary, PostingLevel, UserRole } from "./types";
+import { GameTitle, JobPosting, JobPostingDetail, OrgProfile, PlayerProfile, PlayerSummary, PostingLevel, UserRole } from "./types";
+import { mockOrgList } from "./mock-org-list";
 import { PostingFilters, toQueryString } from "./postings";
 import { AccountSettings, AlertChannel, mockSettings } from "./settings";
 import { ApplicationItem, mockApplications } from "./applications";
@@ -276,12 +277,54 @@ export interface OrgSummary {
   verified: boolean;
   /** 없으면 대표 게임 로고로 대체 */
   logoUrl?: string;
+  /** 인증 상태 — 낸 적 없음 · 심사 중 · 인증 · 반려 (lftall-api #72) */
+  verification: OrgVerification;
+}
+
+export type OrgVerification = "NONE" | "PENDING" | "VERIFIED" | "REJECTED";
+
+/** 구단 목록 한 줄 — GET /api/orgs. region · gameTitles 는 표시값("한국" · "오버워치 2") */
+export interface OrgListItem {
+  orgId: string;
+  name: string;
+  region: string;
+  gameTitles: string[];
+  verified: boolean;
+  /** 없으면 대표 게임 로고로 대체 */
+  logoUrl?: string;
+  level: PostingLevel;
+  /** 지금 모집 중인 공고 수 */
+  openPostings: number;
+}
+
+/** 구단 목록 필터 — game · level 은 "all" 이면 거르지 않음, q 는 구단 이름 검색 */
+export interface OrgListFilters {
+  game: "all" | GameTitle;
+  level: "all" | PostingLevel;
+  q: string;
 }
 
 export const orgs = {
-  /** 로그인한 구단 정보 — 가입 직후(구단 등록 전)에는 region 이 "" */
-  me: (token: string) => request<OrgSummary>("/api/orgs/me", { token }),
-  /** 구단 공개 프로필 — {id} 자리에 me 도 됨. 비로그인이면 discord · email 이 빠지고, 숨긴 구단은 본인 말고 404 */
+  /** 구단 목록 — 누구나 · 인증 안 된 구단 포함, 모집 중 공고 많은 순 (size 최대 50) */
+  list: async (f: OrgListFilters, page = 0, size = 20): Promise<Page<OrgListItem>> => {
+    if (USE_MOCK) {
+      const q = f.q.trim().toLowerCase();
+      const all = mockOrgList
+        .filter((o) => f.game === "all" || o.gameTitles.includes(f.game))
+        .filter((o) => f.level === "all" || o.level === f.level)
+        .filter((o) => !q || o.name.toLowerCase().includes(q))
+        .sort((a, b) => b.openPostings - a.openPostings);
+      return { content: all.slice(page * size, (page + 1) * size), page, size, totalElements: all.length };
+    }
+    const qs = new URLSearchParams({ page: String(page), size: String(size) });
+    if (f.game !== "all") qs.set("game", f.game);
+    if (f.level !== "all") qs.set("level", f.level);
+    if (f.q.trim()) qs.set("q", f.q.trim());
+    return request<Page<OrgListItem>>(`/api/orgs?${qs}`);
+  },
+  /** 로그인한 구단 정보 — 가입 직후(구단 등록 전)에는 region 이 "". 프로필 전체는 get(orgId) 로 */
+  me: (token?: string | null) => request<OrgSummary>("/api/orgs/me", { token }),
+  /** 구단 공개 프로필 — {id} 는 진짜 id ("me" 는 서버가 OrgSummary 를 줌 → me() 로 id 를 먼저 받기). 비로그인이면 discord · email 이 빠지고, 숨긴 구단은 본인 말고 404 */
   get: (id: string, token?: string | null) => request<OrgProfile>(`/api/orgs/${id}`, { token }),
   /** 구단 공개 프로필의 공고 — 누구나 · 마감 포함 · 최근 등록순 (조회수 없음, 숨긴 공고는 본인만) */
   postings: (id: string, token?: string | null) => request<JobPosting[]>(`/api/orgs/${id}/postings`, { token }),

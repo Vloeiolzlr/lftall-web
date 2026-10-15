@@ -14,6 +14,7 @@ import { setCount, useCount } from "@/lib/counts";
 const BASE_NAV = [
   { href: "/postings", label: "공고" },
   { href: "/players", label: "선수 찾기" },
+  { href: "/orgs", label: "구단 찾기" },
 ];
 
 type MenuItem = { href: string; label: string; sub: string; exact?: boolean; badge?: number; login?: boolean; also?: string[]; group?: string };

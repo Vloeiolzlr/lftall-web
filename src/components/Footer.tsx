@@ -4,6 +4,7 @@ import { Logo } from "./Logo";
 const NAV = [
   { href: "/postings", label: "공고" },
   { href: "/players", label: "선수 찾기" },
+  { href: "/orgs", label: "구단 찾기" },
   { href: "/me/profile", label: "내 프로필" },
   { href: "/me/org", label: "구단 관리" },
   { href: "/notices", label: "공지사항" },

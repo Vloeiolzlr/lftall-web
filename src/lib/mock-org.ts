@@ -8,6 +8,7 @@ export const mockOrg: OrgSummary = {
   region: "한국",
   gameTitles: ["오버워치 2"],
   verified: true,
+  verification: "VERIFIED",
 };
 
 const org = { orgId: "o1", name: "T1 Overwatch", verified: true };
