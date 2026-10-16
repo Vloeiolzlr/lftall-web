@@ -76,7 +76,7 @@ export function AdminShell({ me: initialMe, children }: { me: AdminMe; children:
 
   return (
     <AdminCtx.Provider value={{ me, isSuper }}>
-      <div className="grid min-h-screen bg-surface-2 text-ink md:grid-cols-[216px_minmax(0,1fr)]">
+      <div className="grid min-h-screen grid-cols-1 bg-surface-2 text-ink md:grid-cols-[216px_minmax(0,1fr)]">
         {/* 760px 미만: 위쪽 한 줄 가로 메뉴 / 이상: 왼쪽 고정 사이드바 */}
         <aside className="sticky top-0 z-[11] flex items-center gap-3 border-b border-hair bg-bg px-3 py-2 md:h-screen md:flex-col md:items-stretch md:gap-4 md:overflow-y-auto md:border-b-0 md:border-r md:px-2.5 md:py-[18px]">
           <div className="hidden items-center gap-2.5 px-2 md:flex">
@@ -150,7 +150,7 @@ export function AdminShell({ me: initialMe, children }: { me: AdminMe; children:
 
         <div className="flex min-w-0 flex-col">
           <header className="sticky top-0 z-10 border-b border-hair bg-bg">
-            <div className="flex items-center gap-4 px-7 py-3.5">
+            <div className="flex items-center gap-3 px-4 py-3 sm:gap-4 sm:px-7 sm:py-3.5">
               <h1 className="text-[17px] font-extrabold tracking-[-0.02em] text-ink">{title}</h1>
               <label className="relative ml-3 hidden max-w-[420px] flex-1 sm:block">
                 <span aria-hidden className="absolute left-3 top-1/2 -translate-y-1/2 text-[15px] text-dim">
@@ -217,10 +217,10 @@ export function AdminShell({ me: initialMe, children }: { me: AdminMe; children:
 
 export function AdminPlaceholder({ title, desc, badge = "다음 단계에서 만듭니다" }: { title: string; desc: string; badge?: string }) {
   return (
-    <main className="w-full max-w-[1280px] px-7 pb-24 pt-7">
-      <div className="grid justify-items-start gap-3 rounded-card border border-dashed border-hair bg-bg p-10">
+    <main className="w-full max-w-[1280px] px-4 pb-24 pt-5 sm:px-7 sm:pt-7">
+      <div className="grid justify-items-start gap-3 rounded-card border border-dashed border-hair bg-bg p-6 sm:p-10">
         <span className="rounded-badge bg-accent-soft px-[9px] py-[3px] text-[13px] font-bold text-accent">{badge}</span>
-        <h2 className="text-[26px] font-extrabold tracking-[-0.03em] text-ink">{title}</h2>
+        <h2 className="text-[22px] sm:text-[26px] font-extrabold tracking-[-0.03em] text-ink">{title}</h2>
         <p className="max-w-[560px] text-[15px] leading-[1.7] text-dim [text-wrap:pretty]">{desc}</p>
         <Link
           href="/admin"

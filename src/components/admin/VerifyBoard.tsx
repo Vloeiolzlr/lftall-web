@@ -197,7 +197,7 @@ export function VerifyBoard({ initial, focusOrg }: { initial: VerifyRequest[]; f
   const st = sel ? STATUS[sel.status] : null;
 
   return (
-    <main className="grid w-full max-w-[1280px] gap-4 px-7 pb-24 pt-6">
+    <main className="grid w-full max-w-[1280px] grid-cols-1 gap-4 px-4 pb-24 pt-5 sm:px-7 sm:pt-6">
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative grid grid-cols-[repeat(3,minmax(88px,1fr))] rounded-control border border-hair bg-bg p-1">
           <span
@@ -220,7 +220,9 @@ export function VerifyBoard({ initial, focusOrg }: { initial: VerifyRequest[]; f
             </button>
           ))}
         </div>
-        <span className="text-[13px] text-dim">오래된 신청부터 · 3일 넘게 대기하면 빨간색으로 표시됩니다</span>
+        <span className="text-[13px] text-dim">
+          오래된 신청부터<span className="max-sm:hidden"> · 3일 넘게 대기하면 빨간색으로 표시됩니다</span>
+        </span>
       </div>
 
       <div className={`grid items-start gap-4 ${wide ? "grid-cols-[300px_minmax(0,1fr)]" : "grid-cols-1"}`}>
@@ -234,7 +236,7 @@ export function VerifyBoard({ initial, focusOrg }: { initial: VerifyRequest[]; f
                 type="button"
                 onClick={() => pick(v.verificationId)}
                 className={`flex flex-none items-center gap-3 rounded-card border bg-bg p-3.5 text-left transition-[border-color,box-shadow] duration-200 ease-lfall ${
-                  wide ? "w-full" : "w-[280px]"
+                  wide ? "w-full" : "w-[min(280px,82vw)]"
                 } ${on ? "border-accent-fill shadow-[0_0_0_3px_var(--accent-soft)]" : "border-hair hover:border-accent-fill"}`}
               >
                 <EntityAvatar className="tabular flex h-10 w-10 flex-none items-center justify-center rounded-control border border-hair bg-surface text-[13px] font-bold text-dim" game={v.game} fallback={v.initials} />
@@ -265,11 +267,11 @@ export function VerifyBoard({ initial, focusOrg }: { initial: VerifyRequest[]; f
             className="grid overflow-hidden rounded-card border border-hair bg-bg shadow-card dark:shadow-card-dark"
             style={{ animation: "lf-in-a .3s cubic-bezier(0.4,0,0.2,1) both" }}
           >
-            <div className="flex flex-wrap items-start gap-3.5 border-b border-hair px-6 py-[22px]">
-              <EntityAvatar className="tabular flex h-14 w-14 flex-none items-center justify-center rounded-card border border-hair bg-surface text-[15px] font-extrabold text-dim" game={sel.game} fallback={sel.initials} />
+            <div className="flex flex-wrap items-start gap-3.5 border-b border-hair px-4 py-5 sm:px-6 sm:py-[22px]">
+              <EntityAvatar className="tabular flex h-12 w-12 flex-none items-center justify-center rounded-card sm:h-14 sm:w-14 border border-hair bg-surface text-[15px] font-extrabold text-dim" game={sel.game} fallback={sel.initials} />
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="text-[26px] font-extrabold tracking-[-0.03em] text-ink">{sel.orgName}</h2>
+                  <h2 className="min-w-0 text-[22px] font-extrabold tracking-[-0.03em] text-ink [overflow-wrap:anywhere] sm:text-[26px]">{sel.orgName}</h2>
                   <span className={`rounded-badge px-[9px] py-[3px] text-[13px] font-bold ${st[1]}`}>{st[0]}</span>
                 </div>
                 <div className="mt-2.5 flex flex-wrap gap-1.5">
@@ -278,13 +280,14 @@ export function VerifyBoard({ initial, focusOrg }: { initial: VerifyRequest[]; f
                   ))}
                 </div>
               </div>
-              <div className="tabular flex-none text-right text-[13px] leading-relaxed text-dim">
+              {/* 640px 미만: 신청일 · 이메일은 아래 줄로 */}
+              <div className="tabular min-w-0 text-[13px] leading-relaxed text-dim max-sm:basis-full sm:max-w-[40%] sm:flex-none sm:text-right">
                 <div>{adminTime(sel.submittedAt, true)} 신청</div>
-                <div>{sel.applicantEmail}</div>
+                <div className="[overflow-wrap:anywhere]">{sel.applicantEmail}</div>
               </div>
             </div>
 
-            <div className="grid gap-[22px] px-6 py-[22px]">
+            <div className="grid grid-cols-1 gap-[22px] px-4 py-5 sm:px-6 sm:py-[22px]">
               {sel.history && (
                 <div className="flex flex-wrap items-center gap-2 rounded-control bg-surface-2 px-3.5 py-2.5 text-[13px] text-ink">
                   <strong className="font-bold">이전 신청</strong>
@@ -346,8 +349,8 @@ export function VerifyBoard({ initial, focusOrg }: { initial: VerifyRequest[]; f
             </div>
 
             {sel.status === "PENDING" ? (
-              <div className="sticky bottom-0 flex flex-wrap items-center gap-2.5 border-t border-hair bg-surface px-6 py-3.5">
-                <span className="min-w-0 flex-1 text-[13px] text-dim">처리하면 구단에 이메일·디스코드 DM으로 결과가 가고, 처리 기록에 남습니다.</span>
+              <div className="sticky bottom-0 flex flex-wrap items-center gap-2.5 border-t border-hair bg-surface px-4 py-3 sm:px-6 sm:py-3.5">
+                <span className="min-w-0 flex-1 text-[13px] text-dim max-sm:basis-full">처리하면 구단에 이메일·디스코드 DM으로 결과가 가고, 처리 기록에 남습니다.</span>
                 <button
                   type="button"
                   onClick={() => {
@@ -357,16 +360,16 @@ export function VerifyBoard({ initial, focusOrg }: { initial: VerifyRequest[]; f
                     setReasonError(false);
                     setRejectOpen(true);
                   }}
-                  className={`${ghost} hover:border-danger hover:text-danger`}
+                  className={`${ghost} justify-center hover:border-danger hover:text-danger max-sm:flex-1`}
                 >
                   반려
                 </button>
-                <button type="button" onClick={() => setApproveOpen(true)} className={primary} style={primaryShadow}>
+                <button type="button" onClick={() => setApproveOpen(true)} className={`${primary} justify-center max-sm:flex-1`} style={primaryShadow}>
                   승인
                 </button>
               </div>
             ) : (
-              <div className="flex flex-wrap items-center gap-2 border-t border-hair bg-surface px-6 py-3.5 text-[13px] text-dim">
+              <div className="flex flex-wrap items-center gap-2 border-t border-hair bg-surface px-4 py-3.5 text-[13px] text-dim sm:px-6">
                 <strong className="text-ink">{sel.decidedBy}</strong>
                 <span className="tabular">{adminTime(sel.decidedAt, true)}</span>
                 <span>{sel.decisionNote}</span>

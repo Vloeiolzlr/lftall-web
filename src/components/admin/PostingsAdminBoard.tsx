@@ -260,7 +260,7 @@ export function PostingsAdminBoard({ initial, initialFilter = "ALL" }: { initial
   );
 
   return (
-    <main className="grid w-full max-w-[1280px] gap-4 px-7 pb-24 pt-6">
+    <main className="grid w-full max-w-[1280px] grid-cols-1 gap-4 px-4 pb-24 pt-5 sm:px-7 sm:pt-6">
       <div className="grid gap-2.5">
         <div className="flex flex-wrap items-center gap-2.5">
           <label className="relative block max-w-[420px] flex-[1_1_280px]">
@@ -348,7 +348,7 @@ export function PostingsAdminBoard({ initial, initialFilter = "ALL" }: { initial
                   setSelId(p.postingId);
                   setTick((t) => t + 1);
                 }}
-                className={`grid flex-none gap-1.5 rounded-card border bg-bg px-3.5 py-[13px] text-left transition-[border-color,box-shadow] duration-200 ease-lfall ${wide ? "w-full" : "w-[280px]"} ${
+                className={`grid flex-none gap-1.5 rounded-card border bg-bg px-3.5 py-[13px] text-left transition-[border-color,box-shadow] duration-200 ease-lfall ${wide ? "w-full" : "w-[min(280px,82vw)]"} ${
                   on ? "border-accent-fill shadow-[0_0_0_3px_var(--accent-soft)]" : "border-hair hover:border-accent-fill"
                 }`}
               >
@@ -380,7 +380,7 @@ export function PostingsAdminBoard({ initial, initialFilter = "ALL" }: { initial
             className="grid overflow-hidden rounded-card border border-hair bg-bg shadow-card dark:shadow-card-dark"
             style={{ animation: "lf-in-a .3s cubic-bezier(0.4,0,0.2,1) both" }}
           >
-            <div className="grid gap-2.5 border-b border-hair px-6 py-[22px]">
+            <div className="grid gap-2.5 border-b border-hair px-4 py-5 sm:px-6 sm:py-[22px]">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-[15px] font-bold text-ink">{sel.org}</span>
                 {sel.verified && <span className="rounded-badge bg-accent-soft px-[7px] py-0.5 text-[13px] font-bold text-accent">인증</span>}
@@ -393,7 +393,7 @@ export function PostingsAdminBoard({ initial, initialFilter = "ALL" }: { initial
                   사이트에서 보기 ↗
                 </Link>
               </div>
-              <h2 className="text-[26px] font-extrabold tracking-[-0.03em] text-ink [text-wrap:pretty]">{sel.title}</h2>
+              <h2 className="text-[22px] font-extrabold tracking-[-0.03em] text-ink [overflow-wrap:anywhere] [text-wrap:pretty] sm:text-[26px]">{sel.title}</h2>
               <div className="flex flex-wrap gap-1.5">
                 {[sel.game, sel.position, sel.level === "PRO" ? "프로" : "아마추어", sel.region].map((t) => (
                   <span key={t} className="rounded-badge border border-hair bg-surface px-[9px] py-[3px] text-[13px] font-semibold text-dim">
@@ -403,7 +403,7 @@ export function PostingsAdminBoard({ initial, initialFilter = "ALL" }: { initial
               </div>
             </div>
 
-            <div className="grid gap-[22px] px-6 py-[22px]">
+            <div className="grid grid-cols-1 gap-[22px] px-4 py-5 sm:px-6 sm:py-[22px]">
               {sel.status === "HIDDEN" && sel.hidden && (
                 <div className="grid gap-1 rounded-control border border-hair bg-surface-2 px-3.5 py-3">
                   <strong className="text-[15px] font-extrabold text-ink">숨김 처리된 공고</strong>
@@ -415,17 +415,17 @@ export function PostingsAdminBoard({ initial, initialFilter = "ALL" }: { initial
               {sel.openReports > 0 && (
                 <Link
                   href={`/admin/reports${sel.reportId ? `?id=${sel.reportId}` : ""}`}
-                  className="flex w-full items-center gap-2.5 rounded-control border border-danger bg-danger-soft px-3.5 py-3 text-left transition-[filter] duration-200 ease-lfall hover:brightness-[.97]"
+                  className="flex w-full flex-wrap items-center gap-x-2.5 gap-y-1 rounded-control border border-danger bg-danger-soft px-3.5 py-3 text-left transition-[filter] duration-200 ease-lfall hover:brightness-[.97]"
                 >
-                  <strong className="tabular text-[15px] font-extrabold text-danger">미처리 신고 {sel.openReports}건</strong>
+                  <strong className="tabular whitespace-nowrap text-[15px] font-extrabold text-danger">미처리 신고 {sel.openReports}건</strong>
                   <span className="text-[13px] text-ink">{sel.reportReason}</span>
-                  <span className="ml-auto text-[13px] font-bold text-danger">신고 처리로 →</span>
+                  <span className="ml-auto whitespace-nowrap text-[13px] font-bold text-danger">신고 처리로 →</span>
                 </Link>
               )}
 
               <section>
                 <h3 className={`${h3} mb-2.5`}>현황</h3>
-                <div className="grid gap-2 [grid-template-columns:repeat(auto-fit,minmax(130px,1fr))]">
+                <div className="grid gap-2 [grid-template-columns:repeat(auto-fit,minmax(120px,1fr))]">
                   {(
                     [
                       ["조회", sel.views.toLocaleString("ko-KR"), false],
@@ -479,7 +479,7 @@ export function PostingsAdminBoard({ initial, initialFilter = "ALL" }: { initial
               </section>
             </div>
 
-            <div className="sticky bottom-0 flex flex-wrap items-center gap-2.5 border-t border-hair bg-surface px-6 py-3.5">
+            <div className="sticky bottom-0 flex flex-wrap items-center gap-2.5 border-t border-hair bg-surface px-4 py-3 sm:px-6 sm:py-3.5">
               {isSuper && (
                 <button type="button" onClick={() => open("delete")} className="inline-flex h-9 items-center px-1 text-[13px] font-bold text-dim transition-colors duration-200 ease-lfall hover:text-danger">
                   삭제

@@ -181,7 +181,7 @@ export function ClansReviewBoard({ initial }: { initial: ClanApplication[] }) {
   const low = !!sel && isLowActivity(sel);
 
   return (
-    <main className="grid w-full max-w-[1280px] gap-4 px-7 pb-24 pt-6">
+    <main className="grid w-full max-w-[1280px] grid-cols-1 gap-4 px-4 pb-24 pt-5 sm:px-7 sm:pt-6">
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex flex-wrap gap-1.5">
           {TABS.map(([v, label]) => {
@@ -262,12 +262,12 @@ export function ClansReviewBoard({ initial }: { initial: ClanApplication[] }) {
             className="grid min-w-0 grid-cols-[minmax(0,1fr)] overflow-hidden rounded-card border border-hair bg-bg shadow-card dark:shadow-card-dark"
             style={{ animation: "lf-in-a .3s cubic-bezier(0.4,0,0.2,1) both" }}
           >
-            <div className="flex flex-wrap items-start gap-3.5 border-b border-hair px-6 py-[22px]">
-              <Logo game={leadGame(sel)} className="h-16 w-16 rounded-card bg-[length:70%]" />
+            <div className="flex flex-wrap items-start gap-3.5 border-b border-hair px-4 py-5 sm:px-6 sm:py-[22px]">
+              <Logo game={leadGame(sel)} className="h-12 w-12 rounded-card bg-[length:70%] sm:h-16 sm:w-16" />
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="tabular text-[15px] font-extrabold tracking-[.04em] text-dim">[{sel.tag}]</span>
-                  <h2 className="min-w-0 text-[26px] font-extrabold tracking-[-0.03em] text-ink [overflow-wrap:anywhere]">{sel.name}</h2>
+                  <h2 className="min-w-0 text-[22px] font-extrabold sm:text-[26px] tracking-[-0.03em] text-ink [overflow-wrap:anywhere]">{sel.name}</h2>
                   <span className={`rounded-badge px-[9px] py-[3px] text-[13px] font-bold ${st[1]}`}>{st[0]}</span>
                 </div>
                 <div className="mt-2 flex flex-wrap gap-1.5">
@@ -284,7 +284,7 @@ export function ClansReviewBoard({ initial }: { initial: ClanApplication[] }) {
               </div>
             </div>
 
-            <div className="grid gap-[22px] px-6 py-[22px]">
+            <div className="grid grid-cols-1 gap-[22px] px-4 py-5 sm:px-6 sm:py-[22px]">
               {sel.status === "REJECTED" && (
                 <div className="grid gap-1 rounded-control border border-danger bg-danger-soft px-3.5 py-3">
                   <strong className="tabular text-[15px] font-extrabold text-danger">반려됨 · {adminTime(sel.decidedAt, true)}</strong>
@@ -328,10 +328,11 @@ export function ClansReviewBoard({ initial }: { initial: ClanApplication[] }) {
                           type="button"
                           aria-expanded={isOpen}
                           onClick={() => setTeamOpen((o) => ({ ...o, [sel.clanId]: isOpen ? "" : t.game }))}
-                          className={`flex w-full flex-wrap items-center gap-3 px-4 py-3 text-left transition-colors duration-200 ease-lfall hover:bg-surface-2 ${isOpen || t.existing ? "bg-surface" : "bg-bg"}`}
+                          className={`flex w-full flex-wrap items-center gap-3 px-3 py-3 text-left sm:px-4 transition-colors duration-200 ease-lfall hover:bg-surface-2 ${isOpen || t.existing ? "bg-surface" : "bg-bg"}`}
                         >
                           <Logo game={t.game} className="h-10 w-10 rounded-control bg-[length:72%]" />
-                          <span className="min-w-0 flex-1">
+                          {/* 640px 미만: 팀 이름 · 팀원 줄이 로고 옆 한 줄을 다 쓰고, 레이팅 · 상태는 아래 줄로 */}
+                          <span className="min-w-0 flex-1 max-sm:basis-[calc(100%-52px)]">
                             <span className="flex flex-wrap items-center gap-1.5">
                               <span className="text-[15px] font-extrabold text-ink">{t.game} 팀</span>
                               <span className="tabular rounded-badge border border-hair px-1.5 text-[13px] font-bold text-dim">{t.server}</span>
@@ -340,14 +341,14 @@ export function ClansReviewBoard({ initial }: { initial: ClanApplication[] }) {
                               팀장 {t.lead} · 팀원 {roster.length || t.members}명 · {dist.slice(0, 2).map(([n, c]) => `${n} ${c}`).join(" · ") || "티어 정보 없음"}
                             </span>
                           </span>
-                          <span className="tabular flex-none text-[13px] text-dim">{t.existing ? "기존 레이팅 유지" : "레이팅 1,000 · 배치 5경기"}</span>
+                          <span className="tabular flex-none text-[13px] text-dim max-sm:ml-[52px]">{t.existing ? "기존 레이팅 유지" : "레이팅 1,000 · 배치 5경기"}</span>
                           <span className={`flex-none rounded-badge px-2 py-0.5 text-[13px] font-bold ${st[1]}`}>{st[0]}</span>
                           <span aria-hidden className={`flex-none text-[13px] text-dim transition-transform duration-[250ms] ease-lfall ${isOpen ? "rotate-180" : ""}`}>
                             ▾
                           </span>
                         </button>
                         {isOpen && (
-                          <div className="grid gap-2.5 border-t border-hair bg-surface px-4 pb-3.5 pt-3" style={{ animation: "lf-in-a .25s cubic-bezier(0.4,0,0.2,1) both" }}>
+                          <div className="grid grid-cols-1 gap-2.5 border-t border-hair bg-surface px-3 pb-3.5 pt-3 sm:px-4" style={{ animation: "lf-in-a .25s cubic-bezier(0.4,0,0.2,1) both" }}>
                             <div className="flex flex-wrap items-center gap-1.5">
                               <span className="mr-0.5 text-[13px] font-bold text-dim">티어 분포</span>
                               {dist.map(([label, n]) => (
@@ -396,7 +397,7 @@ export function ClansReviewBoard({ initial }: { initial: ClanApplication[] }) {
                     </div>
                   </div>
                 </div>
-                <div className="grid gap-2 [grid-template-columns:repeat(auto-fit,minmax(150px,1fr))]">
+                <div className="grid gap-2 [grid-template-columns:repeat(auto-fit,minmax(130px,1fr))]">
                   {(
                     [
                       ["클랜원", `${sel.discord.members}명`, sel.discord.members < 10],
@@ -490,8 +491,8 @@ export function ClansReviewBoard({ initial }: { initial: ClanApplication[] }) {
             </div>
 
             {sel.status === "PENDING" && (
-              <div className="sticky bottom-0 flex flex-wrap items-center gap-2.5 border-t border-hair bg-surface px-6 py-3.5">
-                <span className={`tabular min-w-[200px] flex-1 text-[13px] font-semibold ${allChecked ? "text-accent" : "text-dim"}`}>
+              <div className="sticky bottom-0 flex flex-wrap items-center gap-2.5 border-t border-hair bg-surface px-4 py-3 sm:px-6 sm:py-3.5">
+                <span className={`tabular flex-1 max-sm:basis-full sm:min-w-[200px] text-[13px] font-semibold ${allChecked ? "text-accent" : "text-dim"}`}>
                   {allChecked ? "확인 완료 — 승인할 수 있어요" : `운영팀 확인 ${doneN} / ${CLAN_REVIEW_ITEMS.length}`}
                 </span>
                 <button
@@ -503,7 +504,7 @@ export function ClansReviewBoard({ initial }: { initial: ClanApplication[] }) {
                     setReasonError(false);
                     setModal("reject");
                   }}
-                  className={`${ghost} hover:!border-danger hover:!bg-transparent hover:text-danger`}
+                  className={`${ghost} justify-center hover:!border-danger hover:!bg-transparent hover:text-danger max-sm:flex-1`}
                 >
                   반려
                 </button>
@@ -515,7 +516,7 @@ export function ClansReviewBoard({ initial }: { initial: ClanApplication[] }) {
                     setMemo("");
                     setModal("approve");
                   }}
-                  className={`${primary} ${allChecked ? "" : "cursor-not-allowed opacity-45"}`}
+                  className={`${primary} justify-center max-sm:flex-1 ${allChecked ? "" : "cursor-not-allowed opacity-45"}`}
                   style={primaryShadow}
                 >
                   승인

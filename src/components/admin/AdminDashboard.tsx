@@ -64,14 +64,14 @@ export function AdminDashboard({ data }: { data: Data }) {
   const mIdx = METRICS.findIndex((m) => m[0] === metric);
 
   return (
-    <main className="grid w-full max-w-[1280px] gap-6 px-7 pb-24 pt-7">
+    <main className="grid w-full max-w-[1280px] grid-cols-1 gap-5 px-4 pb-24 pt-5 sm:gap-6 sm:px-7 sm:pt-7">
       {/* 오늘 처리할 일 */}
       <section className="grid gap-3">
         <div className="flex items-baseline gap-2.5">
-          <h2 className="text-[26px] font-extrabold tracking-[-0.03em] text-ink">오늘 처리할 일</h2>
+          <h2 className="text-[22px] font-extrabold tracking-[-0.03em] text-ink sm:text-[26px]">오늘 처리할 일</h2>
           <span className="tabular text-[15px] text-dim">{dayLabel(end)}</span>
         </div>
-        <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(240px,1fr))]">
+        <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))]">
           {data.todos.map((t) => (
             <Link
               key={t.key}
@@ -96,7 +96,8 @@ export function AdminDashboard({ data }: { data: Data }) {
       </section>
 
       {/* 지표 */}
-      <section className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(200px,1fr))]">
+      {/* 640px 미만: 2칸씩 */}
+      <section className="grid grid-cols-2 gap-3 sm:gap-4 sm:[grid-template-columns:repeat(auto-fit,minmax(200px,1fr))]">
         {(
           [
             ["신규 가입", kpi("signup")],
@@ -105,19 +106,21 @@ export function AdminDashboard({ data }: { data: Data }) {
             ["모집 중 공고", { now: data.activePostings.value, pct: data.activePostings.deltaPct }],
           ] as const
         ).map(([label, k]) => (
-          <div key={label} className="rounded-card border border-hair bg-bg px-5 py-[18px]">
+          <div key={label} className="min-w-0 rounded-card border border-hair bg-bg px-4 py-4 sm:px-5 sm:py-[18px]">
             <div className="text-[13px] font-semibold text-dim">{label}</div>
-            <div className="mt-2 flex items-baseline gap-2">
-              <span className="tabular text-[26px] font-extrabold tracking-[-0.02em] text-ink">{k.now.toLocaleString("ko-KR")}</span>
+            <div className="mt-2 flex flex-wrap items-baseline gap-x-2">
+              <span className="tabular text-[22px] font-extrabold tracking-[-0.02em] text-ink sm:text-[26px]">{k.now.toLocaleString("ko-KR")}</span>
               <Delta pct={k.pct} />
             </div>
-            <div className="mt-1 text-[13px] text-dim">지난 7일 · 직전 7일 대비</div>
+            <div className="mt-1 text-[13px] text-dim">
+              지난 7일<span className="max-sm:hidden"> · 직전 7일 대비</span>
+            </div>
           </div>
         ))}
       </section>
 
       {/* 추이 */}
-      <section className={`${card} px-6 py-[22px]`}>
+      <section className={`${card} px-4 py-5 sm:px-6 sm:py-[22px]`}>
         <div className="flex flex-wrap items-center gap-3">
           <h2 className={h2}>추이</h2>
           <div className="relative grid grid-cols-[repeat(3,minmax(64px,1fr))] rounded-control bg-surface-2 p-1">
@@ -154,7 +157,7 @@ export function AdminDashboard({ data }: { data: Data }) {
             ))}
           </div>
         </div>
-        <div className="mt-4 flex items-baseline gap-2">
+        <div className="mt-4 flex flex-wrap items-baseline gap-x-2">
           <span className="tabular text-[26px] font-extrabold text-ink">{vals.reduce((a, b) => a + b, 0).toLocaleString("ko-KR")}</span>
           <span className="text-[13px] text-dim">
             최근 {range}일 {METRICS[mIdx][2]} · 마지막 막대가 오늘
@@ -169,6 +172,8 @@ export function AdminDashboard({ data }: { data: Data }) {
             const h = `${Math.max(4, Math.round((v / max) * 100))}%`;
             const unit = { signup: "명 가입", posting: "건 등록", apply: "건 지원" }[metric];
             const show = range <= 14 ? i % 2 === vals.length % 2 || last : i % 5 === 4 || last;
+            // 640px 미만은 날짜 글자가 겹치니 14일은 4칸, 30일은 10칸마다만
+            const showNarrow = (vals.length - 1 - i) % (range <= 14 ? 4 : 10) === 0;
             return (
               <div key={i} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)} className="relative flex h-full flex-1 flex-col justify-end">
                 {hot && (
@@ -197,8 +202,8 @@ export function AdminDashboard({ data }: { data: Data }) {
                     background: hot || last ? "var(--accent-fill)" : "color-mix(in srgb, var(--accent-fill) 35%, var(--surface-2))",
                   }}
                 />
-                {show && (
-                  <span className="tabular absolute -bottom-[22px] left-1/2 -translate-x-1/2 whitespace-nowrap text-[13px] text-dim">
+                {(show || showNarrow) && (
+                  <span className={`tabular absolute -bottom-[22px] left-1/2 -translate-x-1/2 whitespace-nowrap text-[13px] text-dim ${show ? "" : "sm:hidden"} ${showNarrow ? "" : "max-sm:hidden"}`}>
                     {d.getMonth() + 1}.{d.getDate()}
                   </span>
                 )}
@@ -210,20 +215,20 @@ export function AdminDashboard({ data }: { data: Data }) {
 
       {/* 대기열 */}
       <section className="grid items-start gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr))]">
-        <div className={`${card} p-5`}>
+        <div className={`${card} p-4 sm:p-5`}>
           <div className="mb-3 flex items-center gap-2">
             <h2 className={h2}>구단 인증 심사 대기</h2>
             <Link href="/admin/verify" className="ml-auto text-[13px] font-bold text-accent">
               전체 보기 →
             </Link>
           </div>
-          <div className="grid gap-2">
+          <div className="grid grid-cols-1 gap-2">
             {data.verifyQueue.map((v) => (
-              <div key={v.orgId} className="flex items-center gap-3 rounded-control border border-hair bg-surface px-3.5 py-3">
+              <div key={v.orgId} className="flex items-center gap-2.5 rounded-control border border-hair bg-surface px-3 py-3 sm:gap-3 sm:px-3.5">
                 <EntityAvatar className="tabular flex h-10 w-10 flex-none items-center justify-center rounded-control border border-hair bg-bg text-[13px] font-bold text-dim" game={v.meta.split(" · ")[0]} fallback={v.initials} />
                 <div className="min-w-0 flex-1">
-                  <div className="text-[15px] font-bold text-ink">{v.name}</div>
-                  <div className="mt-0.5 text-[13px] text-dim">{v.meta}</div>
+                  <div className="truncate text-[15px] font-bold text-ink">{v.name}</div>
+                  <div className="mt-0.5 truncate text-[13px] text-dim">{v.meta}</div>
                 </div>
                 <span
                   className={`tabular flex-none rounded-badge px-[7px] py-0.5 text-[13px] font-bold ${
@@ -240,17 +245,17 @@ export function AdminDashboard({ data }: { data: Data }) {
           </div>
         </div>
 
-        <div className={`${card} p-5`}>
+        <div className={`${card} p-4 sm:p-5`}>
           <div className="mb-3 flex items-center gap-2">
             <h2 className={h2}>신고 대기</h2>
             <Link href="/admin/reports" className="ml-auto text-[13px] font-bold text-accent">
               전체 보기 →
             </Link>
           </div>
-          <div className="grid gap-2">
+          <div className="grid grid-cols-1 gap-2">
             {data.reportQueue.map((r) => (
               <div key={r.reportId} className="grid gap-1.5 rounded-control border border-hair bg-surface px-3.5 py-3">
-                <div className="flex items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-1.5">
                   <span className="rounded-badge border border-hair bg-bg px-[7px] py-px text-[13px] font-bold text-ink">{r.kind}</span>
                   <span className={`text-[13px] font-bold ${r.urgent ? "text-danger" : "text-ink"}`}>{r.reason}</span>
                   <span suppressHydrationWarning className="tabular ml-auto text-[13px] text-dim">
@@ -270,7 +275,7 @@ export function AdminDashboard({ data }: { data: Data }) {
       </section>
 
       {/* 최근 처리 기록 */}
-      <section className={`${card} p-5`}>
+      <section className={`${card} p-4 sm:p-5`}>
         <div className="mb-3 flex flex-wrap items-center gap-2">
           <h2 className={h2}>최근 처리 기록</h2>
           <span className="text-[13px] text-dim">모든 관리자 처리는 기록되며 지울 수 없습니다</span>
@@ -282,7 +287,7 @@ export function AdminDashboard({ data }: { data: Data }) {
         </div>
         <div className="grid">
           {data.audit.map((l, i) => (
-            <div key={l.id} className={`grid grid-cols-[96px_minmax(0,1fr)_auto] items-center gap-3.5 px-1 py-3 ${i ? "border-t border-hair" : ""}`}>
+            <div key={l.id} className={`grid grid-cols-[80px_minmax(0,1fr)] items-center gap-2.5 px-1 py-3 sm:grid-cols-[96px_minmax(0,1fr)_auto] sm:gap-3.5 ${i ? "border-t border-hair" : ""}`}>
               <span suppressHydrationWarning className="tabular text-[13px] text-dim">
                 {adminTime(l.time)}
               </span>

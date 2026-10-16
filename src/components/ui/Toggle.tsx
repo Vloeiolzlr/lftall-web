@@ -18,7 +18,7 @@ export function Toggle({
       role="switch"
       aria-checked={checked}
       onClick={() => onChange(!checked)}
-      className={`flex h-11 items-center gap-2.5 rounded-control border pl-3 pr-3.5 transition-[border-color] duration-200 ease-lfall hover:border-accent-fill ${
+      className={`flex min-h-11 items-center gap-2.5 rounded-control border py-2 pl-3 pr-3.5 text-left transition-[border-color] duration-200 ease-lfall hover:border-accent-fill ${
         checked ? "border-accent-fill bg-accent-soft" : "border-hair bg-bg"
       }`}
     >
@@ -33,8 +33,11 @@ export function Toggle({
           }`}
         />
       </span>
-      <span className={`text-[15px] font-semibold ${checked ? "text-accent" : "text-ink"}`}>{label}</span>
-      {hint && <span className="text-sm text-dim">{hint}</span>}
+      {/* 좁으면 설명이 이름 아래 줄로 내려갑니다 */}
+      <span className="flex min-w-0 flex-wrap items-baseline gap-x-2.5">
+        <span className={`whitespace-nowrap text-[15px] font-semibold ${checked ? "text-accent" : "text-ink"}`}>{label}</span>
+        {hint && <span className="text-sm text-dim">{hint}</span>}
+      </span>
     </button>
   );
 }

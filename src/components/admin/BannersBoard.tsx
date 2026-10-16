@@ -217,9 +217,10 @@ export function BannersBoard({ initial }: { initial: BannerMap }) {
   const full = list.length >= slot.limit;
 
   return (
-    <main className="grid w-full max-w-[1280px] gap-4 px-7 pb-24 pt-6">
+    <main className="grid w-full max-w-[1280px] grid-cols-1 gap-4 px-4 pb-24 pt-5 sm:px-7 sm:pt-6">
       <div className="flex flex-wrap items-center gap-3">
-        <div className="relative grid grid-cols-[repeat(3,minmax(112px,1fr))] rounded-control border border-hair bg-bg p-1">
+        {/* 640px 미만: 세 칸이 한 줄을 꽉 채움 */}
+        <div className="relative grid grid-cols-3 rounded-control border border-hair bg-bg p-1 max-sm:w-full sm:grid-cols-[repeat(3,minmax(112px,1fr))]">
           <span
             aria-hidden
             className="absolute bottom-1 left-1 top-1 w-[calc((100%-8px)/3)] rounded-control bg-accent-soft transition-transform duration-[280ms] ease-lfall"
@@ -231,7 +232,7 @@ export function BannersBoard({ initial }: { initial: BannerMap }) {
               type="button"
               aria-pressed={slotId === x.id}
               onClick={() => switchSlot(x.id)}
-              className={`relative inline-flex h-8 items-center justify-center gap-1.5 whitespace-nowrap px-2.5 text-[15px] font-semibold transition-colors duration-200 ease-lfall ${
+              className={`relative inline-flex h-8 items-center justify-center gap-1 whitespace-nowrap px-1 text-[13px] font-semibold transition-colors duration-200 ease-lfall sm:gap-1.5 sm:px-2.5 sm:text-[15px] ${
                 slotId === x.id ? "text-accent" : "text-dim"
               }`}
             >
@@ -316,14 +317,14 @@ export function BannersBoard({ initial }: { initial: BannerMap }) {
             className="grid min-w-0 grid-cols-[minmax(0,1fr)] overflow-hidden rounded-card border border-hair bg-bg shadow-card dark:shadow-card-dark"
             style={{ animation: "lf-in-a .3s cubic-bezier(0.4,0,0.2,1) both" }}
           >
-            <div className="flex flex-wrap items-center gap-2 border-b border-hair px-6 py-[18px]">
-              <h2 className="min-w-0 truncate text-[26px] font-extrabold tracking-[-0.03em] text-ink">{cur.name || "이름 없음"}</h2>
+            <div className="flex flex-wrap items-center gap-2 border-b border-hair px-4 py-4 sm:px-6 sm:py-[18px]">
+              <h2 className="min-w-0 truncate text-[22px] sm:text-[26px] font-extrabold tracking-[-0.03em] text-ink">{cur.name || "이름 없음"}</h2>
               <span className={`rounded-badge px-[9px] py-[3px] text-[13px] font-bold ${STATE_CLS[st]}`}>{st}</span>
               {dirty && <span className="rounded-badge border border-accent-fill px-2 py-0.5 text-[13px] font-bold text-accent">저장 안 된 변경</span>}
               <span className="tabular ml-auto min-w-0 truncate text-[13px] text-dim">{isNew ? "아직 저장 안 됨" : `마지막 수정 ${adminTime(cur.updated)}`}</span>
             </div>
 
-            <div className="grid gap-[22px] px-6 py-[22px]">
+            <div className="grid grid-cols-1 gap-[22px] px-4 py-5 sm:px-6 sm:py-[22px]">
               <section>
                 <div className="mb-2.5 flex flex-wrap items-baseline gap-2">
                   <h3 className={h3}>미리보기</h3>
@@ -389,7 +390,7 @@ export function BannersBoard({ initial }: { initial: BannerMap }) {
 
               <section className="grid gap-3.5">
                 <h3 className={h3}>노출</h3>
-                <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(220px,1fr))]">
+                <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))]">
                   <div>
                     <span className={lbl}>시작일</span>
                     <DatePicker value={cur.start} onChange={(v) => patch({ start: v })} placeholder="즉시" />
@@ -412,7 +413,7 @@ export function BannersBoard({ initial }: { initial: BannerMap }) {
               </section>
             </div>
 
-            <div className="sticky bottom-0 flex flex-wrap items-center gap-2.5 border-t border-hair bg-surface px-6 py-3.5">
+            <div className="sticky bottom-0 flex flex-wrap items-center gap-2.5 border-t border-hair bg-surface px-4 py-3 sm:px-6 sm:py-3.5">
               <button type="button" onClick={() => setDeleteOpen(true)} className="inline-flex h-9 items-center px-1 text-[13px] font-bold text-dim transition-colors duration-200 ease-lfall hover:text-danger">
                 배너 삭제
               </button>

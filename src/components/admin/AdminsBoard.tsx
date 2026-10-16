@@ -262,7 +262,7 @@ export function AdminsBoard({ initial }: { initial: AdminAccount[] }) {
   const isSuperRow = sel?.level === "SUPER";
 
   return (
-    <main className="grid w-full max-w-[1280px] gap-4 px-7 pb-24 pt-6">
+    <main className="grid w-full max-w-[1280px] grid-cols-1 gap-4 px-4 pb-24 pt-5 sm:px-7 sm:pt-6">
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex flex-wrap gap-1.5">
           {TABS.map(([v, label]) => {
@@ -348,19 +348,19 @@ export function AdminsBoard({ initial }: { initial: AdminAccount[] }) {
             className="grid min-w-0 grid-cols-[minmax(0,1fr)] overflow-hidden rounded-card border border-hair bg-bg shadow-card dark:shadow-card-dark"
             style={{ animation: "lf-in-a .3s cubic-bezier(0.4,0,0.2,1) both" }}
           >
-            <div className="flex flex-wrap items-start gap-3.5 border-b border-hair px-6 py-[22px]">
-              <EntityAvatar admin className={`flex h-14 w-14 flex-none items-center justify-center rounded-full border border-hair text-[17px] font-extrabold ${avatarCls(sel.level)}`} fallback={sel.name.slice(0, 1)} />
+            <div className="flex flex-wrap items-start gap-3.5 border-b border-hair px-4 py-5 sm:px-6 sm:py-[22px]">
+              <EntityAvatar admin className={`flex h-12 w-12 flex-none sm:h-14 sm:w-14 items-center justify-center rounded-full border border-hair text-[17px] font-extrabold ${avatarCls(sel.level)}`} fallback={sel.name.slice(0, 1)} />
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="text-[26px] font-extrabold tracking-[-0.03em] text-ink">{sel.name}</h2>
+                  <h2 className="min-w-0 text-[22px] font-extrabold tracking-[-0.03em] text-ink [overflow-wrap:anywhere] sm:text-[26px]">{sel.name}</h2>
                   <span className={`rounded-badge px-[9px] py-[3px] text-[13px] font-bold ${levelCls(sel.level)}`}>{levelLabel(sel.level)}</span>
                   <span className={`rounded-badge px-[9px] py-[3px] text-[13px] font-bold ${st[1]}`}>{st[0]}</span>
                 </div>
-                <div className="tabular mt-1.5 text-[15px] text-dim">{sel.email}</div>
+                <div className="tabular mt-1.5 text-[15px] text-dim [overflow-wrap:anywhere]">{sel.email}</div>
               </div>
             </div>
 
-            <div className="grid gap-[22px] px-6 py-[22px]">
+            <div className="grid grid-cols-1 gap-[22px] px-4 py-5 sm:px-6 sm:py-[22px]">
               {sel.status === "INVITED" && sel.invite && (
                 <div className="flex flex-wrap items-center gap-2.5 rounded-control border border-accent-fill bg-accent-soft px-3.5 py-3">
                   <strong className="text-[15px] font-extrabold text-accent">초대 수락 대기</strong>
@@ -431,9 +431,9 @@ export function AdminsBoard({ initial }: { initial: AdminAccount[] }) {
                   <span className="tabular text-[13px] text-dim">{recent.length}건</span>
                 </div>
                 {recent.length ? (
-                  <div className="grid border-t border-hair">
+                  <div className="grid grid-cols-1 border-t border-hair">
                     {recent.map((l) => (
-                      <div key={l.id} className="grid grid-cols-[96px_minmax(0,1fr)] items-center gap-3 border-b border-hair py-[11px]">
+                      <div key={l.id} className="grid grid-cols-[80px_minmax(0,1fr)] items-center gap-2.5 border-b border-hair py-[11px] sm:grid-cols-[96px_minmax(0,1fr)] sm:gap-3">
                         <span suppressHydrationWarning className="tabular text-[13px] text-dim">
                           {adminTime(l.at)}
                         </span>
@@ -450,7 +450,7 @@ export function AdminsBoard({ initial }: { initial: AdminAccount[] }) {
               </section>
             </div>
 
-            <div className="sticky bottom-0 flex flex-wrap items-center gap-2.5 border-t border-hair bg-surface px-6 py-3.5">
+            <div className="sticky bottom-0 flex flex-wrap items-center gap-2.5 border-t border-hair bg-surface px-4 py-3 sm:px-6 sm:py-3.5">
               {!self && !lastSuper && (
                 <button type="button" onClick={() => setModal("toggle")} className={`${quiet} hover:text-danger`}>
                   {sel.status === "INVITED" ? "초대 취소" : sel.status === "DISABLED" ? "다시 활성화" : "계정 비활성화"}
