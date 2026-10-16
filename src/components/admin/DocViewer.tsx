@@ -71,7 +71,8 @@ export function DocViewer({ docs, wide, uploadedAt }: { docs: VerifyDoc[]; wide:
             <span className={`tabular flex-none rounded-badge px-[7px] py-0.5 text-[13px] font-extrabold ${extTone(doc.ext)}`}>{doc.ext}</span>
             <span className="tabular min-w-0 truncate text-[15px] font-semibold text-ink">{doc.fileName}</span>
           </div>
-          <div className="flex flex-none items-center gap-1.5">
+          {/* 640px 미만: 쪽 · 확대 · 새 창은 파일 이름 아래 한 줄로 */}
+          <div className="flex items-center gap-1.5 max-sm:w-full max-sm:justify-between sm:flex-none">
             {doc.pages > 1 && (
               <div className="flex items-center gap-1">
                 <button type="button" aria-label="이전 쪽" disabled={pg <= 1} onClick={() => { setPage(pg - 1); bump(); }} className={tool}>‹</button>
@@ -79,20 +80,21 @@ export function DocViewer({ docs, wide, uploadedAt }: { docs: VerifyDoc[]; wide:
                 <button type="button" aria-label="다음 쪽" disabled={pg >= doc.pages} onClick={() => { setPage(pg + 1); bump(); }} className={tool}>›</button>
               </div>
             )}
-            <div className="flex items-center gap-1">
+            {/* 확대 · 축소는 640px 미만에서 숨김 (휴대폰은 손가락으로 확대) */}
+            <div className="flex items-center gap-1 max-sm:hidden">
               <button type="button" aria-label="축소" disabled={zoom <= 50} onClick={() => setZoom(zoom - 25)} className={tool}>−</button>
               <span className="tabular min-w-11 text-center text-[13px] font-bold text-ink">{zoom}%</span>
               <button type="button" aria-label="확대" disabled={zoom >= 200} onClick={() => setZoom(zoom + 25)} className={tool}>+</button>
             </div>
             {doc.url ? (
-              <a href={doc.url} target="_blank" rel="noreferrer" className={tool}>새 창 ↗</a>
+              <a href={doc.url} target="_blank" rel="noreferrer" className={`${tool} whitespace-nowrap`}>새 창 ↗</a>
             ) : (
-              <button type="button" disabled className={tool}>새 창 ↗</button>
+              <button type="button" disabled className={`${tool} whitespace-nowrap`}>새 창 ↗</button>
             )}
           </div>
         </div>
 
-        <div className="h-[420px] overflow-auto bg-surface-2 p-6">
+        <div className="h-[340px] overflow-auto bg-surface-2 p-3 sm:h-[420px] sm:p-6">
           <div
             key={`${doc.docId}-${pg}-${tick}`}
             className="mx-auto grid max-w-full place-items-center rounded border border-hair bg-bg shadow-[0_6px_20px_rgba(16,16,16,.08)] transition-[width] duration-[250ms] ease-lfall"
