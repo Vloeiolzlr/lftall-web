@@ -93,13 +93,15 @@ export function UserMenu({ user }: { user: SessionUser }) {
   };
 
   return (
-    <div ref={wrap} className="relative">
+    // 1024px 미만에서는 static — 펼친 메뉴가 헤더 오른쪽 끝에 맞춰 붙어 화면 밖으로 안 나가요
+    <div ref={wrap} className="relative max-lg:static">
       <button
         type="button"
         aria-haspopup="menu"
         aria-expanded={open}
+        aria-label={`내 메뉴 · ${user.name}`}
         onClick={() => setOpen((v) => !v)}
-        className={`inline-flex h-10 items-center gap-2 rounded-full border py-0 pl-1 pr-2.5 transition-[border-color,background-color] duration-200 ease-lfall hover:border-accent-fill ${
+        className={`inline-flex h-10 items-center gap-2 rounded-full border py-0 pl-1 pr-1 sm:pr-2.5 transition-[border-color,background-color] duration-200 ease-lfall hover:border-accent-fill ${
           open ? "border-accent-fill bg-accent-soft" : "border-hair"
         }`}
       >
@@ -109,8 +111,9 @@ export function UserMenu({ user }: { user: SessionUser }) {
             <span aria-label="새 소식" className="absolute -right-px -top-px h-2.5 w-2.5 rounded-full bg-accent-fill shadow-[0_0_0_2px_var(--bg)]" />
           )}
         </span>
-        <span className="max-w-[140px] truncate text-[15px] font-semibold text-ink">{user.name}</span>
-        <span aria-hidden className={`text-[13px] text-dim transition-transform duration-200 ease-lfall ${open ? "rotate-180" : ""}`}>
+        {/* 640px 미만은 동그라미만 — 이름 · ▾ 는 숨김 */}
+        <span className="hidden max-w-[140px] truncate text-[15px] font-semibold text-ink sm:block">{user.name}</span>
+        <span aria-hidden className={`hidden text-[13px] text-dim sm:inline transition-transform duration-200 ease-lfall ${open ? "rotate-180" : ""}`}>
           ▾
         </span>
       </button>
@@ -118,7 +121,7 @@ export function UserMenu({ user }: { user: SessionUser }) {
       {open && (
         <div
           role="menu"
-          className="absolute right-0 top-[calc(100%+8px)] z-30 w-[280px] origin-top-right rounded-card border border-hair bg-bg p-1.5 shadow-[0_16px_40px_rgba(16,16,16,.16)]"
+          className="absolute right-0 top-[calc(100%+8px)] z-30 w-[280px] max-w-[calc(100vw-32px)] origin-top-right max-lg:right-4 max-lg:top-[calc(100%+4px)] rounded-card border border-hair bg-bg p-1.5 shadow-[0_16px_40px_rgba(16,16,16,.16)]"
           style={{ animation: "lf-menu .18s cubic-bezier(0.4,0,0.2,1) both" }}
         >
           <div className="mb-1.5 flex items-center gap-2.5 border-b border-hair px-2.5 pb-3 pt-2.5">

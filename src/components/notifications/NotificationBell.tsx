@@ -47,7 +47,8 @@ export function NotificationBell() {
   };
 
   return (
-    <div ref={wrap} className="relative">
+    // 1024px 미만에서는 static — 알림 창이 헤더 오른쪽 끝에 맞춰 붙어 화면 밖으로 안 나가요
+    <div ref={wrap} className="relative max-lg:static">
       <button
         type="button"
         aria-label={unread ? `알림 · 새 알림 ${unread}개` : "알림"}
@@ -72,7 +73,7 @@ export function NotificationBell() {
         <div
           role="dialog"
           aria-label="알림"
-          className="absolute -right-2 top-[calc(100%+12px)] z-30 w-[380px] max-w-[calc(100vw-32px)] origin-top-right overflow-hidden rounded-card border border-hair bg-bg shadow-[0_16px_40px_rgba(16,16,16,.16)]"
+          className="absolute -right-2 top-[calc(100%+12px)] z-30 w-[380px] max-w-[calc(100vw-32px)] origin-top-right max-lg:right-4 max-lg:top-[calc(100%+4px)] overflow-hidden rounded-card border border-hair bg-bg shadow-[0_16px_40px_rgba(16,16,16,.16)]"
           style={{ animation: "lf-menu .18s cubic-bezier(0.4,0,0.2,1) both" }}
         >
           <div className="flex items-center gap-2 border-b border-hair px-4 py-3.5">
@@ -87,7 +88,7 @@ export function NotificationBell() {
               모두 읽음
             </button>
           </div>
-          <div className="max-h-[440px] overflow-y-auto">
+          <div className="max-h-[min(440px,calc(100dvh-200px))] overflow-y-auto">
             {items.slice(0, 6).map((n) => (
               <button
                 key={n.id}

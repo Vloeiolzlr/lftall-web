@@ -17,7 +17,7 @@ const BASE_NAV = [
   { href: "/orgs", label: "구단 찾기" },
 ];
 
-type MenuItem = { href: string; label: string; sub: string; exact?: boolean; badge?: number; login?: boolean; also?: string[]; group?: string };
+type MenuItem = { href: string; label: string; sub?: string; exact?: boolean; badge?: number; login?: boolean; also?: string[]; group?: string };
 
 // 클랜 쪽 화면은 "클랜 ▾" 하나로 묶습니다 — 신청함도 여기 (대전 · 용병 · 가입 신청이 모이는 곳)
 // 그냥 클랜원은 관리 화면 대신 "내 클랜"(클랜 페이지 · 탈퇴) — 클랜장 · 운영진 · 클랜 없음은 "내 클랜 관리"
@@ -40,6 +40,97 @@ const ORG_MENU: MenuItem[] = [
 ];
 const isOn = (pathname: string, href: string, exact?: boolean, also: string[] = []) =>
   pathname === href || (!exact && pathname.startsWith(`${href}/`)) || also.some((a) => pathname === a || pathname.startsWith(`${a}/`));
+
+// 묶음 제목 + 메뉴 줄 — 넓은 화면의 ▾ 메뉴와 좁은 화면의 접는 메뉴가 같이 씁니다
+function MenuList({ items, pathname }: { items: MenuItem[]; pathname: string }) {
+  return (
+    <>
+      {items.map((m, i) => {
+        const on = isOn(pathname, m.href, m.exact, m.also);
+        const head = m.group && m.group !== items[i - 1]?.group;
+        return (
+          <div key={m.href}>
+            {head && (
+              <>
+                {i > 0 && <div className="mx-1 my-1.5 h-px bg-[var(--border)]" />}
+                <div className="px-2.5 pb-1 pt-1.5 text-[13px] font-bold text-dim">{m.group}</div>
+              </>
+            )}
+            <Link
+              href={m.href}
+              role="menuitem"
+              className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-0.5 rounded-control px-2.5 py-[9px] transition-colors duration-200 ease-lfall hover:bg-surface-2 ${on ? "bg-accent-soft" : ""}`}
+            >
+              <span className={`text-[15px] font-bold ${on ? "text-accent" : "text-ink"}`}>{m.label}</span>
+              <span className="row-span-2">
+                {!!m.badge && (
+                  <span className="tabular min-w-5 rounded-full bg-accent-fill px-1.5 py-px text-center text-[13px] font-extrabold text-accent-fill-ink">{m.badge}</span>
+                )}
+              </span>
+              {m.sub && <span className="text-[13px] text-dim">{m.sub}</span>}
+            </Link>
+          </div>
+        );
+      })}
+    </>
+  );
+}
+
+// 좁은 화면(1024px 미만): 메뉴를 ☰ 버튼 하나로 접고, 누르면 헤더 바로 아래로 펼칩니다
+function MobileMenu({ groups, pathname, dot }: { groups: { label?: string; items: MenuItem[] }[]; pathname: string; dot?: boolean }) {
+  const [open, setOpen] = useState(false);
+  const wrap = useRef<HTMLDivElement>(null);
+
+  useEffect(() => setOpen(false), [pathname]);
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => wrap.current && !wrap.current.contains(e.target as Node) && setOpen(false);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("mousedown", onDown);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  return (
+    <div ref={wrap} className="lg:hidden">
+      <button
+        type="button"
+        aria-label={open ? "메뉴 닫기" : "메뉴 열기"}
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+        className={`relative inline-flex h-9 w-9 flex-none items-center justify-center rounded-control border text-ink transition-[border-color,background-color] duration-200 ease-lfall hover:border-accent-fill ${
+          open ? "border-accent-fill bg-accent-soft" : "border-hair"
+        }`}
+      >
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+          {open ? <path d="M6 6l12 12M18 6 6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
+        </svg>
+        {/* 받은 신청이 있으면 점 — 넓은 화면의 "클랜 ▾" 점과 같은 뜻 */}
+        {dot && !open && <span aria-label="새 신청" className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-accent-fill shadow-[0_0_0_2px_var(--bg)]" />}
+      </button>
+      {/* 헤더(sticky)를 기준으로 화면 폭 전체에 펼칩니다 — 길면 메뉴 안에서만 스크롤 */}
+      {open && (
+        <div
+          role="menu"
+          className="absolute inset-x-0 top-full z-30 max-h-[calc(100dvh-64px)] overflow-y-auto border-b border-hair bg-bg shadow-[0_16px_40px_rgba(16,16,16,.16)]"
+          style={{ animation: "lf-menu .18s cubic-bezier(0.4,0,0.2,1) both" }}
+        >
+          <div className="mx-auto w-full max-w-[1280px] px-4 py-2 sm:px-6">
+            {groups.map((g, i) => (
+              <div key={g.label ?? "base"} className={i > 0 ? "mt-1 border-t border-hair pt-1" : ""}>
+                {g.label && <div className="px-2.5 pb-1 pt-2 text-[15px] font-extrabold text-ink">{g.label}</div>}
+                <MenuList items={g.items} pathname={pathname} />
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
 
 function DropMenu({ label, items, pathname, dot }: { label: string; items: MenuItem[]; pathname: string; dot?: boolean }) {
   const [open, setOpen] = useState(false);
@@ -80,33 +171,7 @@ function DropMenu({ label, items, pathname, dot }: { label: string; items: MenuI
           className="absolute -left-3 top-[calc(100%+14px)] z-30 w-[256px] origin-top-left rounded-card border border-hair bg-bg p-1.5 shadow-[0_16px_40px_rgba(16,16,16,.16)]"
           style={{ animation: "lf-menu .18s cubic-bezier(0.4,0,0.2,1) both" }}
         >
-          {items.map((m, i) => {
-            const on = isOn(pathname, m.href, m.exact, m.also);
-            const head = m.group && m.group !== items[i - 1]?.group;
-            return (
-              <div key={m.href}>
-                {head && (
-                  <>
-                    {i > 0 && <div className="mx-1 my-1.5 h-px bg-[var(--border)]" />}
-                    <div className="px-2.5 pb-1 pt-1.5 text-[13px] font-bold text-dim">{m.group}</div>
-                  </>
-                )}
-              <Link
-                href={m.href}
-                role="menuitem"
-                className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-0.5 rounded-control px-2.5 py-[9px] transition-colors duration-200 ease-lfall hover:bg-surface-2 ${on ? "bg-accent-soft" : ""}`}
-              >
-                <span className={`text-[15px] font-bold ${on ? "text-accent" : "text-ink"}`}>{m.label}</span>
-                <span className="row-span-2">
-                  {!!m.badge && (
-                    <span className="tabular min-w-5 rounded-full bg-accent-fill px-1.5 py-px text-center text-[13px] font-extrabold text-accent-fill-ink">{m.badge}</span>
-                  )}
-                </span>
-                <span className="text-[13px] text-dim">{m.sub}</span>
-              </Link>
-              </div>
-            );
-          })}
+          <MenuList items={items} pathname={pathname} />
         </div>
       )}
     </div>
@@ -146,30 +211,35 @@ export function Header() {
     };
   }, [isPlayer]);
   const clanItems = clanMenu(n, clanRole === "MEMBER").filter((m) => !m.login || user);
+  // 좁은 화면의 접는 메뉴 — 기본 메뉴 · 구단 · 클랜 순서 (넓은 화면과 같은 항목)
+  const mobileGroups = [{ items: BASE_NAV }, ...(isOrg ? [{ label: "구단", items: ORG_MENU }] : []), { label: "클랜", items: clanItems }];
 
   return (
     <header className="sticky top-0 z-10 border-b border-hair bg-bg">
       {/* 본문과 같은 1280px 폭 안에 로고·메뉴를 둡니다 */}
-      <div className="mx-auto flex w-full max-w-[1280px] items-center justify-between gap-4 px-6 py-4">
+      <div className="mx-auto flex w-full max-w-[1280px] items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:gap-4 lg:py-4">
         {/* data-site-logo: 홈 인트로가 끝날 때 로고가 날아와 앉는 자리 */}
         <Link href="/" data-site-logo className="flex items-center no-underline" aria-label="LFTALL 홈">
           <Logo size={20} />
         </Link>
 
-        <nav className="flex items-center gap-5">
-          {BASE_NAV.map((m) => (
-            <Link
-              key={m.href}
-              href={m.href}
-              className={`text-[15px] transition-colors duration-200 ease-lfall ${
-                isOn(pathname, m.href) && !pathname.startsWith("/postings/new") ? "font-semibold text-accent" : "font-medium text-dim hover:text-ink"
-              }`}
-            >
-              {m.label}
-            </Link>
-          ))}
-          {isOrg && <DropMenu label="구단" items={ORG_MENU} pathname={pathname} />}
-          <DropMenu label="클랜" items={clanItems} pathname={pathname} dot={n > 0} />
+        <nav className="flex items-center gap-2 sm:gap-3 lg:gap-5">
+          {/* 넓은 화면(1024px 이상)에서만 메뉴를 펼쳐 둡니다 — 좁으면 맨 오른쪽 ☰ 메뉴로 */}
+          <div className="hidden items-center gap-5 lg:flex">
+            {BASE_NAV.map((m) => (
+              <Link
+                key={m.href}
+                href={m.href}
+                className={`text-[15px] transition-colors duration-200 ease-lfall ${
+                  isOn(pathname, m.href) && !pathname.startsWith("/postings/new") ? "font-semibold text-accent" : "font-medium text-dim hover:text-ink"
+                }`}
+              >
+                {m.label}
+              </Link>
+            ))}
+            {isOrg && <DropMenu label="구단" items={ORG_MENU} pathname={pathname} />}
+            <DropMenu label="클랜" items={clanItems} pathname={pathname} dot={n > 0} />
+          </div>
           {/* 알림 — 로그인했을 때만 */}
           {user && <NotificationBell />}
           <ThemeToggle />
@@ -186,6 +256,7 @@ export function Header() {
               로그인
             </Link>
           )}
+          <MobileMenu groups={mobileGroups} pathname={pathname} dot={n > 0} />
         </nav>
       </div>
     </header>
