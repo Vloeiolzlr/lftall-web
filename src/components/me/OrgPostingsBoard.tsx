@@ -111,14 +111,14 @@ export function OrgPostingsBoard({ org, postings }: { org: OrgSummary; postings:
               "radial-gradient(40% 120% at 8% 0%, color-mix(in srgb, var(--accent-fill) 18%, transparent), transparent 70%), radial-gradient(35% 100% at 92% 100%, color-mix(in srgb, var(--accent-fill) 10%, transparent), transparent 70%)",
           }}
         />
-      <div className="relative mx-auto flex w-full max-w-[1280px] flex-wrap items-end gap-4 px-6 pb-7 pt-8">
+      <div className="relative mx-auto flex w-full max-w-[1280px] flex-wrap items-end gap-4 px-4 pb-7 pt-8 sm:px-6">
         <div className="min-w-0">
           <span className="inline-flex items-center rounded-badge bg-accent-soft px-2.5 py-1 text-[13px] font-semibold text-accent">
             ORG 권한
           </span>
           <div className="mt-3 flex flex-wrap items-center gap-2.5">
             <EntityAvatar className="tabular flex h-11 w-11 flex-none items-center justify-center rounded-control border border-hair bg-surface text-[13px] font-semibold text-dim shadow-card dark:shadow-card-dark" src={org.logoUrl} game={org.gameTitles?.[0]} fallback={org.name.slice(0, 3).toUpperCase()} />
-            <h1 className="text-[32px] font-extrabold tracking-tighter text-ink">{org.name}</h1>
+            <h1 className="text-[26px] font-extrabold tracking-tighter text-ink sm:text-[32px]">{org.name}</h1>
             {org.verified && (
               <span className="rounded-badge bg-accent-soft px-2.5 py-1 text-[13px] font-semibold text-accent">
                 인증 구단
@@ -129,7 +129,7 @@ export function OrgPostingsBoard({ org, postings }: { org: OrgSummary; postings:
             {org.region} · {org.gameTitles.join(" · ")} · 공고 {postings.length}건
           </p>
         </div>
-        <div className="ml-auto flex flex-wrap gap-2.5">
+        <div className="ml-auto flex flex-wrap gap-2.5 max-sm:w-full max-sm:[&>a]:flex-1 max-sm:[&>a]:justify-center">
           <Link
             href="/postings/new"
             className="inline-flex h-11 items-center rounded-control bg-accent-fill px-[18px] text-[15px] font-bold text-accent-fill-ink transition-[filter] duration-200 ease-lfall hover:brightness-95"
@@ -148,7 +148,7 @@ export function OrgPostingsBoard({ org, postings }: { org: OrgSummary; postings:
       </div>
       </section>
 
-      <main className="mx-auto w-full max-w-[1280px] px-6 pb-24 pt-7">
+      <main className="mx-auto w-full max-w-[1280px] px-4 pb-24 pt-7 sm:px-6">
 
       <section className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
         {stats.map((s) => (
@@ -259,10 +259,10 @@ export function OrgPostingsBoard({ org, postings }: { org: OrgSummary; postings:
                   </div>
                 </div>
 
-                <div className="flex flex-none items-center gap-5">
+                <div className="flex flex-none items-center gap-5 max-sm:flex-1 max-sm:justify-between max-sm:gap-3">
                   <Link
                     href={`/me/org/postings/${p.postingId}/applicants`}
-                    className="-mx-2 -my-1 block min-w-16 rounded-control px-2 py-1 text-right transition-colors duration-200 ease-lfall hover:bg-accent-soft"
+                    className="-mx-2 -my-1 block min-w-12 rounded-control sm:min-w-16 px-2 py-1 text-right transition-colors duration-200 ease-lfall hover:bg-accent-soft"
                   >
                     <div className="flex items-center justify-end gap-1.5">
                       {applicantsOf(p).hasNew && <span className="block h-1.5 w-1.5 rounded-full bg-accent-fill" aria-label="새 지원" />}
@@ -270,7 +270,7 @@ export function OrgPostingsBoard({ org, postings }: { org: OrgSummary; postings:
                     </div>
                     <div className="mt-0.5 text-[13px] text-dim">지원자</div>
                   </Link>
-                  <div className="min-w-16 text-right">
+                  <div className="min-w-12 text-right sm:min-w-16">
                     <div className="tabular text-[17px] font-bold text-ink">
                       {p.views.toLocaleString("ko-KR")}
                     </div>

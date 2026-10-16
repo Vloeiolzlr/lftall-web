@@ -62,7 +62,7 @@ export default async function ApplicantsPage({ params }: { params: Promise<{ id:
             <span className="inline-flex items-center rounded-badge bg-accent-soft px-2.5 py-1 text-[13px] font-semibold text-accent">
               ORG 권한
             </span>
-            <h1 className="mt-3 text-[32px] font-extrabold tracking-tighter text-ink">지원자 목록</h1>
+            <h1 className="mt-3 text-[26px] font-extrabold tracking-tighter text-ink sm:text-[32px]">지원자 목록</h1>
             <div className="mt-3 flex flex-wrap gap-1.5">
               {tags.map((t) => (
                 <span key={t} className="inline-flex items-center rounded-badge border border-hair px-2.5 py-1 text-[13px] font-semibold text-dim" style={GLASS_BG}>
@@ -78,7 +78,7 @@ export default async function ApplicantsPage({ params }: { params: Promise<{ id:
               </span>
             </div>
           </div>
-          <div className="ml-auto flex flex-wrap gap-2.5">
+          <div className="ml-auto flex flex-wrap gap-2.5 max-sm:w-full max-sm:[&>a]:flex-1 max-sm:[&>a]:justify-center">
             <Link href={`/postings/${posting.postingId}`} className={glassBtn} style={GLASS_BG}>
               공고 보기
             </Link>
@@ -89,7 +89,7 @@ export default async function ApplicantsPage({ params }: { params: Promise<{ id:
         </div>
       </FormTitleBand>
 
-      <main className="mx-auto w-full max-w-[1280px] px-6 pb-24 pt-6">
+      <main className="mx-auto w-full max-w-[1280px] px-4 pb-24 pt-6 sm:px-6">
         <ApplicantsBoard posting={posting} applications={applications} />
       </main>
     </>
