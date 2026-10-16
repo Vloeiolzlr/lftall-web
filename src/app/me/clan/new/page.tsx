@@ -32,10 +32,10 @@ export default async function NewClanPage({ searchParams }: { searchParams: Prom
   return (
     <>
       <FormTitleBand>
-        <h1 className="text-[32px] font-extrabold tracking-tighter text-ink">팀 등록</h1>
+        <h1 className="text-[26px] font-extrabold tracking-tighter text-ink sm:text-[32px]">팀 등록</h1>
         <p className="mt-1.5 text-[15px] leading-relaxed text-dim">구단·클랜을 등록하면 공고를 올리고 선수를 모을 수 있어요.</p>
       </FormTitleBand>
-      <main className="mx-auto w-full max-w-[1280px] px-6 pb-24 pt-7">
+      <main className="mx-auto w-full max-w-[1280px] px-4 pb-24 pt-7 sm:px-6">
         <ClanOnboardingForm mockDiscord={mock} invite={invite} />
       </main>
     </>
