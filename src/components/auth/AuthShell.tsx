@@ -34,7 +34,7 @@ export async function AuthShell({ mode, next }: { mode: "login" | "signup"; next
           className="pointer-events-none absolute inset-0"
           style={glow("45% 80% at 10% 0%", "40% 70% at 90% 100%")}
         />
-        <main className="relative mx-auto grid w-full max-w-[1280px] items-start gap-14 px-6 pb-24 pt-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,460px)]">
+        <main className="relative mx-auto grid w-full max-w-[1280px] items-start gap-14 px-4 pb-16 pt-8 sm:px-6 sm:pb-24 sm:pt-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,460px)]">
           <section className="hidden flex-col gap-7 pt-2 lg:flex">
             <div>
               {/* 1a 스플릿 워드마크 — 40px */}

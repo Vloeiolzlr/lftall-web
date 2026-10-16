@@ -19,12 +19,12 @@ const primary =
 
 function Card({ title, desc, children }: { title: string; desc: string; children: React.ReactNode }) {
   return (
-    <main className="mx-auto w-full max-w-[460px] px-6 pb-24 pt-16">
+    <main className="mx-auto w-full max-w-[460px] px-4 pb-16 pt-8 sm:px-6 sm:pb-24 sm:pt-16">
       <div
-        className="rounded-card border border-hair bg-surface p-7"
+        className="rounded-card border border-hair bg-surface p-5 sm:p-7"
         style={{ boxShadow: "var(--shadow-card), 0 24px 60px color-mix(in srgb, var(--accent-fill) 14%, transparent)" }}
       >
-        <h1 className="text-[26px] font-extrabold tracking-tight text-ink">{title}</h1>
+        <h1 className="text-[22px] font-extrabold tracking-tight text-ink sm:text-[26px]">{title}</h1>
         <p className="mb-6 mt-2 text-[15px] leading-relaxed text-dim [text-wrap:pretty]">{desc}</p>
         {children}
       </div>

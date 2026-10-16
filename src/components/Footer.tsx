@@ -18,7 +18,7 @@ const LEGAL = [
 export function Footer() {
   return (
     <footer className="border-t border-hair bg-surface">
-      <div className="mx-auto flex w-full max-w-[1280px] flex-wrap items-start gap-x-8 gap-y-5 px-6 py-8">
+      <div className="mx-auto flex w-full max-w-[1280px] flex-wrap items-start gap-x-8 gap-y-5 px-4 py-8 sm:px-6">
         <div className="min-w-[200px]">
           <Logo size={16} />
           <p className="mt-2 text-[13px] leading-relaxed text-dim">
@@ -42,7 +42,7 @@ export function Footer() {
           ))}
         </nav>
 
-        <div className="ml-auto text-[13px] leading-relaxed text-dim">
+        <div className="text-[13px] leading-relaxed text-dim sm:ml-auto">
           <div>문의 · lftallcontact@gmail.com</div>
           <div className="tabular mt-2">© 2026 LFTALL</div>
         </div>

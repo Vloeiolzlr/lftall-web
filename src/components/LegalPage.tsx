@@ -22,8 +22,8 @@ export function LegalPage({ doc, other }: { doc: LegalDoc; other: { href: string
           className="pointer-events-none absolute inset-0"
           style={{ background: "radial-gradient(40% 120% at 8% 0%, color-mix(in oklch, var(--accent-fill) 14%, transparent), transparent 70%)" }}
         />
-        <div className="relative mx-auto w-full max-w-[1280px] px-6 pb-7 pt-9">
-          <h1 className="text-[32px] font-extrabold tracking-[-0.03em] text-ink">{doc.title}</h1>
+        <div className="relative mx-auto w-full max-w-[1280px] px-4 pb-6 pt-7 sm:px-6 sm:pb-7 sm:pt-9">
+          <h1 className="text-[26px] font-extrabold tracking-[-0.03em] text-ink sm:text-[32px]">{doc.title}</h1>
           <p className="mt-2 max-w-[640px] text-[15px] leading-relaxed text-dim">{doc.intro}</p>
           <div className="mt-4 flex flex-wrap items-center gap-2">
             <span className="tabular rounded-badge bg-accent-soft px-2 py-0.5 text-[13px] font-bold text-accent">시행일 {LEGAL_EFFECTIVE}</span>
@@ -34,7 +34,7 @@ export function LegalPage({ doc, other }: { doc: LegalDoc; other: { href: string
         </div>
       </section>
 
-      <main className="mx-auto grid w-full max-w-[1280px] items-start gap-10 px-6 pb-24 pt-8 lg:grid-cols-[240px_minmax(0,760px)]">
+      <main className="mx-auto grid w-full max-w-[1280px] items-start gap-10 px-4 pb-16 pt-6 sm:px-6 sm:pb-24 sm:pt-8 lg:grid-cols-[240px_minmax(0,760px)]">
         <nav aria-label="목차" className="hidden lg:sticky lg:top-[88px] lg:grid lg:gap-0.5">
           <span className="mb-1.5 text-[13px] font-bold text-dim">목차</span>
           {doc.sections.map((s) => (

@@ -175,11 +175,11 @@ export function AuthForm({ mode: initialMode = "login" }: { mode?: Mode }) {
             };
 
     return (
-      <div className="rounded-card border border-hair bg-surface p-7" style={{ boxShadow: "var(--shadow-card), 0 24px 60px color-mix(in srgb, var(--accent-fill) 14%, transparent)" }}>
+      <div className="rounded-card border border-hair bg-surface p-5 sm:p-7" style={{ boxShadow: "var(--shadow-card), 0 24px 60px color-mix(in srgb, var(--accent-fill) 14%, transparent)" }}>
         <Badge tone="accent" className="tabular">
           {copy.kicker}
         </Badge>
-        <h2 className="mt-4 text-[26px] font-extrabold tracking-tight text-ink">{copy.title}</h2>
+        <h2 className="mt-4 text-[22px] font-extrabold tracking-tight text-ink sm:text-[26px]">{copy.title}</h2>
         <p className="mt-2.5 text-[15px] leading-relaxed text-dim">{copy.body}</p>
         <div className="mt-6 flex flex-wrap gap-2.5">
           <Button onClick={() => setDone(null)}>{copy.cta}</Button>
@@ -218,13 +218,13 @@ export function AuthForm({ mode: initialMode = "login" }: { mode?: Mode }) {
 
       <div
         key={mode}
-        className="rounded-card border border-hair bg-surface p-7"
+        className="rounded-card border border-hair bg-surface p-5 sm:p-7"
         style={{
           animation: "lf-fade-a .3s cubic-bezier(0.4,0,0.2,1) both",
           boxShadow: "var(--shadow-card), 0 24px 60px color-mix(in srgb, var(--accent-fill) 14%, transparent)",
         }}
       >
-        <h2 className="text-[26px] font-extrabold tracking-tight text-ink">
+        <h2 className="text-[22px] font-extrabold tracking-tight text-ink sm:text-[26px]">
           {isSignup ? "계정 만들기" : "다시 오셨네요"}
         </h2>
         <p className="mb-6 mt-2 text-[15px] leading-relaxed text-dim">
