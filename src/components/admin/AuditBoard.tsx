@@ -102,7 +102,7 @@ export function AuditBoard({ initial }: { initial: AuditEntry[] }) {
 
   const wide = width >= 1200;
   const narrow = width < 760;
-  const cols = narrow ? "grid-cols-[88px_minmax(0,1fr)]" : wide ? "grid-cols-[104px_168px_minmax(0,1.4fr)_minmax(0,1fr)]" : "grid-cols-[96px_150px_minmax(0,1fr)]";
+  const cols = narrow ? "grid-cols-[80px_minmax(0,1fr)]" : wide ? "grid-cols-[104px_168px_minmax(0,1.4fr)_minmax(0,1fr)]" : "grid-cols-[96px_150px_minmax(0,1fr)]";
   const rangeIdx = AUDIT_RANGES.findIndex((r) => r[0] === range);
 
   const onExport = async () => {
@@ -119,8 +119,8 @@ export function AuditBoard({ initial }: { initial: AuditEntry[] }) {
   };
 
   return (
-    <main className="grid w-full max-w-[1280px] gap-4 px-7 pb-24 pt-6">
-      <div className="grid gap-3 rounded-card border border-hair bg-bg px-[18px] py-4">
+    <main className="grid w-full max-w-[1280px] grid-cols-1 gap-4 px-4 pb-24 pt-5 sm:px-7 sm:pt-6">
+      <div className="grid grid-cols-1 gap-3 rounded-card border border-hair bg-bg px-4 py-4 sm:px-[18px]">
         <div className="flex flex-wrap items-center gap-2.5">
           <label className="relative block max-w-[420px] flex-[1_1_260px]">
             <span aria-hidden className="absolute left-3 top-1/2 -translate-y-1/2 text-[15px] text-dim">
@@ -182,7 +182,9 @@ export function AuditBoard({ initial }: { initial: AuditEntry[] }) {
 
       <div className="flex flex-wrap items-baseline gap-2 px-0.5">
         <strong className="tabular text-[15px] font-extrabold text-ink">{list.length.toLocaleString("ko-KR")}건</strong>
-        <span className="text-[13px] text-dim">모든 관리자 처리는 자동으로 기록되며 수정·삭제할 수 없습니다 · 3년 보관</span>
+        <span className="text-[13px] text-dim">
+          모든 관리자 처리는 자동으로 기록되며 수정·삭제할 수 없습니다<span className="max-sm:hidden"> · 3년 보관</span>
+        </span>
         {loading && <span className="text-[13px] text-dim">불러오는 중…</span>}
         {loadError && <span className="text-[13px] font-semibold text-danger">불러오지 못했어요. 거르기를 다시 눌러 보세요</span>}
         {rows.length >= AUDIT_LIMIT && <span className="text-[13px] font-semibold text-danger">최근 {AUDIT_LIMIT.toLocaleString("ko-KR")}건까지만 보여요 · 기간을 좁히거나 검색해 보세요</span>}
@@ -205,7 +207,7 @@ export function AuditBoard({ initial }: { initial: AuditEntry[] }) {
       </div>
 
       <section className="overflow-hidden rounded-card border border-hair bg-bg shadow-card dark:shadow-card-dark">
-        <div className={`grid ${cols} gap-3.5 bg-surface-2 px-[18px] py-2.5 text-[13px] font-bold text-dim`}>
+        <div className={`grid ${cols} gap-2.5 bg-surface-2 px-3.5 py-2.5 text-[13px] font-bold text-dim sm:gap-3.5 sm:px-[18px]`}>
           <span>시각</span>
           {!narrow && <span>관리자</span>}
           <span>{narrow ? "처리 · 대상" : "처리 · 대상"}</span>
@@ -226,7 +228,7 @@ export function AuditBoard({ initial }: { initial: AuditEntry[] }) {
                 type="button"
                 aria-expanded={open}
                 onClick={() => setOpenId(open ? null : e.id)}
-                className={`grid w-full ${cols} items-center gap-3.5 px-[18px] py-3 text-left transition-[background-color] duration-200 hover:bg-surface`}
+                className={`grid w-full ${cols} items-center gap-2.5 px-3.5 py-3 text-left sm:gap-3.5 sm:px-[18px] transition-[background-color] duration-200 hover:bg-surface`}
               >
                 <span suppressHydrationWarning className="tabular text-[13px] text-dim">
                   {adminTime(e.at)}
@@ -246,7 +248,7 @@ export function AuditBoard({ initial }: { initial: AuditEntry[] }) {
 
               {open && (
                 <div
-                  className="mx-[18px] mb-3.5 grid gap-2 rounded-control border border-hair bg-bg p-3.5"
+                  className="mx-3.5 mb-3.5 grid gap-2 rounded-control border border-hair bg-bg p-3.5 sm:mx-[18px]"
                   style={{ animation: "lf-in-a .22s cubic-bezier(0.4,0,0.2,1) both" }}
                 >
                   {(
@@ -260,7 +262,7 @@ export function AuditBoard({ initial }: { initial: AuditEntry[] }) {
                     ] as const
                   ).map(([k, v]) => (
                     <div key={k} className="flex gap-3 text-[15px]">
-                      <span className="w-[84px] flex-none text-[13px] text-dim">{k}</span>
+                      <span className="w-[64px] flex-none text-[13px] text-dim sm:w-[84px]">{k}</span>
                       <span suppressHydrationWarning className="tabular min-w-0 text-ink [overflow-wrap:anywhere]">
                         {v}
                       </span>
