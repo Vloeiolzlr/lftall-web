@@ -263,7 +263,7 @@ export function ClanProfileView({
               "radial-gradient(45% 120% at 6% 0%, color-mix(in oklch, var(--accent-fill) 18%, transparent), transparent 70%), radial-gradient(35% 100% at 96% 100%, color-mix(in oklch, var(--accent-fill) 10%, transparent), transparent 70%)",
           }}
         />
-        <div className="relative mx-auto w-full max-w-[1280px] px-6 pb-7 pt-8">
+        <div className="relative mx-auto w-full max-w-[1280px] px-4 pb-7 pt-6 sm:px-6 sm:pt-8">
           <nav aria-label="경로" className="flex gap-1.5 text-[13px] text-dim">
             <span>클랜</span>
             <span aria-hidden>›</span>
@@ -271,12 +271,12 @@ export function ClanProfileView({
               {div ? `${div.game} · ${div.server}` : `종합 · 게임 ${divisions.length}개`}
             </span>
           </nav>
-          <div className="mt-4 flex flex-wrap items-start gap-5">
-            <Avatar game={(div ?? divisions[0]).game} className="h-24 w-24 rounded-card bg-[length:70%] shadow-card dark:shadow-card-dark" />
-            <div className="min-w-[260px] flex-1">
+          <div className="mt-4 flex flex-wrap items-start gap-4 sm:gap-5">
+            <Avatar game={(div ?? divisions[0]).game} className="h-16 w-16 rounded-card bg-[length:70%] sm:h-24 sm:w-24 shadow-card dark:shadow-card-dark" />
+            <div className="min-w-[200px] flex-1">
               <div className="flex flex-wrap items-center gap-2.5">
                 <span className="tabular text-[17px] font-extrabold tracking-[.04em] text-dim">[{clan.tag}]</span>
-                <h1 className="text-[32px] font-extrabold tracking-[-0.03em] text-ink">{clan.name}</h1>
+                <h1 className="text-[26px] font-extrabold tracking-[-0.03em] text-ink sm:text-[32px]">{clan.name}</h1>
                 {clan.verified && <span className="rounded-badge bg-accent-soft px-[9px] py-[3px] text-[13px] font-bold text-accent">인증 클랜</span>}
               </div>
               <div className="mt-2.5 flex flex-wrap gap-1.5">
@@ -292,7 +292,7 @@ export function ClanProfileView({
               <p className="mt-3 max-w-[640px] text-[15px] leading-[1.65] text-ink [text-wrap:pretty]">{clan.intro}</p>
             </div>
 
-            <div className="grid min-w-[220px] flex-none justify-items-end gap-2">
+            <div className="grid w-full flex-none justify-items-start gap-2 sm:w-auto sm:min-w-[220px] sm:justify-items-end">
               {viewer === "guest" && (
                 <Link href={`/login?next=${encodeURIComponent(`/clans/${clan.clanId}`)}`} className={primary} style={primaryShadow}>
                   로그인하고 가입 신청
@@ -399,8 +399,8 @@ export function ClanProfileView({
             ).map((x: { k: string; v: string; sub?: string; badge?: string }) => (
               <div key={x.k} className={statCard} style={statBg}>
                 <div className="text-[13px] text-dim">{x.k}</div>
-                <div className="mt-1 flex items-baseline gap-2">
-                  <span className="text-[26px] font-extrabold tracking-[-0.02em] text-ink">{x.v}</span>
+                <div className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                  <span className="text-[22px] font-extrabold tracking-[-0.02em] text-ink sm:text-[26px]">{x.v}</span>
                   {x.sub && <span className="text-[15px] font-semibold text-dim">{x.sub}</span>}
                   {x.badge && <span className="rounded-badge bg-accent-soft px-[7px] py-px text-[13px] font-extrabold text-accent">{x.badge}</span>}
                 </div>
@@ -452,9 +452,9 @@ export function ClanProfileView({
         </div>
       </section>
 
-      <main className={`mx-auto grid w-full max-w-[1280px] items-start gap-6 px-6 pb-24 pt-6 ${wide ? "grid-cols-[minmax(0,1fr)_320px]" : "grid-cols-1"}`}>
+      <main className={`mx-auto grid w-full max-w-[1280px] items-start gap-6 px-4 pb-24 pt-6 sm:px-6 ${wide ? "grid-cols-[minmax(0,1fr)_320px]" : "grid-cols-1"}`}>
         <div className="grid min-w-0 gap-4">
-          <div role="tablist" className="relative flex gap-6 border-b border-hair">
+          <div role="tablist" className="relative flex gap-5 border-b border-hair sm:gap-6">
             {(
               [
                 ["members", "클랜원", teamMembers.length],
@@ -493,7 +493,7 @@ export function ClanProfileView({
               <>
                 {isLeader && requests.length > 0 && (
                   <section
-                    className="rounded-card border border-accent-fill p-[18px] shadow-[0_0_0_3px_var(--accent-soft)]"
+                    className="rounded-card border border-accent-fill p-4 sm:p-[18px] shadow-[0_0_0_3px_var(--accent-soft)]"
                     style={{ background: "color-mix(in srgb, var(--accent-fill) 4%, var(--bg))" }}
                   >
                     <div className="mb-3 flex flex-wrap items-baseline gap-2">
@@ -509,7 +509,7 @@ export function ClanProfileView({
                         return (
                           <div
                             key={r.requestId}
-                            className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-control border border-hair bg-bg px-3.5 py-3"
+                            className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 rounded-control border border-hair bg-bg px-3.5 py-3 sm:grid-cols-[auto_minmax(0,1fr)_auto]"
                             style={{ animation: leaving === r.requestId ? `lf-row-out .22s ${EASE} forwards` : `lf-in-a .3s ${EASE} both` }}
                           >
                             <Avatar game={rg} className="h-10 w-10 rounded-full bg-[length:72%]" />
@@ -525,7 +525,7 @@ export function ClanProfileView({
                               </div>
                               <p className="mt-1 truncate text-[13px] text-ink">&ldquo;{r.message}&rdquo;</p>
                             </div>
-                            <div className="flex gap-1.5">
+                            <div className="col-span-2 flex justify-end gap-1.5 sm:col-span-1">
                               <button
                                 type="button"
                                 disabled={!!leaving}
@@ -584,7 +584,7 @@ export function ClanProfileView({
                         <h3 className="text-[15px] font-extrabold text-ink">{CLAN_ROLE_LABEL[role]}</h3>
                         <span className="tabular text-[13px] text-dim">{list.length}</span>
                       </div>
-                      <div className="grid gap-2 [grid-template-columns:repeat(auto-fill,minmax(260px,1fr))]">
+                      <div className="grid gap-2 [grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr))]">
                         {list.map((m, i) => (
                           <Link
                             key={m.playerId}
@@ -626,7 +626,7 @@ export function ClanProfileView({
                     return (
                       <div
                         key={x.matchId}
-                        className={`grid grid-cols-[44px_minmax(0,1fr)_auto_auto] items-center gap-3.5 px-4 py-3.5 ${i ? "border-t border-hair" : ""}`}
+                        className={`grid grid-cols-[44px_minmax(0,1fr)_auto_auto] items-center gap-2.5 px-3 py-3.5 sm:gap-3.5 sm:px-4 ${i ? "border-t border-hair" : ""}`}
                         style={{ animation: `lf-in-a .3s ${EASE} both`, animationDelay: `${i * 40}ms` }}
                       >
                         <span
@@ -656,7 +656,7 @@ export function ClanProfileView({
             )}
 
             {tab === "about" && (
-              <section className="grid gap-3.5 rounded-card border border-hair bg-surface p-[22px]">
+              <section className="grid gap-3.5 rounded-card border border-hair bg-surface p-4 sm:p-[22px]">
                 <p className="whitespace-pre-line text-[17px] leading-[1.8] text-ink [text-wrap:pretty]">{clan.about}</p>
                 <dl className="grid border-t border-hair [grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))]">
                   {(
