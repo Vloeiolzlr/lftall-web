@@ -26,14 +26,8 @@ const OAUTH_ERRORS: Record<string, string> = {
   INVALID_CREDENTIALS: "로그인할 수 없는 계정이에요.",
 };
 
-const GAMES = [
-  "오버워치 2",
-  "발로란트",
-  "리그 오브 레전드",
-  "배틀그라운드",
-  "카운터 스트라이크 2",
-  "스타크래프트 II",
-];
+// 서버가 받는 게임만 (lftall-api Codes.Game · types.ts GameTitle) — 다른 게임은 가입이 400 으로 막혀요
+const GAMES = ["오버워치 2", "발로란트", "리그 오브 레전드"];
 
 type Mode = "login" | "signup";
 type Role = "PLAYER" | "ORG";
@@ -175,11 +169,11 @@ export function AuthForm({ mode: initialMode = "login" }: { mode?: Mode }) {
             };
 
     return (
-      <div className="rounded-card border border-hair bg-surface p-7" style={{ boxShadow: "var(--shadow-card), 0 24px 60px color-mix(in srgb, var(--accent-fill) 14%, transparent)" }}>
+      <div className="rounded-card border border-hair bg-surface p-5 sm:p-7" style={{ boxShadow: "var(--shadow-card), 0 24px 60px color-mix(in srgb, var(--accent-fill) 14%, transparent)" }}>
         <Badge tone="accent" className="tabular">
           {copy.kicker}
         </Badge>
-        <h2 className="mt-4 text-[26px] font-extrabold tracking-tight text-ink">{copy.title}</h2>
+        <h2 className="mt-4 text-[22px] font-extrabold tracking-tight text-ink sm:text-[26px]">{copy.title}</h2>
         <p className="mt-2.5 text-[15px] leading-relaxed text-dim">{copy.body}</p>
         <div className="mt-6 flex flex-wrap gap-2.5">
           <Button onClick={() => setDone(null)}>{copy.cta}</Button>
@@ -218,13 +212,13 @@ export function AuthForm({ mode: initialMode = "login" }: { mode?: Mode }) {
 
       <div
         key={mode}
-        className="rounded-card border border-hair bg-surface p-7"
+        className="rounded-card border border-hair bg-surface p-5 sm:p-7"
         style={{
           animation: "lf-fade-a .3s cubic-bezier(0.4,0,0.2,1) both",
           boxShadow: "var(--shadow-card), 0 24px 60px color-mix(in srgb, var(--accent-fill) 14%, transparent)",
         }}
       >
-        <h2 className="text-[26px] font-extrabold tracking-tight text-ink">
+        <h2 className="text-[22px] font-extrabold tracking-tight text-ink sm:text-[26px]">
           {isSignup ? "계정 만들기" : "다시 오셨네요"}
         </h2>
         <p className="mb-6 mt-2 text-[15px] leading-relaxed text-dim">
@@ -312,7 +306,7 @@ export function AuthForm({ mode: initialMode = "login" }: { mode?: Mode }) {
                 label="주 게임 타이틀"
                 value={mainGame}
                 onChange={setMainGame}
-                options={GAMES.slice(0, 5).map((g) => ({ value: g, label: g }))}
+                options={GAMES.map((g) => ({ value: g, label: g }))}
               />
             </>
           )}

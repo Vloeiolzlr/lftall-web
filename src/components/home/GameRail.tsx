@@ -35,10 +35,10 @@ export function GameRail({ tiles }: { tiles: GameTile[] }) {
   const basis = `calc((100% - ${(per - 1) * GAP}px) / ${per})`;
 
   return (
-    <section className="mx-auto w-full max-w-[1280px] px-6 pt-12">
+    <section className="mx-auto w-full max-w-[1280px] px-4 pt-10 sm:px-6 sm:pt-12">
       <div data-reveal className="mb-4 flex flex-wrap items-end gap-3">
         <div>
-          <h2 className="text-[26px] font-extrabold tracking-tight text-ink">게임별로 찾기</h2>
+          <h2 className="text-[22px] font-extrabold tracking-tight sm:text-[26px] text-ink">게임별로 찾기</h2>
           <p className="mt-1.5 text-[15px] text-dim">게임과 포지션을 고르면 바로 공고 목록으로 이어집니다.</p>
         </div>
         <div className="ml-auto flex items-center gap-2">

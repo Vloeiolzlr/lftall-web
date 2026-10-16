@@ -72,17 +72,17 @@ export default async function HomePage() {
       {/* 2a — accent 글로우 위에 카피와 슬라이드 배너 */}
       <section className="relative overflow-hidden border-b border-hair bg-bg">
         <div aria-hidden className="pointer-events-none absolute inset-0" style={glow("50% 90% at 12% 0%", "45% 80% at 85% 60%")} />
-        <div className="relative mx-auto grid w-full max-w-[1280px] items-center gap-10 px-6 py-16 [grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr))]">
+        <div className="relative mx-auto grid w-full max-w-[1280px] items-center gap-8 px-4 py-10 sm:px-6 lg:gap-10 lg:py-16 [grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr))]">
           <div>
             <span data-hero-in="0" className="inline-flex items-center rounded-badge bg-accent-soft px-2.5 py-1 text-[13px] font-semibold text-accent">
               e스포츠 커리어 플랫폼
             </span>
-            <h1 data-hero-in="1" className="mt-[18px] text-[44px] font-extrabold leading-[1.18] tracking-[-0.035em] text-ink [text-wrap:pretty]">
+            <h1 data-hero-in="1" className="mt-[18px] text-[30px] font-extrabold sm:text-[38px] lg:text-[44px] leading-[1.18] tracking-[-0.035em] text-ink [text-wrap:pretty]">
               팀을 찾는 선수와
               <br />
               선수를 찾는 팀, 여기서 만납니다
             </h1>
-            <p data-hero-in="2" className="mt-4 max-w-[520px] text-[17px] leading-relaxed text-dim">
+            <p data-hero-in="2" className="mt-4 max-w-[520px] text-[15px] leading-relaxed sm:text-[17px] text-dim">
               프로 로스터부터 아마추어 클럽, 코칭스태프 채용까지 — 게임과 포지션으로 정확하게 좁혀보세요.
             </p>
 
@@ -119,7 +119,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <section data-reveal className="mx-auto w-full max-w-[1280px] px-6 pt-8">
+      <section data-reveal className="mx-auto w-full max-w-[1280px] px-4 pt-6 sm:px-6 sm:pt-8">
         <BandCarousel banners={bandBanners} />
       </section>
 
@@ -129,10 +129,10 @@ export default async function HomePage() {
       <GameRail tiles={GAME_TILES} />
 
       <main>
-        <section className="mx-auto w-full max-w-[1280px] px-6 py-12">
+        <section className="mx-auto w-full max-w-[1280px] px-4 py-10 sm:px-6 sm:py-12">
           <div data-reveal className="mb-4 flex flex-wrap items-end gap-3">
             <div>
-              <h2 className="text-[26px] font-extrabold tracking-tight text-ink">마감 임박 공고</h2>
+              <h2 className="text-[22px] font-extrabold tracking-tight sm:text-[26px] text-ink">마감 임박 공고</h2>
               <p className="mt-1.5 text-[15px] text-dim">7일 안에 마감되는 모집입니다.</p>
             </div>
             <Link href="/postings" className="ml-auto text-[15px] font-semibold text-accent">
@@ -150,8 +150,8 @@ export default async function HomePage() {
         </section>
 
         <section className="border-y border-hair bg-surface">
-          <div className="mx-auto w-full max-w-[1280px] px-6 py-12">
-          <h2 data-reveal className="mb-4 text-[26px] font-extrabold tracking-tight text-ink">이렇게 진행됩니다</h2>
+          <div className="mx-auto w-full max-w-[1280px] px-4 py-10 sm:px-6 sm:py-12">
+          <h2 data-reveal className="mb-4 text-[22px] font-extrabold tracking-tight sm:text-[26px] text-ink">이렇게 진행됩니다</h2>
           <div data-reveal-group className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(280px,1fr))]">
             <div className="rounded-card border border-hair bg-bg p-6 shadow-card dark:shadow-card-dark">
               <span className="inline-flex items-center rounded-badge bg-accent-fill px-2.5 py-1 text-[13px] font-semibold text-accent-fill-ink">
@@ -206,10 +206,10 @@ export default async function HomePage() {
           </div>
         </section>
 
-        <section className="mx-auto w-full max-w-[1280px] px-6 py-12">
+        <section className="mx-auto w-full max-w-[1280px] px-4 py-10 sm:px-6 sm:py-12">
           <div data-reveal className="mb-4 flex flex-wrap items-end gap-3">
             <div>
-              <h2 className="text-[26px] font-extrabold tracking-tight text-ink">코칭스태프 채용</h2>
+              <h2 className="text-[22px] font-extrabold tracking-tight sm:text-[26px] text-ink">코칭스태프 채용</h2>
               <p className="mt-1.5 text-[15px] text-dim">감독 · 코치 · 분석가 · 매니저 모집입니다.</p>
             </div>
             <Link href={linkFor({ kind: "STAFF" })} className="ml-auto text-[15px] font-semibold text-accent">
@@ -260,16 +260,16 @@ export default async function HomePage() {
         </section>
 
         {/* 하단 CTA — 히어로와 같은 글로우 */}
-        <section className="mx-auto w-full max-w-[1280px] px-6 pb-24">
+        <section className="mx-auto w-full max-w-[1280px] px-4 pb-16 sm:px-6 sm:pb-24">
           <div data-reveal className="relative overflow-hidden rounded-card border border-hair bg-surface shadow-card dark:shadow-card-dark">
             <div
               aria-hidden
               className="pointer-events-none absolute inset-0"
               style={glow("45% 120% at 0% 0%", "40% 120% at 100% 100%")}
             />
-            <div className="relative flex flex-wrap items-center gap-6 p-10">
-              <div className="min-w-[260px] flex-1">
-                <h2 className="text-[26px] font-extrabold tracking-tight text-ink [text-wrap:pretty]">
+            <div className="relative flex flex-wrap items-center gap-6 p-6 sm:p-10">
+              <div className="min-w-[min(100%,260px)] flex-1">
+                <h2 className="text-[22px] font-extrabold tracking-tight sm:text-[26px] text-ink [text-wrap:pretty]">
                   다음 시즌 로스터, 지금 시작하세요
                 </h2>
                 <p className="mt-2 text-[15px] leading-relaxed text-dim">선수는 프로필 하나로, 구단은 공고 하나로 시작합니다.</p>

@@ -39,7 +39,7 @@ export function NoticeStrip({ notices }: { notices: Notice[] }) {
   const kind = NOTICE_KIND[n.kind];
 
   return (
-    <section aria-label="공지사항" className="mx-auto w-full max-w-[1280px] px-6 pt-4">
+    <section aria-label="공지사항" className="mx-auto w-full max-w-[1280px] px-4 pt-4 sm:px-6">
       <div
         onMouseEnter={() => setPaused(true)}
         onMouseLeave={() => setPaused(false)}
@@ -59,11 +59,11 @@ export function NoticeStrip({ notices }: { notices: Notice[] }) {
             <span className={`flex-none rounded-badge px-[7px] py-px text-[13px] font-bold ${kind.cls}`}>{kind.label}</span>
             <span className="min-w-0 truncate text-[15px] font-semibold text-ink">{n.title}</span>
             {isNewNotice(n) && <span aria-label="새 글" className="h-1.5 w-1.5 flex-none rounded-full bg-accent-fill" />}
-            <span className="tabular flex-none text-[13px] text-dim">{dotDate(n.publishedAt).slice(5)}</span>
+            <span className="tabular flex-none text-[13px] text-dim max-sm:hidden">{dotDate(n.publishedAt).slice(5)}</span>
           </Link>
         </div>
         {pool.length > 1 && (
-          <span className="tabular flex-none text-[13px] text-dim">
+          <span className="tabular flex-none text-[13px] text-dim max-sm:hidden">
             {idx + 1} / {pool.length}
           </span>
         )}
