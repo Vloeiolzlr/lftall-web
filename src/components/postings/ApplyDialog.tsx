@@ -72,16 +72,16 @@ export function ApplyDialog({
   };
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[rgba(16,16,16,.55)] px-4 py-6">
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[rgba(16,16,16,.55)] px-3 py-3 sm:px-4 sm:py-6">
       <div className="fixed inset-0" onClick={() => !sending && onClose()} />
       <div
         role="dialog"
         aria-modal
         aria-labelledby="apply-title"
-        className="relative flex max-h-[calc(100vh-48px)] w-full max-w-[560px] flex-col rounded-card border border-hair bg-bg shadow-[0_24px_64px_rgba(16,16,16,.28)]"
+        className="relative flex max-h-[calc(100dvh-24px)] sm:max-h-[calc(100dvh-48px)] w-full max-w-[560px] flex-col rounded-card border border-hair bg-bg shadow-[0_24px_64px_rgba(16,16,16,.28)]"
         style={{ animation: "lf-fade-a .25s cubic-bezier(0.4,0,0.2,1) both" }}
       >
-        <div className="border-b border-hair px-6 pb-4 pt-[22px]">
+        <div className="border-b border-hair px-4 pb-4 pt-[18px] sm:px-6 sm:pt-[22px]">
           <div className="flex items-start gap-3">
             <div className="min-w-0 flex-1">
               <div className="text-[13px] font-semibold text-dim">{posting.org.name}에 지원</div>
@@ -102,7 +102,7 @@ export function ApplyDialog({
           </div>
         </div>
 
-        <div className="grid gap-5 overflow-y-auto px-6 py-5">
+        <div className="grid gap-5 overflow-y-auto px-4 py-5 sm:px-6">
           {/* 첨부되는 프로필 */}
           <section>
             <div className="mb-2.5 flex flex-wrap items-center gap-2">
@@ -130,7 +130,7 @@ export function ApplyDialog({
                 </Link>
               </div>
 
-              <div className="mt-3.5 grid grid-cols-3 gap-2">
+              <div className="mt-3.5 grid gap-2 sm:grid-cols-3">
                 {rows.map((r) => (
                   <div key={r.label} className="rounded-control border border-hair bg-bg px-3 py-2.5">
                     <div className="flex items-center gap-1.5 text-[13px] text-dim">
@@ -220,15 +220,15 @@ export function ApplyDialog({
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5 rounded-b-card border-t border-hair bg-surface px-6 py-4">
-          <span className="min-w-0 flex-1 text-[13px] leading-normal text-dim">
+        <div className="flex flex-wrap items-center gap-2.5 rounded-b-card border-t border-hair bg-surface px-4 py-4 sm:px-6">
+          <span className="min-w-0 basis-full text-[13px] leading-normal text-dim sm:flex-1 sm:basis-auto">
             지원하면 {posting.org.name}에 디스코드 DM으로 알림이 갑니다.
           </span>
           <button
             type="button"
             onClick={onClose}
             disabled={sending}
-            className="inline-flex h-11 items-center rounded-control border border-hair px-4 text-[15px] font-semibold text-ink transition-[border-color,background-color] duration-200 ease-lfall hover:border-accent-fill hover:bg-surface-2"
+            className="inline-flex h-11 flex-1 items-center justify-center rounded-control border border-hair px-4 text-[15px] font-semibold text-ink sm:flex-none transition-[border-color,background-color] duration-200 ease-lfall hover:border-accent-fill hover:bg-surface-2"
           >
             취소
           </button>
@@ -237,7 +237,7 @@ export function ApplyDialog({
             onClick={submit}
             disabled={sending}
             aria-busy={sending}
-            className={`inline-flex h-11 min-w-[112px] items-center justify-center rounded-control bg-accent-fill px-[18px] text-[15px] font-bold text-accent-fill-ink transition-[filter,opacity] duration-200 ease-lfall hover:brightness-95 ${
+            className={`inline-flex h-11 min-w-[112px] flex-1 items-center justify-center rounded-control bg-accent-fill px-[18px] text-[15px] font-bold text-accent-fill-ink sm:flex-none transition-[filter,opacity] duration-200 ease-lfall hover:brightness-95 ${
               sending ? "cursor-progress opacity-70" : ""
             }`}
             style={{ boxShadow: "0 0 0 1px var(--accent-fill), 0 8px 24px color-mix(in srgb, var(--accent-fill) 30%, transparent)" }}
