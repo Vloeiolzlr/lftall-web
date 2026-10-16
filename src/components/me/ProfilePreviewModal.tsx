@@ -108,7 +108,7 @@ export function ProfilePreviewModal({
   const emptyBox = "m-0 rounded-control border border-dashed border-hair p-3.5 text-sm text-dim";
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-start justify-center overflow-y-auto bg-[rgba(16,16,16,.55)] px-4 py-8">
+    <div className="fixed inset-0 z-[60] flex items-start justify-center overflow-y-auto bg-[rgba(16,16,16,.55)] px-4 py-4 sm:py-8">
       <div className="fixed inset-0" onClick={onClose} />
 
       <div className="relative w-full max-w-[760px] overflow-hidden rounded-card border border-hair bg-bg shadow-[0_24px_64px_rgba(16,16,16,.28)]">
@@ -126,10 +126,10 @@ export function ProfilePreviewModal({
           </button>
         </div>
 
-        <div className="grid gap-5 p-6">
+        <div className="grid gap-5 p-5 sm:p-6">
           <div className="flex flex-wrap gap-[18px]">
-            <EntityAvatar className="tabular flex h-20 w-20 flex-none items-center justify-center rounded-card border border-hair bg-surface-2 text-xl font-semibold text-dim" game={game} fallback={(nickname.trim() || "??").slice(0, 2).toUpperCase()} />
-            <div className="min-w-0 flex-1">
+            <EntityAvatar className="tabular flex h-16 w-16 flex-none items-center justify-center rounded-card border border-hair bg-surface-2 text-xl sm:h-20 sm:w-20 font-semibold text-dim" game={game} fallback={(nickname.trim() || "??").slice(0, 2).toUpperCase()} />
+            <div className="min-w-0 flex-1 max-sm:basis-full">
               <div className="mb-2.5 flex flex-wrap gap-1.5">
                 {tags.map((t) => (
                   <span

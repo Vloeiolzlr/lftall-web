@@ -13,7 +13,7 @@ export function FormTitleBand({ children }: { children: ReactNode }) {
             "radial-gradient(40% 120% at 8% 0%, color-mix(in srgb, var(--accent-fill) 18%, transparent), transparent 70%), radial-gradient(35% 100% at 92% 100%, color-mix(in srgb, var(--accent-fill) 10%, transparent), transparent 70%)",
         }}
       />
-      <div className="relative mx-auto w-full max-w-[1280px] px-6 pb-7 pt-8">{children}</div>
+      <div className="relative mx-auto w-full max-w-[1280px] px-4 pb-7 pt-8 sm:px-6">{children}</div>
     </section>
   );
 }

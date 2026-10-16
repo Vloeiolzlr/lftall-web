@@ -334,12 +334,12 @@ export function ProfileEditor({
               "radial-gradient(40% 120% at 8% 0%, color-mix(in srgb, var(--accent-fill) 18%, transparent), transparent 70%), radial-gradient(35% 100% at 92% 100%, color-mix(in srgb, var(--accent-fill) 10%, transparent), transparent 70%)",
           }}
         />
-      <div className="relative mx-auto flex w-full max-w-[1280px] flex-wrap items-end gap-4 px-6 pb-7 pt-8">
+      <div className="relative mx-auto flex w-full max-w-[1280px] flex-wrap items-end gap-4 px-4 pb-7 pt-8 sm:px-6">
         <div>
           <span className="inline-flex items-center rounded-badge bg-accent-soft px-2.5 py-1 text-[13px] font-semibold text-accent">
             PLAYER 권한
           </span>
-          <h1 className="mt-3 text-[32px] font-extrabold tracking-tighter text-ink">내 프로필</h1>
+          <h1 className="mt-3 text-[26px] font-extrabold tracking-tighter text-ink sm:text-[32px]">내 프로필</h1>
           <p className="mt-1.5 text-[15px] text-dim">
             {isNewProfile
               ? "게임·포지션·티어·지역을 채워 저장하면 선수 찾기에 노출되고 구단 제안을 받을 수 있어요."
@@ -358,7 +358,7 @@ export function ProfileEditor({
       </div>
       </section>
 
-      <main className="mx-auto w-full max-w-[1280px] px-6 pb-24 pt-7">
+      <main className="mx-auto w-full max-w-[1280px] px-4 pb-24 pt-7 sm:px-6">
       {returnTo && !saved && (
         <div
           className="mb-5 flex flex-wrap items-center gap-3 rounded-control border border-accent-fill bg-accent-soft px-4 py-3"
@@ -376,8 +376,8 @@ export function ProfileEditor({
         </div>
       )}
       <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,336px)]">
-        <div className="grid min-w-0 gap-5">
-          <section className="rounded-card border border-hair bg-surface p-6 shadow-card dark:shadow-card-dark">
+        <div className="grid min-w-0 grid-cols-1 gap-5">
+          <section className="rounded-card border border-hair bg-surface p-5 shadow-card sm:p-6 dark:shadow-card-dark">
             <h2 className="mb-[18px] text-[17px] font-bold tracking-tight text-ink">기본 정보</h2>
 
             <div className="mb-5 flex flex-wrap gap-5">
@@ -786,7 +786,7 @@ export function ProfileEditor({
             </div>
           </section>
 
-          <section className="rounded-card border border-hair bg-surface p-6 shadow-card dark:shadow-card-dark">
+          <section className="rounded-card border border-hair bg-surface p-5 shadow-card sm:p-6 dark:shadow-card-dark">
             <div className="mb-3.5 flex flex-wrap items-baseline gap-2.5">
               <h2 className="text-[17px] font-bold tracking-tight text-ink">소속 이력</h2>
               <span className="text-[13px] text-dim">최근 순으로 정렬됩니다</span>
@@ -887,7 +887,7 @@ export function ProfileEditor({
             </div>
           </section>
 
-          <section className="rounded-card border border-hair bg-surface p-6 shadow-card dark:shadow-card-dark">
+          <section className="rounded-card border border-hair bg-surface p-5 shadow-card sm:p-6 dark:shadow-card-dark">
             <div className="mb-3.5 flex flex-wrap items-baseline gap-2.5">
               <h2 className="text-[17px] font-bold tracking-tight text-ink">주요 성적</h2>
               <span className="text-[13px] text-dim">우승뿐 아니라 진출 라운드·래더 순위도 적어주세요</span>
@@ -992,7 +992,7 @@ export function ProfileEditor({
             </div>
           </section>
 
-          <section className="rounded-card border border-hair bg-surface p-6 shadow-card dark:shadow-card-dark">
+          <section className="rounded-card border border-hair bg-surface p-5 shadow-card sm:p-6 dark:shadow-card-dark">
             <div className="mb-3.5 flex flex-wrap items-baseline gap-2.5">
               <h2 className="text-[17px] font-bold tracking-tight text-ink">하이라이트</h2>
               <span className="text-[13px] text-dim">스카우트가 가장 먼저 보는 항목입니다</span>
@@ -1028,7 +1028,7 @@ export function ProfileEditor({
               </button>
             )}
 
-            <div className="mt-3 grid gap-3">
+            <div className="mt-3 grid grid-cols-1 gap-3">
               {links.map((l) => (
                 <div key={l.id} className="flex flex-wrap items-center gap-2.5">
                   <Select
@@ -1092,7 +1092,7 @@ export function ProfileEditor({
             </div>
           </section>
 
-          <section className="rounded-card border border-hair bg-surface p-6 shadow-card dark:shadow-card-dark">
+          <section className="rounded-card border border-hair bg-surface p-5 shadow-card sm:p-6 dark:shadow-card-dark">
             <h2 className="mb-1.5 text-[17px] font-bold tracking-tight text-ink">공개 설정 · 연락 채널</h2>
             <p className="mb-4 text-[13px] leading-relaxed text-dim">
               플랫폼 메시지 기능은 Phase 2입니다. 그때까지 구단이 연락할 채널을 남겨주세요.
@@ -1185,7 +1185,8 @@ export function ProfileEditor({
             </section>
           )}
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          {/* 1024 미만: 긴 폼이라 저장 버튼을 화면 아래에 붙여 둡니다 (폼 끝에 오면 제자리) */}
+          <div className="flex flex-wrap items-center gap-2.5 max-lg:sticky max-lg:bottom-0 max-lg:z-10 max-lg:border-t max-lg:border-hair max-lg:bg-bg max-lg:py-3 max-sm:-mx-4 max-sm:px-4 sm:max-lg:-mx-6 sm:max-lg:px-6 max-sm:[&>button]:flex-1 max-sm:[&>button]:justify-center">
             <button
               type="button"
               disabled={busy}
