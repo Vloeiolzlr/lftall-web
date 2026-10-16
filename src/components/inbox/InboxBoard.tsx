@@ -122,10 +122,11 @@ export function InboxBoard({ initial, initialId }: { initial: InboxItem[]; initi
     detail = (
       <article
         key={`${sel.id}-${tick}`}
-        className="grid min-w-0 grid-cols-[minmax(0,1fr)] overflow-hidden rounded-card border border-hair bg-bg shadow-card dark:shadow-card-dark"
+        id="inbox-detail"
+        className="grid min-w-0 scroll-mt-20 grid-cols-[minmax(0,1fr)] overflow-hidden rounded-card border border-hair bg-bg shadow-card dark:shadow-card-dark"
         style={{ animation: anim }}
       >
-        <div className="flex flex-wrap items-center gap-2 border-b border-hair px-6 py-4">
+        <div className="flex flex-wrap items-center gap-2 border-b border-hair px-4 py-4 sm:px-6">
           <span className={`rounded-badge px-[9px] py-0.5 text-[13px] font-extrabold ${k.cls}`}>{k.label}</span>
           <span className={`rounded-badge px-[9px] py-0.5 text-[13px] font-bold ${st.cls}`}>{st.label}</span>
           <span className="tabular ml-auto text-[13px] text-dim">
@@ -133,12 +134,13 @@ export function InboxBoard({ initial, initialId }: { initial: InboxItem[]; initi
           </span>
         </div>
 
-        <div className="grid gap-5 px-6 py-[22px]">
+        <div className="grid gap-5 px-4 py-[22px] sm:px-6">
           <div className="flex flex-wrap items-start gap-3.5">
             <Avatar x={sel} size="lg" />
-            <div className="min-w-0 flex-1">
+            {/* 640 미만: 이름 칸을 넓게 잡아 「프로필 보기」는 다음 줄로 */}
+            <div className="min-w-0 flex-1 max-sm:min-w-[60%]">
               <div className="text-[13px] font-bold text-dim">{recv ? (sel.tag ? "신청한 클랜" : "신청한 사람") : sel.tag ? "보낸 곳 (클랜)" : "보낸 곳 (선수)"}</div>
-              <h2 className="mt-0.5 text-[26px] font-extrabold tracking-[-0.03em] text-ink [overflow-wrap:anywhere]">{sel.tag ? `[${sel.tag}] ${sel.who}` : sel.who}</h2>
+              <h2 className="mt-0.5 text-[22px] font-extrabold tracking-[-0.03em] text-ink [overflow-wrap:anywhere] sm:text-[26px]">{sel.tag ? `[${sel.tag}] ${sel.who}` : sel.who}</h2>
               <div className="tabular mt-1 text-[15px] text-dim">{whoMeta(sel)}</div>
             </div>
             <Link
@@ -219,7 +221,7 @@ export function InboxBoard({ initial, initialId }: { initial: InboxItem[]; initi
         </div>
 
         {pend && (
-          <div className="sticky bottom-0 flex flex-wrap items-center gap-2.5 border-t border-hair bg-surface px-6 py-3.5">
+          <div className="sticky bottom-0 flex flex-wrap items-center gap-2.5 border-t border-hair bg-surface px-4 py-3.5 sm:px-6">
             <span className="min-w-[200px] flex-1 text-[13px] text-dim">
               {recv
                 ? sel.kind === "MATCH"
@@ -269,8 +271,8 @@ export function InboxBoard({ initial, initialId }: { initial: InboxItem[]; initi
           className="pointer-events-none absolute inset-0"
           style={{ background: "radial-gradient(40% 120% at 8% 0%, color-mix(in oklch, var(--accent-fill) 16%, transparent), transparent 70%)" }}
         />
-        <div className="relative mx-auto w-full max-w-[1280px] px-6 pt-8">
-          <h1 className="text-[32px] font-extrabold tracking-[-0.03em] text-ink">신청함</h1>
+        <div className="relative mx-auto w-full max-w-[1280px] px-4 pt-8 sm:px-6">
+          <h1 className="text-[26px] sm:text-[32px] font-extrabold tracking-[-0.03em] text-ink">신청함</h1>
           <p className="mt-2 text-[15px] text-dim [text-wrap:pretty]">
             받은 대전 · 용병 · 가입 신청을 여기서 수락하거나 거절해요. 신청자의 디스코드는 바로 보여서 수락 전에도 DM으로 얘기할 수 있고, 내 디스코드는 수락하면 상대에게 공개돼요.
           </p>
@@ -311,7 +313,7 @@ export function InboxBoard({ initial, initialId }: { initial: InboxItem[]; initi
         </div>
       </section>
 
-      <main className="mx-auto grid w-full max-w-[1280px] content-start gap-4 px-6 pb-24 pt-5">
+      <main className="mx-auto grid w-full max-w-[1280px] content-start gap-4 px-4 pb-24 pt-5 sm:px-6">
         <div className="flex flex-wrap items-center gap-1.5">
           {KINDS.filter(([v]) => v === "ALL" || inBox.some((x) => x.kind === v)).map(([v, label]) => {
             const on = kind === v;
@@ -353,6 +355,8 @@ export function InboxBoard({ initial, initialId }: { initial: InboxItem[]; initi
                     setSelId(x.id);
                     setItems((xs) => xs.map((y) => (y.id === x.id ? { ...y, unread: false } : y)));
                     bump();
+                    // 1100 미만은 상세가 목록 아래라 고르면 상세로 내려갑니다
+                    if (!wide) setTimeout(() => document.getElementById("inbox-detail")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
                   }}
                   className={`grid min-w-0 gap-1.5 rounded-card border bg-bg px-3.5 py-3 text-left transition-[border-color,box-shadow] duration-200 ease-lfall hover:border-accent-fill ${
                     on ? "border-accent-fill shadow-[0_0_0_3px_var(--accent-soft)]" : "border-hair"
@@ -386,7 +390,8 @@ export function InboxBoard({ initial, initialId }: { initial: InboxItem[]; initi
         </div>
       </main>
 
-      <Toast text={toast} />
+      {/* 좁은 화면은 상세 아래 수락 · 거절 띠 위로 */}
+      <Toast text={toast} pos={wide ? undefined : "bottom-24"} />
     </>
   );
 }

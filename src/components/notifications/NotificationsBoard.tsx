@@ -40,9 +40,9 @@ export function NotificationsBoard() {
           className="pointer-events-none absolute inset-0"
           style={{ background: "radial-gradient(40% 120% at 8% 0%, color-mix(in oklch, var(--accent-fill) 14%, transparent), transparent 70%)" }}
         />
-        <div className="relative mx-auto flex w-full max-w-[1280px] flex-wrap items-end gap-4 px-6 pb-[26px] pt-8">
-          <div className="min-w-0 flex-1">
-            <h1 className="text-[32px] font-extrabold tracking-[-0.03em] text-ink">알림</h1>
+        <div className="relative mx-auto flex w-full max-w-[1280px] flex-wrap items-end gap-4 px-4 pb-[26px] pt-8 sm:px-6">
+          <div className="min-w-0 flex-1 max-sm:basis-full">
+            <h1 className="text-[26px] sm:text-[32px] font-extrabold tracking-[-0.03em] text-ink">알림</h1>
             <p className="mt-2 text-[15px] text-dim">신청 · 결과 · 클랜대전 · 공지를 한곳에서 봐요. 디스코드 DM으로 받은 알림도 여기 똑같이 남아요.</p>
           </div>
           <Link
@@ -55,7 +55,7 @@ export function NotificationsBoard() {
         </div>
       </section>
 
-      <main className="mx-auto grid w-full max-w-[960px] content-start gap-4 px-6 pb-24 pt-6">
+      <main className="mx-auto grid w-full max-w-[960px] content-start gap-4 px-4 pb-24 pt-6 sm:px-6">
         <div className="flex flex-wrap items-center gap-1.5">
           {chips.map(([v, label]) => {
             const on = filter === v;
