@@ -366,14 +366,14 @@ export function ClanManageBoard({
           className="pointer-events-none absolute inset-0"
           style={{ background: "radial-gradient(40% 120% at 8% 0%, color-mix(in oklch, var(--accent-fill) 14%, transparent), transparent 70%)" }}
         />
-        <div className="relative mx-auto flex w-full max-w-[1280px] flex-wrap items-center gap-4 px-6 pt-7">
+        <div className="relative mx-auto flex w-full max-w-[1280px] flex-wrap items-center gap-4 px-4 pt-6 sm:px-6 sm:pt-7">
           <Avatar game={div?.game ?? divisions[0]?.game ?? clan.game} className="h-14 w-14 rounded-card bg-[length:70%]" />
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <span className="rounded-badge bg-ink px-2 py-0.5 text-[13px] font-extrabold text-bg">{isLeader ? "클랜장" : "운영진"}</span>
               <span className="tabular text-[15px] font-extrabold tracking-[.04em] text-dim">[{saved.tag}]</span>
             </div>
-            <h1 className="mt-1 text-[32px] font-extrabold tracking-[-0.03em] text-ink">{saved.name} 관리</h1>
+            <h1 className="mt-1 text-[26px] font-extrabold sm:text-[32px] tracking-[-0.03em] text-ink">{saved.name} 관리</h1>
           </div>
           <Link
             href={`/clans/${clan.clanId}`}
@@ -431,7 +431,7 @@ export function ClanManageBoard({
               </span>
             )}
           </div>
-          <div role="tablist" className="mt-1 flex w-full flex-wrap gap-6">
+          <div role="tablist" className="mt-1 flex w-full flex-wrap gap-x-5 sm:gap-x-6">
             {tabs.map(([v, label, count, hot]) => {
               const on = tab === v;
               return (
@@ -465,7 +465,7 @@ export function ClanManageBoard({
         </div>
       </section>
 
-      <main className="mx-auto w-full max-w-[1280px] px-6 pb-[120px] pt-6">
+      <main className="mx-auto w-full max-w-[1280px] px-4 pb-[120px] pt-6 sm:px-6">
         <div key={`${tab}-${tick}`} className="grid gap-4" style={{ animation: anim }}>
           {tab === "members" && (
             <>
@@ -575,7 +575,7 @@ export function ClanManageBoard({
               </div>
 
               <div className={card}>
-                <div className={`grid ${cols} gap-3 border-b border-hair px-4 py-2.5 text-[13px] font-bold text-dim`}>
+                <div className={`grid ${cols} gap-2 border-b border-hair px-3 py-2.5 sm:gap-3 sm:px-4 text-[13px] font-bold text-dim`}>
                   <span>클랜원</span>
                   <span>역할</span>
                   {wide && (
@@ -626,7 +626,7 @@ export function ClanManageBoard({
                   return (
                     <div
                       key={m.playerId}
-                      className={`relative grid ${cols} items-center gap-3 px-4 py-3 ${i ? "border-t border-hair" : ""}`}
+                      className={`relative grid ${cols} items-center gap-2 px-3 py-3 sm:gap-3 sm:px-4 ${i ? "border-t border-hair" : ""}`}
                       // 행마다 등장 애니메이션이 쌓임 맥락을 만들어서, 메뉴가 열린 행을 위로 올립니다
                       style={{ animation: anim, animationDelay: `${Math.min(i, 8) * 25}ms`, zIndex: open ? 20 : undefined }}
                     >
@@ -814,9 +814,9 @@ export function ClanManageBoard({
 
           {tab === "info" && isLeader && (
             <div className="grid max-w-[760px] gap-4">
-              <section className={`${card} grid gap-4 p-6`}>
+              <section className={`${card} grid gap-4 p-4 sm:p-6`}>
                 <h2 className="text-[17px] font-extrabold text-ink">기본 정보</h2>
-                <div className="grid grid-cols-[minmax(0,1fr)_140px] gap-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_140px]">
                   <label className="block">
                     <span className="mb-1.5 block text-[15px] font-semibold text-ink">클랜 이름</span>
                     <input value={draft.name} onChange={(e) => set({ name: e.target.value })} maxLength={24} className={input} />
@@ -847,7 +847,7 @@ export function ClanManageBoard({
                 </label>
               </section>
 
-              <section className={`${card} grid gap-3 p-6`}>
+              <section className={`${card} grid gap-3 p-4 sm:p-6`}>
                 <h2 className="text-[17px] font-extrabold text-ink">디스코드 서버</h2>
                 <div className="flex flex-wrap items-center gap-3 rounded-card border border-hair bg-bg px-4 py-3.5">
                   <span className="flex h-11 w-11 flex-none items-center justify-center rounded-[14px] bg-[#5865F2] text-[15px] font-extrabold text-white">
@@ -894,8 +894,8 @@ export function ClanManageBoard({
                 </span>
               </section>
 
-              <section className="flex flex-wrap items-center gap-3 rounded-card border border-danger bg-danger-soft px-6 py-[18px]">
-                <div className="min-w-[240px] flex-1">
+              <section className="flex flex-wrap items-center gap-3 rounded-card border border-danger bg-danger-soft px-4 py-[18px] sm:px-6">
+                <div className="min-w-[200px] flex-1">
                   <strong className="block text-[15px] font-extrabold text-danger">클랜 해체</strong>
                   <span className="mt-0.5 block text-[13px] text-ink">클랜원이 모두 탈퇴 처리되고 순위표에서 빠져요. 대전 기록은 상대 클랜 기록에 남아요.</span>
                 </div>
@@ -914,8 +914,8 @@ export function ClanManageBoard({
 
       {showSaveBar && (
         <div className="fixed inset-x-0 bottom-0 z-30 border-t border-hair bg-surface shadow-[0_-8px_24px_rgba(16,16,16,.08)]" style={{ animation: `lf-in-a .25s ${EASE} both` }}>
-          <div className="mx-auto flex w-full max-w-[1280px] flex-wrap items-center gap-2.5 px-6 py-3">
-            <span className="flex-1 text-[15px] font-semibold text-ink">저장하지 않은 변경이 있어요</span>
+          <div className="mx-auto flex w-full max-w-[1280px] flex-wrap items-center gap-2.5 px-4 py-3 sm:px-6">
+            <span className="basis-full text-[13px] font-semibold text-ink sm:flex-1 sm:basis-auto sm:text-[15px]">저장하지 않은 변경이 있어요</span>
             <button
               type="button"
               onClick={() => {
