@@ -350,9 +350,11 @@ export function OrgOnboardingForm({
         </div>
         )}
 
+        {/* 단계 카드의 등장 애니메이션은 backwards — 끝난 뒤에도 남으면(both) 카드가 따로 쌓여서
+            드롭다운이 아래 붙은 저장 띠 밑으로 들어갑니다 */}
         {(isEdit || step === 1) && (
           <section
-            style={isEdit ? undefined : { animation: "lf-in-a .3s cubic-bezier(0.4,0,0.2,1) both" }}
+            style={isEdit ? undefined : { animation: "lf-in-a .3s cubic-bezier(0.4,0,0.2,1) backwards" }}
             className="rounded-card border border-hair bg-surface p-5 shadow-card sm:p-6 dark:shadow-card-dark"
           >
             <h2 className="mb-[18px] text-[17px] font-bold tracking-tight text-ink">구단 기본 정보</h2>
@@ -530,7 +532,7 @@ export function OrgOnboardingForm({
 
         {(isEdit || step === 2) && (
           <section
-            style={isEdit ? undefined : { animation: "lf-in-b .3s cubic-bezier(0.4,0,0.2,1) both" }}
+            style={isEdit ? undefined : { animation: "lf-in-b .3s cubic-bezier(0.4,0,0.2,1) backwards" }}
             className="rounded-card border border-hair bg-surface p-5 shadow-card sm:p-6 dark:shadow-card-dark"
           >
             <h2 className="mb-1.5 text-[17px] font-bold tracking-tight text-ink">연락 채널</h2>
@@ -619,7 +621,7 @@ export function OrgOnboardingForm({
 
         {(isEdit || step === 3) && (
           <section
-            style={isEdit ? undefined : { animation: "lf-in-a .3s cubic-bezier(0.4,0,0.2,1) both" }}
+            style={isEdit ? undefined : { animation: "lf-in-a .3s cubic-bezier(0.4,0,0.2,1) backwards" }}
             className="rounded-card border border-hair bg-surface p-5 shadow-card sm:p-6 dark:shadow-card-dark"
           >
             <h2 className="mb-1.5 text-[17px] font-bold tracking-tight text-ink">구단 인증</h2>
