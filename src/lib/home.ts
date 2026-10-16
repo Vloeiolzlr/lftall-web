@@ -4,12 +4,22 @@ import { GameTitle } from "./types";
 // 서버 모드: GET /api/banners?slot=hero|band|list (관리자 › 배너 관리에서 노출 중인 것) — api.ts › getBanners().
 // 아래 HERO_SLIDES · BAND_BANNERS · LIST_BANNER 는 목업 모드와, 서버에 노출 중인 배너가 하나도 없을 때 쓰는 기본 배너예요.
 // src 가 비어 있으면 자리 표시가 보입니다.
-/** src = 다크 모드 이미지, srcLight = 라이트 모드 이미지 (없으면 src 를 둘 다에), newTab = 새 창으로 열기 */
-export type Banner = { src?: string; srcLight?: string; alt: string; href?: string; newTab?: boolean; placeholder: string };
+/**
+ * src = 다크 모드 이미지, srcLight = 라이트 모드 이미지 (없으면 src 를 둘 다에), newTab = 새 창으로 열기
+ * mobileSrc · mobileSrcLight = 640px 미만에서 쓰는 3:1 이미지 (띠 · 목록 배너만, 7-15-6). 없으면 PC 이미지를 잘리지 않게 줄여서
+ */
+export type Banner = { src?: string; srcLight?: string; mobileSrc?: string; mobileSrcLight?: string; alt: string; href?: string; newTab?: boolean; placeholder: string };
 
-/** GET /api/banners 한 건 (lftall-api #49 PublicBanner) */
-export type PublicBanner = { bannerId: string; imageUrl: string; alt: string; href: string; newTab: boolean };
-export const toBanner = (b: PublicBanner): Banner => ({ src: b.imageUrl, alt: b.alt, href: b.href || undefined, newTab: b.newTab, placeholder: b.alt });
+/** GET /api/banners 한 건 (lftall-api #49 PublicBanner · #78 mobileImageUrl, "" = 없음) */
+export type PublicBanner = { bannerId: string; imageUrl: string; mobileImageUrl: string; alt: string; href: string; newTab: boolean };
+export const toBanner = (b: PublicBanner): Banner => ({
+  src: b.imageUrl,
+  mobileSrc: b.mobileImageUrl || undefined,
+  alt: b.alt,
+  href: b.href || undefined,
+  newTab: b.newTab,
+  placeholder: b.alt,
+});
 
 // 이미지: public/banners/ (4:3 1200×900 · 띠 1800×270)
 export const HERO_SLIDES: Banner[] = [
