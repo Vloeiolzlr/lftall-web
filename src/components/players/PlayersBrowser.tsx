@@ -31,6 +31,8 @@ export function PlayersBrowser({
   const [, startTransition] = useTransition();
   const [f, setF] = useState<PlayerFilters>(initialFilters);
   const [warnGame, setWarnGame] = useState(false);
+  // 좁은 화면(1024px 미만)에서 필터 칸 열림 여부 — 넓은 화면은 늘 보입니다
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   // 필터 → URL. 공유·뒤로가기가 동작하고, 서버 필터링 단계에서는 이 이동이 곧 재조회입니다.
   useEffect(() => {
@@ -90,13 +92,13 @@ export function PlayersBrowser({
           className="pointer-events-none absolute inset-0"
           style={glow("40% 120% at 8% 0%", "35% 100% at 92% 100%")}
         />
-        <div className="relative mx-auto w-full max-w-[1280px] px-6 pb-9 pt-10">
+        <div className="relative mx-auto w-full max-w-[1280px] px-4 pb-7 pt-7 sm:px-6 sm:pb-9 sm:pt-10">
           <div className="flex flex-wrap items-end gap-4">
             <div>
               <span className="inline-flex items-center rounded-badge bg-accent-soft px-2.5 py-1 text-[13px] font-semibold text-accent">
                 {isStaff ? "코칭스태프 구직자" : "제안을 기다리는 선수"}
               </span>
-              <h1 className="mt-3 text-[32px] font-extrabold tracking-tighter text-ink">선수 찾기</h1>
+              <h1 className="mt-3 text-[26px] font-extrabold sm:text-[32px] tracking-tighter text-ink">선수 찾기</h1>
               <p className="mt-1.5 text-[15px] text-dim">
                 게임·포지션·티어·지역으로 좁혀 보세요. 스태프 구직자도 함께 찾을 수 있습니다.
               </p>
@@ -115,11 +117,25 @@ export function PlayersBrowser({
         </div>
       </section>
 
-      <main className="mx-auto w-full max-w-[1280px] px-6 pb-24 pt-5">
-        {/* 넓으면 사이드바 248px + 목록, 좁으면 위아래로 쌓입니다 */}
-        <div className="flex flex-wrap items-start gap-6">
+      <main className="mx-auto w-full max-w-[1280px] px-4 pb-24 pt-5 sm:px-6">
+        {/* 넓으면(lg) 사이드바 248px + 목록, 좁으면 필터를 접어 두고 버튼으로 엽니다 */}
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-6">
+          <button
+            type="button"
+            onClick={() => setFiltersOpen((o) => !o)}
+            aria-expanded={filtersOpen}
+            className="flex h-11 items-center gap-2 rounded-control border border-hair bg-surface px-4 text-[15px] font-semibold text-ink lg:hidden"
+          >
+            필터
+            {hasFilters && (
+              <span className="rounded-badge bg-accent-soft px-1.5 py-0.5 text-[12px] font-semibold text-accent">적용 중</span>
+            )}
+            <span className="ml-auto text-[13px] text-dim">{filtersOpen ? "접기 ▲" : "펼치기 ▼"}</span>
+          </button>
           {/* z-20: 스크롤해도 붙어 있는 사이드바의 드롭다운이 목록 위로 열리도록 */}
-          <aside className="sticky top-[88px] z-20 grid flex-[1_1_248px] gap-5 rounded-card border border-hair bg-surface p-[18px] shadow-card dark:shadow-card-dark">
+          <aside
+            className={`${filtersOpen ? "grid" : "hidden"} relative z-20 gap-5 lg:sticky lg:top-[88px] lg:grid lg:w-[248px] lg:flex-none rounded-card border border-hair bg-surface p-[18px] shadow-card dark:shadow-card-dark`}
+          >
             <div className="flex items-center gap-2">
               <strong className="text-[17px] font-bold text-ink">필터</strong>
               {hasFilters && (
@@ -258,7 +274,7 @@ export function PlayersBrowser({
             </div>
           </aside>
 
-          <div className="min-w-0 flex-[999_1_560px]">
+          <div className="min-w-0 flex-1">
             <input
               type="search"
               value={f.query}
@@ -288,7 +304,7 @@ export function PlayersBrowser({
                 animation: `${rowAnim} .3s cubic-bezier(0.4,0,0.2,1) both`,
                 animationDelay: `${Math.min(i, 8) * 28}ms`,
               }}
-              className="block rounded-card border border-hair bg-surface p-[18px] shadow-card transition-[border-color] duration-200 ease-lfall hover:border-accent-fill dark:shadow-card-dark"
+              className="block rounded-card border border-hair bg-surface p-4 shadow-card sm:p-[18px] transition-[border-color] duration-200 ease-lfall hover:border-accent-fill dark:shadow-card-dark"
             >
               <div className="flex items-start gap-3.5">
                 <EntityAvatar className="tabular flex h-12 w-12 flex-none items-center justify-center rounded-control border border-hair bg-surface-2 text-[15px] font-bold text-dim" game={p.gameTitle} fallback={p.nickname.slice(0, 2).toUpperCase()} />
@@ -341,7 +357,7 @@ export function PlayersBrowser({
           ))}
         </div>
       ) : (
-        <div className="rounded-card border border-hair bg-surface px-6 py-14 text-center shadow-card dark:shadow-card-dark">
+        <div className="rounded-card border border-hair bg-surface px-5 py-10 text-center sm:px-6 sm:py-14 shadow-card dark:shadow-card-dark">
           <div className="text-[17px] font-bold text-ink">조건에 맞는 사람이 없습니다</div>
           <p className="mx-auto mb-[18px] mt-2 max-w-[380px] text-[15px] leading-relaxed text-dim">
             티어나 지역 조건을 넓히면 더 많은 프로필을 볼 수 있습니다.
