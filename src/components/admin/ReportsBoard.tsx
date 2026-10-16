@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ApiError, dismissReport, getReports, resolveReport, USE_MOCK } from "@/lib/api";
 import { adminTime } from "@/lib/admin";
+import { dayLabel } from "@/lib/clans";
 import {
   ACTION_LABEL,
   ownerTemplate,
@@ -179,7 +180,7 @@ export function ReportsBoard({ initial, focusId }: { initial: ReportCase[]; focu
   const tabIdx = TABS.findIndex((t) => t[0] === tab);
 
   return (
-    <main className="grid w-full max-w-[1280px] gap-4 px-7 pb-24 pt-6">
+    <main className="grid w-full max-w-[1280px] grid-cols-1 gap-4 px-4 pb-24 pt-5 sm:px-7 sm:pt-6">
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative grid grid-cols-[repeat(2,minmax(96px,1fr))] rounded-control border border-hair bg-bg p-1">
           <span
@@ -207,7 +208,7 @@ export function ReportsBoard({ initial, focusId }: { initial: ReportCase[]; focu
             </button>
           ))}
         </div>
-        <div className="flex gap-1">
+        <div className="flex flex-wrap gap-1">
           {KINDS.map(([v, label]) => (
             <button
               key={v}
@@ -219,7 +220,7 @@ export function ReportsBoard({ initial, focusId }: { initial: ReportCase[]; focu
                   refocus();
                 }
               }}
-              className={`inline-flex h-8 items-center rounded-control border px-3 text-[13px] font-semibold transition-[border-color,background-color,color] duration-200 ease-lfall ${
+              className={`inline-flex h-8 items-center whitespace-nowrap rounded-control border px-3 text-[13px] font-semibold transition-[border-color,background-color,color] duration-200 ease-lfall ${
                 kind === v ? "border-accent-fill bg-accent-soft text-accent" : "border-hair bg-bg text-ink hover:border-accent-fill"
               }`}
             >
@@ -227,7 +228,9 @@ export function ReportsBoard({ initial, focusId }: { initial: ReportCase[]; focu
             </button>
           ))}
         </div>
-        <span className="text-[13px] text-dim">긴급 → 신고 많은 순 · 같은 대상 신고는 한 건으로 묶입니다</span>
+        <span className="text-[13px] text-dim">
+          긴급 → 신고 많은 순<span className="max-sm:hidden"> · 같은 대상 신고는 한 건으로 묶입니다</span>
+        </span>
       </div>
 
       <div className={`grid items-start gap-4 ${wide ? "grid-cols-[300px_minmax(0,1fr)]" : "grid-cols-1"}`}>
@@ -244,7 +247,7 @@ export function ReportsBoard({ initial, focusId }: { initial: ReportCase[]; focu
                   setSelId(r.reportId);
                   setTick((t) => t + 1);
                 }}
-                className={`grid flex-none gap-1.5 rounded-card border bg-bg p-3.5 text-left transition-[border-color,box-shadow] duration-200 ease-lfall ${wide ? "w-full" : "w-[280px]"} ${
+                className={`grid flex-none gap-1.5 rounded-card border bg-bg p-3.5 text-left transition-[border-color,box-shadow] duration-200 ease-lfall ${wide ? "w-full" : "w-[min(280px,82vw)]"} ${
                   on ? "border-accent-fill shadow-[0_0_0_3px_var(--accent-soft)]" : "border-hair hover:border-accent-fill"
                 }`}
               >
@@ -280,14 +283,14 @@ export function ReportsBoard({ initial, focusId }: { initial: ReportCase[]; focu
             className="grid overflow-hidden rounded-card border border-hair bg-bg shadow-card dark:shadow-card-dark"
             style={{ animation: "lf-in-a .3s cubic-bezier(0.4,0,0.2,1) both" }}
           >
-            <div className="grid gap-2.5 border-b border-hair px-6 py-[22px]">
+            <div className="grid gap-2.5 border-b border-hair px-4 py-5 sm:px-6 sm:py-[22px]">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="rounded-badge border border-hair bg-surface px-[9px] py-[3px] text-[13px] font-bold text-ink">{sel.kind} 신고</span>
                 {sel.urgent && <span className="rounded-badge bg-danger-soft px-[9px] py-[3px] text-[13px] font-bold text-danger">긴급</span>}
                 <span className={`rounded-badge px-[9px] py-[3px] text-[13px] font-bold ${st[1]}`}>{st[0]}</span>
                 <span className="tabular ml-auto text-[13px] text-dim">{adminTime(sel.firstAt)} 첫 신고</span>
               </div>
-              <h2 className="text-[26px] font-extrabold tracking-[-0.03em] text-ink [text-wrap:pretty]">{sel.target}</h2>
+              <h2 className="text-[22px] font-extrabold tracking-[-0.03em] text-ink [overflow-wrap:anywhere] [text-wrap:pretty] sm:text-[26px]">{sel.target}</h2>
               <div className="flex flex-wrap gap-x-3.5 gap-y-1.5 text-[13px] text-dim">
                 <span>
                   작성자 <strong className="text-ink">{sel.owner}</strong>
@@ -299,7 +302,7 @@ export function ReportsBoard({ initial, focusId }: { initial: ReportCase[]; focu
               </div>
             </div>
 
-            <div className="grid gap-[22px] px-6 py-[22px]">
+            <div className="grid grid-cols-1 gap-[22px] px-4 py-5 sm:px-6 sm:py-[22px]">
               <section>
                 <div className="mb-2.5 flex flex-wrap items-baseline gap-2">
                   <h3 className={h3}>신고된 내용</h3>
@@ -355,11 +358,14 @@ export function ReportsBoard({ initial, focusId }: { initial: ReportCase[]; focu
 
               <section>
                 <h3 className={`${h3} mb-2.5`}>작성자 이력</h3>
-                <div className="grid gap-2 [grid-template-columns:repeat(auto-fit,minmax(140px,1fr))]">
+                <div className="grid gap-2 [grid-template-columns:repeat(auto-fit,minmax(130px,1fr))]">
                   {sel.ownerStats.map((o) => (
                     <div key={o.k} className="rounded-control border border-hair bg-surface px-3.5 py-3">
                       <div className="text-[13px] text-dim">{o.k}</div>
-                      <div className={`tabular mt-1 text-[17px] font-extrabold ${o.danger ? "text-danger" : "text-ink"}`}>{o.v}</div>
+                      {/* 가입 · 클랜 창단은 서버가 ISO 시각으로 줘요 → 날짜로 (목업 "12일 전" 은 그대로) */}
+                      <div suppressHydrationWarning className={`tabular mt-1 text-[17px] font-extrabold ${o.danger ? "text-danger" : "text-ink"}`}>
+                        {dayLabel(o.v)}
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -367,15 +373,15 @@ export function ReportsBoard({ initial, focusId }: { initial: ReportCase[]; focu
             </div>
 
             {sel.status === "OPEN" ? (
-              <div className="sticky bottom-0 flex flex-wrap items-center gap-2.5 border-t border-hair bg-surface px-6 py-3.5">
-                <span className="min-w-0 flex-1 text-[13px] text-dim">처리하면 신고자 모두에게 결과가 안내되고, 처리 기록에 남습니다.</span>
+              <div className="sticky bottom-0 flex flex-wrap items-center gap-2.5 border-t border-hair bg-surface px-4 py-3 sm:px-6 sm:py-3.5">
+                <span className="min-w-0 flex-1 text-[13px] text-dim max-sm:basis-full">처리하면 신고자 모두에게 결과가 안내되고, 처리 기록에 남습니다.</span>
                 <button
                   type="button"
                   onClick={() => {
                     setMemo("");
                     setDismissOpen(true);
                   }}
-                  className={ghost}
+                  className={`${ghost} justify-center max-sm:flex-1`}
                 >
                   기각
                 </button>
@@ -388,13 +394,13 @@ export function ReportsBoard({ initial, focusId }: { initial: ReportCase[]; focu
                     setMemo("");
                     setActionOpen(true);
                   }}
-                  className={danger}
+                  className={`${danger} justify-center max-sm:flex-1`}
                 >
                   조치하기
                 </button>
               </div>
             ) : (
-              <div className="flex flex-wrap items-center gap-2 border-t border-hair bg-surface px-6 py-3.5 text-[13px] text-dim">
+              <div className="flex flex-wrap items-center gap-2 border-t border-hair bg-surface px-4 py-3.5 text-[13px] text-dim sm:px-6">
                 <span className={`rounded-badge px-2 py-0.5 text-[13px] font-bold ${st[1]}`}>{ACTION_LABEL[sel.action ?? "HIDE"]}</span>
                 <strong className="text-ink">{sel.decidedBy}</strong>
                 <span className="tabular">{adminTime(sel.decidedAt)}</span>

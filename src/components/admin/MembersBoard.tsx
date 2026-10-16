@@ -295,7 +295,7 @@ export function MembersBoard({ initial, initialFilter = "ALL" }: { initial: Memb
   );
 
   return (
-    <main className="grid w-full max-w-[1280px] gap-4 px-7 pb-24 pt-6">
+    <main className="grid w-full max-w-[1280px] grid-cols-1 gap-4 px-4 pb-24 pt-5 sm:px-7 sm:pt-6">
       <div className="grid gap-2.5">
         <div className="flex flex-wrap items-center gap-2.5">
           <label className="relative block max-w-[420px] flex-[1_1_280px]">
@@ -385,7 +385,7 @@ export function MembersBoard({ initial, initialFilter = "ALL" }: { initial: Memb
                   setTick((t) => t + 1);
                 }}
                 className={`flex flex-none items-center gap-3 rounded-card border bg-bg px-3.5 py-3 text-left transition-[border-color,box-shadow] duration-200 ease-lfall ${
-                  wide ? "w-full" : "w-[280px]"
+                  wide ? "w-full" : "w-[min(280px,82vw)]"
                 } ${on ? "border-accent-fill shadow-[0_0_0_3px_var(--accent-soft)]" : "border-hair hover:border-accent-fill"}`}
               >
                 <span className={`flex h-[38px] w-[38px] flex-none items-center justify-center bg-accent-soft text-[13px] font-extrabold text-accent ${org ? "rounded-control" : "rounded-full"}`}>
@@ -416,28 +416,28 @@ export function MembersBoard({ initial, initialFilter = "ALL" }: { initial: Memb
             className="grid overflow-hidden rounded-card border border-hair bg-bg shadow-card dark:shadow-card-dark"
             style={{ animation: "lf-in-a .3s cubic-bezier(0.4,0,0.2,1) both" }}
           >
-            <div className="flex flex-wrap items-start gap-3.5 border-b border-hair px-6 py-[22px]">
-              <span className={`flex h-14 w-14 flex-none items-center justify-center bg-accent-soft text-[17px] font-extrabold text-accent ${isOrg ? "rounded-control" : "rounded-full"}`}>
+            <div className="flex flex-wrap items-start gap-3.5 border-b border-hair px-4 py-5 sm:px-6 sm:py-[22px]">
+              <span className={`flex h-12 w-12 flex-none sm:h-14 sm:w-14 items-center justify-center bg-accent-soft text-[17px] font-extrabold text-accent ${isOrg ? "rounded-control" : "rounded-full"}`}>
                 {initialOf(sel)}
               </span>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="text-[26px] font-extrabold tracking-[-0.03em] text-ink">{sel.name}</h2>
+                  <h2 className="min-w-0 text-[22px] font-extrabold tracking-[-0.03em] text-ink [overflow-wrap:anywhere] sm:text-[26px]">{sel.name}</h2>
                   <span className="rounded-badge bg-accent-soft px-[9px] py-[3px] text-[13px] font-bold text-accent">{isOrg ? "구단" : "선수"}</span>
                   <span className={`rounded-badge px-[9px] py-[3px] text-[13px] font-bold ${st[1]}`}>{st[0]}</span>
                 </div>
-                <div className="tabular mt-1.5 text-[15px] text-dim">{sel.email}</div>
+                <div className="tabular mt-1.5 text-[15px] text-dim [overflow-wrap:anywhere]">{sel.email}</div>
               </div>
               <Link
                 href={isOrg ? `/orgs/${sel.memberId}` : `/players/${sel.memberId}`}
                 target="_blank"
-                className="inline-flex h-9 flex-none items-center rounded-control border border-hair px-3 text-[13px] font-bold text-ink transition-[border-color] duration-200 ease-lfall hover:border-accent-fill"
+                className="inline-flex h-9 flex-none items-center justify-center rounded-control border border-hair px-3 text-[13px] font-bold text-ink transition-[border-color] duration-200 ease-lfall hover:border-accent-fill max-sm:w-full"
               >
                 {isOrg ? "구단 페이지" : "공개 프로필"} ↗
               </Link>
             </div>
 
-            <div className="grid gap-[22px] px-6 py-[22px]">
+            <div className="grid grid-cols-1 gap-[22px] px-4 py-5 sm:px-6 sm:py-[22px]">
               {sel.status === "SUSPENDED" && sel.suspend && (
                 <div className="grid gap-1 rounded-control border border-danger bg-danger-soft px-3.5 py-3">
                   <div className="flex flex-wrap items-center gap-2">
@@ -479,7 +479,7 @@ export function MembersBoard({ initial, initialFilter = "ALL" }: { initial: Memb
 
               <section>
                 <h3 className={`${h3} mb-2.5`}>활동</h3>
-                <div className="grid gap-2 [grid-template-columns:repeat(auto-fit,minmax(140px,1fr))]">
+                <div className="grid gap-2 [grid-template-columns:repeat(auto-fit,minmax(130px,1fr))]">
                   {(
                     [
                       [isOrg ? "올린 공고" : "작성 공고", `${sel.postings}건`, false],
@@ -522,7 +522,7 @@ export function MembersBoard({ initial, initialFilter = "ALL" }: { initial: Memb
               </section>
             </div>
 
-            <div className="sticky bottom-0 flex flex-wrap items-center gap-2.5 border-t border-hair bg-surface px-6 py-3.5">
+            <div className="sticky bottom-0 flex flex-wrap items-center gap-2.5 border-t border-hair bg-surface px-4 py-3 sm:px-6 sm:py-3.5">
               {isSuper && sel.status !== "WITHDRAWING" && (
                 <button type="button" onClick={() => open("withdraw")} className="inline-flex h-9 items-center px-1 text-[13px] font-bold text-dim transition-colors duration-200 ease-lfall hover:text-danger">
                   탈퇴 처리
