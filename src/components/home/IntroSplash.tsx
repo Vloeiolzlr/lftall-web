@@ -84,7 +84,9 @@ export function IntroSplash() {
           className="absolute bottom-10 left-1/2 -translate-x-1/2 whitespace-nowrap text-[13px] text-dim"
           style={{ animation: "lfm-hint 1.5s both" }}
         >
-          클릭하거나 아무 키나 누르면 건너뜁니다
+          {/* 휴대폰 · 태블릿(마우스 없음)은 「누르면」 안내 */}
+          <span className="[@media(hover:none)]:hidden">클릭하거나 아무 키나 누르면 건너뜁니다</span>
+          <span className="hidden [@media(hover:none)]:inline">화면을 누르면 건너뜁니다</span>
         </span>
       </div>
 
@@ -98,7 +100,10 @@ export function IntroSplash() {
           transition: `transform .55s ${EASE}`,
         }}
       >
-        <GearWordmark ref_={logoRef} />
+        {/* 640px 미만은 75% 로 — 장비가 흩어져 들어오는 동안에도 화면 밖으로 나가지 않게. 헤더로 날아갈 때는 줄어든 크기 기준으로 계산됩니다 */}
+        <div className="max-sm:scale-75">
+          <GearWordmark ref_={logoRef} />
+        </div>
       </div>
     </div>
   );
