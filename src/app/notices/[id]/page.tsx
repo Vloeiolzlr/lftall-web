@@ -23,7 +23,7 @@ export default async function NoticeDetailPage({ params }: { params: Promise<{ i
 
   return (
     <>
-      <div className="mx-auto w-full max-w-[1280px] px-6 pb-24 pt-8" style={{ animation: "lf-in-a .3s cubic-bezier(0.4,0,0.2,1) both" }}>
+      <div className="mx-auto w-full max-w-[1280px] px-4 pb-24 pt-8 sm:px-6" style={{ animation: "lf-in-a .3s cubic-bezier(0.4,0,0.2,1) both" }}>
         <article className="max-w-[880px]">
           <nav aria-label="경로" className="flex items-center gap-1.5 text-[13px] text-dim">
             <Link href="/notices" className="hover:text-ink">
@@ -39,7 +39,7 @@ export default async function NoticeDetailPage({ params }: { params: Promise<{ i
             <span className={`rounded-badge px-[9px] py-[3px] text-[13px] font-bold ${kind.cls}`}>{kind.label}</span>
             {notice.pinned && <span className="text-[13px] font-extrabold text-accent">고정 공지</span>}
           </div>
-          <h1 className="mt-3 text-[32px] font-extrabold leading-[1.3] tracking-[-0.03em] text-ink [text-wrap:pretty]">{notice.title}</h1>
+          <h1 className="mt-3 text-[24px] font-extrabold leading-[1.3] sm:text-[32px] tracking-[-0.03em] text-ink [text-wrap:pretty]">{notice.title}</h1>
           <div className="tabular mt-3 flex flex-wrap gap-x-3.5 gap-y-1.5 border-b border-hair pb-5 text-[13px] text-dim">
             <span>{dotDate(notice.publishedAt)} 게시</span>
             <span>LFTALL 운영팀</span>
@@ -56,7 +56,7 @@ export default async function NoticeDetailPage({ params }: { params: Promise<{ i
             </dl>
           ) : null}
 
-          <div className="mt-6 whitespace-pre-line text-[17px] leading-[1.8] text-ink [text-wrap:pretty]">{notice.body}</div>
+          <div className="mt-6 whitespace-pre-line text-[16px] leading-[1.8] sm:text-[17px] text-ink [text-wrap:pretty]">{notice.body}</div>
 
           <div className="mt-10 grid border-t border-hair">
             {(

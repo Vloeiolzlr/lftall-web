@@ -20,7 +20,7 @@ import {
   recruitClosesAt,
 } from "@/lib/clan-recruit";
 
-const card = "grid gap-[18px] rounded-card border border-hair bg-surface p-6 shadow-card dark:shadow-card-dark";
+const card = "grid gap-[18px] rounded-card border border-hair bg-surface p-5 shadow-card sm:p-6 dark:shadow-card-dark";
 const h2 = "text-[17px] font-bold tracking-[-0.02em] text-ink";
 const label = "text-[15px] font-semibold text-ink";
 const field =
@@ -151,7 +151,7 @@ export function RecruitForm({ clan, initial, recruitId }: { clan: RecruitClanBri
         <div className="flex flex-wrap items-end gap-4">
           <div>
             <span className="inline-flex rounded-badge bg-accent-soft px-2.5 py-1 text-[13px] font-semibold text-accent">클랜장 · 운영진</span>
-            <h1 className="mt-3 text-[32px] font-extrabold tracking-[-0.03em] text-ink">{recruitId ? "클랜원 모집 글 수정" : "클랜원 모집 글 쓰기"}</h1>
+            <h1 className="mt-3 text-[26px] font-extrabold tracking-[-0.03em] text-ink sm:text-[32px]">{recruitId ? "클랜원 모집 글 수정" : "클랜원 모집 글 쓰기"}</h1>
             <p className="mt-1.5 text-[15px] text-dim">클랜 전체로 클랜원을 구해요. 활동 내용 · 분위기 · 조건을 적으면 클랜원 모집 목록에 올라가요.</p>
           </div>
           <span className="ml-auto inline-flex items-center gap-1.5 rounded-control border border-hair px-3 py-2 text-[13px] text-dim" style={GLASS_BG}>
@@ -160,9 +160,9 @@ export function RecruitForm({ clan, initial, recruitId }: { clan: RecruitClanBri
         </div>
       </FormTitleBand>
 
-      <main className="mx-auto w-full max-w-[1280px] flex-1 px-6 pb-24 pt-7">
-        <div className="grid items-start gap-8 min-[1100px]:grid-cols-[minmax(0,1fr)_400px]">
-          <div className="grid min-w-0 gap-5">
+      <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 pb-24 pt-7 sm:px-6">
+        <div className="grid grid-cols-1 items-start gap-8 min-[1100px]:grid-cols-[minmax(0,1fr)_400px]">
+          <div className="grid min-w-0 grid-cols-1 gap-5">
             <section className={card}>
               <h2 className={h2}>기본 정보</h2>
               <div ref={titleRef}>
@@ -438,7 +438,8 @@ export function RecruitForm({ clan, initial, recruitId }: { clan: RecruitClanBri
               </section>
             )}
 
-            <div className="flex flex-wrap items-center gap-2.5">
+            {/* 1100 미만(미리보기가 아래로 내려가는 폭): 저장 버튼을 화면 아래에 붙여 둡니다 */}
+            <div className="flex flex-wrap items-center gap-2.5 max-[1099px]:sticky max-[1099px]:bottom-0 max-[1099px]:z-10 max-[1099px]:border-t max-[1099px]:border-hair max-[1099px]:bg-bg max-[1099px]:py-3 max-sm:-mx-4 max-sm:px-4 sm:max-[1099px]:-mx-6 sm:max-[1099px]:px-6">
               <button
                 type="button"
                 disabled={busy}
@@ -457,11 +458,11 @@ export function RecruitForm({ clan, initial, recruitId }: { clan: RecruitClanBri
               >
                 {busy ? "올리는 중…" : recruitId ? "변경사항 저장" : "모집 글 올리기"}
               </button>
-              <span className="text-[13px] text-dim">올리면 클랜원 모집 목록 · 클랜 페이지에 바로 보여요</span>
+              <span className="text-[13px] text-dim max-sm:hidden">올리면 클랜원 모집 목록 · 클랜 페이지에 바로 보여요</span>
             </div>
           </div>
 
-          <aside className="grid min-w-0 gap-4 min-[1100px]:sticky min-[1100px]:top-[88px]">
+          <aside className="grid min-w-0 grid-cols-1 gap-4 min-[1100px]:sticky min-[1100px]:top-[88px]">
             <div className="text-[13px] font-bold text-dim">미리보기 · 목록</div>
             <div key={`row-${tick}`} className="flex items-center gap-3 rounded-card border border-hair bg-surface px-4 py-3" style={{ animation: pvAnim }}>
               <div className="min-w-0 flex-1">

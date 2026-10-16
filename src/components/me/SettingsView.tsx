@@ -15,7 +15,7 @@ const SECTIONS = [
   { id: "sec-account", label: "계정" },
 ];
 
-const card = "rounded-card border border-hair bg-surface p-6 shadow-card dark:shadow-card-dark";
+const card = "rounded-card border border-hair bg-surface p-5 shadow-card sm:p-6 dark:shadow-card-dark";
 const h2 = "text-[17px] font-extrabold tracking-[-0.02em] text-ink";
 
 function Switch({
@@ -110,14 +110,14 @@ export function SettingsView() {
 
   if (failed) {
     return (
-      <main className="mx-auto grid w-full max-w-[1280px] justify-items-start gap-3 px-6 py-16">
-        <h1 className="text-[32px] font-extrabold tracking-[-0.03em] text-ink">설정</h1>
+      <main className="mx-auto grid w-full max-w-[1280px] justify-items-start gap-3 px-4 py-16 sm:px-6">
+        <h1 className="text-[26px] sm:text-[32px] font-extrabold tracking-[-0.03em] text-ink">설정</h1>
         <p className="text-[15px] text-dim">{failed}</p>
       </main>
     );
   }
   if (!data) {
-    return <div className="mx-auto h-[60vh] w-full max-w-[1280px] px-6" aria-busy />;
+    return <div className="mx-auto h-[60vh] w-full max-w-[1280px] px-4 sm:px-6" aria-busy />;
   }
 
   const isOrg = data.role === "ORG";
@@ -186,13 +186,13 @@ export function SettingsView() {
         <span className="inline-flex items-center rounded-badge bg-accent-soft px-2.5 py-1 text-[13px] font-semibold text-accent">
           {isOrg ? "ORG 권한" : "PLAYER 권한"}
         </span>
-        <h1 className="mt-3 text-[32px] font-extrabold tracking-tighter text-ink">설정</h1>
+        <h1 className="mt-3 text-[26px] font-extrabold tracking-tighter text-ink sm:text-[32px]">설정</h1>
         <p className="mt-1.5 text-[15px] text-dim">
           알림을 어디로 받을지 정하고, 디스코드 계정을 연결합니다. 바꾼 설정은 바로 저장됩니다.
         </p>
       </FormTitleBand>
 
-      <main className="mx-auto grid w-full max-w-[1280px] items-start gap-8 px-6 pb-24 pt-7 md:grid-cols-[200px_minmax(0,1fr)]">
+      <main className="mx-auto grid w-full max-w-[1280px] grid-cols-1 items-start gap-8 px-4 pb-24 pt-7 sm:px-6 md:grid-cols-[200px_minmax(0,1fr)]">
         <nav aria-label="설정 메뉴" className="flex flex-wrap gap-1 md:sticky md:top-[88px] md:flex-col">
           {SECTIONS.map((n) => (
             <a
@@ -258,7 +258,7 @@ export function SettingsView() {
                 <button
                   type="button"
                   onClick={connect}
-                  className="inline-flex h-11 items-center rounded-control bg-accent-fill px-[18px] text-[15px] font-bold text-accent-fill-ink transition-[filter] duration-200 ease-lfall hover:brightness-95"
+                  className="inline-flex h-11 items-center justify-center rounded-control max-sm:w-full bg-accent-fill px-[18px] text-[15px] font-bold text-accent-fill-ink transition-[filter] duration-200 ease-lfall hover:brightness-95"
                   style={{ boxShadow: "0 0 0 1px var(--accent-fill), 0 8px 24px color-mix(in srgb, var(--accent-fill) 30%, transparent)" }}
                 >
                   디스코드 연결하기
@@ -283,7 +283,7 @@ export function SettingsView() {
             </p>
 
             <div className="mt-[18px] overflow-hidden rounded-control border border-hair bg-bg">
-              <div className="grid grid-cols-[minmax(0,1fr)_88px_88px] items-center gap-3 border-b border-hair bg-surface-2 px-4 py-2.5 text-[13px] font-semibold text-dim">
+              <div className="grid grid-cols-[minmax(0,1fr)_52px_52px] items-center gap-2 border-b border-hair bg-surface-2 px-3 py-2.5 sm:grid-cols-[minmax(0,1fr)_88px_88px] sm:gap-3 sm:px-4 text-[13px] font-semibold text-dim">
                 <span>알림</span>
                 <span className="text-center">이메일</span>
                 <span className={`text-center ${connected ? "" : "opacity-60"}`}>디스코드 DM</span>
@@ -291,7 +291,7 @@ export function SettingsView() {
               {defs.map((d) => {
                 const p = data.alerts[d.id] ?? { email: false, dm: false };
                 return (
-                  <div key={d.id} className="grid grid-cols-[minmax(0,1fr)_88px_88px] items-center gap-3 border-b border-hair px-4 py-3.5 last:border-b-0">
+                  <div key={d.id} className="grid grid-cols-[minmax(0,1fr)_52px_52px] items-center gap-2 border-b border-hair px-3 py-3.5 last:border-b-0 sm:grid-cols-[minmax(0,1fr)_88px_88px] sm:gap-3 sm:px-4">
                     <div className="min-w-0">
                       <div className="text-[15px] font-semibold text-ink">{d.label}</div>
                       <div className="mt-0.5 text-[13px] leading-normal text-dim [text-wrap:pretty]">{d.desc}</div>
@@ -326,7 +326,7 @@ export function SettingsView() {
           {/* 계정 */}
           <section id="sec-account" className={`${card} scroll-mt-24`}>
             <h2 className={h2}>계정</h2>
-            <dl className="mt-4 grid grid-cols-[120px_minmax(0,1fr)] items-center gap-x-4 gap-y-3.5">
+            <dl className="mt-4 grid grid-cols-[88px_minmax(0,1fr)] items-center sm:grid-cols-[120px_minmax(0,1fr)] gap-x-4 gap-y-3.5">
               <dt className="text-[15px] text-dim">로그인 방식</dt>
               <dd>
                 <span className="inline-flex items-center rounded-badge border border-hair bg-bg px-[9px] py-[3px] text-[13px] font-semibold text-ink">

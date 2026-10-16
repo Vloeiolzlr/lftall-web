@@ -27,7 +27,7 @@ const chip = (on: boolean) =>
   on ? "border-accent-fill bg-accent-soft text-accent" : "border-hair bg-bg text-ink hover:border-accent-fill";
 const input =
   "h-11 w-full rounded-control border bg-bg px-3 text-[15px] text-ink outline-none transition-[border-color,box-shadow] duration-200 ease-lfall placeholder:text-dim focus:border-accent-fill focus:shadow-[0_0_0_3px_var(--accent-soft)]";
-const card = "grid gap-[18px] rounded-card border border-hair bg-surface p-6 shadow-card dark:shadow-card-dark";
+const card = "grid gap-[18px] rounded-card border border-hair bg-surface p-5 shadow-card sm:p-6 dark:shadow-card-dark";
 const primaryShadow = { boxShadow: "0 0 0 1px var(--accent-fill), 0 8px 24px color-mix(in srgb, var(--accent-fill) 30%, transparent)" };
 
 function GameTile({ logo, className = "" }: { logo?: string; className?: string }) {
@@ -245,7 +245,7 @@ export function ClanOnboardingForm({
                 onClick={() => reach && go(i)}
                 className={`inline-flex h-9 items-center gap-2 rounded-full border py-0 pl-1.5 pr-3.5 text-[15px] font-bold transition-[border-color,background-color,color] duration-200 ease-lfall ${
                   cur ? "border-accent-fill bg-accent-soft text-ink" : `border-hair bg-bg ${passed ? "text-ink" : "text-dim"}`
-                } ${reach ? "cursor-pointer" : "cursor-default"}`}
+                } ${reach ? "cursor-pointer" : "cursor-default"} ${cur ? "" : "max-sm:pr-1.5"}`}
               >
                 <span
                   className={`tabular flex h-6 w-6 items-center justify-center rounded-full text-[13px] font-extrabold transition-colors duration-200 ${
@@ -254,9 +254,10 @@ export function ClanOnboardingForm({
                 >
                   {passed && !cur ? "✓" : i + 1}
                 </span>
-                {label}
+                {/* 640 미만: 지금 단계만 이름을 보이고 나머지는 번호만 */}
+                <span className={cur ? "" : "max-sm:hidden"}>{label}</span>
               </button>
-              {i < STEPS.length - 1 && <span aria-hidden className="h-px w-5 bg-[var(--border)]" />}
+              {i < STEPS.length - 1 && <span aria-hidden className="h-px w-3 bg-[var(--border)] sm:w-5" />}
             </li>
           );
         })}
@@ -269,7 +270,7 @@ export function ClanOnboardingForm({
             <section className="grid gap-3.5">
               <h2 className="text-[26px] font-extrabold tracking-[-0.02em] text-ink">어떤 팀인가요?</h2>
               <p className="-mt-1.5 text-[15px] text-dim">유형에 따라 인증 방법과 화면 이름이 달라져요. 등록 후에도 운영팀 문의로 바꿀 수 있습니다.</p>
-              <div role="radiogroup" className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(260px,1fr))]">
+              <div role="radiogroup" className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))]">
                 {(
                   [
                     ["ORG", "구단", "프로", "프로 리그·대회에 나가는 팀이에요. 로스터 영입과 코칭스태프 채용 공고를 올려요.", ["사업자등록증 · 리그 참가 서류로 인증", "인증 구단 배지", "선수 · 스태프 공고"]],
@@ -324,7 +325,7 @@ export function ClanOnboardingForm({
           {step === 1 && (
             <section className={card}>
               <h2 className="text-[26px] font-extrabold tracking-[-0.02em] text-ink">클랜 기본 정보</h2>
-              <div className="grid grid-cols-[minmax(0,1fr)_140px] gap-3">
+              <div className="grid grid-cols-[minmax(0,1fr)_112px] gap-3 sm:grid-cols-[minmax(0,1fr)_140px]">
                 <label className="block">
                   <span className="mb-1.5 block text-[15px] font-semibold text-ink">클랜 이름</span>
                   <input
@@ -358,7 +359,7 @@ export function ClanOnboardingForm({
                   <span className="text-[15px] font-semibold text-ink">게임 팀</span>
                   <span className="text-[13px] text-dim">하나 이상 · 여러 게임을 하는 종합 클랜이면 모두 골라요</span>
                 </div>
-                <div className="grid gap-2 [grid-template-columns:repeat(auto-fit,minmax(180px,1fr))]">
+                <div className="grid gap-2 [grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))]">
                   {GAMES.map((g) => {
                     const on = depts.some((x) => x.game === g);
                     return (

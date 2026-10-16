@@ -88,7 +88,7 @@ export default async function EditOrgPage({
             >
               {badge}
             </span>
-            <h1 className="mt-3 text-[32px] font-extrabold tracking-tighter text-ink">구단 정보 수정</h1>
+            <h1 className="mt-3 text-[26px] font-extrabold tracking-tighter text-ink sm:text-[32px]">구단 정보 수정</h1>
             <p className="mt-1.5 text-[15px] leading-relaxed text-dim">
               여기서 고친 내용이 구단 프로필과 공고의 구단 정보에 함께 반영됩니다.
             </p>
@@ -103,7 +103,7 @@ export default async function EditOrgPage({
         </div>
       </FormTitleBand>
 
-      <main className="mx-auto w-full max-w-[1280px] px-6 pb-24 pt-7">
+      <main className="mx-auto w-full max-w-[1280px] px-4 pb-24 pt-7 sm:px-6">
 
         <OrgOnboardingForm
           mode="edit"

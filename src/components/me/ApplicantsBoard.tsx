@@ -167,7 +167,7 @@ export function ApplicantsBoard({ posting, applications: initial }: { posting: J
   if (applications.length === 0) {
     return (
       <div
-        className="grid justify-items-start gap-3.5 rounded-card border border-hair bg-surface p-10 shadow-card dark:shadow-card-dark"
+        className="grid justify-items-start gap-3.5 rounded-card border border-hair bg-surface p-6 shadow-card sm:p-10 dark:shadow-card-dark"
         style={{ animation: "lf-fade-a .3s cubic-bezier(0.4,0,0.2,1) both" }}
       >
         <span className="flex h-12 w-12 items-center justify-center rounded-full bg-accent-soft">
@@ -295,13 +295,13 @@ export function ApplicantsBoard({ posting, applications: initial }: { posting: J
             return (
               <article
                 key={`${a.applicationId}-${tick}`}
-                className={`flex flex-col rounded-card border bg-surface p-5 shadow-card transition-[border-color,opacity] duration-200 ease-lfall hover:border-[color-mix(in_oklch,var(--accent-fill)_50%,var(--border))] dark:shadow-card-dark ${
+                className={`flex flex-col rounded-card border bg-surface p-4 shadow-card sm:p-5 transition-[border-color,opacity] duration-200 ease-lfall hover:border-[color-mix(in_oklch,var(--accent-fill)_50%,var(--border))] dark:shadow-card-dark ${
                   cur === "PASS" ? "border-accent-fill" : "border-hair"
                 } ${cur === "FAIL" ? "opacity-[.72]" : ""}`}
                 style={{ animation: `${anim} .3s cubic-bezier(0.4,0,0.2,1) both`, animationDelay: `${Math.min(i, 8) * 40}ms` }}
               >
                 <div className="flex items-center gap-3">
-                  <span className="tabular flex h-12 w-12 flex-none items-center justify-center rounded-full bg-accent-soft text-[17px] font-extrabold text-accent">
+                  <span className="tabular flex h-10 w-10 flex-none items-center justify-center rounded-full bg-accent-soft text-[17px] sm:h-12 sm:w-12 font-extrabold text-accent">
                     {a.nickname.slice(0, 1).toUpperCase()}
                   </span>
                   <div className="min-w-0 flex-1">
@@ -397,7 +397,7 @@ export function ApplicantsBoard({ posting, applications: initial }: { posting: J
 
                 <div className="mt-3.5 grid gap-2.5 border-t border-hair pt-3.5">
                   <div className="flex flex-wrap items-center gap-2">
-                    <div role="radiogroup" aria-label="처리 상태" className="grid grid-cols-[repeat(3,minmax(72px,1fr))] gap-1 rounded-control bg-surface-2 p-1">
+                    <div role="radiogroup" aria-label="처리 상태" className="grid grid-cols-[repeat(3,minmax(0,1fr))] gap-1 max-sm:flex-1 sm:grid-cols-[repeat(3,minmax(72px,1fr))] rounded-control bg-surface-2 p-1">
                       {DECISIONS.map(([v, label, tone]) => {
                         const on = cur === v;
                         return (

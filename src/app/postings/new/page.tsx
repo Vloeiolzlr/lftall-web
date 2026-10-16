@@ -49,7 +49,7 @@ export default async function NewPostingPage({
             <span className="inline-flex items-center rounded-badge bg-accent-soft px-2.5 py-1 text-[13px] font-semibold text-accent">
               ORG 권한
             </span>
-            <h1 className="mt-3 text-[32px] font-extrabold tracking-tighter text-ink">공고 등록</h1>
+            <h1 className="mt-3 text-[26px] font-extrabold tracking-tighter text-ink sm:text-[32px]">공고 등록</h1>
             <p className="mt-1.5 text-[15px] text-dim">게임과 포지션을 명시하면 선수 검색에 정확히 걸립니다.</p>
           </div>
           <span
@@ -61,7 +61,7 @@ export default async function NewPostingPage({
         </div>
       </FormTitleBand>
 
-      <main className="mx-auto w-full max-w-[1280px] px-6 pb-24 pt-7">
+      <main className="mx-auto w-full max-w-[1280px] px-4 pb-24 pt-7 sm:px-6">
         {source ? <PostingCopyForm posting={source} orgName={orgName} /> : <PostingForm orgName={orgName} />}
       </main>
     </>
