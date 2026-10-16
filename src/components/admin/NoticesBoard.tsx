@@ -269,7 +269,7 @@ export function NoticesBoard({ initial }: { initial: AdminNotice[] }) {
   const st: [string, string] = cur ? (isNew ? ["새 공지", "bg-accent-soft text-accent"] : NOTICE_STATE[cur.status]) : ["", ""];
 
   return (
-    <main className="grid w-full max-w-[1280px] gap-4 px-7 pb-24 pt-6">
+    <main className="grid w-full max-w-[1280px] grid-cols-1 gap-4 px-4 pb-24 pt-5 sm:px-7 sm:pt-6">
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex flex-wrap gap-1.5">
           {TABS.map(([v, label]) => {
@@ -343,14 +343,14 @@ export function NoticesBoard({ initial }: { initial: AdminNotice[] }) {
             className="grid min-w-0 grid-cols-[minmax(0,1fr)] overflow-hidden rounded-card border border-hair bg-bg shadow-card dark:shadow-card-dark"
             style={{ animation: "lf-in-a .3s cubic-bezier(0.4,0,0.2,1) both" }}
           >
-            <div className="flex flex-wrap items-center gap-2 border-b border-hair px-6 py-[18px]">
+            <div className="flex flex-wrap items-center gap-2 border-b border-hair px-4 py-4 sm:px-6 sm:py-[18px]">
               <span className={`rounded-badge px-[9px] py-[3px] text-[13px] font-bold ${st[1]}`}>{st[0]}</span>
               {dirty && <span className="rounded-badge border border-accent-fill px-2 py-0.5 text-[13px] font-bold text-accent">저장 안 된 변경</span>}
               <span className="tabular ml-auto min-w-0 truncate text-[13px] text-dim">{isNew ? "아직 저장 안 됨" : `마지막 수정 ${adminTime(cur.updated)}`}</span>
             </div>
 
-            <div className="grid gap-[22px] px-6 py-[22px]">
-              <section className="grid gap-3.5">
+            <div className="grid grid-cols-1 gap-[22px] px-4 py-5 sm:px-6 sm:py-[22px]">
+              <section className="grid grid-cols-1 gap-3.5">
                 <div>
                   <span className={lbl}>종류</span>
                   <div className="flex flex-wrap gap-1.5">
@@ -385,7 +385,7 @@ export function NoticesBoard({ initial }: { initial: AdminNotice[] }) {
                 </label>
               </section>
 
-              <section className="grid gap-3.5">
+              <section className="grid grid-cols-1 gap-3.5">
                 <h3 className={h3}>노출</h3>
                 <Toggle checked={cur.pinned} onChange={(v) => patch({ pinned: v })} label="사이트 상단 띠에 띄우기" hint="모든 페이지 헤더 위 한 줄" />
                 {cur.pinned && (
@@ -405,7 +405,7 @@ export function NoticesBoard({ initial }: { initial: AdminNotice[] }) {
                     <span className="text-[13px] text-dim">상단 띠는 한 번에 하나만 뜹니다. 여러 개면 가장 최근 게시가 우선이고, 사용자가 닫으면 다시 뜨지 않습니다.</span>
                   </div>
                 )}
-                <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(260px,1fr))]">
+                <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))]">
                   <div>
                     <span className={lbl}>게시 시작</span>
                     <DateTimeField value={cur.start} onChange={(v) => patch({ start: v })} placeholder="지금" />
@@ -427,7 +427,7 @@ export function NoticesBoard({ initial }: { initial: AdminNotice[] }) {
                 )}
               </section>
 
-              <section className="grid gap-3.5">
+              <section className="grid grid-cols-1 gap-3.5">
                 <div className="flex flex-wrap items-baseline gap-2">
                   <h3 className={h3}>알림 보내기</h3>
                   <span className="text-[13px] text-dim">게시할 때 한 번 발송되고, 보낸 뒤에는 취소할 수 없습니다</span>
@@ -469,7 +469,7 @@ export function NoticesBoard({ initial }: { initial: AdminNotice[] }) {
               </section>
             </div>
 
-            <div className="sticky bottom-0 flex flex-wrap items-center gap-2.5 border-t border-hair bg-surface px-6 py-3.5">
+            <div className="sticky bottom-0 flex flex-wrap items-center gap-2.5 border-t border-hair bg-surface px-4 py-3 sm:px-6 sm:py-3.5">
               {!isNew && (cur.status === "PUBLISHED" || cur.status === "SCHEDULED") && (
                 <button type="button" onClick={onEnd} className={quiet}>
                   게시 내리기

@@ -9,8 +9,9 @@ const timeField =
 export function DateTimeField({ value, onChange, placeholder, defaultTime = "09:00" }: { value: string; onChange: (v: string) => void; placeholder: string; defaultTime?: string }) {
   const [date, time = ""] = value ? value.split("T") : ["", ""];
   return (
-    <div className="flex items-start gap-2">
-      <div className="min-w-0 flex-1">
+    // 좁아서 달력(최소 220px) 옆에 시각이 안 들어가면 시각은 아래 줄로
+    <div className="flex flex-wrap items-start gap-2">
+      <div className="min-w-[220px] flex-1">
         <DatePicker value={date} onChange={(d) => onChange(d ? `${d}T${time || defaultTime}` : "")} placeholder={placeholder} />
       </div>
       <input

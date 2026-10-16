@@ -33,8 +33,11 @@ export function Toggle({
           }`}
         />
       </span>
-      <span className={`whitespace-nowrap text-[15px] font-semibold ${checked ? "text-accent" : "text-ink"}`}>{label}</span>
-      {hint && <span className="text-sm text-dim">{hint}</span>}
+      {/* 좁으면 설명이 이름 아래 줄로 내려갑니다 */}
+      <span className="flex min-w-0 flex-wrap items-baseline gap-x-2.5">
+        <span className={`whitespace-nowrap text-[15px] font-semibold ${checked ? "text-accent" : "text-ink"}`}>{label}</span>
+        {hint && <span className="text-sm text-dim">{hint}</span>}
+      </span>
     </button>
   );
 }
