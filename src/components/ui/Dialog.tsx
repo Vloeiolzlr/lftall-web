@@ -44,11 +44,12 @@ export function Dialog({ onClose, children, maxWidth = 520, label }: { onClose: 
   );
 }
 
-export function Toast({ text }: { text: string | null }) {
+/** pos: 바닥 띠가 있는 화면은 띠 위로 올립니다 (기본 bottom-7) */
+export function Toast({ text, pos = "bottom-7" }: { text: string | null; pos?: string }) {
   if (!text) return null;
   return (
     <Portal>
-    <div role="status" className="fixed bottom-7 left-1/2 z-[70] -translate-x-1/2">
+    <div role="status" className={`fixed left-1/2 z-[70] -translate-x-1/2 ${pos}`}>
       <div
         className="flex items-center gap-2 rounded-control bg-ink px-4 py-3 text-[15px] font-semibold text-bg shadow-[0_12px_32px_rgba(16,16,16,.25)]"
         style={{ animation: "lf-in-a .25s cubic-bezier(0.4,0,0.2,1) both" }}

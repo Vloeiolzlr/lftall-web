@@ -18,8 +18,8 @@ export default async function MyClanPage() {
       {data ? (
         <ClanManageBoard clan={data.clan} initialRequests={data.requests} initialRecruits={recruits} myRole={data.myRole} myPlayerId={data.myPlayerId} />
       ) : (
-        <main className="mx-auto grid w-full max-w-[1280px] justify-items-start gap-3 px-6 py-16">
-          <h1 className="text-[32px] font-extrabold tracking-[-0.03em] text-ink">관리할 클랜이 없어요</h1>
+        <main className="mx-auto grid w-full max-w-[1280px] justify-items-start gap-3 px-4 py-16 sm:px-6">
+          <h1 className="text-[26px] font-extrabold sm:text-[32px] tracking-[-0.03em] text-ink">관리할 클랜이 없어요</h1>
           <p className="text-[15px] text-dim">클랜장이나 운영진만 클랜 관리 화면을 볼 수 있어요. 심사 중인 클랜은 운영팀 승인 뒤부터 관리할 수 있어요.</p>
           <Link
             href="/me/clan/new"

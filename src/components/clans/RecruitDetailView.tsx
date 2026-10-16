@@ -69,7 +69,7 @@ export function RecruitDetailView({ recruit }: { recruit: RecruitDetail }) {
           className="pointer-events-none absolute inset-0"
           style={{ background: "radial-gradient(40% 120% at 8% 0%, color-mix(in srgb, var(--accent-fill) 18%, transparent), transparent 70%)" }}
         />
-        <div className="relative mx-auto w-full max-w-[1280px] px-6 pb-7 pt-6">
+        <div className="relative mx-auto w-full max-w-[1280px] px-4 pb-7 pt-6 sm:px-6">
           <nav aria-label="경로" className="flex gap-1.5 text-[13px] text-dim">
             <Link href="/clans/recruit" className="hover:text-ink">
               클랜원 모집
@@ -87,7 +87,7 @@ export function RecruitDetailView({ recruit }: { recruit: RecruitDetail }) {
               {closed ? "마감" : dLeft === null ? "상시" : `D-${dLeft}`}
             </span>
           </div>
-          <h1 className="mt-2.5 text-[32px] font-extrabold tracking-[-0.03em] text-ink [text-wrap:pretty]">{r.title}</h1>
+          <h1 className="mt-2.5 text-[26px] font-extrabold sm:text-[32px] tracking-[-0.03em] text-ink [text-wrap:pretty]">{r.title}</h1>
           <div className="mt-3.5 flex flex-wrap gap-1.5">
             {r.activities.map((a) => (
               <span key={a} className="rounded-badge border border-hair bg-bg px-[9px] py-[3px] text-[13px] font-bold text-ink">
@@ -103,7 +103,7 @@ export function RecruitDetailView({ recruit }: { recruit: RecruitDetail }) {
         </div>
       </section>
 
-      <main className="mx-auto w-full max-w-[1280px] flex-1 px-6 pb-24 pt-7">
+      <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 pb-24 pt-6 sm:px-6 sm:pt-7">
         <div className="grid items-start gap-8 min-[1100px]:grid-cols-[minmax(0,1fr)_360px]">
           <article className="grid min-w-0 gap-6">
             {/* 홍보 이미지 — 올린 원본 비율 그대로. 없으면 칸 자체를 그리지 않습니다 */}
@@ -149,7 +149,7 @@ export function RecruitDetailView({ recruit }: { recruit: RecruitDetail }) {
             </div>
           </article>
 
-          <aside className="grid min-w-0 gap-3 min-[1100px]:sticky min-[1100px]:top-[88px]">
+          <aside id="join" className="grid min-w-0 scroll-mt-[88px] gap-3 min-[1100px]:sticky min-[1100px]:top-[88px]">
             <div className="grid gap-3.5 rounded-card border border-hair bg-surface p-5 shadow-card dark:shadow-card-dark">
               <div className="flex items-center gap-3">
                 <span className="flex h-[52px] w-[52px] flex-none items-center justify-center rounded-card border border-hair bg-bg text-[15px] font-black text-accent">{r.tag}</span>
@@ -261,6 +261,37 @@ export function RecruitDetailView({ recruit }: { recruit: RecruitDetail }) {
         </div>
       </main>
 
+      {/* 좁은 화면(1100px 미만)은 가입 카드가 본문 아래에 있어서, 바닥에 바로가기 띠를 붙입니다 */}
+      {!r.owner && !closed && (
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-hair bg-bg px-4 py-3 min-[1100px]:hidden">
+          {/* 띠 높이만큼 페이지 바닥(푸터)을 올려 가려지지 않게 합니다 */}
+          <style>{"@media (max-width: 1099px) { body { padding-bottom: 68px; } }"}</style>
+          <div className="mx-auto flex max-w-[1280px] items-center gap-3">
+            <span className={`tabular flex-none rounded-badge px-2 py-0.5 text-[13px] font-extrabold ${soon ? "bg-danger-soft text-danger" : "bg-surface-2 text-ink"}`}>
+              {dLeft === null ? "상시" : `D-${dLeft}`}
+            </span>
+            <span className="min-w-0 flex-1 truncate text-[13px] text-dim">
+              [{r.tag}] {r.name}
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                if (sent) {
+                  document.getElementById("join")?.scrollIntoView({ behavior: "smooth", block: "start" });
+                  return;
+                }
+                setInterest([]);
+                setMsg("");
+                setOpen(true);
+              }}
+              className="inline-flex h-11 flex-none items-center rounded-control bg-accent-fill px-5 text-[15px] font-bold text-accent-fill-ink"
+            >
+              {sent ? "신청 내역 보기" : "가입 신청"}
+            </button>
+          </div>
+        </div>
+      )}
+
       {open && (
         <Dialog onClose={() => setOpen(false)} maxWidth={500} label="가입 신청">
           <h2 className="text-[17px] font-extrabold text-ink">
@@ -325,7 +356,7 @@ export function RecruitDetailView({ recruit }: { recruit: RecruitDetail }) {
           </div>
         </Dialog>
       )}
-      <Toast text={toast} />
+      <Toast text={toast} pos={!r.owner && !closed ? "bottom-24 min-[1100px]:bottom-7" : undefined} />
     </>
   );
 }

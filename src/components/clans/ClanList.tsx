@@ -113,7 +113,7 @@ export function ClanList({ clans, page = "find", recruits = [], canWrite = false
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [list, g, server, league]);
 
-  const cols = wide ? "grid-cols-[56px_minmax(0,1.8fr)_110px_110px_80px_80px]" : "grid-cols-[40px_minmax(0,1fr)_90px_64px]";
+  const cols = wide ? "grid-cols-[56px_minmax(0,1.8fr)_110px_110px_80px_80px]" : "grid-cols-[28px_minmax(0,1fr)_64px_48px]";
 
   return (
     <>
@@ -123,10 +123,10 @@ export function ClanList({ clans, page = "find", recruits = [], canWrite = false
           className="pointer-events-none absolute inset-0"
           style={{ background: "radial-gradient(40% 120% at 8% 0%, color-mix(in oklch, var(--accent-fill) 16%, transparent), transparent 70%)" }}
         />
-        <div className="relative mx-auto w-full max-w-[1280px] px-6 pb-[22px] pt-8">
+        <div className="relative mx-auto w-full max-w-[1280px] px-4 pb-[22px] pt-6 sm:px-6 sm:pt-8">
           <div className="flex flex-wrap items-end gap-4">
             <div className="min-w-[260px] flex-1">
-              <div role="tablist" className="mb-3.5 flex gap-5">
+              <div role="tablist" className="mb-3.5 flex gap-4 sm:gap-5">
                 {(
                   [
                     ["find", "클랜 찾기", "/clans"],
@@ -152,7 +152,7 @@ export function ClanList({ clans, page = "find", recruits = [], canWrite = false
                   );
                 })}
               </div>
-              <h1 className="text-[32px] font-extrabold tracking-[-0.03em] text-ink">{isRecruit ? "클랜원 모집" : isRanking ? "클랜 랭킹" : "클랜 찾기"}</h1>
+              <h1 className="text-[26px] font-extrabold sm:text-[32px] tracking-[-0.03em] text-ink">{isRecruit ? "클랜원 모집" : isRanking ? "클랜 랭킹" : "클랜 찾기"}</h1>
               <p className="mt-2 text-[15px] text-dim [text-wrap:pretty]">
                 {isRecruit
                   ? "클랜원을 구하는 클랜의 모집 글이에요. 활동 내용 · 가입 조건을 보고 마음에 드는 클랜에 가입 신청하세요."
@@ -207,7 +207,7 @@ export function ClanList({ clans, page = "find", recruits = [], canWrite = false
       {isRecruit ? (
         <RecruitList recruits={recruits} canWrite={canWrite} />
       ) : (
-      <main className="mx-auto grid w-full max-w-[1280px] content-start gap-4 px-6 pb-24 pt-5">
+      <main className="mx-auto grid w-full max-w-[1280px] content-start gap-4 px-4 pb-24 pt-5 sm:px-6">
         <div className="grid gap-2.5">
           <div className="flex flex-wrap items-center gap-2.5">
             <label className="relative block max-w-[420px] flex-[1_1_280px]">
@@ -402,7 +402,7 @@ export function ClanList({ clans, page = "find", recruits = [], canWrite = false
 
         {mode === "board" && list.length > 0 && (
           <div className="overflow-hidden rounded-card border border-hair bg-surface" style={{ animation: anim }}>
-            <div className={`grid items-center gap-3 border-b border-hair bg-surface-2 px-4 py-2.5 text-[13px] font-bold text-dim ${cols}`}>
+            <div className={`grid items-center gap-2 border-b border-hair bg-surface-2 px-3 py-2.5 sm:gap-3 sm:px-4 text-[13px] font-bold text-dim ${cols}`}>
               <span>순위</span>
               <span>클랜</span>
               <span>레이팅</span>
@@ -416,7 +416,7 @@ export function ClanList({ clans, page = "find", recruits = [], canWrite = false
             </div>
             {rows.map((r, i) =>
               r.head ? (
-                <div key={`h-${r.label}`} className={`flex items-center gap-2 bg-bg px-4 pb-1.5 pt-2.5 ${i ? "border-t border-hair" : ""}`}>
+                <div key={`h-${r.label}`} className={`flex items-center gap-2 bg-bg px-3 pb-1.5 pt-2.5 sm:px-4 ${i ? "border-t border-hair" : ""}`}>
                   <span className="rounded-badge bg-accent-soft px-2 py-0.5 text-[13px] font-extrabold text-accent">{r.label}</span>
                   <span className="tabular text-[13px] text-dim">
                     {r.n}팀{r.range}
@@ -426,12 +426,12 @@ export function ClanList({ clans, page = "find", recruits = [], canWrite = false
                 <Link
                   key={`${r.clan.clanId}-${tick}`}
                   href={`/clans/${r.clan.clanId}`}
-                  className={`tabular grid items-center gap-3 border-t border-hair px-4 py-3 transition-colors duration-200 ease-lfall hover:bg-surface-2 ${cols}`}
+                  className={`tabular grid items-center gap-2 border-t border-hair px-3 py-3 sm:gap-3 sm:px-4 transition-colors duration-200 ease-lfall hover:bg-surface-2 ${cols}`}
                   style={{ animation: anim, animationDelay: `${Math.min(i, 10) * 20}ms` }}
                 >
                   <span className={`text-[17px] font-extrabold ${r.top ? "text-accent" : "text-ink"}`}>{r.rank}</span>
                   <span className="flex min-w-0 items-center gap-2.5">
-                    <span className="flex h-9 w-9 flex-none items-center justify-center rounded-control border border-hair bg-bg text-[13px] font-black text-accent">
+                    <span className="flex h-9 w-9 flex-none items-center max-sm:hidden justify-center rounded-control border border-hair bg-bg text-[13px] font-black text-accent">
                       {r.clan.tag.slice(0, 4)}
                     </span>
                     <span className="min-w-0">
@@ -451,7 +451,7 @@ export function ClanList({ clans, page = "find", recruits = [], canWrite = false
                       </span>
                     </span>
                   </span>
-                  <span className="text-[17px] font-extrabold text-ink">{r.team.placing ? "배치 중" : r.team.rating.toLocaleString("ko-KR")}</span>
+                  <span className="text-[15px] font-extrabold text-ink sm:text-[17px]">{r.team.placing ? "배치 중" : r.team.rating.toLocaleString("ko-KR")}</span>
                   {wide && (
                     <>
                       <span className="text-[13px] text-dim">

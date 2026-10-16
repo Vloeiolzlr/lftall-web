@@ -349,12 +349,13 @@ function TeamBoard({
         sel.state as string
       ] ?? "";
 
+    const WAR_STEPS = ["신청", "일정 확정", "경기 · 결과 입력", "결과 확인", "확정"];
     const Side = ({ tag, name, sub }: { tag: string; name: string; sub: string }) => (
       <div className="grid justify-items-center gap-2 text-center">
         <TLogo size={56} radius="rounded-card" />
         <div>
           <div className="tabular text-[13px] font-extrabold tracking-[.04em] text-dim">[{tag}]</div>
-          <div className="text-[17px] font-extrabold text-ink">{name}</div>
+          <div className="text-[15px] font-extrabold text-ink [overflow-wrap:anywhere] sm:text-[17px]">{name}</div>
           <div className="tabular text-[13px] text-dim">{sub}</div>
         </div>
       </div>
@@ -362,31 +363,36 @@ function TeamBoard({
 
     detail = (
       <article
+        id="war-detail"
         key={`${sel.id}-${tick}`}
-        className="grid min-w-0 grid-cols-[minmax(0,1fr)] overflow-hidden rounded-card border border-hair bg-bg shadow-card dark:shadow-card-dark"
+        className="grid min-w-0 scroll-mt-[88px] grid-cols-[minmax(0,1fr)] overflow-hidden rounded-card border border-hair bg-bg shadow-card dark:shadow-card-dark"
         style={{ animation: anim }}
       >
         <div
-          className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-4 border-b border-hair p-6"
+          className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 border-b border-hair p-4 sm:gap-4 sm:p-6"
           style={{ background: "radial-gradient(60% 140% at 50% 0%, color-mix(in oklch, var(--accent-fill) 8%, transparent), transparent 70%)" }}
         >
           <Side tag={clan.tag} name={clan.name} sub={`${rating.toLocaleString("ko-KR")} · ${leagueBadge}`} />
           <div className="grid justify-items-center gap-1">
-            <span className={`tabular text-[32px] font-extrabold tracking-[-0.02em] ${ours ? "text-ink" : "text-dim"}`}>{ours || (sel.state === "CONFIRM" ? "? : ?" : "vs")}</span>
+            <span className={`tabular text-[24px] font-extrabold tracking-[-0.02em] sm:text-[32px] ${ours ? "text-ink" : "text-dim"}`}>{ours || (sel.state === "CONFIRM" ? "? : ?" : "vs")}</span>
             <span className={`rounded-badge px-2 py-0.5 text-[13px] font-extrabold ${st.cls}`}>{st.label}</span>
           </div>
           <Side tag={sel.tag} name={sel.opp} sub={`${sel.oppRating.toLocaleString("ko-KR")} · ${LN(sel.oppRating)}`} />
         </div>
 
-        <div className="grid gap-[22px] px-6 py-[22px]">
-          <ol className="grid grid-cols-5 gap-1.5">
-            {["신청", "일정 확정", "경기 · 결과 입력", "결과 확인", "확정"].map((label, i) => (
+        <div className="grid gap-[22px] px-4 py-[22px] sm:px-6">
+          {/* 640px 미만은 칸이 좁아 단계 이름을 막대 아래 한 줄로 */}
+          <p className="text-[13px] font-extrabold text-ink sm:hidden">
+            {st.step} / 5 · {WAR_STEPS[st.step - 1]}
+          </p>
+          <ol className="grid grid-cols-5 gap-1.5 max-sm:-mt-4">
+            {WAR_STEPS.map((label, i) => (
               <li key={label} className="grid gap-1.5">
                 <span
                   className="block h-1 rounded-sm transition-[background-color] duration-300 ease-lfall"
                   style={{ background: i < st.step ? (sel.state === "DISPUTE" && i === 3 ? "var(--danger)" : "var(--accent-fill)") : "var(--surface-2)" }}
                 />
-                <span className={`text-[13px] ${i === st.step - 1 ? "font-extrabold text-ink" : i < st.step ? "font-semibold text-ink" : "font-semibold text-dim"}`}>{label}</span>
+                <span className={`text-[13px] max-sm:hidden ${i === st.step - 1 ? "font-extrabold text-ink" : i < st.step ? "font-semibold text-ink" : "font-semibold text-dim"}`}>{label}</span>
               </li>
             ))}
           </ol>
@@ -517,7 +523,7 @@ function TeamBoard({
         </div>
 
         {actions.length > 0 && (
-          <div className="sticky bottom-0 flex flex-wrap items-center gap-2.5 border-t border-hair bg-surface px-6 py-3.5">
+          <div className="sticky bottom-0 flex flex-wrap items-center gap-2.5 border-t border-hair bg-surface px-4 py-3.5 sm:px-6">
             <span className="min-w-[180px] flex-1 text-[13px] text-dim">{actionNote}</span>
             {actions.map((a) => (
               <button
@@ -552,17 +558,17 @@ function TeamBoard({
           className="pointer-events-none absolute inset-0"
           style={{ background: "radial-gradient(40% 120% at 8% 0%, color-mix(in oklch, var(--accent-fill) 16%, transparent), transparent 70%)" }}
         />
-        <div className="relative mx-auto w-full max-w-[1280px] px-6 pt-8">
+        <div className="relative mx-auto w-full max-w-[1280px] px-4 pt-6 sm:px-6 sm:pt-8">
           <div className="flex flex-wrap items-end gap-4">
             <div className="min-w-0 flex-1">
-              <h1 className="text-[32px] font-extrabold tracking-[-0.03em] text-ink">클랜대전</h1>
+              <h1 className="text-[26px] font-extrabold tracking-[-0.03em] text-ink sm:text-[32px]">클랜대전</h1>
               <p className="mt-1.5 text-[15px] text-dim">대전 신청은 대전 게시판에서 해요. 잡힌 경기는 여기서 명단 · 결과를 입력하고, 결과에 따라 레이팅이 바뀌어요.</p>
             </div>
             <div className="tabular flex items-center gap-3 rounded-card border border-hair px-3.5 py-2.5" style={{ background: "color-mix(in srgb, var(--surface) 80%, transparent)" }}>
               <TLogo />
               <div>
                 <div className="text-[13px] font-extrabold tracking-[.04em] text-dim">[{clan.tag}] {team.game} 팀 · {team.server}</div>
-                <div className="mt-0.5 flex items-baseline gap-1.5">
+                <div className="mt-0.5 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
                   <span className="text-[20px] font-extrabold text-ink">{rating.toLocaleString("ko-KR")}</span>
                   <span className="rounded-badge bg-accent-soft px-1.5 text-[13px] font-extrabold text-accent">{leagueBadge}</span>
                   <span className="text-[13px] text-dim">
@@ -596,7 +602,7 @@ function TeamBoard({
             })}
             <span className="ml-2 text-[13px] text-dim">레이팅 · 리그 · 대전은 팀마다 따로예요</span>
           </div>
-          <div role="tablist" className="mt-4 flex flex-wrap gap-6">
+          <div role="tablist" className="mt-4 flex flex-wrap gap-5 sm:gap-6">
             {tabs.map(([v, label, count, hot]) => {
               const on = tab === v;
               return (
@@ -634,7 +640,7 @@ function TeamBoard({
         </div>
       </section>
 
-      <main className="mx-auto w-full max-w-[1280px] px-6 pb-24 pt-6">
+      <main className="mx-auto w-full max-w-[1280px] px-4 pb-24 pt-6 sm:px-6">
         {tab === "active" && (
           <div className={`grid items-start gap-4 ${wide ? "grid-cols-[320px_minmax(0,1fr)]" : "grid-cols-1"}`}>
             <div className={`grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2 ${wide ? "sticky top-[88px]" : ""}`}>
@@ -649,6 +655,8 @@ function TeamBoard({
                       if (!on) {
                         setSelId(x.id);
                         bump();
+                        // 좁은 화면은 상세가 목록 아래라 상세로 내려 줍니다
+                        if (!wide) setTimeout(() => document.getElementById("war-detail")?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
                       }
                     }}
                     className={`grid min-w-0 gap-2 rounded-card border bg-bg px-3.5 py-[13px] text-left transition-[border-color,box-shadow] duration-200 ease-lfall hover:border-accent-fill ${
@@ -696,7 +704,7 @@ function TeamBoard({
             {history.map((x, i) => (
               <div
                 key={`${x.tag}-${x.date}-${i}`}
-                className={`grid grid-cols-[44px_minmax(0,1fr)_auto_auto] items-center gap-3.5 px-4 py-3.5 ${i ? "border-t border-hair" : ""}`}
+                className={`grid grid-cols-[44px_minmax(0,1fr)_auto_auto] items-center gap-2.5 px-3 py-3.5 sm:gap-3.5 sm:px-4 ${i ? "border-t border-hair" : ""}`}
                 style={{ animation: anim, animationDelay: `${Math.min(i, 8) * 30}ms` }}
               >
                 <span

@@ -13,8 +13,8 @@ export default async function ClanWarPage() {
   });
   if (!data || data.teams.length === 0)
     return (
-      <main className="mx-auto grid w-full max-w-[1280px] justify-items-start gap-3 px-6 py-16">
-        <h1 className="text-[32px] font-extrabold tracking-[-0.03em] text-ink">클랜대전을 진행할 팀이 없어요</h1>
+      <main className="mx-auto grid w-full max-w-[1280px] justify-items-start gap-3 px-4 py-16 sm:px-6">
+        <h1 className="text-[26px] font-extrabold sm:text-[32px] tracking-[-0.03em] text-ink">클랜대전을 진행할 팀이 없어요</h1>
         <p className="text-[15px] text-dim">
           클랜장 · 운영진이나 게임 팀장만 클랜대전 화면을 볼 수 있어요. 심사 중인 클랜은 운영팀 승인 뒤부터 대전을 할 수 있어요.
         </p>
