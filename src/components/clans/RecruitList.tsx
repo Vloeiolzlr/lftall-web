@@ -29,6 +29,9 @@ export function RecruitList({ recruits, canWrite }: { recruits: RecruitListItem[
   const [act, setAct] = useState("ALL");
   const [cond, setCond] = useState<"ALL" | RecruitCond>("ALL");
   const [q, setQ] = useState("");
+  // 640px 미만은 서버 · 활동 · 조건 칩을 「필터」 버튼 뒤로 접습니다
+  const [filterOpen, setFilterOpen] = useState(false);
+  const picked = [server, act, cond].filter((v) => v !== "ALL").length;
   const [tick, setTick] = useState(0);
   const bump = () => setTick((t) => t + 1);
   const anim = `${tick % 2 ? "lf-in-b" : "lf-in-a"} .3s ${EASE} both`;
@@ -48,7 +51,7 @@ export function RecruitList({ recruits, canWrite }: { recruits: RecruitListItem[
   }, [recruits, game, server, act, cond, q]);
 
   return (
-    <main className="mx-auto grid w-full max-w-[1280px] content-start gap-4 px-6 pb-24 pt-5">
+    <main className="mx-auto grid w-full max-w-[1280px] content-start gap-4 px-4 pb-24 pt-5 sm:px-6">
       <div className="grid gap-2.5">
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="mr-1 text-[13px] font-bold text-dim">게임</span>
@@ -78,7 +81,7 @@ export function RecruitList({ recruits, canWrite }: { recruits: RecruitListItem[
           })}
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
-          <label className="relative block max-w-[420px] flex-[1_1_280px]">
+          <label className="relative block max-w-[420px] flex-[1_1_200px]">
             <span aria-hidden className="absolute left-3 top-1/2 -translate-y-1/2 text-[15px] text-dim">
               ⌕
             </span>
@@ -90,6 +93,17 @@ export function RecruitList({ recruits, canWrite }: { recruits: RecruitListItem[
               className="h-[42px] w-full rounded-control border border-hair bg-surface pl-[34px] pr-3 text-[15px] text-ink outline-none transition-[border-color,box-shadow] duration-200 ease-lfall placeholder:text-dim focus:border-accent-fill focus:shadow-[0_0_0_3px_var(--accent-soft)]"
             />
           </label>
+          <button
+            type="button"
+            aria-expanded={filterOpen}
+            onClick={() => setFilterOpen((o) => !o)}
+            className={`inline-flex h-10 items-center gap-1.5 rounded-control border px-3.5 text-[15px] font-bold transition-[border-color,background-color,color] duration-200 ease-lfall sm:hidden ${
+              filterOpen || picked ? "border-accent-fill bg-accent-soft text-accent" : "border-hair bg-bg text-ink"
+            }`}
+          >
+            필터
+            {picked > 0 && <span className="tabular text-[13px]">{picked}</span>}
+          </button>
           {canWrite && (
             <Link
               href="/clans/recruit/new"
@@ -99,7 +113,7 @@ export function RecruitList({ recruits, canWrite }: { recruits: RecruitListItem[
             </Link>
           )}
         </div>
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className={`${filterOpen ? "flex" : "hidden"} flex-wrap items-center gap-1.5 sm:flex`}>
           <span className="mr-0.5 text-[13px] font-semibold text-dim">서버</span>
           {(["ALL", ...LIST_SERVERS] as const).map((v) => (
             <button key={v} type="button" aria-pressed={server === v} onClick={() => server !== v && (setServer(v), bump())} className={`tabular ${chipCls(server === v)}`}>
@@ -133,14 +147,14 @@ export function RecruitList({ recruits, canWrite }: { recruits: RecruitListItem[
               <Link
                 key={`${r.recruitId}-${tick}`}
                 href={`/clans/recruit/${r.recruitId}`}
-                className={`flex items-center gap-3.5 p-4 transition-colors duration-200 ease-lfall hover:bg-surface-2 ${i ? "border-t border-hair" : ""}`}
+                className={`flex items-center gap-3 p-3.5 transition-colors sm:gap-3.5 sm:p-4 duration-200 ease-lfall hover:bg-surface-2 ${i ? "border-t border-hair" : ""}`}
                 style={{ animation: anim, animationDelay: `${Math.min(i, 8) * 30}ms` }}
               >
-                <span className="flex h-12 w-12 flex-none items-center justify-center rounded-control border border-hair bg-bg text-[13px] font-black tracking-[-0.02em] text-accent">{r.tag}</span>
+                <span className="flex h-12 w-12 flex-none items-center max-sm:hidden justify-center rounded-control border border-hair bg-bg text-[13px] font-black tracking-[-0.02em] text-accent">{r.tag}</span>
                 <div className="min-w-0 flex-1">
                   <div className="flex min-w-0 items-center gap-1.5 text-[13px]">
                     <span className="tabular flex-none font-extrabold tracking-[.04em] text-dim">[{r.tag}]</span>
-                    <span className="flex-none font-bold text-ink">{r.name}</span>
+                    <span className="min-w-0 truncate font-bold text-ink">{r.name}</span>
                     <span className="min-w-0 truncate text-dim">· {[...r.games, ...r.extraGames].join(" · ")}</span>
                   </div>
                   <div className="mt-[3px] truncate text-[17px] font-extrabold tracking-[-0.01em] text-ink">{r.title}</div>
@@ -159,7 +173,7 @@ export function RecruitList({ recruits, canWrite }: { recruits: RecruitListItem[
                 </div>
                 <div className="grid flex-none justify-items-end gap-1.5">
                   <span className={`tabular rounded-badge px-2 py-0.5 text-[13px] font-extrabold ${soon ? "bg-danger-soft text-danger" : "bg-surface-2 text-ink"}`}>{dLeft === null ? "상시" : `D-${dLeft}`}</span>
-                  <span className="tabular text-[13px] text-dim">{postedAgo(r.postedAt)}</span>
+                  <span className="tabular text-[13px] text-dim max-sm:hidden">{postedAgo(r.postedAt)}</span>
                 </div>
               </Link>
             );
