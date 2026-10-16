@@ -161,6 +161,7 @@ function GameBoard({ initial, viewer, gameBar, onCount }: { initial: BoardPost[]
   const [kind, setKind] = useState<KindFilter>("ALL");
   const [league, setLeague] = useState("ALL");
   const [pos, setPos] = useState<"ALL" | BoardPosition>("ALL");
+  const [filterOpen, setFilterOpen] = useState(false);
   const [tick, setTick] = useState(0);
   const [applied, setApplied] = useState<Record<string, true>>({});
   const [toast, setToast] = useState<string | null>(null);
@@ -393,9 +394,9 @@ function GameBoard({ initial, viewer, gameBar, onCount }: { initial: BoardPost[]
           className="pointer-events-none absolute inset-0"
           style={{ background: "radial-gradient(40% 120% at 8% 0%, color-mix(in oklch, var(--accent-fill) 16%, transparent), transparent 70%)" }}
         />
-        <div className="relative mx-auto flex w-full max-w-[1280px] flex-wrap items-end gap-4 px-6 pb-[26px] pt-8">
+        <div className="relative mx-auto flex w-full max-w-[1280px] flex-wrap items-end gap-4 px-4 pb-[26px] pt-6 sm:px-6 sm:pt-8">
           <div className="min-w-[260px] flex-1">
-            <h1 className="text-[32px] font-extrabold tracking-[-0.03em] text-ink">대전 게시판</h1>
+            <h1 className="text-[26px] font-extrabold tracking-[-0.03em] text-ink sm:text-[32px]">대전 게시판</h1>
             <p className="mt-2 text-[15px] text-dim [text-wrap:pretty]">오늘·이번 주 경기 상대와 용병을 찾는 곳이에요. 글은 경기 시간이 지나면 자동으로 내려가요.</p>
           </div>
           {viewer.readOnly === "login" ? (
@@ -412,7 +413,7 @@ function GameBoard({ initial, viewer, gameBar, onCount }: { initial: BoardPost[]
         </div>
       </section>
 
-      <main className="mx-auto grid w-full max-w-[1280px] content-start gap-4 px-6 pb-24 pt-5">
+      <main className="mx-auto grid w-full max-w-[1280px] content-start gap-4 px-4 pb-24 pt-5 sm:px-6">
         {/* 필터 */}
         <div className="grid content-start gap-2.5">
           <div className="flex flex-wrap items-center gap-2">
@@ -422,7 +423,7 @@ function GameBoard({ initial, viewer, gameBar, onCount }: { initial: BoardPost[]
               {cfg.hint}
             </span>
           </div>
-          <div className="flex max-w-full flex-wrap items-center gap-1 self-start justify-self-start rounded-control border border-hair bg-surface p-1">
+          <div className="grid max-w-full grid-cols-2 items-center gap-1 self-start rounded-control border border-hair bg-surface p-1 sm:flex sm:flex-wrap sm:justify-self-start">
             {KINDS.map(([v, label]) => {
               const on = kind === v;
               return (
@@ -431,7 +432,7 @@ function GameBoard({ initial, viewer, gameBar, onCount }: { initial: BoardPost[]
                   type="button"
                   aria-pressed={on}
                   onClick={() => !on && refilter(setKind, v)}
-                  className={`inline-flex h-9 min-w-[112px] flex-none items-center justify-center gap-1.5 whitespace-nowrap rounded-control px-3.5 text-[15px] font-bold transition-[background-color,color,box-shadow] duration-200 ease-lfall hover:text-ink ${
+                  className={`inline-flex h-9 min-w-0 flex-none sm:min-w-[112px] items-center justify-center gap-1.5 whitespace-nowrap rounded-control px-3.5 text-[15px] font-bold transition-[background-color,color,box-shadow] duration-200 ease-lfall hover:text-ink ${
                     on ? "bg-bg text-ink shadow-card dark:shadow-card-dark" : "text-dim"
                   }`}
                 >
@@ -441,7 +442,24 @@ function GameBoard({ initial, viewer, gameBar, onCount }: { initial: BoardPost[]
               );
             })}
           </div>
-          <div className="flex flex-wrap items-center gap-1.5">
+          {/* 640px 미만은 리그 · 포지션 칩을 「필터」 버튼 뒤로 접습니다 */}
+          <div className="flex items-center gap-2 sm:hidden">
+            <button
+              type="button"
+              aria-expanded={filterOpen}
+              onClick={() => setFilterOpen((o) => !o)}
+              className={`inline-flex h-9 items-center gap-1.5 rounded-control border px-3.5 text-[15px] font-bold transition-[border-color,background-color,color] duration-200 ease-lfall ${
+                filterOpen || league !== "ALL" || pos !== "ALL" ? "border-accent-fill bg-accent-soft text-accent" : "border-hair bg-bg text-ink"
+              }`}
+            >
+              필터
+              {(league !== "ALL" ? 1 : 0) + (pos !== "ALL" ? 1 : 0) > 0 && (
+                <span className="tabular text-[13px]">{(league !== "ALL" ? 1 : 0) + (pos !== "ALL" ? 1 : 0)}</span>
+              )}
+            </button>
+            <span className="tabular ml-auto text-[13px] text-dim">{list.length}건</span>
+          </div>
+          <div className={`${filterOpen ? "flex" : "hidden"} flex-wrap items-center gap-1.5 sm:flex`}>
             <span className="mr-1 text-[13px] font-semibold text-dim">리그</span>
             {[["ALL", "전체"], ...cfg.leagues.map((l) => [l, l])].map(([v, label]) => (
               <Chip key={v} size="sm" on={league === v} onClick={() => league !== v && refilter(setLeague, v)}>
