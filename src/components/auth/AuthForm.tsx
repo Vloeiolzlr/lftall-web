@@ -26,14 +26,8 @@ const OAUTH_ERRORS: Record<string, string> = {
   INVALID_CREDENTIALS: "로그인할 수 없는 계정이에요.",
 };
 
-const GAMES = [
-  "오버워치 2",
-  "발로란트",
-  "리그 오브 레전드",
-  "배틀그라운드",
-  "카운터 스트라이크 2",
-  "스타크래프트 II",
-];
+// 서버가 받는 게임만 (lftall-api Codes.Game · types.ts GameTitle) — 다른 게임은 가입이 400 으로 막혀요
+const GAMES = ["오버워치 2", "발로란트", "리그 오브 레전드"];
 
 type Mode = "login" | "signup";
 type Role = "PLAYER" | "ORG";
@@ -312,7 +306,7 @@ export function AuthForm({ mode: initialMode = "login" }: { mode?: Mode }) {
                 label="주 게임 타이틀"
                 value={mainGame}
                 onChange={setMainGame}
-                options={GAMES.slice(0, 5).map((g) => ({ value: g, label: g }))}
+                options={GAMES.map((g) => ({ value: g, label: g }))}
               />
             </>
           )}
