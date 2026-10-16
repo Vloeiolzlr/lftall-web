@@ -315,10 +315,10 @@ export function OrgOnboardingForm({
   ];
 
   return (
-    <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,340px)]">
-      <div className="grid min-w-0 gap-5">
+    <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,340px)]">
+      <div className="grid min-w-0 grid-cols-1 gap-5">
         {!isEdit && (
-        <div className="flex flex-wrap gap-2 border-b border-hair pb-4">
+        <div className="flex flex-wrap gap-2 border-b border-hair pb-4 max-sm:grid max-sm:grid-cols-3">
           {STEPS.map((s) => {
             const active = step === s.num;
             const done = s.num < step;
@@ -327,7 +327,7 @@ export function OrgOnboardingForm({
                 key={s.num}
                 type="button"
                 onClick={() => setStep(s.num)}
-                className={`flex items-center gap-2.5 rounded-control border px-3.5 py-2.5 text-left transition-[border-color] duration-200 ease-lfall hover:border-accent-fill ${
+                className={`flex items-center gap-2.5 rounded-control border px-3.5 py-2.5 text-left transition-[border-color] max-sm:flex-col max-sm:items-start max-sm:gap-1.5 max-sm:px-2.5 duration-200 ease-lfall hover:border-accent-fill ${
                   active ? "border-accent-fill bg-accent-soft" : "border-hair bg-surface"
                 }`}
               >
@@ -342,7 +342,7 @@ export function OrgOnboardingForm({
                   <span className={`block text-[15px] font-semibold ${active ? "text-accent" : "text-ink"}`}>
                     {s.label}
                   </span>
-                  <span className="mt-px block text-[13px] text-dim">{s.note}</span>
+                  <span className="mt-px block text-[13px] text-dim max-sm:hidden">{s.note}</span>
                 </span>
               </button>
             );
@@ -353,7 +353,7 @@ export function OrgOnboardingForm({
         {(isEdit || step === 1) && (
           <section
             style={isEdit ? undefined : { animation: "lf-in-a .3s cubic-bezier(0.4,0,0.2,1) both" }}
-            className="rounded-card border border-hair bg-surface p-6 shadow-card dark:shadow-card-dark"
+            className="rounded-card border border-hair bg-surface p-5 shadow-card sm:p-6 dark:shadow-card-dark"
           >
             <h2 className="mb-[18px] text-[17px] font-bold tracking-tight text-ink">구단 기본 정보</h2>
 
@@ -385,7 +385,7 @@ export function OrgOnboardingForm({
 
               <div>
                 <div className="mb-2 text-[15px] font-semibold text-ink">소속 리그</div>
-                <div className="grid gap-2.5 [grid-template-columns:repeat(auto-fit,minmax(180px,1fr))]">
+                <div className="grid gap-2.5 [grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))]">
                   {ORG_TIERS.map((o) => {
                     const on = league === o.value;
                     return (
@@ -531,7 +531,7 @@ export function OrgOnboardingForm({
         {(isEdit || step === 2) && (
           <section
             style={isEdit ? undefined : { animation: "lf-in-b .3s cubic-bezier(0.4,0,0.2,1) both" }}
-            className="rounded-card border border-hair bg-surface p-6 shadow-card dark:shadow-card-dark"
+            className="rounded-card border border-hair bg-surface p-5 shadow-card sm:p-6 dark:shadow-card-dark"
           >
             <h2 className="mb-1.5 text-[17px] font-bold tracking-tight text-ink">연락 채널</h2>
             <p className="mb-[18px] text-[13px] leading-relaxed text-dim">
@@ -574,7 +574,7 @@ export function OrgOnboardingForm({
                 <span className="text-[15px] font-bold text-ink">공식 채널</span>
                 <span className="text-[13px] text-dim">선택 · 구단 프로필에 링크로 노출됩니다</span>
               </div>
-              <div className="grid gap-2">
+              <div className="grid grid-cols-1 gap-2">
                 {links.map((l) => (
                   <div key={l.id} className="flex items-center gap-2">
                     <Select
@@ -620,7 +620,7 @@ export function OrgOnboardingForm({
         {(isEdit || step === 3) && (
           <section
             style={isEdit ? undefined : { animation: "lf-in-a .3s cubic-bezier(0.4,0,0.2,1) both" }}
-            className="rounded-card border border-hair bg-surface p-6 shadow-card dark:shadow-card-dark"
+            className="rounded-card border border-hair bg-surface p-5 shadow-card sm:p-6 dark:shadow-card-dark"
           >
             <h2 className="mb-1.5 text-[17px] font-bold tracking-tight text-ink">구단 인증</h2>
             <p className="mb-[18px] text-[13px] leading-relaxed text-dim">
@@ -758,7 +758,8 @@ export function OrgOnboardingForm({
           </section>
         )}
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        {/* 1024 미만: 저장 · 다음 버튼을 화면 아래에 붙여 둡니다 (폼 끝에 오면 제자리) */}
+        <div className="flex flex-wrap items-center gap-2.5 max-lg:sticky max-lg:bottom-0 max-lg:z-10 max-lg:border-t max-lg:border-hair max-lg:bg-bg max-lg:py-3 max-sm:-mx-4 max-sm:px-4 sm:max-lg:-mx-6 sm:max-lg:px-6">
           {!isEdit && step > 1 && (
             <button
               type="button"

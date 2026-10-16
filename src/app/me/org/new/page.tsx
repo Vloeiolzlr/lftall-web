@@ -54,16 +54,16 @@ export default async function NewOrgPage() {
           <span className="inline-flex items-center rounded-badge bg-accent-soft px-2.5 py-1 text-[13px] font-semibold text-accent">
             구단 전환
           </span>
-          <h1 className="mt-3 text-[32px] font-extrabold tracking-tighter text-ink">구단 계정 만들기</h1>
+          <h1 className="mt-3 text-[26px] font-extrabold tracking-tighter text-ink sm:text-[32px]">구단 계정 만들기</h1>
           <p className="mt-1.5 text-[15px] leading-relaxed text-dim">
             구단 정보를 등록하면 공고를 올릴 수 있습니다. 인증은 선택이지만, 인증 배지가 있으면 지원율이 크게
             올라갑니다.
           </p>
       </FormTitleBand>
 
-      <main className="mx-auto w-full max-w-[1280px] px-6 pb-24 pt-7">
+      <main className="mx-auto w-full max-w-[1280px] px-4 pb-24 pt-7 sm:px-6">
         {ready.notOrg ? (
-          <section className="max-w-[640px] rounded-card border border-hair bg-surface p-6 shadow-card dark:shadow-card-dark">
+          <section className="max-w-[640px] rounded-card border border-hair bg-surface p-5 shadow-card sm:p-6 dark:shadow-card-dark">
             <h2 className="text-[17px] font-bold tracking-tight text-ink">구단 계정으로 로그인해 주세요</h2>
             <p className="mt-2 text-[15px] leading-relaxed text-dim">
               지금 계정은 선수 계정이라 구단을 등록할 수 없어요. 구단은 구단 계정으로 따로 가입한 뒤 등록할 수 있습니다.
