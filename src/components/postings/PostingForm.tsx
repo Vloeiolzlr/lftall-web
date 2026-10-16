@@ -300,8 +300,8 @@ export function PostingForm({
   ];
 
   return (
-    <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,356px)]">
-      <div className="grid min-w-0 gap-5">
+    <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,356px)]">
+      <div className="grid min-w-0 grid-cols-1 gap-5">
         {isEdit && (
           <section className="flex flex-wrap items-center gap-3 rounded-card border border-hair bg-surface p-4 shadow-card dark:shadow-card-dark">
             <div className="flex flex-wrap items-center gap-1.5">
@@ -378,7 +378,7 @@ export function PostingForm({
           </section>
         )}
 
-        <section className="rounded-card border border-hair bg-surface p-6 shadow-card dark:shadow-card-dark">
+        <section className="rounded-card border border-hair bg-surface p-5 shadow-card sm:p-6 dark:shadow-card-dark">
           <h2 className="mb-[18px] text-[17px] font-bold tracking-tight text-ink">기본 정보</h2>
 
           <div className="grid gap-4">
@@ -586,13 +586,13 @@ export function PostingForm({
           </div>
         </section>
 
-        <section className="rounded-card border border-hair bg-surface p-6 shadow-card dark:shadow-card-dark">
+        <section className="rounded-card border border-hair bg-surface p-5 shadow-card sm:p-6 dark:shadow-card-dark">
           <div className="mb-1.5 flex flex-wrap items-baseline gap-2.5">
             <h2 className="text-[17px] font-bold tracking-tight text-ink">상세 설명</h2>
             <span className="text-[13px] text-dim">블록마다 문단 · 목록 · 이미지를 고를 수 있습니다</span>
           </div>
 
-          <div className="mt-3.5 grid gap-3.5">
+          <div className="mt-3.5 grid grid-cols-1 gap-3.5">
             {blocks.map((b) => (
               <div key={b.id} className="rounded-control border border-hair bg-bg p-4">
                 <div className="mb-3 flex flex-wrap items-center gap-2.5">
@@ -648,7 +648,7 @@ export function PostingForm({
                 )}
 
                 {b.kind === "list" && (
-                  <div className="grid gap-2">
+                  <div className="grid grid-cols-1 gap-2">
                     {b.items.map((it, i) => (
                       <div key={i} className="flex items-center gap-2">
                         <span className="h-1.5 w-1.5 flex-none rounded-full bg-dim" />
@@ -732,7 +732,7 @@ export function PostingForm({
           </div>
         </section>
 
-        <section className="rounded-card border border-hair bg-surface p-6 shadow-card dark:shadow-card-dark">
+        <section className="rounded-card border border-hair bg-surface p-5 shadow-card sm:p-6 dark:shadow-card-dark">
           <h2 className="mb-1.5 text-[17px] font-bold tracking-tight text-ink">지원 문의 채널</h2>
           <p className="mb-4 text-[13px] leading-relaxed text-dim">
             플랫폼 지원 기능은 Phase 2입니다. 그때까지 선수가 직접 연락할 채널을 남겨주세요.
@@ -783,7 +783,8 @@ export function PostingForm({
           </section>
         )}
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        {/* 1024 미만: 등록 · 저장 버튼을 화면 아래에 붙여 둡니다 (폼 끝에 오면 제자리) */}
+        <div className="flex flex-wrap items-center gap-2.5 max-lg:sticky max-lg:bottom-0 max-lg:z-10 max-lg:border-t max-lg:border-hair max-lg:bg-bg max-lg:py-3 max-sm:-mx-4 max-sm:px-4 sm:max-lg:-mx-6 sm:max-lg:px-6">
           <button
             type="button"
             onClick={submit}
@@ -819,7 +820,7 @@ export function PostingForm({
         </div>
       </div>
 
-      <aside className="grid min-w-0 gap-3 lg:sticky lg:top-[88px]">
+      <aside className="grid min-w-0 grid-cols-1 gap-3 lg:sticky lg:top-[88px]">
         <div className="flex items-baseline gap-2">
           <h2 className="text-[17px] font-bold text-ink">미리보기</h2>
           <span className="text-[13px] text-dim">목록에 이렇게 보입니다</span>
@@ -865,7 +866,7 @@ export function PostingForm({
               >
                 {dday.label}
               </span>
-              <span className="tabular text-[13px] text-dim">{always ? "#OPEN" : `${deadline} 마감`}</span>
+              <span className="tabular text-[13px] text-dim max-sm:hidden">{always ? "#OPEN" : `${deadline} 마감`}</span>
             </div>
           </div>
         </div>

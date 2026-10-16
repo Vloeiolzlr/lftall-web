@@ -53,14 +53,14 @@ export default async function EditPostingPage({ params }: { params: Promise<{ id
         <span className="inline-flex items-center rounded-badge bg-accent-soft px-2.5 py-1 text-[13px] font-semibold text-accent">
           ORG 권한
         </span>
-        <h1 className="mt-3 text-[32px] font-extrabold tracking-tighter text-ink">공고 수정</h1>
+        <h1 className="mt-3 text-[26px] font-extrabold tracking-tighter text-ink sm:text-[32px]">공고 수정</h1>
         <p className="mt-1.5 text-[15px] text-dim">
           {posting.org.name} · {dayOf(posting.createdAt)} 등록
         </p>
       </FormTitleBand>
 
       {/* 모집 상태 · 공고 보기 · 마감/다시 모집 · 삭제는 폼 상태와 묶여 있어 본문 첫 카드에 둡니다 */}
-      <main className="mx-auto w-full max-w-[1280px] px-6 pb-24 pt-7">
+      <main className="mx-auto w-full max-w-[1280px] px-4 pb-24 pt-7 sm:px-6">
         <PostingEditor posting={posting} />
       </main>
     </>
