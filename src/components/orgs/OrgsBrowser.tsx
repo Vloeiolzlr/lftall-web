@@ -118,7 +118,7 @@ export function OrgsBrowser({
           <div className="flex flex-wrap items-end gap-4">
             <div className="min-w-0 flex-[1_1_320px]">
               <span className="inline-flex items-center rounded-badge bg-accent-soft px-2.5 py-1 text-[13px] font-semibold text-accent">프로 · 아마추어 구단</span>
-              <h1 className="mt-3 text-[32px] font-extrabold tracking-tighter text-ink">구단 찾기</h1>
+              <h1 className="mt-3 text-[26px] font-extrabold sm:text-[32px] tracking-tighter text-ink">구단 찾기</h1>
               <p className="mt-1.5 text-[15px] text-dim [text-wrap:pretty]">게임과 레벨로 좁혀 보세요. 지금 모집 중인 공고가 많은 구단부터 보여드려요.</p>
             </div>
             <Link
@@ -133,9 +133,9 @@ export function OrgsBrowser({
       </section>
 
       <main className="mx-auto w-full max-w-[1280px] px-4 pb-24 pt-4 sm:px-6 sm:pt-5">
-        {/* 넓으면 사이드바 248px + 목록, 좁으면 위아래로 쌓입니다 */}
-        <div className="flex flex-wrap items-start gap-6">
-          <aside className="grid w-full max-w-full flex-[1_1_248px] gap-5 rounded-card border border-hair bg-surface p-[18px] shadow-card dark:shadow-card-dark sm:sticky sm:top-[88px] sm:max-w-[300px]">
+        {/* 넓으면(lg) 사이드바 248px + 목록, 좁으면 위아래로 쌓입니다 (필터가 짧아 접지 않음 · 고정은 lg 에서만) */}
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-6">
+          <aside className="grid gap-5 rounded-card border border-hair bg-surface p-[18px] shadow-card dark:shadow-card-dark lg:sticky lg:top-[88px] lg:w-[248px] lg:flex-none">
             <div className="flex items-center gap-2">
               <strong className="text-[17px] font-bold text-ink">필터</strong>
               {hasFilters && (
@@ -147,7 +147,7 @@ export function OrgsBrowser({
 
             <div>
               <div className="mb-2 text-[13px] font-bold tracking-[0.02em] text-dim">게임</div>
-              <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-1">
+              <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4 lg:grid-cols-1">
                 {(["all", ...ORG_GAMES] as OrgListFilters["game"][]).map((g) => {
                   const on = f.game === g;
                   const logo = g === "all" ? null : gameLogoOf(g);
@@ -206,7 +206,7 @@ export function OrgsBrowser({
             </div>
           </aside>
 
-          <div className="min-w-0 flex-[999_1_560px]">
+          <div className="min-w-0 flex-1">
             <label className="relative mb-3 block">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden className="absolute left-3 top-3 text-dim">
                 <circle cx="11" cy="11" r="7" />
@@ -239,7 +239,7 @@ export function OrgsBrowser({
               </div>
             )}
             {items.length === 0 && !loading && !failed ? (
-              <div className="flex flex-col items-center gap-2.5 rounded-card border border-dashed border-hair bg-surface px-5 py-14 text-center">
+              <div className="flex flex-col items-center gap-2.5 rounded-card border border-dashed border-hair bg-surface px-5 py-10 text-center sm:py-14">
                 <span aria-hidden className="flex h-12 w-12 items-center justify-center rounded-full bg-surface-2 text-dim">
                   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
                     <circle cx="11" cy="11" r="7" />
