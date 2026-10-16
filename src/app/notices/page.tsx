@@ -20,13 +20,13 @@ export default async function NoticesPage({ searchParams }: { searchParams: Prom
           className="pointer-events-none absolute inset-0"
           style={{ background: "radial-gradient(40% 120% at 8% 0%, color-mix(in oklch, var(--accent-fill) 16%, transparent), transparent 70%)" }}
         />
-        <div className="relative mx-auto w-full max-w-[1280px] px-6 pb-8 pt-10">
-          <h1 className="text-[32px] font-extrabold tracking-[-0.03em] text-ink">공지사항</h1>
+        <div className="relative mx-auto w-full max-w-[1280px] px-4 pb-8 pt-10 sm:px-6">
+          <h1 className="text-[26px] sm:text-[32px] font-extrabold tracking-[-0.03em] text-ink">공지사항</h1>
           <p className="mt-2 text-[15px] text-dim">점검·업데이트·정책 변경 소식을 알려드려요.</p>
         </div>
       </section>
 
-      <section className="mx-auto w-full max-w-[1280px] px-6 pb-24 pt-6">
+      <section className="mx-auto w-full max-w-[1280px] px-4 pb-24 pt-6 sm:px-6">
         <div className="grid max-w-[880px] gap-4">
           <nav aria-label="공지 종류" className="flex flex-wrap gap-1.5">
             {NOTICE_KIND_TABS.map(([v, label]) => {
@@ -55,7 +55,7 @@ export default async function NoticesPage({ searchParams }: { searchParams: Prom
                 <Link
                   key={`${kind}-${n.noticeId}`}
                   href={`/notices/${n.noticeId}`}
-                  className={`flex min-w-0 items-center gap-3 px-5 py-4 transition-[background-color] duration-200 ease-lfall hover:bg-surface ${i ? "border-t border-hair" : ""}`}
+                  className={`flex min-w-0 items-center gap-2.5 px-4 py-3.5 transition-[background-color] sm:gap-3 sm:px-5 sm:py-4 duration-200 ease-lfall hover:bg-surface ${i ? "border-t border-hair" : ""}`}
                   style={{
                     animation: "lf-in-a .3s cubic-bezier(0.4,0,0.2,1) both",
                     animationDelay: `${Math.min(i, 8) * 28}ms`,
@@ -70,7 +70,7 @@ export default async function NoticesPage({ searchParams }: { searchParams: Prom
                       N
                     </span>
                   )}
-                  <span className="tabular flex-none text-[13px] text-dim">{dotDate(n.publishedAt)}</span>
+                  <span className="tabular flex-none text-[13px] text-dim max-sm:hidden">{dotDate(n.publishedAt)}</span>
                 </Link>
               );
             })}
