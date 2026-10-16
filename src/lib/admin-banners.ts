@@ -2,6 +2,7 @@
 // 실서비스: GET /api/admin/banners → { hero: Banner[], band: Banner[], list: Banner[] } (배열 순서 = 노출 순서)
 // 사용자 화면(홈·공고 목록)은 GET /api/banners?slot= 로 "노출 중"만 받습니다.
 // start · end 는 한국 날짜 "YYYY-MM-DD", updated 는 ISO UTC (lftall-api #49)
+// mobileImageUrl = 640px 미만용 3:1 이미지, "" = 없음 — 띠 · 목록만, 히어로에 넣으면 서버가 400 (lftall-api #78)
 
 export type BannerSlotId = "hero" | "band" | "list";
 
@@ -14,18 +15,21 @@ export interface BannerSlot {
   note: string;
   /** 목록 썸네일 안 비율 틀 크기 */
   thumb: [number, number];
+  /** 모바일 이미지 권장 크기 — 있으면 모바일 이미지 칸을 보여 줌 (띠 · 목록, 3:1) */
+  mobileSize?: string;
 }
 
 export const BANNER_SLOTS: BannerSlot[] = [
   { id: "hero", label: "홈 히어로", ratio: "4 / 3", size: "1200×900 권장", limit: 6, note: "홈 첫 화면 오른쪽 슬라이드 · 5초마다 넘어감", thumb: [40, 30] },
-  { id: "band", label: "홈 띠 배너", ratio: "20 / 3", size: "1800×270 권장", limit: 5, note: "히어로 아래 가로 띠 · 6초마다 넘어감", thumb: [56, 10] },
-  { id: "list", label: "공고 목록", ratio: "20 / 3", size: "1800×270 권장", limit: 3, note: "공고 목록 5번째 줄 아래 · 새로고침마다 하나씩", thumb: [56, 10] },
+  { id: "band", label: "홈 띠 배너", ratio: "20 / 3", size: "1800×270 권장", limit: 5, note: "히어로 아래 가로 띠 · 6초마다 넘어감", thumb: [56, 10], mobileSize: "900×300 권장" },
+  { id: "list", label: "공고 목록", ratio: "20 / 3", size: "1800×270 권장", limit: 3, note: "공고 목록 5번째 줄 아래 · 새로고침마다 하나씩", thumb: [56, 10], mobileSize: "900×300 권장" },
 ];
 
 export interface AdminBanner {
   bannerId: string;
   name: string;
   imageUrl: string; // 비어 있으면 저장 불가
+  mobileImageUrl: string; // "" = 없음 (띠 · 목록만, 640px 미만에서 사용)
   alt: string;
   href: string; // "" | "https://…" | "/…"
   newTab: boolean;
@@ -66,7 +70,7 @@ export function scheduleNote(b: AdminBanner) {
 export const hrefValid = (h: string) => !h.trim() || /^https:\/\//.test(h.trim()) || h.trim().startsWith("/");
 
 const B = (bannerId: string, name: string, imageUrl: string, alt: string, href: string, newTab: boolean, start: string, end: string, on: boolean, updated: string): AdminBanner => ({
-  bannerId, name, imageUrl, alt, href, newTab, start, end, on, updated,
+  bannerId, name, imageUrl, mobileImageUrl: "", alt, href, newTab, start, end, on, updated,
 });
 
 export const mockBanners: BannerMap = {

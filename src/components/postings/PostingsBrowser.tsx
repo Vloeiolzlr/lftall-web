@@ -351,9 +351,9 @@ export function PostingsBrowser({
                       </div>
                       {i === bannerAt && (
                         <div style={anim} className="border-b border-hair bg-bg px-4 py-3 last:border-b-0">
-                          {/* 배너 이미지와 같은 6:1 비율 — 화면 폭이 바뀌어도 잘리지 않아요 */}
-                          <div className="relative aspect-[6/1] overflow-hidden rounded-control border border-hair bg-surface">
-                            <BannerLayer banner={listBanner} active />
+                          {/* 배너 이미지와 같은 6:1 비율 — 화면 폭이 바뀌어도 잘리지 않아요. 640px 미만은 모바일 이미지 3:1 (7-15-6) */}
+                          <div className="relative aspect-[3/1] overflow-hidden rounded-control border border-hair bg-surface sm:aspect-[6/1]">
+                            <BannerLayer banner={listBanner} active mobile />
                           </div>
                         </div>
                       )}

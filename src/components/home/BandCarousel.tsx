@@ -22,9 +22,10 @@ export function BandCarousel({ banners }: { banners: Banner[] }) {
   const go = (d: number) => setIdx((i) => (i + d + banners.length) % banners.length);
 
   return (
-    <div className="group relative aspect-[20/3] min-h-[120px] w-full overflow-hidden rounded-card border border-hair bg-surface">
+    <div className="group relative aspect-[3/1] w-full overflow-hidden rounded-card border border-hair bg-surface sm:aspect-[20/3] sm:min-h-[120px]">
+      {/* 640px 미만은 모바일 이미지 비율 3:1 (7-15-6) */}
       {banners.map((b, i) => (
-        <BannerLayer key={i} banner={b} active={i === idx} />
+        <BannerLayer key={i} banner={b} active={i === idx} mobile />
       ))}
       <button type="button" aria-label="이전 배너" onClick={() => go(-1)} className={`${arrow} left-3.5`}>
         ‹

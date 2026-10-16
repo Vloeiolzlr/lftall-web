@@ -4,14 +4,24 @@ import { GameTitle } from "./types";
 // 서버 모드: GET /api/banners?slot=hero|band|list (관리자 › 배너 관리에서 노출 중인 것) — api.ts › getBanners().
 // 아래 HERO_SLIDES · BAND_BANNERS · LIST_BANNER 는 목업 모드와, 서버에 노출 중인 배너가 하나도 없을 때 쓰는 기본 배너예요.
 // src 가 비어 있으면 자리 표시가 보입니다.
-/** src = 다크 모드 이미지, srcLight = 라이트 모드 이미지 (없으면 src 를 둘 다에), newTab = 새 창으로 열기 */
-export type Banner = { src?: string; srcLight?: string; alt: string; href?: string; newTab?: boolean; placeholder: string };
+/**
+ * src = 다크 모드 이미지, srcLight = 라이트 모드 이미지 (없으면 src 를 둘 다에), newTab = 새 창으로 열기
+ * mobileSrc · mobileSrcLight = 640px 미만에서 쓰는 3:1 이미지 (띠 · 목록 배너만, 7-15-6). 없으면 PC 이미지를 잘리지 않게 줄여서
+ */
+export type Banner = { src?: string; srcLight?: string; mobileSrc?: string; mobileSrcLight?: string; alt: string; href?: string; newTab?: boolean; placeholder: string };
 
-/** GET /api/banners 한 건 (lftall-api #49 PublicBanner) */
-export type PublicBanner = { bannerId: string; imageUrl: string; alt: string; href: string; newTab: boolean };
-export const toBanner = (b: PublicBanner): Banner => ({ src: b.imageUrl, alt: b.alt, href: b.href || undefined, newTab: b.newTab, placeholder: b.alt });
+/** GET /api/banners 한 건 (lftall-api #49 PublicBanner · #78 mobileImageUrl, "" = 없음) */
+export type PublicBanner = { bannerId: string; imageUrl: string; mobileImageUrl: string; alt: string; href: string; newTab: boolean };
+export const toBanner = (b: PublicBanner): Banner => ({
+  src: b.imageUrl,
+  mobileSrc: b.mobileImageUrl || undefined,
+  alt: b.alt,
+  href: b.href || undefined,
+  newTab: b.newTab,
+  placeholder: b.alt,
+});
 
-// 이미지: public/banners/ (4:3 1200×900 · 띠 1800×270)
+// 이미지: public/banners/ (4:3 1200×900 · 띠 1800×270 · 모바일 3:1 900×300 `-m` · `-m-light`)
 export const HERO_SLIDES: Banner[] = [
   { src: "/banners/hero-1.png", srcLight: "/banners/hero-1-light.png", alt: "LFTALL — 팀을 찾는 선수와 선수를 찾는 팀이 만나는 곳", placeholder: "슬라이드 1 — LFTALL 소개" },
   { src: "/banners/hero-2.png", srcLight: "/banners/hero-2-light.png", alt: "선수 — 프로필 하나가 곧 이력서", href: "/me/profile", placeholder: "슬라이드 2 — 선수" },
@@ -20,13 +30,22 @@ export const HERO_SLIDES: Banner[] = [
 ];
 
 export const BAND_BANNERS: Banner[] = [
-  { src: "/banners/band-sponsor.png", srcLight: "/banners/band-sponsor-light.png", alt: "스폰서 모집 — lftallcontact@gmail.com", placeholder: "띠 배너 — 스폰서 모집" },
+  {
+    src: "/banners/band-sponsor.png",
+    srcLight: "/banners/band-sponsor-light.png",
+    mobileSrc: "/banners/band-sponsor-m.png",
+    mobileSrcLight: "/banners/band-sponsor-m-light.png",
+    alt: "스폰서 모집 — lftallcontact@gmail.com",
+    placeholder: "띠 배너 — 스폰서 모집",
+  },
 ];
 
 // 공고 목록 중간 배너 — LIST_BANNER_AFTER 번째 공고 뒤. 결과가 그보다 적으면 맨 끝에 붙습니다.
 export const LIST_BANNER: Banner = {
   src: "/banners/list-sponsor.png",
   srcLight: "/banners/list-sponsor-light.png",
+  mobileSrc: "/banners/list-sponsor-m.png",
+  mobileSrcLight: "/banners/list-sponsor-m-light.png",
   alt: "스폰서 모집 — lftallcontact@gmail.com",
  
   placeholder: "목록 배너 — 스폰서 모집 (1200×200, 6:1)",

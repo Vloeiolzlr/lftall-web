@@ -26,7 +26,7 @@ const STATE_CLS: Record<BannerState | "새 배너", string> = {
   꺼짐: "bg-surface-2 text-dim",
   "새 배너": "bg-accent-soft text-accent",
 };
-const FIELDS: (keyof AdminBanner)[] = ["name", "imageUrl", "alt", "href", "newTab", "start", "end", "on"];
+const FIELDS: (keyof AdminBanner)[] = ["name", "imageUrl", "mobileImageUrl", "alt", "href", "newTab", "start", "end", "on"];
 
 const h3 = "text-[17px] font-extrabold tracking-[-0.02em] text-ink";
 const lbl = "mb-1.5 block text-[13px] font-semibold text-dim";
@@ -54,6 +54,7 @@ export function BannersBoard({ initial }: { initial: BannerMap }) {
   const [toast, setToast] = useState<string | null>(null);
   const toastT = useRef<ReturnType<typeof setTimeout>>();
   const fileRef = useRef<HTMLInputElement>(null);
+  const mobileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const m = () => setWide(window.innerWidth >= 1200);
@@ -150,7 +151,7 @@ export function BannersBoard({ initial }: { initial: BannerMap }) {
     }
     if (list.some((b) => b.isNew)) return;
     const nb: AdminBanner = {
-      bannerId: `new-${uid++}`, name: "새 배너", imageUrl: "", alt: "", href: "", newTab: false,
+      bannerId: `new-${uid++}`, name: "새 배너", imageUrl: "", mobileImageUrl: "", alt: "", href: "", newTab: false,
       start: todayIso(), end: "", on: true, updated: "", isNew: true,
     };
     setBanners((m) => ({ ...dropUnsaved(m), [slotId]: [...m[slotId].filter((b) => !b.isNew), nb] }));
@@ -160,14 +161,15 @@ export function BannersBoard({ initial }: { initial: BannerMap }) {
     setTick((t) => t + 1);
   };
 
-  const onFile = async (f: File | undefined) => {
+  // key = 어느 칸에 넣을지 (PC 이미지 · 모바일 이미지)
+  const onFile = async (f: File | undefined, key: "imageUrl" | "mobileImageUrl" = "imageUrl") => {
     if (!f || !cur) return;
     if (!/^image\/(jpeg|png|webp)$/.test(f.type)) return say("JPG·PNG·WebP 이미지만 올릴 수 있어요");
     if (f.size > 2 * 1024 * 1024) return say("2MB 이하 이미지만 올릴 수 있어요");
     setUploading(true);
     try {
       const url = await uploadBannerImage(null, f);
-      patch({ imageUrl: url });
+      patch({ [key]: url });
     } catch (e) {
       say(e instanceof ApiError ? e.message : "업로드하지 못했습니다");
     } finally {
@@ -369,6 +371,56 @@ export function BannersBoard({ initial }: { initial: BannerMap }) {
                 </div>
                 {tried && !imgOk && <p className="mt-2 text-[13px] font-semibold text-danger">이미지를 넣어 주세요.</p>}
               </section>
+
+              {slot.mobileSize && (
+                <section>
+                  <div className="mb-2.5 flex flex-wrap items-baseline gap-2">
+                    <h3 className={h3}>모바일 이미지</h3>
+                    <span className="tabular text-[13px] text-dim">3:1 · {slot.mobileSize} · 선택</span>
+                  </div>
+                  <input ref={mobileRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => onFile(e.target.files?.[0], "mobileImageUrl")} />
+                  <div
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      onFile(e.dataTransfer.files?.[0], "mobileImageUrl");
+                    }}
+                    className={`relative aspect-[3/1] w-full min-w-0 max-w-[420px] overflow-hidden rounded-card border transition-[border-color] duration-200 ease-lfall ${
+                      cur.mobileImageUrl ? "border-hair bg-surface-2" : "border-dashed border-hair bg-surface"
+                    }`}
+                  >
+                    {cur.mobileImageUrl ? (
+                      <>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={cur.mobileImageUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
+                        <span className="absolute right-2.5 top-2.5 flex gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => mobileRef.current?.click()}
+                            className="inline-flex h-8 items-center rounded-control bg-[rgba(10,12,15,.62)] px-2.5 text-[13px] font-bold text-[#f1f3f5] transition-[background-color] duration-200 hover:bg-[rgba(10,12,15,.8)]"
+                          >
+                            {uploading ? "올리는 중…" : "교체"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => patch({ mobileImageUrl: "" })}
+                            className="inline-flex h-8 items-center rounded-control bg-[rgba(10,12,15,.62)] px-2.5 text-[13px] font-bold text-[#f1f3f5] transition-[background-color] duration-200 hover:bg-[rgba(10,12,15,.8)]"
+                          >
+                            빼기
+                          </button>
+                        </span>
+                      </>
+                    ) : (
+                      <button type="button" onClick={() => mobileRef.current?.click()} className="absolute inset-0 grid w-full place-items-center p-3 text-center">
+                        <span>
+                          <span className="block text-[15px] font-bold text-ink">{uploading ? "올리는 중…" : "모바일 이미지 선택"}</span>
+                          <span className="mt-1 block text-[13px] text-dim">없으면 640px 미만에서 PC 이미지를 줄여서 보여 줘요</span>
+                        </span>
+                      </button>
+                    )}
+                  </div>
+                </section>
+              )}
 
               <section className="grid gap-3.5">
                 <h3 className={h3}>내용</h3>
