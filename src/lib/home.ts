@@ -21,7 +21,7 @@ export const toBanner = (b: PublicBanner): Banner => ({
   placeholder: b.alt,
 });
 
-// 이미지: public/banners/ (4:3 1200×900 · 띠 1800×270)
+// 이미지: public/banners/ (4:3 1200×900 · 띠 1800×270 · 모바일 3:1 900×300 `-m` · `-m-light`)
 export const HERO_SLIDES: Banner[] = [
   { src: "/banners/hero-1.png", srcLight: "/banners/hero-1-light.png", alt: "LFTALL — 팀을 찾는 선수와 선수를 찾는 팀이 만나는 곳", placeholder: "슬라이드 1 — LFTALL 소개" },
   { src: "/banners/hero-2.png", srcLight: "/banners/hero-2-light.png", alt: "선수 — 프로필 하나가 곧 이력서", href: "/me/profile", placeholder: "슬라이드 2 — 선수" },
@@ -30,13 +30,22 @@ export const HERO_SLIDES: Banner[] = [
 ];
 
 export const BAND_BANNERS: Banner[] = [
-  { src: "/banners/band-sponsor.png", srcLight: "/banners/band-sponsor-light.png", alt: "스폰서 모집 — lftallcontact@gmail.com", placeholder: "띠 배너 — 스폰서 모집" },
+  {
+    src: "/banners/band-sponsor.png",
+    srcLight: "/banners/band-sponsor-light.png",
+    mobileSrc: "/banners/band-sponsor-m.png",
+    mobileSrcLight: "/banners/band-sponsor-m-light.png",
+    alt: "스폰서 모집 — lftallcontact@gmail.com",
+    placeholder: "띠 배너 — 스폰서 모집",
+  },
 ];
 
 // 공고 목록 중간 배너 — LIST_BANNER_AFTER 번째 공고 뒤. 결과가 그보다 적으면 맨 끝에 붙습니다.
 export const LIST_BANNER: Banner = {
   src: "/banners/list-sponsor.png",
   srcLight: "/banners/list-sponsor-light.png",
+  mobileSrc: "/banners/list-sponsor-m.png",
+  mobileSrcLight: "/banners/list-sponsor-m-light.png",
   alt: "스폰서 모집 — lftallcontact@gmail.com",
  
   placeholder: "목록 배너 — 스폰서 모집 (1200×200, 6:1)",
