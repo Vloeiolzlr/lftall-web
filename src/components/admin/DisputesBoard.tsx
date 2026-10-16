@@ -202,7 +202,7 @@ export function DisputesBoard({ initial }: { initial: ClanWarDispute[] }) {
   };
 
   return (
-    <main className="grid w-full max-w-[1280px] gap-4 px-7 pb-24 pt-6">
+    <main className="grid w-full max-w-[1280px] grid-cols-1 gap-4 px-4 pb-24 pt-5 sm:px-7 sm:pt-6">
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex flex-wrap gap-1.5">
           {(
@@ -290,7 +290,7 @@ export function DisputesBoard({ initial }: { initial: ClanWarDispute[] }) {
             className="grid min-w-0 grid-cols-[minmax(0,1fr)] overflow-hidden rounded-card border border-hair bg-bg shadow-card dark:shadow-card-dark"
             style={{ animation: `${tick % 2 ? "lf-in-b" : "lf-in-a"} .3s ${EASE} both` }}
           >
-            <div className="flex flex-wrap items-center gap-2 border-b border-hair px-6 py-4">
+            <div className="flex flex-wrap items-center gap-2 border-b border-hair px-4 py-4 sm:px-6">
               <span className={`rounded-badge px-[9px] py-0.5 text-[13px] font-extrabold ${DISPUTE_KIND[sel.kind].cls}`}>{DISPUTE_KIND[sel.kind].label}</span>
               <span className="tabular text-[15px] font-bold text-ink">
                 [{sel.a.tag}] {sel.a.name} vs [{sel.b.tag}] {sel.b.name}
@@ -298,7 +298,7 @@ export function DisputesBoard({ initial }: { initial: ClanWarDispute[] }) {
               <span className="tabular ml-auto text-[13px] text-dim">접수 {adminTime(sel.opened, true)}</span>
             </div>
 
-            <div className="grid gap-[22px] px-6 py-[22px]">
+            <div className="grid grid-cols-1 gap-[22px] px-4 py-5 sm:px-6 sm:py-[22px]">
               {sel.status === "DECIDED" && (
                 <div className="grid gap-1 rounded-control bg-accent-soft px-3.5 py-3">
                   <strong className="tabular text-[15px] font-extrabold text-accent">판정 완료 · {adminTime(sel.decidedAt, true)}</strong>
@@ -413,13 +413,13 @@ export function DisputesBoard({ initial }: { initial: ClanWarDispute[] }) {
             </div>
 
             {sel.status === "OPEN" && (
-              <div className="sticky bottom-0 flex flex-wrap items-center gap-2.5 border-t border-hair bg-surface px-6 py-3.5">
-                <span className="min-w-[200px] flex-1 text-[13px] text-dim">판정하면 바로 레이팅에 반영되고, 양쪽에 사이트 알림 · 디스코드 DM이 가요</span>
+              <div className="sticky bottom-0 flex flex-wrap items-center gap-2.5 border-t border-hair bg-surface px-4 py-3 sm:px-6 sm:py-3.5">
+                <span className="flex-1 text-[13px] text-dim max-sm:basis-full sm:min-w-[200px]">판정하면 바로 레이팅에 반영되고, 양쪽에 사이트 알림 · 디스코드 DM이 가요</span>
                 <button
                   type="button"
                   disabled={busy}
                   onClick={decide}
-                  className="inline-flex h-11 items-center rounded-control bg-accent-fill px-[22px] text-[15px] font-extrabold text-accent-fill-ink transition-[filter] duration-200 ease-lfall hover:brightness-95 disabled:opacity-45"
+                  className="inline-flex h-11 items-center justify-center rounded-control bg-accent-fill px-[22px] text-[15px] font-extrabold text-accent-fill-ink transition-[filter] duration-200 ease-lfall hover:brightness-95 disabled:opacity-45 max-sm:flex-1"
                   style={{ boxShadow: "0 0 0 1px var(--accent-fill), 0 8px 24px color-mix(in srgb, var(--accent-fill) 30%, transparent)" }}
                 >
                   {busy ? "처리 중…" : "판정 확정"}
