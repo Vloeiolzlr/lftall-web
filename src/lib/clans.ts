@@ -65,6 +65,13 @@ export function agoLabel(iso: string, now = new Date()): string {
   const d = new Date(t);
   return `${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")}`;
 }
+/** 서버 시각(UTC ISO) → "2026.10.03". ISO 가 아니면(목업) 그대로 */
+export function dayLabel(iso: string): string {
+  const t = Date.parse(iso);
+  if (!/^\d{4}-\d{2}-\d{2}T/.test(iso) || Number.isNaN(t)) return iso;
+  const d = new Date(t);
+  return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")}`;
+}
 /** 서버 시각(UTC ISO) → "2024.06". ISO 가 아니면(목업 "2024.06") 그대로 */
 export function monthLabel(iso: string): string {
   const t = Date.parse(iso);
@@ -119,12 +126,16 @@ export interface DivisionRecruit {
   want: string[];
   minTier: string;
 }
+/** 확정된 클랜대전 — 서버는 게임 팀마다 최근 20경기 (score · ratingDelta 는 이 클랜 기준) */
 export interface ClanMatch {
   matchId: string;
   result: "W" | "L";
   opponent: { tag: string; name: string };
   kind: "매치" | "시즌 리그";
-  date: string; // YYYY.MM.DD
+  /** 어느 게임 팀 경기인지 (없으면 대표 팀) — 팀별로 거를 때 씀 */
+  game?: GameTitle;
+  /** 경기 시각 (서버는 UTC ISO, 목업은 "YYYY.MM.DD") — dayLabel 로 표시 */
+  date: string;
   score: string;
   ratingDelta: number;
   note?: string;
@@ -215,8 +226,8 @@ export const mockClanProfile: ClanProfile = {
     mm("pl-309", "Kkomi", "MEMBER", "탱커", "다이아몬드", 4, "2025.07"),
   ],
   matches: [
-    { matchId: "m1", result: "W", opponent: { tag: "MOON", name: "Moonlight" }, kind: "매치", date: "2026.10.03", score: "3 : 1", ratingDelta: 18, note: "부산 · 일리오스 · 서킷 로얄 · 왕의 길" },
-    { matchId: "m2", result: "W", opponent: { tag: "NOVA", name: "Nova Esports" }, kind: "시즌 리그", date: "2026.09.28", score: "3 : 2", ratingDelta: 12, note: "5세트" },
+    { matchId: "m1", game: "오버워치 2", result: "W", opponent: { tag: "MOON", name: "Moonlight" }, kind: "매치", date: "2026.10.03", score: "3 : 1", ratingDelta: 18, note: "부산 · 일리오스 · 서킷 로얄 · 왕의 길" },
+    { matchId: "m2", game: "오버워치 2", result: "W", opponent: { tag: "NOVA", name: "Nova Esports" }, kind: "시즌 리그", date: "2026.09.28", score: "3 : 2", ratingDelta: 12, note: "5세트" },
     { matchId: "m3", result: "L", opponent: { tag: "OVC", name: "Overclock Academy" }, kind: "매치", date: "2026.09.24", score: "1 : 3", ratingDelta: -9, note: "상대 레이팅 1,402" },
     { matchId: "m4", result: "W", opponent: { tag: "SLD", name: "Seoul Lions" }, kind: "시즌 리그", date: "2026.09.21", score: "3 : 0", ratingDelta: 15, note: "완봉" },
     { matchId: "m5", result: "W", opponent: { tag: "DGN", name: "Daegu Nights" }, kind: "매치", date: "2026.09.17", score: "3 : 1", ratingDelta: 10 },
@@ -244,7 +255,18 @@ export interface ClanSettings {
   tag: string;
   intro: string;
   schedule: string;
+  /** 클랜원에게 보이는 디스코드 초대 링크 (discord.gg/…) — "" 면 지움. 클랜장 · 운영진 */
+  discordInvite: string;
 }
+/** GET /api/clans/{id}/discord — 봇이 클랜 디스코드 서버에 아직 있는지 (클랜장 · 운영진). 봇이 없으면 name · members 는 null */
+export interface ClanDiscordStatus {
+  serverId: string;
+  name: string | null;
+  members: number | null;
+  botPresent: boolean;
+}
+/** 초대 링크 → 열 수 있는 주소 (목업은 "discord.gg/…" 처럼 https 가 없음) */
+export const inviteHref = (invite: string) => (/^https?:\/\//.test(invite) ? invite : `https://${invite}`);
 export type ClanManageRole = "leader" | "staff";
 /** 관리 화면용 신청 — 클랜대전 경기 수 · 연결된 디스코드까지 (when 은 서버 시각 ISO) */
 export interface ManageJoinRequest extends JoinRequest {
@@ -271,6 +293,7 @@ export const settingsOf = (c: ClanProfile): ClanSettings => ({
   tag: c.tag,
   intro: c.intro,
   schedule: c.schedule,
+  discordInvite: c.discordInvite ?? "",
 });
 
 export const mockManageRequests: ManageJoinRequest[] = [
