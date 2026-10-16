@@ -7,8 +7,10 @@ import {
   ApiError,
   USE_MOCK,
   addClanDivision,
+  clanBotInviteUrl,
   decideClanJoinRequest,
   disbandClan,
+  getClanDiscordStatus,
   kickClanMember,
   setClanMemberRole,
   transferClanLeader,
@@ -19,6 +21,7 @@ import {
   CLAN_ROLE_LABEL,
   CLAN_SERVERS,
   CLAN_START_RATING,
+  ClanDiscordStatus,
   ClanDivision,
   ClanManageRole,
   ClanMember,
@@ -41,6 +44,14 @@ import { RecruitPostsPanel } from "./RecruitPostsPanel";
 import { MyRecruitRow } from "@/lib/clan-recruit";
 
 type Tab = "members" | "requests" | "recruit" | "info";
+/** 봇 다시 초대에서 돌아왔을 때 (?discord=error&code=…) */
+const BOT_ERROR: Record<string, string> = {
+  DISCORD_WRONG_SERVER: "클랜에 등록된 디스코드 서버에 초대해 주세요",
+  DISCORD_CANCELED: "봇 초대를 취소했어요",
+  NOT_CLAN_STAFF: "클랜장·운영진만 봇을 초대할 수 있어요",
+};
+/** discord.gg/코드 · discord.com/invite/코드 (서버와 같은 규칙) */
+const isDiscordInvite = (v: string) => /^(https?:\/\/)?(www\.)?(discord\.gg\/|(discord|discordapp)\.com\/invite\/)[A-Za-z0-9-]{2,32}\/?$/.test(v.trim());
 type Confirm = { kind: "kick" | "promote" | "demote" | "transfer" | "disband"; member?: ClanMember } | null;
 const EASE = "cubic-bezier(0.4,0,0.2,1)";
 const ROLE_CLS: Record<ClanRole, string> = { LEADER: "bg-ink text-bg", STAFF: "bg-accent-soft text-accent", MEMBER: "bg-surface-2 text-ink" };
@@ -122,6 +133,9 @@ export function ClanManageBoard({
   const [busy, setBusy] = useState(false);
   const [wide, setWide] = useState(true);
   const [toast, setToast] = useState<string | null>(null);
+  // 디스코드 봇 상태 — 클랜 정보 탭을 열 때 한 번 읽음 (undefined = 아직, null = 못 읽음)
+  const [bot, setBot] = useState<ClanDiscordStatus | null | undefined>(undefined);
+  const [addBotMissing, setAddBotMissing] = useState(false);
   const toastT = useRef<ReturnType<typeof setTimeout>>();
   const rowT = useRef<ReturnType<typeof setTimeout>>();
 
@@ -135,6 +149,25 @@ export function ClanManageBoard({
       clearTimeout(rowT.current);
     };
   }, []);
+
+  // 봇 다시 초대에서 돌아옴: ?discord=invited | error&code=… — 안내 후 주소에서 지움
+  useEffect(() => {
+    const sp = new URLSearchParams(window.location.search);
+    const r = sp.get("discord");
+    if (!r) return;
+    if (r === "invited") say("봇을 다시 초대했어요 · 이제 팀 추가 신청도 할 수 있어요");
+    else say(BOT_ERROR[sp.get("code") ?? ""] ?? "디스코드와 연결하지 못했어요. 잠시 후 다시 시도해 주세요");
+    if (isLeader) setTab("info");
+    router.replace("/me/clan", { scroll: false });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (tab !== "info" || bot !== undefined) return;
+    getClanDiscordStatus(null, clan.clanId)
+      .then(setBot)
+      .catch(() => setBot(null));
+  }, [tab, bot, clan.clanId]);
 
   // 메뉴 바깥 클릭 · Esc 로 닫기
   useEffect(() => {
@@ -216,6 +249,10 @@ export function ClanManageBoard({
   const save = async () => {
     if (!isClanTag(draft.tag)) {
       say("태그는 영문·숫자 2~5자로 입력해 주세요");
+      return;
+    }
+    if (draft.discordInvite.trim() && !isDiscordInvite(draft.discordInvite)) {
+      say("디스코드 초대 링크(discord.gg/…)를 넣어 주세요");
       return;
     }
     // 바뀐 칸만 보냄 — 서버는 보낸 칸만 바꾸고, 이름 · 태그를 보내면 30일 제한을 셈 (운영진은 정보 칸을 보내면 403)
@@ -380,6 +417,7 @@ export function ClanManageBoard({
                 onClick={() => {
                   setAddGame(GAME_LIST.find((g) => !divisions.some((d) => d.game === g)) ?? null);
                   setAddServer("KR");
+                  setAddBotMissing(false);
                   setAddOpen(true);
                 }}
                 className="inline-flex h-10 items-center rounded-control border border-dashed border-hair px-3.5 text-[15px] font-bold text-dim transition-[border-color,color] duration-200 ease-lfall hover:border-accent-fill hover:text-accent"
@@ -811,20 +849,49 @@ export function ClanManageBoard({
 
               <section className={`${card} grid gap-3 p-6`}>
                 <h2 className="text-[17px] font-extrabold text-ink">디스코드 서버</h2>
-                {/* 서버 이름 · 봇 상태를 주는 API 가 아직 없어 목업에서만 카드를 보여요 */}
-                {USE_MOCK && (
                 <div className="flex flex-wrap items-center gap-3 rounded-card border border-hair bg-bg px-4 py-3.5">
                   <span className="flex h-11 w-11 flex-none items-center justify-center rounded-[14px] bg-[#5865F2] text-[15px] font-extrabold text-white">
-                    {saved.name.replace(/[^A-Za-z]/g, "").slice(0, 2).toUpperCase()}
+                    {(bot?.name ?? saved.name).replace(/[^A-Za-z]/g, "").slice(0, 2).toUpperCase() || "DC"}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <div className="text-[15px] font-extrabold text-ink">{saved.name} 🛡</div>
-                    <div className="tabular mt-0.5 text-[13px] text-dim">봇 연결됨 · 클랜원 역할 자동 관리 중</div>
+                    <div className="text-[15px] font-extrabold text-ink">{bot?.name ?? (bot === undefined ? "확인하는 중…" : "디스코드 서버")}</div>
+                    <div className="tabular mt-0.5 text-[13px] text-dim">
+                      {bot === undefined
+                        ? "봇 상태를 확인하고 있어요"
+                        : bot === null
+                          ? "봇 상태를 불러오지 못했어요"
+                          : bot.botPresent
+                            ? `봇 연결됨 · 멤버 ${bot.members ?? 0}명 · 클랜원 역할 자동 관리 중`
+                            : "봇이 서버에 없어요 · 가입 승인 역할 · 대전 알림 · 팀 추가 신청이 멈춰요"}
+                    </div>
                   </div>
-                  <span className="flex-none rounded-badge bg-accent-soft px-2 py-0.5 text-[13px] font-bold text-accent">정상</span>
+                  {bot && bot.botPresent && <span className="flex-none rounded-badge bg-accent-soft px-2 py-0.5 text-[13px] font-bold text-accent">정상</span>}
+                  {bot && !bot.botPresent && (
+                    <button
+                      type="button"
+                      onClick={() => !USE_MOCK && window.location.assign(clanBotInviteUrl(clan.clanId))}
+                      className="inline-flex h-10 flex-none items-center rounded-control bg-accent-fill px-3.5 text-[15px] font-extrabold text-accent-fill-ink transition-[filter] duration-200 ease-lfall hover:brightness-95"
+                    >
+                      봇 다시 초대
+                    </button>
+                  )}
                 </div>
-                )}
-                <span className="text-[13px] text-dim">서버를 바꾸려면 운영팀 확인을 다시 받아야 해요. 봇을 서버에서 내보내면 가입 승인·대전 알림이 멈춰요.</span>
+                <label className="block">
+                  <span className="mb-1.5 flex items-baseline gap-2">
+                    <span className="text-[15px] font-semibold text-ink">초대 링크</span>
+                    <span className="text-[13px] text-dim">클랜원에게만 보여요</span>
+                  </span>
+                  <input
+                    value={draft.discordInvite}
+                    onChange={(e) => set({ discordInvite: e.target.value })}
+                    placeholder="discord.gg/…"
+                    maxLength={100}
+                    className={input}
+                  />
+                </label>
+                <span className="text-[13px] text-dim">
+                  디스코드 서버 설정 → 초대 → &ldquo;만료 기간 없음&rdquo;으로 만든 링크를 넣어 주세요. 비우고 저장하면 지워져요. 서버를 바꾸려면 운영팀 확인을 다시 받아야 해요.
+                </span>
               </section>
 
               <section className="flex flex-wrap items-center gap-3 rounded-card border border-danger bg-danger-soft px-6 py-[18px]">
@@ -939,6 +1006,18 @@ export function ClanManageBoard({
               </button>
             ))}
           </div>
+          {addBotMissing && (
+            <div className="mt-4 flex flex-wrap items-center gap-3 rounded-card border border-danger bg-danger-soft px-4 py-3">
+              <span className="min-w-[200px] flex-1 text-[13px] text-ink">봇이 클랜 디스코드 서버에 없어서 신청할 수 없어요. 봇을 다시 초대한 뒤 신청해 주세요.</span>
+              <button
+                type="button"
+                onClick={() => window.location.assign(clanBotInviteUrl(clan.clanId))}
+                className="inline-flex h-10 flex-none items-center rounded-control bg-accent-fill px-3.5 text-[15px] font-extrabold text-accent-fill-ink transition-[filter] duration-200 ease-lfall hover:brightness-95"
+              >
+                봇 다시 초대
+              </button>
+            </div>
+          )}
           <div className="mt-5 flex flex-wrap gap-2.5">
             <button
               type="button"
@@ -954,7 +1033,9 @@ export function ClanManageBoard({
                     setAddOpen(false);
                     say(`${g} 팀 추가를 신청했어요 · 운영팀이 확인하면 알려드려요`);
                   } catch (e) {
-                    say(errText(e));
+                    // 봇이 서버에서 나갔으면 다시 초대 버튼을 보여 줌
+                    if (e instanceof ApiError && e.code === "DISCORD_SERVER_NOT_FOUND") setAddBotMissing(true);
+                    else say(errText(e));
                   } finally {
                     setBusy(false);
                   }

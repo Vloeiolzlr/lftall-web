@@ -24,7 +24,7 @@ import { ListClan, mockClanList } from "./clan-list";
 import { InboxItem, mockInbox } from "./inbox";
 import { AppNotification, mockNotifications } from "./notifications";
 import { mockMyRecruits, mockRecruitClan, mockRecruitDetail, mockRecruitList, MyRecruitRow, RecruitClanBrief, RecruitDetail, RecruitFormValues, RecruitListItem } from "./clan-recruit";
-import { ClanProfile, ClanRole, ClanServer, ClanSettings, DiscordServerCheck, MOCK_DISCORD, ManageJoinRequest, mockClanProfile, mockManageRequests } from "./clans";
+import { ClanDiscordStatus, ClanProfile, ClanRole, ClanServer, ClanSettings, DiscordServerCheck, MOCK_DISCORD, ManageJoinRequest, mockClanProfile, mockManageRequests } from "./clans";
 import { ClanApplication, mockClanApplications } from "./admin-clans";
 import { ClanWarDispute, DisputeOutcome, mockDisputes } from "./admin-disputes";
 
@@ -924,10 +924,26 @@ export async function getMyManagedClan(
   }
 }
 
-/** PATCH /api/clans/{id} — 모집 설정은 운영진도, 이름·태그·소개·정기 활동은 클랜장만. 이름·태그는 월 1회 */
+/** PATCH /api/clans/{id} — 모집 설정 · 초대 링크는 운영진도, 이름·태그·소개·정기 활동은 클랜장만. 이름·태그는 월 1회 */
 export async function updateClanSettings(token: string | null, id: string, body: Partial<ClanSettings>): Promise<void> {
   if (USE_MOCK) return;
   await request<void>(`/api/clans/${id}`, { method: "PATCH", token, body: JSON.stringify(body) });
+}
+
+/** GET /api/clans/{id}/discord — 봇이 클랜 디스코드 서버에 아직 있는지 (클랜장 · 운영진, 아니면 403 → null) */
+export async function getClanDiscordStatus(token: string | null, id: string): Promise<ClanDiscordStatus | null> {
+  if (USE_MOCK) return { serverId: "1129…4471", name: "Busan Barrier 🛡", members: 38, botPresent: true };
+  try {
+    return await request<ClanDiscordStatus>(`/api/clans/${id}/discord`, { token });
+  } catch (e) {
+    if (e instanceof ApiError && (e.status === 403 || e.status === 404)) return null;
+    throw e;
+  }
+}
+
+/** 봇 다시 초대 — 서버가 클랜 서버를 미리 고른 디스코드 화면으로 보냄 → /me/clan?discord=invited | error&code=… */
+export function clanBotInviteUrl(clanId: string) {
+  return `/api/clans/discord/invite?clanId=${encodeURIComponent(clanId)}&redirect=${encodeURIComponent("/me/clan")}`;
 }
 
 /** POST /api/clans/{id}/divisions { game, server } — 클랜장만. 운영팀 심사 뒤 팀이 열려요 (그전엔 어디에도 안 보임) */

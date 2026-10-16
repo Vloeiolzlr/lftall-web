@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ApiError, USE_MOCK, cancelClanJoinRequest, decideClanJoinRequest, discordConnectUrl, leaveClan, linkDiscord, sendClanJoinRequest } from "@/lib/api";
-import { agoLabel, CLAN_ROLE_LABEL, ClanDivision, ClanMember, ClanProfile, ClanRole, ClanViewer, DivisionRecruit, divisionsOf, JoinRequest } from "@/lib/clans";
+import { agoLabel, CLAN_ROLE_LABEL, dayLabel, inviteHref, ClanDivision, ClanMember, ClanProfile, ClanRole, ClanViewer, DivisionRecruit, divisionsOf, JoinRequest } from "@/lib/clans";
 import { GAME_CONFIG } from "@/lib/games";
 import { GameTitle } from "@/lib/types";
 import { gameLogoOf } from "@/components/EntityAvatar";
@@ -77,6 +77,8 @@ export function ClanProfileView({
     me?.games?.[g] ?? (g === clan.game && me?.position && me?.tier ? [me.position, me.tier] : [GAME_CONFIG[g].positions[0], GAME_CONFIG[g].defaultMinTier]);
   const gamesOf = (m: ClanMember) => (m.games ? (Object.keys(m.games) as GameTitle[]) : [clan.game]);
   const ptOf = (m: ClanMember, g: GameTitle) => m.games?.[g] ?? [m.position, m.tier];
+  // 대전 기록 — 서버는 팀마다 최근 20경기를 내려 줌, 팀을 고르면 그 팀 경기만
+  const shownMatches = clan.matches.filter((m) => !div || (m.game ?? clan.game) === div.game);
   const asideDiv = div ?? firstOpen;
   const asideRec = recOf(asideDiv);
   const isLeader = viewer === "leader";
@@ -608,18 +610,19 @@ export function ClanProfileView({
               </>
             )}
 
-            {tab === "matches" && div && div.game !== clan.game && (
+            {tab === "matches" && shownMatches.length === 0 && (
               <div className="rounded-card border border-dashed border-hair px-4 py-9 text-center">
                 <div className="text-[17px] font-extrabold text-ink">아직 대전 기록이 없어요</div>
-                <p className="mt-1.5 text-[15px] text-dim">{div.game} 팀은 첫 클랜대전을 치르면 기록이 쌓여요.</p>
+                <p className="mt-1.5 text-[15px] text-dim">{div ? `${div.game} 팀은 ` : ""}첫 클랜대전을 치르면 기록이 쌓여요.</p>
               </div>
             )}
-            {/* TODO: 대전 기록에 game 이 오면 팀별로 거르기 — GET /api/clans/{id}/matches?game= */}
-            {tab === "matches" && (!div || div.game === clan.game) && (
+            {tab === "matches" && shownMatches.length > 0 && (
               <>
                 <div className="overflow-hidden rounded-card border border-hair bg-surface">
-                  {clan.matches.map((x, i) => {
+                  {shownMatches.map((x, i) => {
                     const w = x.result === "W";
+                    // 전체 보기에서 팀이 여럿이면 어느 팀 경기인지 같이 보여 줌
+                    const sub = [dayLabel(x.date), !div && divisions.length > 1 ? x.game ?? clan.game : null, x.note].filter(Boolean).join(" · ");
                     return (
                       <div
                         key={x.matchId}
@@ -638,13 +641,11 @@ export function ClanProfileView({
                             <span className="text-[15px] font-bold text-ink">{x.opponent.name}</span>
                             <span className="rounded-badge border border-hair px-1.5 text-[13px] font-semibold text-dim">{x.kind}</span>
                           </div>
-                          <div className="tabular mt-0.5 text-[13px] text-dim">
-                            {x.date} · {x.note ?? "—"}
-                          </div>
+                          <div className="tabular mt-0.5 text-[13px] text-dim">{sub}</div>
                         </div>
                         <span className="tabular text-[17px] font-extrabold text-ink">{x.score}</span>
                         <span className={`tabular min-w-[52px] text-right text-[15px] font-extrabold ${w ? "text-accent" : "text-danger"}`}>
-                          {x.ratingDelta > 0 ? `+${x.ratingDelta}` : `−${Math.abs(x.ratingDelta)}`}
+                          {x.ratingDelta > 0 ? `+${x.ratingDelta}` : x.ratingDelta < 0 ? `−${Math.abs(x.ratingDelta)}` : "0"}
                         </span>
                       </div>
                     );
@@ -663,12 +664,20 @@ export function ClanProfileView({
                       ["정기 활동", clan.schedule, false],
                       ["음성 채널", clan.voice, false],
                       ["클랜장", clan.leaderName, false],
-                      ["디스코드", isMember && clan.discordInvite ? clan.discordInvite : "가입하면 보여요", isMember],
+                      ["디스코드", isMember ? clan.discordInvite || "클랜장이 아직 초대 링크를 등록하지 않았어요" : "가입하면 보여요", isMember && !!clan.discordInvite],
                     ] as const
                   ).map(([k, v, hl]) => (
                     <div key={k} className="flex gap-3 border-b border-hair py-3">
                       <dt className="w-[84px] flex-none text-[13px] text-dim">{k}</dt>
-                      <dd className={`text-[15px] font-semibold ${hl ? "text-accent" : k === "디스코드" ? "text-dim" : "text-ink"}`}>{v}</dd>
+                      <dd className={`min-w-0 break-all text-[15px] font-semibold ${hl ? "text-accent" : k === "디스코드" ? "text-dim" : "text-ink"}`}>
+                        {k === "디스코드" && hl ? (
+                          <a href={inviteHref(v)} target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">
+                            {v}
+                          </a>
+                        ) : (
+                          v
+                        )}
+                      </dd>
                     </div>
                   ))}
                 </dl>
