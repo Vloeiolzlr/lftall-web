@@ -118,7 +118,7 @@ export function PostingDetail({
       {/* 데모용 뷰 스위치 — 목업에서만 보입니다 */}
       {!viewer && (
       <div className="border-b border-hair bg-surface">
-        <div className="mx-auto flex max-w-[1280px] flex-wrap items-center gap-3 px-6 py-2.5">
+        <div className="mx-auto flex max-w-[1280px] flex-wrap items-center gap-3 px-4 py-2.5 sm:px-6">
           <span className="text-[13px] text-dim">데모 · 보는 사람</span>
           <div className="flex flex-wrap gap-1 rounded-control bg-surface-2 p-1">
             {DEMO_VIEWS.map((o) => (
@@ -181,8 +181,8 @@ export function PostingDetail({
           className="pointer-events-none absolute inset-0"
           style={glow("40% 120% at 8% 0%", "35% 100% at 92% 100%")}
         />
-        <div className="relative mx-auto w-full max-w-[1280px] px-6 pb-9 pt-6">
-          <nav data-enter="0" className="mb-6 flex items-center gap-2 text-[13px] text-dim">
+        <div className="relative mx-auto w-full max-w-[1280px] px-4 pb-7 pt-5 sm:px-6 sm:pb-9 sm:pt-6">
+          <nav data-enter="0" className="mb-4 flex flex-wrap items-center gap-2 text-[13px] text-dim sm:mb-6">
             <Link href="/postings" className="text-dim transition-colors duration-200 ease-lfall hover:text-accent">
               구인공고
             </Link>
@@ -196,8 +196,8 @@ export function PostingDetail({
             </Link>
           </nav>
 
-          <div className="flex flex-wrap items-start gap-5">
-            <EntityAvatar data-enter-pop="1" className="flex h-16 w-16 flex-none items-center justify-center rounded-card border border-hair bg-surface text-[15px] font-bold text-dim shadow-card dark:shadow-card-dark" src={org.logoUrl} game={posting.gameTitle} fallback={initials} />
+          <div className="flex flex-wrap items-start gap-4 sm:gap-5">
+            <EntityAvatar data-enter-pop="1" className="flex h-12 w-12 flex-none items-center justify-center rounded-card sm:h-16 sm:w-16 border border-hair bg-surface text-[15px] font-bold text-dim shadow-card dark:shadow-card-dark" src={org.logoUrl} game={posting.gameTitle} fallback={initials} />
             <div className="min-w-0 flex-[1_1_480px]">
               <div data-enter="1" className="mb-2 flex flex-wrap items-center gap-2">
                 <Link
@@ -212,7 +212,7 @@ export function PostingDetail({
                   </span>
                 )}
               </div>
-              <h1 data-enter="2" className="text-[32px] font-extrabold leading-[1.25] tracking-tighter text-ink [text-wrap:pretty]">
+              <h1 data-enter="2" className="text-[24px] font-extrabold leading-[1.3] tracking-tighter sm:text-[32px] sm:leading-[1.25] text-ink [text-wrap:pretty]">
                 {posting.title}
               </h1>
               <div data-enter-group="3" className="mt-3.5 flex flex-wrap gap-1.5">
@@ -230,7 +230,7 @@ export function PostingDetail({
                 <span className="inline-flex items-center rounded-badge border border-hair bg-surface px-2.5 py-1 text-[13px] font-semibold text-dim">{posting.employmentType}</span>
               </div>
             </div>
-            <div data-enter-right="4" className="ml-auto flex flex-none flex-col items-end gap-2 text-right">
+            <div data-enter-right="4" className="flex w-full flex-wrap items-center gap-2 sm:ml-auto sm:w-auto sm:flex-none sm:flex-col sm:items-end sm:text-right">
               <Badge tone={ddayTone[dday.tone]} className="!px-3 !py-1.5 !text-[15px] !font-bold">
                 {dday.label}
               </Badge>
@@ -249,22 +249,22 @@ export function PostingDetail({
         </div>
       </section>
 
-      <main className="mx-auto w-full max-w-[1280px] px-6 pb-24 pt-7">
-        <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,336px)]">
+      <main className="mx-auto w-full max-w-[1280px] px-4 pb-24 pt-5 sm:px-6 sm:pt-7">
+        <div className="grid items-start gap-6 sm:gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,336px)]">
           <div className="grid min-w-0 gap-5">
-            <section className="rounded-card border border-hair bg-surface p-6 shadow-card dark:shadow-card-dark">
+            <section className="rounded-card border border-hair bg-surface p-5 shadow-card dark:shadow-card-dark sm:p-6">
               <h2 className="mb-4 text-[17px] font-bold tracking-tight text-ink">모집 조건</h2>
               <dl className="grid border-t border-hair sm:grid-cols-2">
                 {specs.map((s) => (
                   <div key={s.label} className="flex items-baseline gap-3 border-b border-hair py-3">
-                    <dt className="w-24 flex-none text-[13px] text-dim">{s.label}</dt>
+                    <dt className="w-20 flex-none text-[13px] text-dim sm:w-24">{s.label}</dt>
                     <dd className="m-0 text-[15px] font-semibold text-ink">{s.value}</dd>
                   </div>
                 ))}
               </dl>
             </section>
 
-            <section className="rounded-card border border-hair bg-surface p-6 shadow-card dark:shadow-card-dark">
+            <section className="rounded-card border border-hair bg-surface p-5 shadow-card dark:shadow-card-dark sm:p-6">
               <h2 className="mb-3.5 text-[17px] font-bold tracking-tight text-ink">상세 설명</h2>
               <div className="grid gap-[18px]">
                 {posting.sections.map((b, i) => (
@@ -335,6 +335,8 @@ export function PostingDetail({
 
           <aside data-enter-rise="5" className="grid min-w-0 gap-4 lg:sticky lg:top-[88px]">
             {!ownerView && (
+              // id="apply": 좁은 화면 바닥 띠의 버튼이 여기로 스크롤합니다
+              <div id="apply" className="scroll-mt-[88px]">
               <ApplyCard
                 postingId={posting.postingId}
                 postingTitle={posting.title}
@@ -357,6 +359,7 @@ export function PostingDetail({
                   }
                 }}
               />
+              </div>
             )}
 
             {ownerView && (
@@ -463,10 +466,10 @@ export function PostingDetail({
         </div>
 
         {similar.length > 0 && (
-          <section className="mt-12 border-t border-hair pt-8">
+          <section className="mt-10 border-t border-hair pt-7 sm:mt-12 sm:pt-8">
             <div className="mb-4 flex flex-wrap items-end gap-3">
               <div>
-                <h2 className="text-[26px] font-extrabold tracking-tight text-ink">비슷한 공고</h2>
+                <h2 className="text-[22px] font-extrabold tracking-tight text-ink sm:text-[26px]">비슷한 공고</h2>
                 <p className="mt-1.5 text-[15px] text-dim">
                   {posting.gameTitle} · {posting.position} 포지션을 모집 중인 다른 구단입니다.
                 </p>
@@ -518,6 +521,27 @@ export function PostingDetail({
           </section>
         )}
       </main>
+      {/* 좁은 화면(1024px 미만)은 지원 카드가 본문 아래에 있어서, 바닥에 바로가기 띠를 붙입니다 */}
+      {!ownerView && (
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-hair bg-bg px-4 py-3 lg:hidden">
+          {/* 띠 높이만큼 페이지 바닥(푸터)을 올려 가려지지 않게 합니다 */}
+          <style>{"@media (max-width: 1023px) { body { padding-bottom: 68px; } }"}</style>
+          <div className="mx-auto flex max-w-[1280px] items-center gap-3">
+            <Badge tone={ddayTone[dday.tone]} className="flex-none">
+              {dday.label}
+            </Badge>
+            <span className="min-w-0 flex-1 truncate text-[13px] text-dim">{org.name}</span>
+            <button
+              type="button"
+              onClick={() => document.getElementById("apply")?.scrollIntoView({ behavior: "smooth", block: "start" })}
+              className="inline-flex h-11 flex-none items-center rounded-control bg-accent-fill px-5 text-[15px] font-bold text-accent-fill-ink"
+            >
+              {demoView === "PLAYER" && applied ? "지원 내역 보기" : closed || dday.tone === "closed" ? "마감 안내 보기" : "지원하기"}
+            </button>
+          </div>
+        </div>
+      )}
+
       {applyOpen && (
         <ApplyDialog
           posting={posting}
@@ -541,7 +565,7 @@ export function PostingDetail({
       )}
 
       {toast && (
-        <div role="status" className="fixed bottom-7 left-1/2 z-[70] -translate-x-1/2">
+        <div role="status" className="fixed bottom-24 left-1/2 z-[70] -translate-x-1/2 lg:bottom-7">
           <div
             className="flex items-center gap-2 rounded-control bg-ink px-4 py-3 text-[15px] font-semibold text-bg shadow-[0_12px_32px_rgba(16,16,16,.25)]"
             style={{ animation: "lf-fade-a .25s cubic-bezier(0.4,0,0.2,1) both" }}

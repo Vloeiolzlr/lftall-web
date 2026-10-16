@@ -71,7 +71,7 @@ export function OrgProfileView({
     <>
       {!viewer && (
       <div className="border-b border-hair bg-surface">
-        <div className="mx-auto flex max-w-[1280px] flex-wrap items-center gap-3 px-6 py-2.5">
+        <div className="mx-auto flex max-w-[1280px] flex-wrap items-center gap-3 px-4 py-2.5 sm:px-6">
           <span className="text-[13px] text-dim">데모 · 보는 사람</span>
           <div className="flex gap-1 rounded-control bg-surface-2 p-1">
             {DEMO_VIEWS.map((o) => (
@@ -108,7 +108,7 @@ export function OrgProfileView({
           className="pointer-events-none absolute inset-0"
           style={glow("40% 120% at 8% 0%", "35% 100% at 92% 100%")}
         />
-        <div className="relative mx-auto w-full max-w-[1280px] px-6 pb-9 pt-6">
+        <div className="relative mx-auto w-full max-w-[1280px] px-4 pb-7 pt-5 sm:px-6 sm:pb-9 sm:pt-6">
           <nav data-enter="0" className="mb-6 flex items-center gap-2 text-[13px] text-dim">
             <Link href="/orgs" className="text-dim transition-colors duration-200 ease-lfall hover:text-accent">
               구단 찾기
@@ -117,12 +117,12 @@ export function OrgProfileView({
             <span className="text-ink">{org.name}</span>
           </nav>
 
-          <div className="flex flex-wrap items-start gap-6">
-            <EntityAvatar data-enter-pop="1" className="tabular flex h-28 w-28 flex-none items-center justify-center rounded-card border border-hair bg-surface text-[26px] font-bold text-dim shadow-card dark:shadow-card-dark" src={org.logoUrl} game={org.gameTitle} fallback={org.name.slice(0, 3).toUpperCase()} />
+          <div className="flex flex-wrap items-start gap-4 sm:gap-6">
+            <EntityAvatar data-enter-pop="1" className="tabular flex h-20 w-20 flex-none items-center justify-center rounded-card border border-hair bg-surface text-[20px] sm:h-28 sm:w-28 sm:text-[26px] font-bold text-dim shadow-card dark:shadow-card-dark" src={org.logoUrl} game={org.gameTitle} fallback={org.name.slice(0, 3).toUpperCase()} />
 
-            <div className="min-w-[260px] flex-[1_1_440px]">
+            <div className="min-w-0 flex-[1_1_440px]">
               <div data-enter="1.5" className="flex flex-wrap items-center gap-2">
-                <h1 className="text-[32px] font-extrabold tracking-tighter text-ink">{org.name}</h1>
+                <h1 className="text-[26px] font-extrabold tracking-tighter text-ink sm:text-[32px]">{org.name}</h1>
                 {org.verified && (
                   <span className="inline-flex items-center rounded-badge bg-accent-soft px-2.5 py-1 text-[13px] font-semibold text-accent">
                     인증 구단
@@ -147,7 +147,7 @@ export function OrgProfileView({
               </div>
             </div>
 
-            <div data-enter-right="5" className="grid min-w-[200px] gap-2">
+            <div data-enter-right="5" className="grid w-full gap-2 sm:w-auto sm:min-w-[200px]">
               {owner ? (
                 <>
                   <Link
@@ -180,7 +180,7 @@ export function OrgProfileView({
         </div>
       </section>
 
-      <main className="mx-auto w-full max-w-[1280px] px-6 pb-24 pt-7">
+      <main className="mx-auto w-full max-w-[1280px] px-4 pb-24 pt-5 sm:px-6 sm:pt-7">
         <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,336px)]">
           <div className="grid min-w-0 gap-5">
             <section
@@ -259,7 +259,7 @@ export function OrgProfileView({
                   );
                 })
               ) : (
-                <div className="px-6 py-12 text-center">
+                <div className="px-5 py-10 text-center sm:px-6 sm:py-12">
                   <div className="text-[17px] font-bold text-ink">
                     {tab === "CLOSED" ? "마감된 공고가 없습니다" : "진행 중인 공고가 없습니다"}
                   </div>
@@ -272,7 +272,7 @@ export function OrgProfileView({
               )}
             </section>
 
-            <section className="rounded-card border border-hair bg-surface p-6 shadow-card dark:shadow-card-dark">
+            <section className="rounded-card border border-hair bg-surface p-5 shadow-card dark:shadow-card-dark sm:p-6">
               <h2 className="mb-3.5 text-[17px] font-bold tracking-tight text-ink">구단 소개</h2>
               {org.sections.map((sec) => (
                 <div key={sec.heading} className="mb-[18px] last:mb-0">

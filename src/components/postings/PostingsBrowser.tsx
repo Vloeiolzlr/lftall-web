@@ -50,6 +50,8 @@ export function PostingsBrowser({
   const [pending, startTransition] = useTransition();
   const [f, setF] = useState<PostingFilters>(initialFilters);
   const [warnGame, setWarnGame] = useState(false);
+  // 좁은 화면(1024px 미만)에서 필터 칸 열림 여부 — 넓은 화면은 늘 보입니다
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   const patch = (next: Partial<PostingFilters>) => {
     setWarnGame(false);
@@ -111,13 +113,13 @@ export function PostingsBrowser({
           className="pointer-events-none absolute inset-0"
           style={glow("40% 120% at 8% 0%", "35% 100% at 92% 100%")}
         />
-        <div className="relative mx-auto w-full max-w-[1280px] px-6 pt-10">
-          <div className="mb-7 flex flex-wrap items-end gap-4">
+        <div className="relative mx-auto w-full max-w-[1280px] px-4 pt-7 sm:px-6 sm:pt-10">
+          <div className="mb-5 flex flex-wrap items-end gap-4 sm:mb-7">
             <div>
               <span className="inline-flex items-center rounded-badge bg-accent-soft px-2.5 py-1 text-[13px] font-semibold text-accent">
                 {isStaff ? "코칭스태프 채용" : "선수 모집"}
               </span>
-              <h1 className="mt-3 text-[32px] font-extrabold tracking-tighter text-ink">구인공고</h1>
+              <h1 className="mt-3 text-[26px] font-extrabold sm:text-[32px] tracking-tighter text-ink">구인공고</h1>
               <p className="mt-1.5 text-[15px] text-dim">게임·포지션·지역·고용형태로 좁혀보세요.</p>
             </div>
             <Link
@@ -132,7 +134,7 @@ export function PostingsBrowser({
             </Link>
           </div>
 
-          <div className="flex flex-wrap gap-6">
+          <div className="flex flex-wrap gap-x-5 gap-y-1 sm:gap-x-6">
             {levelCounts.map((l) => {
               const active = f.level === l.value;
               return (
@@ -140,7 +142,7 @@ export function PostingsBrowser({
                   key={l.value}
                   type="button"
                   onClick={() => patch({ level: l.value as "all" | PostingLevel })}
-                  className={`relative inline-flex items-center gap-2 pb-3 text-[17px] tracking-tight transition-colors duration-200 ease-lfall ${
+                  className={`relative inline-flex items-center gap-2 pb-3 text-[16px] tracking-tight sm:text-[17px] transition-colors duration-200 ease-lfall ${
                     active ? "font-bold text-accent" : "font-medium text-dim"
                   }`}
                 >
@@ -164,11 +166,25 @@ export function PostingsBrowser({
         </div>
       </section>
 
-      <main className="mx-auto w-full max-w-[1280px] px-6 pb-24 pt-5">
-        {/* 넓으면 사이드바 248px + 목록, 좁으면 위아래로 쌓입니다 */}
-        <div className="flex flex-wrap items-start gap-6">
+      <main className="mx-auto w-full max-w-[1280px] px-4 pb-24 pt-5 sm:px-6">
+        {/* 넓으면(lg) 사이드바 248px + 목록, 좁으면 필터를 접어 두고 버튼으로 엽니다 */}
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-6">
+          <button
+            type="button"
+            onClick={() => setFiltersOpen((o) => !o)}
+            aria-expanded={filtersOpen}
+            className="flex h-11 items-center gap-2 rounded-control border border-hair bg-surface px-4 text-[15px] font-semibold text-ink lg:hidden"
+          >
+            필터
+            {hasActiveFilters(f) && (
+              <span className="rounded-badge bg-accent-soft px-1.5 py-0.5 text-[12px] font-semibold text-accent">적용 중</span>
+            )}
+            <span className="ml-auto text-[13px] text-dim">{filtersOpen ? "접기 ▲" : "펼치기 ▼"}</span>
+          </button>
           {/* z-20: 스크롤해도 붙어 있는 사이드바의 드롭다운이 목록 위로 열리도록 */}
-          <aside className="sticky top-[88px] z-20 grid flex-[1_1_248px] gap-5 rounded-card border border-hair bg-surface p-[18px] shadow-card dark:shadow-card-dark">
+          <aside
+            className={`${filtersOpen ? "grid" : "hidden"} relative z-20 gap-5 lg:sticky lg:top-[88px] lg:grid lg:w-[248px] lg:flex-none rounded-card border border-hair bg-surface p-[18px] shadow-card dark:shadow-card-dark`}
+          >
             <div className="flex items-center gap-2">
               <strong className="text-[17px] font-bold text-ink">필터</strong>
               {hasActiveFilters(f) && (
@@ -291,7 +307,7 @@ export function PostingsBrowser({
             </div>
           </aside>
 
-          <div className="min-w-0 flex-[999_1_560px]">
+          <div className="min-w-0 flex-1">
             <input
               type="search"
               value={f.query}
@@ -346,11 +362,11 @@ export function PostingsBrowser({
                 })}
               </div>
             ) : (
-              <div className="rounded-card border border-hair bg-surface p-14 text-center shadow-card dark:shadow-card-dark">
+              <div className="rounded-card border border-hair bg-surface px-5 py-10 text-center sm:p-14 shadow-card dark:shadow-card-dark">
                 <span className="inline-flex rounded-badge border border-hair bg-surface-2 px-2.5 py-1 text-[13px] font-semibold text-dim">
                   0 RESULTS
                 </span>
-                <h2 className="mt-4 text-[26px] font-bold text-ink">조건에 맞는 공고가 없습니다</h2>
+                <h2 className="mt-4 text-[22px] font-bold text-ink sm:text-[26px]">조건에 맞는 공고가 없습니다</h2>
                 <p className="mx-auto mt-2 max-w-[44ch] text-[15px] leading-relaxed text-dim">
                   {f.query.trim()
                     ? `“${f.query.trim()}” 검색 결과가 없습니다. 다른 키워드로 찾거나 필터를 넓혀보세요.`

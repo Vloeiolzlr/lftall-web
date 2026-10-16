@@ -134,7 +134,7 @@ export function PlayerProfileView({
       {/* 데모용 뷰 스위치 — 목업 모드에만 */}
       {!viewer && (
       <div className="border-b border-hair bg-surface">
-        <div className="mx-auto flex max-w-[1280px] flex-wrap items-center gap-3 px-6 py-2.5">
+        <div className="mx-auto flex max-w-[1280px] flex-wrap items-center gap-3 px-4 py-2.5 sm:px-6">
           <span className="text-[13px] text-dim">데모 · 보는 사람</span>
           <div className="flex gap-1 rounded-control bg-surface-2 p-1">
             {DEMO_VIEWS.map((o) => (
@@ -171,8 +171,8 @@ export function PlayerProfileView({
           className="pointer-events-none absolute inset-0"
           style={glow("40% 120% at 8% 0%", "35% 100% at 92% 100%")}
         />
-        <div className="relative mx-auto w-full max-w-[1280px] px-6 pb-9 pt-6">
-          <nav data-enter="0" className="mb-6 flex items-center gap-2 text-[13px] text-dim">
+        <div className="relative mx-auto w-full max-w-[1280px] px-4 pb-7 pt-5 sm:px-6 sm:pb-9 sm:pt-6">
+          <nav data-enter="0" className="mb-4 flex flex-wrap items-center gap-2 sm:mb-6 text-[13px] text-dim">
             <Link href="/players" className="text-dim transition-colors duration-200 ease-lfall hover:text-accent">
               선수 찾기
             </Link>
@@ -186,8 +186,8 @@ export function PlayerProfileView({
             </Link>
           </nav>
 
-          <div className="flex flex-wrap items-start gap-6">
-            <div data-enter-pop="1" className="h-28 w-28 flex-none overflow-hidden rounded-card border border-hair bg-surface-2 shadow-card dark:shadow-card-dark">
+          <div className="flex flex-wrap items-start gap-4 sm:gap-6">
+            <div data-enter-pop="1" className="h-20 w-20 flex-none sm:h-28 sm:w-28 overflow-hidden rounded-card border border-hair bg-surface-2 shadow-card dark:shadow-card-dark">
               {player.avatarUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={player.avatarUrl} alt="" className="h-full w-full object-cover" />
@@ -242,7 +242,7 @@ export function PlayerProfileView({
                 )}
               </div>
 
-              <h1 data-enter="3" className="text-[32px] font-extrabold leading-[1.2] tracking-tighter text-ink">{player.nickname}</h1>
+              <h1 data-enter="3" className="text-[26px] font-extrabold leading-[1.2] tracking-tighter text-ink sm:text-[32px]">{player.nickname}</h1>
               {player.bio && (
                 <p data-enter="4" className="mt-2 max-w-[640px] text-[15px] leading-[1.7] text-dim [text-wrap:pretty]">{player.bio}</p>
               )}
@@ -264,22 +264,22 @@ export function PlayerProfileView({
         </div>
       </section>
 
-      <main className="mx-auto w-full max-w-[1280px] px-6 pb-24 pt-7">
-        <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,336px)]">
+      <main className="mx-auto w-full max-w-[1280px] px-4 pb-24 pt-5 sm:px-6 sm:pt-7">
+        <div className="grid items-start gap-6 sm:gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,336px)]">
           <div className="grid min-w-0 gap-5">
-            <section className="rounded-card border border-hair bg-surface p-6 shadow-card dark:shadow-card-dark">
+            <section className="rounded-card border border-hair bg-surface p-5 shadow-card dark:shadow-card-dark sm:p-6">
               <h2 className="mb-4 text-[17px] font-bold tracking-tight text-ink">{specsHeading}</h2>
               <dl className="grid border-t border-hair sm:grid-cols-2">
                 {specs.map((s) => (
                   <div key={s.label} className="flex items-baseline gap-3 border-b border-hair py-3">
-                    <dt className="w-24 flex-none text-[13px] text-dim">{s.label}</dt>
+                    <dt className="w-20 flex-none text-[13px] text-dim sm:w-24">{s.label}</dt>
                     <dd className="tabular m-0 text-[15px] font-semibold text-ink">{s.value}</dd>
                   </div>
                 ))}
               </dl>
             </section>
 
-            <section className="rounded-card border border-hair bg-surface p-6 shadow-card dark:shadow-card-dark">
+            <section className="rounded-card border border-hair bg-surface p-5 shadow-card dark:shadow-card-dark sm:p-6">
               <h2 className="text-[17px] font-bold tracking-tight text-ink">소속 이력</h2>
               <p className="mb-[18px] mt-1 text-[13px] text-dim">
                 최근 순 · 총 {player.teamHistory.length}팀
@@ -327,7 +327,7 @@ export function PlayerProfileView({
               </div>
             </section>
 
-            <section className="rounded-card border border-hair bg-surface p-6 shadow-card dark:shadow-card-dark">
+            <section className="rounded-card border border-hair bg-surface p-5 shadow-card dark:shadow-card-dark sm:p-6">
               <h2 className="text-[17px] font-bold tracking-tight text-ink">주요 성적</h2>
               <p className="mb-[18px] mt-1 text-[13px] text-dim">대회 · 소속 · 최종 순위</p>
               <div className="grid border-t border-hair">
@@ -353,7 +353,7 @@ export function PlayerProfileView({
               </div>
             </section>
 
-            <section className="rounded-card border border-hair bg-surface p-6 shadow-card dark:shadow-card-dark">
+            <section className="rounded-card border border-hair bg-surface p-5 shadow-card dark:shadow-card-dark sm:p-6">
               <h2 className="text-[17px] font-bold tracking-tight text-ink">하이라이트</h2>
               <p className="mb-4 mt-1 text-[13px] text-dim">스카우트가 가장 먼저 보는 항목입니다.</p>
               <div className="grid gap-3">
@@ -545,10 +545,10 @@ export function PlayerProfileView({
         </div>
 
         {similar.length > 0 && (
-          <section className="mt-12 border-t border-hair pt-8">
+          <section className="mt-10 border-t border-hair pt-7 sm:mt-12 sm:pt-8">
             <div className="mb-4 flex flex-wrap items-end gap-3">
               <div>
-                <h2 className="text-[26px] font-extrabold tracking-tight text-ink">비슷한 선수</h2>
+                <h2 className="text-[22px] font-extrabold tracking-tight text-ink sm:text-[26px]">비슷한 선수</h2>
                 <p className="mt-1.5 text-[15px] text-dim">
                   {player.gameTitle} · {crumbPosition} 포지션의 다른 선수입니다.
                 </p>
