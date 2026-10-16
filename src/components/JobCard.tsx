@@ -13,13 +13,13 @@ export function JobCard({ posting }: { posting: JobPosting }) {
   return (
     <Link
       href={`/postings/${posting.postingId}`}
-      className="flex gap-3.5 border-b border-hair p-4 transition-[background-color] duration-200 ease-lfall last:border-b-0 hover:bg-surface-2"
+      className="flex gap-3 border-b border-hair p-4 transition-[background-color] duration-200 ease-lfall last:border-b-0 hover:bg-surface-2 sm:gap-3.5"
     >
       <EntityAvatar className="flex h-11 w-11 flex-none items-center justify-center rounded-control border border-hair bg-surface-2 text-[12px] font-semibold text-dim" src={posting.org.logoUrl} game={posting.gameTitle} fallback={posting.org.name.slice(0, 3).toUpperCase()} />
 
       <span className="min-w-0 flex-1">
         <span className="mb-1 flex items-center gap-1.5">
-          <strong className="truncate text-[17px] font-bold text-ink">{posting.title}</strong>
+          <strong className="truncate text-[16px] font-bold text-ink sm:text-[17px]">{posting.title}</strong>
           {posting.org.verified && (
             <span className="flex-none rounded-badge bg-accent-soft px-1.5 py-0.5 text-[11px] font-semibold text-accent">
               인증
@@ -28,6 +28,10 @@ export function JobCard({ posting }: { posting: JobPosting }) {
         </span>
         <span className="mb-2 block text-[15px] text-dim">{posting.org.name}</span>
         <span className="flex flex-wrap gap-1.5">
+          {/* 좁은 화면(640px 미만)은 오른쪽 마감 칸을 숨기고 D-day 를 배지 줄 맨 앞에 둡니다 */}
+          <Badge tone={ddayTone[dday.tone]} className="sm:hidden">
+            {dday.label}
+          </Badge>
           <span
             className={`inline-flex items-center rounded-badge px-2.5 py-1 text-[13px] font-semibold ${
               pro ? "bg-accent-fill text-accent-fill-ink" : "border border-hair bg-surface-2 text-dim"
@@ -43,7 +47,7 @@ export function JobCard({ posting }: { posting: JobPosting }) {
         </span>
       </span>
 
-      <span className="flex flex-none flex-col items-end gap-2 text-right">
+      <span className="hidden flex-none flex-col items-end gap-2 text-right sm:flex">
         <Badge tone={ddayTone[dday.tone]}>{dday.label}</Badge>
         <span className="text-[13px] text-dim">
           {posting.deadline ? `${posting.deadline} 마감` : "#OPEN"}
