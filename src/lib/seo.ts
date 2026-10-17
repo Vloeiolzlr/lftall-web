@@ -27,6 +27,8 @@ export function pageMeta(m: {
   path: string;
   /** 프로필 사진 · 구단 로고 (없으면 대표 이미지) */
   image?: string;
+  /** image 가 가로로 긴 그림(모집 글 이미지 등)이면 큰 카드로 */
+  imageWide?: boolean;
   /** 검색에서 빼기 (덜 채운 선수 프로필 등) */
   noindex?: boolean;
 }): Metadata {
@@ -43,9 +45,9 @@ export function pageMeta(m: {
       description: m.description,
       images: m.image ? [{ url: m.image, alt: m.title }] : [DEFAULT_IMAGE],
     },
-    // 사진 · 로고는 정사각형이라 작은 카드, 대표 이미지는 큰 카드
+    // 사진 · 로고는 정사각형이라 작은 카드, 대표 이미지 · 가로 그림은 큰 카드
     twitter: {
-      card: m.image ? "summary" : "summary_large_image",
+      card: m.image && !m.imageWide ? "summary" : "summary_large_image",
       title: m.title,
       description: m.description,
       images: [m.image ?? DEFAULT_IMAGE.url],

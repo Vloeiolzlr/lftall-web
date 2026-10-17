@@ -3,8 +3,23 @@ import { OrgProfileView, OrgViewer } from "@/components/orgs/OrgProfileView";
 import { ApiError, USE_MOCK, auth, orgs } from "@/lib/api";
 import { mockOrgProfile, mockOrgPostings } from "@/lib/mock-org-profile";
 import { JobPosting, OrgProfile } from "@/lib/types";
+import { joinDot, pageMeta, snippet } from "@/lib/seo";
+import type { Metadata } from "next";
 
-export const metadata = { title: "구단 프로필 · LFTALL" };
+/** 검색 · 공유 미리보기 — 구단 이름 · 게임 · 프로/아마추어 · 지역 · 소개. 디스코드 · 이메일은 넣지 않아요 */
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const { id } = await params;
+  if (id === "me") return { title: "내 구단 · LFTALL", robots: { index: false } };
+  // 화면 본문과 같은 요청이라 Next 가 한 번만 부릅니다
+  const o = USE_MOCK ? (id === mockOrgProfile.orgId ? mockOrgProfile : null) : await orgs.get(id).catch(() => null);
+  if (!o) return { title: "구단 프로필 · LFTALL" };
+  return pageMeta({
+    title: `${o.name} · 구단 · LFTALL`,
+    description: joinDot(o.gameTitle, o.level === "PRO" ? "프로" : "아마추어", o.region, snippet(o.intro, 100)),
+    path: `/orgs/${o.orgId}`,
+    image: o.logoUrl,
+  });
+}
 
 // 서버 모드: GET /api/orgs/{id} + GET /api/orgs/{id}/postings
 // 비로그인이면 서버가 discord · email 을 빼고 줍니다. 숨긴 구단은 본인 말고 404.
