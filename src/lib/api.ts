@@ -110,6 +110,8 @@ export interface AuthTokens {
     provider?: "google" | "discord" | "email";
     /** 디스코드로 가입했거나 연결했으면 아이디 (예: haewol#2041) */
     discord?: string;
+    /** 선수 프로필 사진 · 구단 로고 주소 — 헤더 동그라미에 씀 (8-6). 없으면 글자 */
+    avatarUrl?: string;
   };
 }
 
