@@ -29,7 +29,7 @@ export function clearSession() {
   window.dispatchEvent(new Event(EVENT));
 }
 
-export type SessionUser = { role: UserRole; name: string; email: string; initial: string };
+export type SessionUser = { role: UserRole; name: string; email: string; initial: string; avatarUrl?: string };
 
 function toUser(t: AuthTokens | null): SessionUser | null {
   if (!t) return null;
@@ -40,6 +40,7 @@ function toUser(t: AuthTokens | null): SessionUser | null {
     name,
     email: t.user?.email ?? "",
     initial: t.role === "ORG" ? name.replace(/\s/g, "").slice(0, 2).toUpperCase() : name.slice(0, 1).toUpperCase(),
+    avatarUrl: t.user?.avatarUrl,
   };
 }
 

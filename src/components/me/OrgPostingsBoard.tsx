@@ -113,10 +113,7 @@ export function OrgPostingsBoard({ org, postings }: { org: OrgSummary; postings:
         />
       <div className="relative mx-auto flex w-full max-w-[1280px] flex-wrap items-end gap-4 px-4 pb-7 pt-8 sm:px-6">
         <div className="min-w-0">
-          <span className="inline-flex items-center rounded-badge bg-accent-soft px-2.5 py-1 text-[13px] font-semibold text-accent">
-            ORG 권한
-          </span>
-          <div className="mt-3 flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2.5">
             <EntityAvatar className="tabular flex h-11 w-11 flex-none items-center justify-center rounded-control border border-hair bg-surface text-[13px] font-semibold text-dim shadow-card dark:shadow-card-dark" src={org.logoUrl} game={org.gameTitles?.[0]} fallback={org.name.slice(0, 3).toUpperCase()} />
             <h1 className="text-[26px] font-extrabold tracking-tighter text-ink sm:text-[32px]">{org.name}</h1>
             {org.verified && (

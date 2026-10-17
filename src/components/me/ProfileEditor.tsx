@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { GameTitle, PlayerProfile, PostingKind, PostingLevel } from "@/lib/types";
-import { readSession } from "@/lib/session";
+import { readSession, saveSession } from "@/lib/session";
 import { ApiError, USE_MOCK, saveMyProfile, uploadFile } from "@/lib/api";
 import { CAREERS, GAMES, POSITIONS, REGIONS, STAFF_POSITIONS, TIERS, TIER_DIVS, hasTierDiv, tierText, ROLE_RANKED } from "@/lib/postings";
 import { findErrorAnchor, smoothScrollToEl } from "@/lib/scroll";
@@ -240,8 +240,8 @@ export function ProfileEditor({
     setSaveError(null);
     try {
       const token = readSession()?.accessToken ?? null;
-      const avatarUrl = avatar?.file ? await uploadFile(token, avatar.file, "AVATAR") : avatar?.url;
-      const highlightThumbUrl = thumb?.file ? await uploadFile(token, thumb.file, "HIGHLIGHT") : thumb?.url;
+      const avatarUrl = avatar?.file ? await uploadFile(token, avatar.file, "AVATAR") : (avatar?.url ?? "");
+      const highlightThumbUrl = thumb?.file ? await uploadFile(token, thumb.file, "HIGHLIGHT") : (thumb?.url ?? "");
       // 서버 PATCH 는 보낸 키만 바꿉니다. 디스코드는 연결된 계정 값이라 서버가 무시하고, 이메일 칸은 목업에만 있어요.
       // 영입 제안 받기도 이 PATCH 의 openToOffers 로 함께 저장됩니다 (따로 /offers 를 부르지 않음)
       await saveMyProfile(token, player.playerId, {
@@ -272,6 +272,9 @@ export function ProfileEditor({
         avatarUrl,
         highlightThumbUrl,
       });
+      // 헤더의 프로필 사진도 바로 바꿈 (새로고침 전까지 로그인 때 받은 사진이 남지 않게)
+      const s = readSession();
+      if (s?.user) saveSession({ ...s, user: { ...s.user, avatarUrl: avatarUrl || undefined } });
     } catch (err) {
       setSaveError(err instanceof ApiError ? err.message : "저장하지 못했어요. 잠시 후 다시 시도해 주세요");
       return;
@@ -336,10 +339,7 @@ export function ProfileEditor({
         />
       <div className="relative mx-auto flex w-full max-w-[1280px] flex-wrap items-end gap-4 px-4 pb-7 pt-8 sm:px-6">
         <div>
-          <span className="inline-flex items-center rounded-badge bg-accent-soft px-2.5 py-1 text-[13px] font-semibold text-accent">
-            PLAYER 권한
-          </span>
-          <h1 className="mt-3 text-[26px] font-extrabold tracking-tighter text-ink sm:text-[32px]">내 프로필</h1>
+          <h1 className="text-[26px] font-extrabold tracking-tighter text-ink sm:text-[32px]">내 프로필</h1>
           <p className="mt-1.5 text-[15px] text-dim">
             {isNewProfile
               ? "게임·포지션·티어·지역을 채워 저장하면 선수 찾기에 노출되고 구단 제안을 받을 수 있어요."

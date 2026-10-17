@@ -20,6 +20,13 @@ function mockApplicantCount() {
   return mockPostings.filter((p) => p.org.orgId === "o1" && applicantSummary(p.postingId).hasNew).length;
 }
 
+/** 동그라미 안: 프로필 사진 · 구단 로고가 있으면 사진, 없으면 글자 (8-6) */
+function Face({ user }: { user: SessionUser }) {
+  if (!user.avatarUrl) return <>{user.initial}</>;
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={user.avatarUrl} alt="" className="h-full w-full rounded-full object-cover" />;
+}
+
 export function UserMenu({ user }: { user: SessionUser }) {
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
@@ -106,7 +113,7 @@ export function UserMenu({ user }: { user: SessionUser }) {
         }`}
       >
         <span className="relative flex h-8 w-8 flex-none items-center justify-center rounded-full bg-accent-soft text-[13px] font-extrabold text-accent">
-          {user.initial}
+          <Face user={user} />
           {(fresh > 0 || notices > 0) && (
             <span aria-label="새 소식" className="absolute -right-px -top-px h-2.5 w-2.5 rounded-full bg-accent-fill shadow-[0_0_0_2px_var(--bg)]" />
           )}
@@ -126,7 +133,7 @@ export function UserMenu({ user }: { user: SessionUser }) {
         >
           <div className="mb-1.5 flex items-center gap-2.5 border-b border-hair px-2.5 pb-3 pt-2.5">
             <span className="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-accent-soft text-[15px] font-extrabold text-accent">
-              {user.initial}
+              <Face user={user} />
             </span>
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5">

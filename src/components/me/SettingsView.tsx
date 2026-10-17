@@ -183,10 +183,7 @@ export function SettingsView() {
   return (
     <>
       <FormTitleBand>
-        <span className="inline-flex items-center rounded-badge bg-accent-soft px-2.5 py-1 text-[13px] font-semibold text-accent">
-          {isOrg ? "ORG 권한" : "PLAYER 권한"}
-        </span>
-        <h1 className="mt-3 text-[26px] font-extrabold tracking-tighter text-ink sm:text-[32px]">설정</h1>
+        <h1 className="text-[26px] font-extrabold tracking-tighter text-ink sm:text-[32px]">설정</h1>
         <p className="mt-1.5 text-[15px] text-dim">
           알림을 어디로 받을지 정하고, 디스코드 계정을 연결합니다. 바꾼 설정은 바로 저장됩니다.
         </p>

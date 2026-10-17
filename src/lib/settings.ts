@@ -65,16 +65,16 @@ export function mockSettings(role: Exclude<UserRole, "ADMIN">, loginMethod: Logi
       loginMethod === "DISCORD"
         ? { connected: true, displayName: isOrg ? "T1 Overwatch 매니저" : "Sora", handle: isOrg ? "@t1_ow_manager" : "@sora_tank", connectedAt: "2026-09-14" }
         : { connected: false },
-    // 기본값: 신청 · 결과 · 대전 · 지원은 DM 까지 켜고, 공지 · 신고 결과는 이메일만
+    // 기본값 (서버와 같음, 8-6): 이메일은 전부 꺼짐 · 신청 · 결과 · 대전 · 지원은 DM 켬
     alerts: isOrg
-      ? { POSTING: { email: true, dm: true }, NOTICE: { email: true, dm: false }, REPORT: { email: true, dm: false } }
+      ? { POSTING: { email: false, dm: true }, NOTICE: { email: false, dm: false }, REPORT: { email: false, dm: false } }
       : {
-          APPLY: { email: true, dm: true },
-          RESULT: { email: true, dm: true },
+          APPLY: { email: false, dm: true },
+          RESULT: { email: false, dm: true },
           WAR: { email: false, dm: true },
-          POSTING: { email: true, dm: true },
-          NOTICE: { email: true, dm: false },
-          REPORT: { email: true, dm: false },
+          POSTING: { email: false, dm: true },
+          NOTICE: { email: false, dm: false },
+          REPORT: { email: false, dm: false },
         },
   };
 }
