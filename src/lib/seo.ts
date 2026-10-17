@@ -1,0 +1,55 @@
+import type { Metadata } from "next";
+import { SITE_NAME } from "./site";
+
+// 상세 화면 검색 · 공유 미리보기 메타 (8-7 SEO, #54)
+// 화면의 metadata 에 openGraph 를 넣으면 루트의 openGraph(대표 공유 이미지 포함)를 통째로 덮어써서,
+// 사진이 없을 때 쓸 대표 이미지를 여기서 다시 붙입니다. 연락처(디스코드 · 이메일 · 실명)는 넣지 않아요 (BACKEND.md 4장).
+
+/** src/app/opengraph-image.png 가 나가는 주소 */
+const DEFAULT_IMAGE = { url: "/opengraph-image.png", width: 1200, height: 630, alt: SITE_NAME };
+
+/** 줄바꿈 · 연속 공백을 정리하고 max 글자에서 자릅니다 */
+export function snippet(text: string | undefined | null, max = 120): string {
+  const t = (text ?? "").replace(/\s+/g, " ").trim();
+  return t.length > max ? `${t.slice(0, max - 1)}…` : t;
+}
+
+/** 빈 값은 빼고 " · " 로 잇습니다 */
+export function joinDot(...parts: (string | undefined | null | false)[]): string {
+  return parts.filter((p): p is string => !!p && p.trim() !== "").join(" · ");
+}
+
+export function pageMeta(m: {
+  /** 브라우저 탭 · 검색 결과 제목 (끝에 "· LFTALL" 까지 넣어서) */
+  title: string;
+  description: string;
+  /** /players/abc 처럼 사이트 안 주소 — canonical · og:url */
+  path: string;
+  /** 프로필 사진 · 구단 로고 (없으면 대표 이미지) */
+  image?: string;
+  /** 검색에서 빼기 (덜 채운 선수 프로필 등) */
+  noindex?: boolean;
+}): Metadata {
+  return {
+    title: m.title,
+    description: m.description,
+    alternates: { canonical: m.path },
+    openGraph: {
+      type: "website",
+      siteName: SITE_NAME,
+      locale: "ko_KR",
+      url: m.path,
+      title: m.title,
+      description: m.description,
+      images: m.image ? [{ url: m.image, alt: m.title }] : [DEFAULT_IMAGE],
+    },
+    // 사진 · 로고는 정사각형이라 작은 카드, 대표 이미지는 큰 카드
+    twitter: {
+      card: m.image ? "summary" : "summary_large_image",
+      title: m.title,
+      description: m.description,
+      images: [m.image ?? DEFAULT_IMAGE.url],
+    },
+    ...(m.noindex ? { robots: { index: false, follow: true } } : {}),
+  };
+}

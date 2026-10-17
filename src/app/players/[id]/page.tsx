@@ -5,8 +5,28 @@ import { mockPlayer, mockPlayerMatches } from "@/lib/mock-player";
 import { mockPlayers } from "@/lib/mock-players";
 import { pickSimilarPlayers } from "@/lib/players";
 import { PlayerProfile, PlayerSummary } from "@/lib/types";
+import { joinDot, pageMeta, snippet } from "@/lib/seo";
+import type { Metadata } from "next";
 
-export const metadata = { title: "선수 프로필 · LFTALL" };
+/** 검색 · 공유 미리보기 — 닉네임 · 게임 · 포지션 · 티어 · 지역 · 소개. 실명 · 디스코드는 넣지 않아요 */
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const { id } = await params;
+  if (id === "me") return { title: "내 프로필 · LFTALL", robots: { index: false } };
+  // 화면 본문과 같은 요청이라 Next 가 한 번만 부릅니다 (조회수도 한 번)
+  const p = USE_MOCK ? mockPlayer : await playersApi.get(id).catch(() => null);
+  if (!p) return { title: "선수 프로필 · LFTALL" };
+  const isPlayer = (p.roles ?? ["PLAYER"]).includes("PLAYER");
+  const role = isPlayer ? joinDot(p.position, p.currentTier && `${p.currentTier}${p.tierDivision ? ` ${p.tierDivision}` : ""}`) : p.staffPosition;
+  // 덜 채운 프로필(선수 찾기에 안 나오는 상태)은 검색에서 뺍니다 — 서버의 목록 노출 규칙과 같은 필수 항목
+  const incomplete = !p.gameTitle || !p.region || (isPlayer ? !p.position || !p.currentTier : !p.staffPosition);
+  return pageMeta({
+    title: `${p.nickname} · ${joinDot(p.gameTitle, isPlayer ? p.position : p.staffPosition)} · 선수 · LFTALL`,
+    description: joinDot(p.gameTitle, role, p.region, snippet(p.bio, 100)) || "LFTALL 선수 프로필",
+    path: `/players/${p.playerId}`,
+    image: p.avatarUrl,
+    noindex: incomplete,
+  });
+}
 
 export default async function PlayerPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
