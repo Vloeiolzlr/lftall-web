@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { PostingDetail, PostingViewer } from "@/components/postings/PostingDetail";
+import { PostingJsonLd } from "@/components/postings/PostingJsonLd";
 import { ApiError, auth, orgs, players as playersApi, postings as postingsApi, USE_MOCK } from "@/lib/api";
 import { mockPostings } from "@/lib/mock-data";
 import { mockPostingDetail } from "@/lib/mock-posting-detail";
@@ -130,6 +131,7 @@ export default async function PostingPage({ params }: { params: Promise<{ id: st
   return (
     <>
       <PostingDetail posting={posting} similar={similar} viewer={viewer} />
+      <PostingJsonLd posting={posting} />
     </>
   );
 }

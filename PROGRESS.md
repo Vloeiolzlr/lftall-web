@@ -97,12 +97,13 @@
 - [x] 연락 메일을 `contact@lftall.com` 으로 (#48) — Footer · 홈 띠 배너 · 공고 목록 배너 alt · 이용약관 부칙 · 개인정보 처리방침 보호책임자 (서버 lftall-api #86, Cloudflare 메일 받기 → 같은 Gmail)
 - [x] 8-5 프론트 배포 (#50) — Vercel(Hobby, 팀 LFT ALL, 함수 지역 서울 icn1) · 환경 변수 `NEXT_PUBLIC_API_BASE_URL=https://api.lftall.com` · https://lftall.com (www 는 308 로 lftall.com) · Cloudflare DNS CNAME `@` · `www` → Vercel (회색 구름), 후원 배너 그림 8장 메일 주소 · 개인정보 처리방침 「5. 처리 위탁과 국외 이전」 · OAuth · 디스코드 이동 주소를 서버로 바로 (`apiNavUrl`)
 - [x] 8-6 첫 배포 마무리 (#52) — 프록시 뒤 실제 IP 헤더 (서버 lftall-api #90 `WEB_PROXY_KEY`) · 헤더 프로필 사진 · 오류 화면 · 약관 시행일 2026년 10월 17일 · 설정 목업 이메일 알림 기본 끔 · 프로필 사진 · 썸네일 지우기 저장 고침 · "PLAYER 권한" · "ORG 권한" 배지 6곳 삭제
+- [x] 8-7 SEO · 링크 공유 미리보기 (#54) — 사이트 주소 `NEXT_PUBLIC_SITE_URL`(비우면 https://lftall.com) · 기본 설명 · Open Graph · 트위터 카드 · 대표 공유 이미지(`app/opengraph-image.png` · `twitter-image.png`) · 구글 · 네이버 소유 확인 코드 환경 변수(`GOOGLE_SITE_VERIFICATION` · `NAVER_SITE_VERIFICATION`), `/robots.txt` · `/sitemap.xml`(고정 화면 + 선수 · 공고 · 구단 · 클랜 · 모집 글 · 공지 상세), 비공개 화면 `X-Robots-Tag: noindex`(next.config), 선수 · 공고 · 구단 · 모집 글 · 클랜 상세 제목 · 설명 · 공유 이미지(`lib/seo.ts`, 덜 채운 선수 프로필은 noindex, 연락처 · 실명 제외), 한국 · 모집 중 공고에 구글 채용 구조화 데이터(JobPosting)
 
 ## 진행 중
 - (없음)
 
 ## 다음
-- SEO (검색 노출) 작업
+- 배포 뒤: 구글 서치 콘솔 · 네이버 서치어드바이저 등록 · 사이트맵 제출 (#54 마무리, 확인 코드는 Vercel 환경 변수)
 - 배포 뒤: ESLint 설정 · 봇이 클랜 초대 링크 자동 생성 · 팀장 변경 · 한 팀에서만 빼기 · 관리자 검색 · 비슷한 공고 서버 필터
 
 ## 막힌 것 · 물어볼 것
@@ -110,5 +111,5 @@
 
 ## 마지막 작업
 - 날짜: 2026-10-17
-- 한 일: #52 8-6 첫 배포 마무리 · 조각 1 — `middleware.ts` 실제 IP 헤더 · 조각 2 — `api.ts` · `session.ts` · `UserMenu.tsx` 헤더 사진 · 조각 3 — `app/error.tsx` · `global-error.tsx` · 조각 4 — `legal.ts` 시행일 · `settings.ts` 목업 알림 · 조각 5 — `ProfileEditor.tsx` 사진 지우기 · 배지 삭제 (`SettingsView` · `OrgPostingsBoard`) · 조각 6 — 공고 등록 · 수정 · 지원자 목록 배지 삭제
-- 남은 것: 클랜 정보 탭은 클랜장만 보여서 운영진은 초대 링크를 화면에서 못 바꿈 (서버는 허용) · 공개 전 법률 검토 · 목업 전용으로 남겨 둔 것 (서버 모드에선 안 씀): 공고 상세 데모 스위치 · 로그인 목업 · 클랜 등록 디스코드 확인 데모 · 공고 숨김으로 신고를 함께 닫으면 사이드바 신고 건수는 30초 다시 읽기 때 맞춰짐 · 회원 · 공고가 200건을 넘으면 검색으로 찾아야 함 · 분쟁 판정 사유는 화면이 10자 이상을 받음 (서버는 2~500자) · 관리자 계정 "최근 처리" 는 지금 등급 · 이름으로 찾아서 바꾸기 전 기록은 빠질 수 있음 · 관리자 헤더의 통합 검색은 서버 API 없음 (그대로 둠) · 7-7 이전 남은 것 그대로 (알림 필터는 받아 둔 것 안에서 · 게시판 신청 상태 새로고침 · 레이팅 화면 계산 · 용병 출전 · 클랜 일부 기능 목업만 · 구단 폼 여러 종목 · 공고 "더 보기")
+- 한 일: #54 8-7 SEO · 조각 1 — `layout.tsx` 기본 메타 · `lib/site.ts` · 공유 이미지 2장 · `.env.local.example` · 조각 2 — `app/robots.ts` · `app/sitemap.ts` · `next.config.mjs` noindex 헤더 · 조각 3 — `lib/seo.ts` · 선수 · 공고 상세 메타 · 조각 4 — 구단 · 모집 글 · 클랜 상세 메타 · 조각 5 — `PostingJsonLd.tsx` 공고 구조화 데이터
+- 남은 것: 검색엔진 등록 · 사이트맵 제출은 배포 뒤 · 목록 화면(공고 · 선수 · 구단 등)은 제목만 있고 공유 미리보기는 사이트 대표 문구 · 아시아 · 북미 · 유럽 공고는 나라를 몰라 구조화 데이터 없음 · 클랜은 그림이 없어 대표 이미지
