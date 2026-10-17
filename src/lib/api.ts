@@ -32,6 +32,13 @@ import { ClanWarDispute, DisputeOutcome, mockDisputes } from "./admin-disputes";
 export const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "";
 export const USE_MOCK = API_BASE === "";
 
+/** 브라우저가 화면째 이동하는 주소(구글 · 디스코드 로그인, 디스코드 연결 · 봇 초대)는 프록시를 거치지 않고 서버 주소로 바로 보냅니다.
+ *  서버가 심는 중간 상태 쿠키가 api 주소에 붙어야, 디스코드 · 구글에서 api 주소로 돌아왔을 때 읽힙니다.
+ *  목업 모드(API_BASE 비움)에서는 지금처럼 같은 주소 */
+export function apiNavUrl(path: string) {
+  return `${API_BASE}${path}`;
+}
+
 export class ApiError extends Error {
   constructor(
     public status: number,
@@ -153,7 +160,7 @@ export const auth = {
     await request<void>("/api/auth/password/reset", { method: "POST", body: JSON.stringify({ token, password }) });
   },
   /** Google · Discord 로그인 시작 주소 — 끝나면 서버가 로그인 쿠키를 심고 화면으로 돌려보냅니다 */
-  oauthUrl: (provider: "google" | "discord") => `/oauth2/authorization/${provider}`,
+  oauthUrl: (provider: "google" | "discord") => apiNavUrl(`/oauth2/authorization/${provider}`),
 };
 
 /* ─────────── 관리자 로그인 · 초대 수락 ─────────── */
@@ -354,7 +361,7 @@ export async function updateAlert(token: string | null, alertId: string, channel
 
 /** 디스코드 OAuth 시작 주소 — 서버가 state 를 만들고 디스코드로 보낸 뒤 {back}?discord=connected 로 돌려보냅니다 */
 export function discordConnectUrl(back = "/me/settings") {
-  return `/api/me/discord/connect?redirect=${encodeURIComponent(back)}`;
+  return apiNavUrl(`/api/me/discord/connect?redirect=${encodeURIComponent(back)}`);
 }
 
 /** DELETE /api/me/discord — 연결 해제. 서버는 DM 알림을 모두 끄고 공개 프로필의 디스코드 연락처를 숨깁니다 */
@@ -943,7 +950,7 @@ export async function getClanDiscordStatus(token: string | null, id: string): Pr
 
 /** 봇 다시 초대 — 서버가 클랜 서버를 미리 고른 디스코드 화면으로 보냄 → /me/clan?discord=invited | error&code=… */
 export function clanBotInviteUrl(clanId: string) {
-  return `/api/clans/discord/invite?clanId=${encodeURIComponent(clanId)}&redirect=${encodeURIComponent("/me/clan")}`;
+  return apiNavUrl(`/api/clans/discord/invite?clanId=${encodeURIComponent(clanId)}&redirect=${encodeURIComponent("/me/clan")}`);
 }
 
 /** POST /api/clans/{id}/divisions { game, server } — 클랜장만. 운영팀 심사 뒤 팀이 열려요 (그전엔 어디에도 안 보임) */

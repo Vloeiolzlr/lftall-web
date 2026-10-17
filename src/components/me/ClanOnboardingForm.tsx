@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ApiError, USE_MOCK, createClan, verifyClanDiscord } from "@/lib/api";
+import { ApiError, USE_MOCK, apiNavUrl, createClan, verifyClanDiscord } from "@/lib/api";
 import {
   ASIA_OF,
   CLAN_MIN_MEMBERS,
@@ -137,7 +137,7 @@ export function ClanOnboardingForm({
     } catch {
       /* 저장이 막혀 있으면 돌아와서 다시 적기 */
     }
-    window.location.assign(`/api/clans/discord/invite?redirect=${encodeURIComponent("/me/clan/new")}`);
+    window.location.assign(apiNavUrl(`/api/clans/discord/invite?redirect=${encodeURIComponent("/me/clan/new")}`));
   };
 
   // 봇 초대에서 돌아왔을 때 — 적어 둔 내용 채우기 → 디스코드 단계 → 서버 확인
