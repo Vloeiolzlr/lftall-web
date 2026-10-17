@@ -50,10 +50,7 @@ export default async function EditPostingPage({ params }: { params: Promise<{ id
           <span>›</span>
           <span className="truncate text-ink">{posting.title}</span>
         </nav>
-        <span className="inline-flex items-center rounded-badge bg-accent-soft px-2.5 py-1 text-[13px] font-semibold text-accent">
-          ORG 권한
-        </span>
-        <h1 className="mt-3 text-[26px] font-extrabold tracking-tighter text-ink sm:text-[32px]">공고 수정</h1>
+        <h1 className="text-[26px] font-extrabold tracking-tighter text-ink sm:text-[32px]">공고 수정</h1>
         <p className="mt-1.5 text-[15px] text-dim">
           {posting.org.name} · {dayOf(posting.createdAt)} 등록
         </p>

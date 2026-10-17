@@ -59,10 +59,7 @@ export default async function ApplicantsPage({ params }: { params: Promise<{ id:
         </nav>
         <div className="flex flex-wrap items-end gap-4">
           <div className="min-w-0">
-            <span className="inline-flex items-center rounded-badge bg-accent-soft px-2.5 py-1 text-[13px] font-semibold text-accent">
-              ORG 권한
-            </span>
-            <h1 className="mt-3 text-[26px] font-extrabold tracking-tighter text-ink sm:text-[32px]">지원자 목록</h1>
+            <h1 className="text-[26px] font-extrabold tracking-tighter text-ink sm:text-[32px]">지원자 목록</h1>
             <div className="mt-3 flex flex-wrap gap-1.5">
               {tags.map((t) => (
                 <span key={t} className="inline-flex items-center rounded-badge border border-hair px-2.5 py-1 text-[13px] font-semibold text-dim" style={GLASS_BG}>
