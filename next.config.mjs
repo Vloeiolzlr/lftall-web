@@ -12,6 +12,18 @@ const nextConfig = {
   },
   // 화면(3000)으로 온 /api · /oauth2 요청을 서버로 넘깁니다.
   // 브라우저 입장에서는 같은 주소라 로그인 쿠키가 그대로 오가고, CORS 설정도 필요 없어요.
+  // 검색에 안 걸리게 할 화면 (8-7 SEO, #54) — 로그인 · 가입 · 내 정보 · 글쓰기 · 수정 · 대전 · 게시판 · 관리자
+  async headers() {
+    const noindex = [{ key: "X-Robots-Tag", value: "noindex, nofollow" }];
+    return [
+      "/login", "/signup", "/forgot", "/reset",
+      "/me/:path*", "/inbox/:path*", "/notifications/:path*",
+      "/postings/new", "/postings/:id/edit",
+      "/clans/recruit/new", "/clans/recruit/:id/edit",
+      "/clans/war/:path*", "/clans/board/:path*",
+      "/admin/:path*",
+    ].map((source) => ({ source, headers: noindex }));
+  },
   async rewrites() {
     if (!API) return [];
     return [
