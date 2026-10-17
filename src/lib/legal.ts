@@ -16,7 +16,7 @@ export interface LegalDoc {
   sections: LegalSection[];
 }
 
-export const LEGAL_EFFECTIVE = "2026년 11월 1일";
+export const LEGAL_EFFECTIVE = "2026년 10월 17일";
 
 export const TERMS: LegalDoc = {
   "title": "이용약관",
