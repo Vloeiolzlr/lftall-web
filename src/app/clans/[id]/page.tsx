@@ -4,14 +4,22 @@ import { ApiError, USE_MOCK, auth, getClanProfile, players } from "@/lib/api";
 import { ClanProfile, ClanRole, ClanViewer } from "@/lib/clans";
 import { GAME_CONFIG } from "@/lib/games";
 import { GameTitle } from "@/lib/types";
+import { joinDot, pageMeta, snippet } from "@/lib/seo";
+import type { Metadata } from "next";
 
 const VIEWERS: ClanViewer[] = ["guest", "player", "member", "leader", "org"];
 
-export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+/** 검색 · 공유 미리보기 — 클랜 이름 · 게임 · 서버 · 전적 · 소개 (클랜 그림은 없어서 대표 이미지) */
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
-  if (id === "me") return { title: "내 클랜 · LFTALL" };
-  const clan = await getClanProfile(null, id);
-  return { title: clan ? `[${clan.tag}] ${clan.name} · 클랜 · LFTALL` : "클랜 · LFTALL" };
+  if (id === "me") return { title: "내 클랜 · LFTALL", robots: { index: false } };
+  const clan = await getClanProfile(null, id).catch(() => null);
+  if (!clan) return { title: "클랜 · LFTALL" };
+  return pageMeta({
+    title: `[${clan.tag}] ${clan.name} · 클랜 · LFTALL`,
+    description: joinDot(clan.game, clan.server, `${clan.record.w}승 ${clan.record.l}패`, snippet(clan.intro || clan.about, 100)),
+    path: `/clans/${clan.clanId}`,
+  });
 }
 
 type Me = { position?: string; tier?: string; discord?: string; games?: Partial<Record<GameTitle, [string, string]>> };

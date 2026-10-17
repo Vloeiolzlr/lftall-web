@@ -7,6 +7,7 @@ import { HideOnAdmin } from "@/components/HideOnAdmin";
 import { Header } from "@/components/Header";
 import { NoticeBar } from "@/components/notices/NoticeBar";
 import { getPinnedNotice } from "@/lib/api";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/site";
 
 // Pretendard 를 우리 서버에서 직접 내려줍니다 (빌드 때 해시 파일명 + <link rel="preload"> 자동 삽입).
 // CDN dynamic-subset 은 글자 범위별 조각 파일(~90개)을 화면에 나온 글자에 맞춰 그때그때 받아서,
@@ -24,8 +25,27 @@ const pretendard = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "LFTALL — 프로게이머 채용 플랫폼",
-  description: "게임 타이틀·포지션·티어로 선수와 구단을 잇는 e스포츠 채용 플랫폼",
+  // 상대 주소(/opengraph-image.png 등)를 절대 주소로 바꿀 기준
+  metadataBase: new URL(SITE_URL),
+  title: SITE_TITLE,
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  // 링크 공유 미리보기 — 이미지는 src/app/opengraph-image.png · twitter-image.png 를 Next 가 자동으로 붙입니다
+  openGraph: {
+    type: "website",
+    siteName: SITE_NAME,
+    locale: "ko_KR",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+  },
+  twitter: { card: "summary_large_image", title: SITE_TITLE, description: SITE_DESCRIPTION },
+  // 구글 서치 콘솔 · 네이버 서치어드바이저 소유 확인 (환경 변수가 있을 때만 <meta> 가 나가요)
+  verification: {
+    google: process.env.GOOGLE_SITE_VERIFICATION || undefined,
+    other: process.env.NAVER_SITE_VERIFICATION
+      ? { "naver-site-verification": process.env.NAVER_SITE_VERIFICATION }
+      : undefined,
+  },
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {

@@ -1,0 +1,60 @@
+import type { MetadataRoute } from "next";
+import { USE_MOCK, getClanList, getPublicNotices, getRecruits, orgs, players, postings } from "@/lib/api";
+import { EMPTY_ORG_FILTERS } from "@/lib/orgs";
+import { EMPTY_FILTERS } from "@/lib/postings";
+import { SITE_URL } from "@/lib/site";
+
+// /sitemap.xml (8-7 SEO, #54) — 검색에 걸려도 되는 공개 화면만
+// 상세 주소는 서버 목록에서 받아요. 요청 때마다 새로 만들고(api.ts 는 캐시 안 씀), 서버가 안 되면 그 목록만 빼고 냅니다.
+export const dynamic = "force-dynamic";
+
+const STATIC_PATHS = ["", "/postings", "/players", "/orgs", "/clans", "/clans/ranking", "/clans/recruit", "/notices", "/terms", "/privacy"];
+const PAGE_SIZE = 50; // 서버 MAX_PAGE_SIZE
+const MAX_PAGES = 20; // 목록 하나에 최대 1000개
+
+/** 페이지를 끝까지 넘기며 모읍니다 */
+async function allPages<T>(load: (page: number) => Promise<{ content: T[]; totalElements: number }>): Promise<T[]> {
+  const out: T[] = [];
+  for (let page = 0; page < MAX_PAGES; page++) {
+    const res = await load(page);
+    out.push(...res.content);
+    if (res.content.length < PAGE_SIZE || out.length >= res.totalElements) break;
+  }
+  return out;
+}
+
+/** 실패하면 빈 목록 — 사이트맵 하나 때문에 빌드가 깨지지 않게 */
+async function safe<T>(load: () => Promise<T[]>): Promise<T[]> {
+  try {
+    return await load();
+  } catch {
+    return [];
+  }
+}
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const fixed: MetadataRoute.Sitemap = STATIC_PATHS.map((p) => ({ url: `${SITE_URL}${p}` }));
+  // 목업 모드는 가짜 주소라 고정 화면만
+  if (USE_MOCK) return fixed;
+
+  const [playerRows, playerPostings, staffPostings, orgRows, clans, recruits, notices] = await Promise.all([
+    // 선수 목록은 서버가 이미 "필수 항목을 채운 사람"만 줘요 — 덜 채운 프로필은 자연히 빠짐
+    safe(() => players.list()),
+    safe(() => allPages((page) => postings.list({ ...EMPTY_FILTERS, kind: "PLAYER" }, page, PAGE_SIZE))),
+    safe(() => allPages((page) => postings.list({ ...EMPTY_FILTERS, kind: "STAFF" }, page, PAGE_SIZE))),
+    safe(() => allPages((page) => orgs.list(EMPTY_ORG_FILTERS, page, PAGE_SIZE))),
+    safe(() => getClanList()),
+    safe(() => getRecruits()),
+    safe(() => getPublicNotices()),
+  ]);
+
+  const urls = [
+    ...new Set(playerRows.map((p) => `/players/${p.playerId}`)), // 선수 · 스태프 두 줄인 사람은 한 번만
+    ...[...playerPostings, ...staffPostings].map((p) => `/postings/${p.postingId}`),
+    ...orgRows.map((o) => `/orgs/${o.orgId}`),
+    ...clans.map((c) => `/clans/${c.clanId}`),
+    ...recruits.map((r) => `/clans/recruit/${r.recruitId}`),
+    ...notices.map((n) => `/notices/${n.noticeId}`),
+  ];
+  return [...fixed, ...urls.map((p) => ({ url: `${SITE_URL}${p}` }))];
+}

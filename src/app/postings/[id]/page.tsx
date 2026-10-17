@@ -1,12 +1,28 @@
 import { notFound } from "next/navigation";
 import { PostingDetail, PostingViewer } from "@/components/postings/PostingDetail";
+import { PostingJsonLd } from "@/components/postings/PostingJsonLd";
 import { ApiError, auth, orgs, players as playersApi, postings as postingsApi, USE_MOCK } from "@/lib/api";
 import { mockPostings } from "@/lib/mock-data";
 import { mockPostingDetail } from "@/lib/mock-posting-detail";
 import { EMPTY_FILTERS, pickSimilar } from "@/lib/postings";
 import { JobPosting, JobPostingDetail, PlayerProfile } from "@/lib/types";
+import { joinDot, pageMeta, snippet } from "@/lib/seo";
+import type { Metadata } from "next";
 
-export const metadata = { title: "공고 상세 · LFTALL" };
+/** 검색 · 공유 미리보기 — 공고 제목 · 구단 · 게임 · 포지션 · 고용 형태 · 지역 · 설명 앞부분 */
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const { id } = await params;
+  // 화면 본문과 같은 요청이라 Next 가 한 번만 부릅니다 (조회수도 한 번)
+  const p = USE_MOCK ? mockDetail(id) : await postingsApi.get(id).catch(() => null);
+  if (!p) return { title: "공고 상세 · LFTALL" };
+  const body = p.description || p.sections.map((s) => s.body ?? s.items?.join(" ") ?? "").join(" ");
+  return pageMeta({
+    title: `${p.title} · ${p.org.name} · LFTALL`,
+    description: joinDot(p.org.name, joinDot(p.gameTitle, p.position), p.employmentType, p.region, snippet(body, 100)),
+    path: `/postings/${p.postingId}`,
+    image: p.org.logoUrl,
+  });
+}
 
 // 목업: 상세 목업이 있는 공고는 그 값을, 나머지는 목록 항목으로 상세 모양을 채웁니다.
 function mockDetail(id: string): JobPostingDetail | null {
@@ -115,6 +131,7 @@ export default async function PostingPage({ params }: { params: Promise<{ id: st
   return (
     <>
       <PostingDetail posting={posting} similar={similar} viewer={viewer} />
+      <PostingJsonLd posting={posting} />
     </>
   );
 }
