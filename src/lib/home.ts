@@ -35,7 +35,7 @@ export const BAND_BANNERS: Banner[] = [
     srcLight: "/banners/band-sponsor-light.png",
     mobileSrc: "/banners/band-sponsor-m.png",
     mobileSrcLight: "/banners/band-sponsor-m-light.png",
-    alt: "스폰서 모집 — lftallcontact@gmail.com",
+    alt: "스폰서 모집 — contact@lftall.com",
     placeholder: "띠 배너 — 스폰서 모집",
   },
 ];
@@ -46,7 +46,7 @@ export const LIST_BANNER: Banner = {
   srcLight: "/banners/list-sponsor-light.png",
   mobileSrc: "/banners/list-sponsor-m.png",
   mobileSrcLight: "/banners/list-sponsor-m-light.png",
-  alt: "스폰서 모집 — lftallcontact@gmail.com",
+  alt: "스폰서 모집 — contact@lftall.com",
  
   placeholder: "목록 배너 — 스폰서 모집 (1200×200, 6:1)",
 };

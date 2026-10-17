@@ -43,7 +43,7 @@ export function Footer() {
         </nav>
 
         <div className="text-[13px] leading-relaxed text-dim sm:ml-auto">
-          <div>문의 · lftallcontact@gmail.com</div>
+          <div>문의 · contact@lftall.com</div>
           <div className="tabular mt-2">© 2026 LFTALL</div>
         </div>
 

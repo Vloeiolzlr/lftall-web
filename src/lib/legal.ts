@@ -149,7 +149,7 @@ export const TERMS: LegalDoc = {
       "title": "부칙 (운영자 정보)",
       "p": [
         "운영자: LFTALL 운영자",
-        "문의: lftallcontact@gmail.com"
+        "문의: contact@lftall.com"
       ]
     }
   ]
@@ -296,7 +296,7 @@ export const PRIVACY: LegalDoc = {
       "p": [
         "개인정보 처리에 관한 문의 · 불만 · 피해 구제는 아래 보호책임자에게 연락해 주세요.",
         "보호책임자: LFTALL 운영자",
-        "연락처: lftallcontact@gmail.com"
+        "연락처: contact@lftall.com"
       ]
     },
     {
