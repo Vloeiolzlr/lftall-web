@@ -568,7 +568,7 @@ export function PlayerProfileView({
                     className="flex flex-col gap-3.5 rounded-card border border-hair bg-surface p-[18px] shadow-card transition-[border-color,transform] duration-200 ease-lfall hover:-translate-y-0.5 hover:border-accent-fill dark:shadow-card-dark"
                   >
                     <div className="flex items-center gap-3">
-                      <EntityAvatar className="tabular flex h-11 w-11 flex-none items-center justify-center rounded-control border border-hair bg-surface-2 text-[15px] font-bold text-dim" game={p.gameTitle} fallback={p.nickname.slice(0, 2).toUpperCase()} />
+                      <EntityAvatar className="tabular flex h-11 w-11 flex-none items-center justify-center rounded-control border border-hair bg-surface-2 text-[15px] font-bold text-dim" src={p.avatarUrl} game={p.gameTitle} fallback={p.nickname.slice(0, 2).toUpperCase()} />
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5">
                           <strong className="truncate text-[17px] font-bold text-ink">{p.nickname}</strong>
