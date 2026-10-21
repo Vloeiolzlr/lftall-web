@@ -1,12 +1,11 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { OrgTier } from "@/lib/orgs";
+import { toOrgFormValues } from "@/lib/orgs";
 import { FormTitleBand, GLASS_BG } from "@/components/FormTitleBand";
-import { OrgOnboardingForm, OrgFormValues } from "@/components/me/OrgOnboardingForm";
+import { OrgOnboardingForm } from "@/components/me/OrgOnboardingForm";
 import { ApiError, OrgVerification, USE_MOCK, auth, orgs } from "@/lib/api";
 import { mockOrgProfile } from "@/lib/mock-org-profile";
-import { GameTitle, OrgProfile } from "@/lib/types";
-import { GAMES } from "@/lib/postings";
+import { OrgProfile } from "@/lib/types";
 
 export const metadata = { title: "구단 정보 수정 · LFTALL" };
 
@@ -32,27 +31,6 @@ async function loadOrg(mockStatus?: string): Promise<{ org: OrgProfile; verifica
   if (!summary.region) redirect("/me/org/new");
   const org = await orgs.get(summary.orgId);
   return { org, verification: summary.verification };
-}
-
-// 서버는 빈 값을 빼고 보내므로(intro · founded 등) 빈 문자열로 채웁니다
-function toFormValues(o: OrgProfile): OrgFormValues {
-  const links = o.links ?? [];
-  return {
-    name: o.name,
-    level: o.level,
-    game: (GAMES.includes(o.gameTitle) ? o.gameTitle : "all") as "all" | GameTitle,
-    // 예전 데이터(실제 리그 이름)는 프로 → 1부, 아마추어 → 아마추어로 맞춥니다
-    league: (["TIER1", "TIER2", "AMATEUR"].includes(o.league) ? o.league : o.level === "PRO" ? "TIER1" : "AMATEUR") as OrgTier,
-    region: o.region || "all",
-    founded: (o.founded ?? "").replace(/[^0-9]/g, ""),
-    intro: o.intro ?? "",
-    discord: o.discord ?? "",
-    email: o.email ?? "",
-    links: links.length > 0 ? links.map((l, i) => ({ id: i + 1, kind: l.kind, url: l.url ?? "" })) : [{ id: 1, kind: "X", url: "" }],
-    verify: "LATER",
-    verifyRef: "",
-    logoUrl: o.logoUrl,
-  };
 }
 
 export default async function EditOrgPage({
@@ -109,7 +87,7 @@ export default async function EditOrgPage({
           mode="edit"
           orgId={org.orgId}
           verifyStatus={verifyStatus}
-          initial={toFormValues(org)}
+          initial={toOrgFormValues(org)}
         />
       </main>
     </>

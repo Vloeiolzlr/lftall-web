@@ -10,7 +10,9 @@ import { ApplicationItem, mockApplications } from "./applications";
 import { AdminDashboard, AdminLevel, AdminMe, mockAdminDashboard, mockAdminMe } from "./admin";
 import { mockVerifications, VerifyRequest } from "./admin-verify";
 import { mockReports, ReportCase, ReportKind, SuspendDays } from "./admin-reports";
-import { Member, MemberRole, mockMembers, SuspendLen } from "./admin-members";
+import { Member, MemberProfile, MemberProfileEdit, MemberRole, mockMembers, SuspendLen } from "./admin-members";
+import { mockPlayer } from "./mock-player";
+import { mockOrgProfile } from "./mock-org-profile";
 import { AdminPosting, mockAdminPostings } from "./admin-postings";
 import { AdminBanner, BannerMap, BannerSlotId, mockBanners } from "./admin-banners";
 import { Banner, BannerSlot, DEFAULT_BANNERS, PublicBanner, toBanner } from "./home";
@@ -560,6 +562,25 @@ export async function warnMember(token: string | null, id: string, body: { reaso
 export async function unsuspendMember(token: string | null, id: string, memo: string): Promise<void> {
   if (USE_MOCK) return;
   await request<void>(`/api/admin/members/${id}/unsuspend`, { method: "POST", token, body: JSON.stringify({ memo }) });
+}
+
+/** GET /api/admin/members/{id}/profile — 관리자 프로필 수정 화면 초기값 (lftall-api #100). 목업은 회원 역할에 맞는 목업 프로필 */
+export async function getMemberProfile(token: string | null, id: string): Promise<MemberProfile> {
+  if (USE_MOCK) {
+    const m = mockMembers.find((x) => x.memberId === id);
+    if (!m) throw new ApiError(404, "찾을 수 없습니다", "NOT_FOUND");
+    return m.role === "ORG" ? { kind: "ORG", org: { ...mockOrgProfile, name: m.name } } : { kind: "PLAYER", player: { ...mockPlayer, nickname: m.name } };
+  }
+  return request<MemberProfile>(`/api/admin/members/${id}/profile`, { token });
+}
+
+/** PATCH /api/admin/members/{id}/profile { reason, player? | org? } — 사진 · 로고는 지우기만 (새 파일이면 400 ADMIN_IMAGE_DELETE_ONLY) */
+export async function saveMemberProfile(token: string | null, id: string, body: MemberProfileEdit): Promise<MemberProfile> {
+  if (USE_MOCK) {
+    await new Promise((r) => setTimeout(r, 400));
+    return getMemberProfile(token, id);
+  }
+  return request<MemberProfile>(`/api/admin/members/${id}/profile`, { method: "PATCH", token, body: JSON.stringify(body) });
 }
 
 /** POST /api/admin/members/{id}/withdraw — SUPER 만. 탈퇴 대기 → 30일 뒤 개인정보 삭제 */

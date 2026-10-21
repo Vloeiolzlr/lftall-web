@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { GameTitle, PlayerProfile, PostingKind, PostingLevel } from "@/lib/types";
 import { readSession, saveSession } from "@/lib/session";
-import { ApiError, USE_MOCK, saveMyProfile, uploadFile } from "@/lib/api";
+import { ApiError, USE_MOCK, saveMemberProfile, saveMyProfile, uploadFile } from "@/lib/api";
 import { CAREERS, GAMES, POSITIONS, REGIONS, STAFF_POSITIONS, TIERS, TIER_DIVS, hasTierDiv, tierText, ROLE_RANKED } from "@/lib/postings";
 import { findErrorAnchor, smoothScrollToEl } from "@/lib/scroll";
 import { firstYoutubeThumb } from "@/lib/players";
@@ -51,11 +51,16 @@ let uid = 1000;
 export function ProfileEditor({
   player,
   returnTo,
+  adminMemberId,
 }: {
   player: PlayerProfile;
   /** 공고에서 "프로필 완성하기"로 들어왔을 때 돌아갈 경로 (page.tsx 에서 검증해 넘깁니다) */
   returnTo?: string;
+  /** 관리자 모드 (lftall-api #100) — 회원 관리에서 이 회원의 프로필을 고칩니다.
+   *  저장 전에 사유를 받고, 사진은 지우기만 (새로 올리기 없음), 저장하면 회원 관리로 돌아갑니다 */
+  adminMemberId?: string;
 }) {
+  const admin = !!adminMemberId;
   const router = useRouter();
   const returnsToPosting = !!returnTo && returnTo.startsWith("/postings/");
   const [nickname, setNickname] = useState(player.nickname);
@@ -76,7 +81,8 @@ export function ProfileEditor({
   const [picks, setPicks] = useState(player.picks ?? "");
   const [region, setRegion] = useState(player.region);
   const [bio, setBio] = useState(player.bio ?? "");
-  const isNewProfile = !!player.isNew;
+  // 관리자 모드는 회원 값을 그대로 보여 줍니다 (새 프로필 기본값 · 가입 계정 채우기 안 함)
+  const isNewProfile = !!player.isNew && !admin;
   // 새 프로필은 영입 제안 받기 켜짐으로 시작합니다 — 가입 목적이 제안을 받는 것이라서
   const [openToOffers, setOpenToOffers] = useState(isNewProfile ? true : player.openToOffers);
   const [discord, setDiscord] = useState(player.discord ?? "");
@@ -116,6 +122,8 @@ export function ProfileEditor({
     touched();
   };
   const [saved, setSaved] = useState(false);
+  /** 관리자 모드 — 수정 사유 (처리 기록 · 회원 알림에 남음) */
+  const [reason, setReason] = useState("");
   const [preview, setPreview] = useState(false);
 
   const [history, setHistory] = useState<HistoryRow[]>(
@@ -234,6 +242,10 @@ export function ProfileEditor({
       setSaveError("주요 성적은 연도 · 대회 · 팀 · 결과를 모두 채워 주세요");
       return;
     }
+    if (admin && !reason.trim()) {
+      setSaveError("수정 사유를 입력해 주세요 — 처리 기록과 회원 알림에 남아요");
+      return;
+    }
     setErrors(e);
     const keys = Object.keys(e);
     if (keys.length > 0) {
@@ -249,7 +261,7 @@ export function ProfileEditor({
       const highlightThumbUrl = thumb?.file ? await uploadFile(token, thumb.file, "HIGHLIGHT") : (thumb?.url ?? "");
       // 서버 PATCH 는 보낸 키만 바꿉니다. 디스코드는 연결된 계정 값이라 서버가 무시하고, 이메일 칸은 목업에만 있어요.
       // 영입 제안 받기도 이 PATCH 의 openToOffers 로 함께 저장됩니다 (따로 /offers 를 부르지 않음)
-      await saveMyProfile(token, player.playerId, {
+      const patch = {
         nickname: nickname.trim(),
         birthYear: birthYear ? Number(birthYear) : undefined,
         level,
@@ -276,10 +288,16 @@ export function ProfileEditor({
         links: filledLinks.map(({ id: _id, ...l }) => ({ ...l, label: l.label.trim() || l.kind })),
         avatarUrl,
         highlightThumbUrl,
-      });
-      // 헤더의 프로필 사진도 바로 바꿈 (새로고침 전까지 로그인 때 받은 사진이 남지 않게)
-      const s = readSession();
-      if (s?.user) saveSession({ ...s, user: { ...s.user, avatarUrl: avatarUrl || undefined } });
+      };
+      if (adminMemberId) {
+        // 관리자 모드: 같은 칸을 관리자 주소로 (헤더 사진은 관리자 것이라 그대로)
+        await saveMemberProfile(token, adminMemberId, { reason: reason.trim(), player: patch });
+      } else {
+        await saveMyProfile(token, player.playerId, patch);
+        // 헤더의 프로필 사진도 바로 바꿈 (새로고침 전까지 로그인 때 받은 사진이 남지 않게)
+        const s = readSession();
+        if (s?.user) saveSession({ ...s, user: { ...s.user, avatarUrl: avatarUrl || undefined } });
+      }
     } catch (err) {
       setSaveError(err instanceof ApiError ? err.message : "저장하지 못했어요. 잠시 후 다시 시도해 주세요");
       return;
@@ -289,6 +307,7 @@ export function ProfileEditor({
     setSaved(true);
     // 공고에서 왔으면 저장 직후 그 공고로 돌려보냅니다 — 안내를 잠깐 보여준 뒤 이동
     if (returnTo) window.setTimeout(() => router.push(returnTo), 1200);
+    if (admin) window.setTimeout(() => router.push("/admin/members"), 1200);
   }
 
   const previewTags = [
@@ -344,9 +363,11 @@ export function ProfileEditor({
         />
       <div className="relative mx-auto flex w-full max-w-[1280px] flex-wrap items-end gap-4 px-4 pb-7 pt-8 sm:px-6">
         <div>
-          <h1 className="text-[26px] font-extrabold tracking-tighter text-ink sm:text-[32px]">내 프로필</h1>
+          <h1 className="text-[26px] font-extrabold tracking-tighter text-ink sm:text-[32px]">{admin ? "회원 프로필 수정" : "내 프로필"}</h1>
           <p className="mt-1.5 text-[15px] text-dim">
-            {isNewProfile
+            {admin
+              ? "관리자 모드 · 저장하면 처리 기록에 남고 회원에게 알림이 가요. 사진은 지우기만 할 수 있어요."
+              : isNewProfile
               ? "게임·포지션·티어·지역을 채워 저장하면 선수 찾기에 노출되고 구단 제안을 받을 수 있어요."
               : "프로필이 곧 이력서입니다. 채운 항목이 많을수록 스카우트에게 더 자주 노출됩니다."}
           </p>
@@ -392,9 +413,12 @@ export function ProfileEditor({
                   {avatar ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={avatar.url} alt="프로필 사진" className="h-full w-full object-cover" />
+                  ) : admin ? (
+                    "사진 없음"
                   ) : (
                     "사진 선택"
                   )}
+                  {!admin && (
                   <input
                     type="file"
                     accept="image/*"
@@ -404,6 +428,7 @@ export function ProfileEditor({
                       e.target.value = "";
                     }}
                   />
+                  )}
                 </label>
                 {avatar && (
                   <button
@@ -1018,6 +1043,7 @@ export function ProfileEditor({
               ) : (
                 "썸네일을 선택하세요 — 없으면 첫 영상 링크에서 자동으로 가져옵니다"
               )}
+              {!admin && (
               <input
                 type="file"
                 accept="image/*"
@@ -1027,6 +1053,7 @@ export function ProfileEditor({
                   e.target.value = "";
                 }}
               />
+              )}
             </label>
             {thumb && (
               <button
@@ -1177,7 +1204,13 @@ export function ProfileEditor({
           {saved && (
             <section className="rounded-card border border-accent-fill bg-accent-soft p-5">
               <div className="text-[15px] font-bold text-accent">
-                {returnTo ? (returnsToPosting ? "저장했어요 · 공고로 돌아가는 중…" : "저장했어요 · 돌아가는 중…") : "프로필을 저장했어요"}
+                {admin
+                  ? "저장했어요 · 회원 관리로 돌아가는 중…"
+                  : returnTo
+                    ? returnsToPosting
+                      ? "저장했어요 · 공고로 돌아가는 중…"
+                      : "저장했어요 · 돌아가는 중…"
+                    : "프로필을 저장했어요"}
               </div>
               <p className="mt-1.5 text-[13px] leading-relaxed text-accent">공개 프로필과 선수 찾기에 바로 반영돼요.</p>
               <Link
@@ -1192,6 +1225,26 @@ export function ProfileEditor({
           {saveError && (
             <section role="alert" className="rounded-card border border-danger bg-danger-soft px-5 py-4 text-[15px] font-semibold text-danger">
               {saveError}
+            </section>
+          )}
+
+          {admin && (
+            <section className="rounded-card border border-hair bg-surface p-5 shadow-card sm:p-6 dark:shadow-card-dark">
+              <label htmlFor="pe-reason" className="mb-1.5 block text-[15px] font-semibold text-ink">
+                수정 사유 <span className="text-danger">*</span>
+              </label>
+              <input
+                id="pe-reason"
+                value={reason}
+                maxLength={200}
+                onChange={(e) => {
+                  setReason(e.target.value);
+                  setSaveError(null);
+                }}
+                placeholder="예: 욕설이 들어간 닉네임 · 소개 정리"
+                className={`${inputBase} border-hair`}
+              />
+              <span className="mt-1.5 block text-[13px] text-dim">처리 기록과 회원 알림에 그대로 남아요.</span>
             </section>
           )}
 

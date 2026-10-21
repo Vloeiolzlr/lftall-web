@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ApiError, OrgVerification, saveOrg, uploadFile } from "@/lib/api";
+import { ApiError, OrgVerification, saveMemberProfile, saveOrg, uploadFile } from "@/lib/api";
 import { readSession, saveSession } from "@/lib/session";
 import { GameTitle, PostingLevel } from "@/lib/types";
 import { GAMES } from "@/lib/postings";
@@ -82,6 +82,7 @@ export function OrgOnboardingForm({
   initial,
   orgId,
   verifyStatus = "NONE",
+  adminMemberId,
 }: {
   mode?: "create" | "edit";
   /** 수정 모드의 초기값 — 저장 기준선이 되기도 합니다 */
@@ -89,7 +90,13 @@ export function OrgOnboardingForm({
   orgId?: string;
   /** GET /api/orgs/me 의 verification — 인증 · 심사 중이면 인증 칸을 막습니다 */
   verifyStatus?: OrgVerification;
+  /** 관리자 모드 (lftall-api #100, mode="edit" 와 함께) — 회원 관리에서 이 구단 정보를 고칩니다.
+   *  저장 전에 사유를 받고, 로고는 지우기만, 인증 칸은 숨김, 저장하면 회원 관리로 돌아갑니다 */
+  adminMemberId?: string;
 }) {
+  const admin = !!adminMemberId;
+  /** 관리자 모드 — 수정 사유 (처리 기록 · 회원 알림에 남음) */
+  const [reason, setReason] = useState("");
   // 인증 상태 — 심사 신청에 성공하거나 서버가 409 로 알려 주면 그 상태로 바꿉니다
   const [status, setStatus] = useState<OrgVerification>(verifyStatus);
   // 반려 뒤 다시 낼 수 없는 신청 — 서버가 409 RESUBMIT_NOT_ALLOWED 로 알려 줄 때만 압니다
@@ -243,6 +250,31 @@ export function OrgOnboardingForm({
   // 로고: 새로 고르면 업로드 주소 · 그대로면 기존 주소 · 지웠으면 "" (서버가 지움) · 원래 없으면 안 보냄
   async function persist() {
     if (busy) return;
+    if (adminMemberId) {
+      if (!reason.trim()) {
+        setSaveError("수정 사유를 입력해 주세요 — 처리 기록과 회원 알림에 남아요");
+        return;
+      }
+      setBusy(true);
+      setSaveError(null);
+      try {
+        // 로고: 그대로면 기존 주소 · 지웠으면 "" (관리자는 새로 올리지 않음). 인증 신청은 보내지 않습니다
+        const logoUrl = logo ? logo.url : saved.logoUrl ? "" : undefined;
+        await saveMemberProfile(readSession()?.accessToken ?? null, adminMemberId, {
+          reason: reason.trim(),
+          org: { ...current, links, logoUrl, verify: "LATER" },
+        });
+        setSaved({ ...current, links: cloneLinks(links), logoUrl: logoUrl || undefined });
+        setSubmitted(true);
+        window.setTimeout(() => router.push("/admin/members"), 1200);
+      } catch (e) {
+        setSaveError(e instanceof ApiError ? e.message : "저장하지 못했어요. 잠시 후 다시 시도해 주세요");
+        setSubmitted(false);
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
     const withVerify = verify !== "LATER";
     // 서류 없이 인증을 고르면 서버도 400(VERIFY_DOC_REQUIRED) — 업로드 전에 여기서 막습니다
     if (withVerify && !verifyFile) {
@@ -494,6 +526,7 @@ export function OrgOnboardingForm({
                   )}
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
+                      {!admin && (
                       <label className="relative inline-flex h-10 cursor-pointer items-center rounded-control border border-hair bg-bg px-3.5 text-[15px] font-semibold text-ink transition-[border-color] duration-200 ease-lfall hover:border-accent-fill">
                         {logo ? "다른 이미지" : "이미지 선택"}
                         <input
@@ -506,6 +539,7 @@ export function OrgOnboardingForm({
                           }}
                         />
                       </label>
+                      )}
                       {logo && (
                         <button
                           type="button"
@@ -619,7 +653,7 @@ export function OrgOnboardingForm({
           </section>
         )}
 
-        {(isEdit || step === 3) && (
+        {!admin && (isEdit || step === 3) && (
           <section
             style={isEdit ? undefined : { animation: "lf-in-a .3s cubic-bezier(0.4,0,0.2,1) backwards" }}
             className="rounded-card border border-hair bg-surface p-5 shadow-card sm:p-6 dark:shadow-card-dark"
@@ -750,13 +784,35 @@ export function OrgOnboardingForm({
         {submitted && !saveError && (
           <section role="status" className="rounded-card border border-accent-fill bg-accent-soft px-5 py-4">
             <div className="text-[15px] font-bold text-accent">
-              {isEdit
+              {admin
+                ? "저장했어요 · 회원 관리로 돌아가는 중…"
+                : isEdit
                 ? sentVerify ? "저장하고 인증 자료를 제출했어요" : "변경사항을 저장했어요"
                 : sentVerify ? "구단을 등록하고 인증을 신청했어요" : "구단을 등록했어요"}
             </div>
             <p className="mt-1 text-[13px] text-accent">
               {isEdit ? "구단 페이지에 바로 반영돼요." : !sentVerify ? "구단 관리로 이동해요." : "심사 결과는 등록한 이메일로 알려드려요. 구단 관리로 이동해요."}
             </p>
+          </section>
+        )}
+
+        {admin && (
+          <section className="rounded-card border border-hair bg-surface p-5 shadow-card sm:p-6 dark:shadow-card-dark">
+            <label htmlFor="org-reason" className="mb-1.5 block text-[15px] font-semibold text-ink">
+              수정 사유 <span className="text-danger">*</span>
+            </label>
+            <input
+              id="org-reason"
+              value={reason}
+              maxLength={200}
+              onChange={(e) => {
+                setReason(e.target.value);
+                setSaveError(null);
+              }}
+              placeholder="예: 다른 구단 사칭 이름 정리"
+              className="h-11 w-full rounded-control border border-hair bg-bg px-3 text-[15px] text-ink transition-[border-color] duration-200 ease-lfall hover:border-accent-fill"
+            />
+            <span className="mt-1.5 block text-[13px] text-dim">처리 기록과 회원 알림에 그대로 남아요.</span>
           </section>
         )}
 
@@ -793,8 +849,8 @@ export function OrgOnboardingForm({
               변경 취소
             </button>
           )}
-          <Link href="/me/org" className="ml-auto text-[13px] font-semibold text-dim">
-            {isEdit ? "구단 관리로" : "나중에 하기"}
+          <Link href={admin ? "/admin/members" : "/me/org"} className="ml-auto text-[13px] font-semibold text-dim">
+            {admin ? "회원 관리로" : isEdit ? "구단 관리로" : "나중에 하기"}
           </Link>
         </div>
       </div>
