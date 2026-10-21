@@ -8,6 +8,7 @@ import { readSession, saveSession } from "@/lib/session";
 import { ApiError, USE_MOCK, saveMyProfile, uploadFile } from "@/lib/api";
 import { CAREERS, GAMES, POSITIONS, REGIONS, STAFF_POSITIONS, TIERS, TIER_DIVS, hasTierDiv, tierText, ROLE_RANKED } from "@/lib/postings";
 import { findErrorAnchor, smoothScrollToEl } from "@/lib/scroll";
+import { firstYoutubeThumb } from "@/lib/players";
 import { Select } from "@/components/ui/Select";
 import { Toggle } from "@/components/ui/Toggle";
 import { ProfilePreviewModal } from "./ProfilePreviewModal";
@@ -181,6 +182,8 @@ export function ProfileEditor({
   const filledLinks = links.filter((l) => l.url.trim());
   // 미리보기 소속 — 현 소속으로 표시한 팀만 (없으면 무소속)
   const currentTeam = filledHistory.find((h) => h.current)?.teamName;
+  // 썸네일을 안 고르면 공개 프로필에서 첫 유튜브 영상 썸네일을 씁니다 — 여기서도 똑같이 보여 줌
+  const autoThumb = thumb ? undefined : firstYoutubeThumb(filledLinks);
 
   const checks = [
     { ok: !!nickname.trim(), label: "닉네임" },
@@ -1004,6 +1007,14 @@ export function ProfileEditor({
               {thumb ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={thumb.url} alt="하이라이트 썸네일" className="absolute inset-0 h-full w-full object-cover" />
+              ) : autoThumb ? (
+                <>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={autoThumb} alt="첫 유튜브 영상 썸네일" className="absolute inset-0 h-full w-full object-cover" />
+                  <span className="absolute bottom-2 left-2 rounded-badge bg-black/60 px-2 py-1 text-[13px] font-semibold text-white">
+                    첫 유튜브 영상에서 가져옴 · 눌러서 바꾸기
+                  </span>
+                </>
               ) : (
                 "썸네일을 선택하세요 — 없으면 첫 영상 링크에서 자동으로 가져옵니다"
               )}

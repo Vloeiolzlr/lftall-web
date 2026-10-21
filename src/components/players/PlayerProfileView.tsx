@@ -7,7 +7,7 @@ import { players as playersApi } from "@/lib/api";
 import { readSession } from "@/lib/session";
 import { glow } from "@/lib/home";
 import { PageEntrance } from "@/components/PageEntrance";
-import { EMPTY_PLAYER_FILTERS, playerQueryString } from "@/lib/players";
+import { EMPTY_PLAYER_FILTERS, firstYoutubeThumb, playerQueryString } from "@/lib/players";
 import { localDay } from "@/components/ui/DatePicker";
 import { Toggle } from "@/components/ui/Toggle";
 import { ReportButton } from "@/components/ReportButton";
@@ -94,6 +94,9 @@ export function PlayerProfileView({
     { label: "지역", value: player.region },
     { label: "나이", value: age },
   ];
+
+  // 썸네일을 안 올렸으면 첫 유튜브 영상 썸네일
+  const highlightThumb = player.highlightThumbUrl || firstYoutubeThumb(player.links);
 
   const roles = player.roles ?? ["PLAYER"];
   const isPlayer = roles.includes("PLAYER");
@@ -356,9 +359,9 @@ export function PlayerProfileView({
               <p className="mb-4 mt-1 text-[13px] text-dim">스카우트가 가장 먼저 보는 항목입니다.</p>
               <div className="grid gap-3">
                 <div className="aspect-video w-full overflow-hidden rounded-control border border-hair bg-surface-2">
-                  {player.highlightThumbUrl ? (
+                  {highlightThumb ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={player.highlightThumbUrl} alt="" className="h-full w-full object-cover" />
+                    <img src={highlightThumb} alt="" className="h-full w-full object-cover" />
                   ) : (
                     <span className="flex h-full w-full items-center justify-center text-[13px] text-dim">
                       하이라이트 썸네일

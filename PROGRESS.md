@@ -98,6 +98,7 @@
 - [x] 8-5 프론트 배포 (#50) — Vercel(Hobby, 팀 LFT ALL, 함수 지역 서울 icn1) · 환경 변수 `NEXT_PUBLIC_API_BASE_URL=https://api.lftall.com` · https://lftall.com (www 는 308 로 lftall.com) · Cloudflare DNS CNAME `@` · `www` → Vercel (회색 구름), 후원 배너 그림 8장 메일 주소 · 개인정보 처리방침 「5. 처리 위탁과 국외 이전」 · OAuth · 디스코드 이동 주소를 서버로 바로 (`apiNavUrl`)
 - [x] 8-6 첫 배포 마무리 (#52) — 프록시 뒤 실제 IP 헤더 (서버 lftall-api #90 `WEB_PROXY_KEY`) · 헤더 프로필 사진 · 오류 화면 · 약관 시행일 2026년 10월 17일 · 설정 목업 이메일 알림 기본 끔 · 프로필 사진 · 썸네일 지우기 저장 고침 · "PLAYER 권한" · "ORG 권한" 배지 6곳 삭제
 - [x] 8-7 SEO · 링크 공유 미리보기 (#54) — 사이트 주소 `NEXT_PUBLIC_SITE_URL`(비우면 https://lftall.com) · 기본 설명 · Open Graph · 트위터 카드 · 대표 공유 이미지(`app/opengraph-image.png` · `twitter-image.png`) · 구글 · 네이버 소유 확인 코드 환경 변수(`GOOGLE_SITE_VERIFICATION` · `NAVER_SITE_VERIFICATION`), `/robots.txt` · `/sitemap.xml`(고정 화면 + 선수 · 공고 · 구단 · 클랜 · 모집 글 · 공지 상세), 비공개 화면 `X-Robots-Tag: noindex`(next.config), 선수 · 공고 · 구단 · 모집 글 · 클랜 상세 제목 · 설명 · 공유 이미지(`lib/seo.ts`, 덜 채운 선수 프로필은 noindex, 연락처 · 실명 제외), 한국 · 모집 중 공고에 구글 채용 구조화 데이터(JobPosting)
+- [x] 배포 후 프로필 화면 정리 (#56) — 공개 프로필 "최고 성적" · 상단 "경력" 삭제(입력 칸이 없어 늘 비어 있던 항목), 내 프로필 "Phase 2" 안내 문구 삭제, 미리보기 소속은 현 소속 팀만(없으면 무소속), 하이라이트 썸네일을 안 올리면 첫 유튜브 링크 썸네일(`lib/players.ts` `youtubeThumbOf` · `firstYoutubeThumb`, 화면에서만 · 서버 변경 없음)
 
 ## 진행 중
 - (없음)
@@ -110,6 +111,6 @@
 - (없음)
 
 ## 마지막 작업
-- 날짜: 2026-10-17
-- 한 일: #54 8-7 SEO · 조각 1 — `layout.tsx` 기본 메타 · `lib/site.ts` · 공유 이미지 2장 · `.env.local.example` · 조각 2 — `app/robots.ts` · `app/sitemap.ts` · `next.config.mjs` noindex 헤더 · 조각 3 — `lib/seo.ts` · 선수 · 공고 상세 메타 · 조각 4 — 구단 · 모집 글 · 클랜 상세 메타 · 조각 5 — `PostingJsonLd.tsx` 공고 구조화 데이터
-- 남은 것: 검색엔진 등록 · 사이트맵 제출은 배포 뒤 · 목록 화면(공고 · 선수 · 구단 등)은 제목만 있고 공유 미리보기는 사이트 대표 문구 · 아시아 · 북미 · 유럽 공고는 나라를 몰라 구조화 데이터 없음 · 클랜은 그림이 없어 대표 이미지
+- 날짜: 2026-10-21
+- 한 일: #56 배포 후 프로필 화면 정리 · 조각 1 — `PlayerProfileView.tsx` 최고 성적 · 경력 삭제, `ProfileEditor.tsx` Phase 2 문구 삭제 · 미리보기 현 소속 팀 · 조각 2 — `lib/players.ts` 유튜브 썸네일 함수, 공개 프로필 · 내 프로필 썸네일 칸에 적용
+- 남은 것: 관리자 회원 관리 "공개 프로필" 404 · 선수 찾기 카드 사진(서버 응답 칸 추가 필요) · 무중단 배포 · 새 공고 디스코드 채널 · 방문자 수 · 지원서
