@@ -105,3 +105,33 @@ export function pickSimilarPlayers(
   const rest = pool.filter((p) => p.position !== base.position);
   return [...same, ...rest].slice(0, limit);
 }
+
+const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/;
+
+/** 유튜브 영상 주소 → 썸네일 주소. youtu.be · watch?v= · shorts · embed · live 를 알아보고, 유튜브가 아니면 undefined */
+export function youtubeThumbOf(url?: string): string | undefined {
+  if (!url) return undefined;
+  let u: URL;
+  try {
+    u = new URL(url.trim());
+  } catch {
+    return undefined;
+  }
+  const host = u.hostname.replace(/^(www|m|music)\./, "");
+  let id: string | null | undefined;
+  if (host === "youtu.be") id = u.pathname.split("/")[1];
+  else if (host === "youtube.com" || host === "youtube-nocookie.com") {
+    const [first, second] = u.pathname.split("/").filter(Boolean);
+    id = first === "watch" ? u.searchParams.get("v") : ["shorts", "embed", "live", "v"].includes(first) ? second : undefined;
+  }
+  return id && YOUTUBE_ID.test(id) ? `https://i.ytimg.com/vi/${id}/hqdefault.jpg` : undefined;
+}
+
+/** 하이라이트 썸네일을 안 올렸을 때 — 링크 중 첫 유튜브 영상의 썸네일 */
+export function firstYoutubeThumb(links: { url?: string }[]): string | undefined {
+  for (const l of links) {
+    const thumb = youtubeThumbOf(l.url);
+    if (thumb) return thumb;
+  }
+  return undefined;
+}
