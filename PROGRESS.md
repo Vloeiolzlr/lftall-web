@@ -100,6 +100,7 @@
 - [x] 8-7 SEO · 링크 공유 미리보기 (#54) — 사이트 주소 `NEXT_PUBLIC_SITE_URL`(비우면 https://lftall.com) · 기본 설명 · Open Graph · 트위터 카드 · 대표 공유 이미지(`app/opengraph-image.png` · `twitter-image.png`) · 구글 · 네이버 소유 확인 코드 환경 변수(`GOOGLE_SITE_VERIFICATION` · `NAVER_SITE_VERIFICATION`), `/robots.txt` · `/sitemap.xml`(고정 화면 + 선수 · 공고 · 구단 · 클랜 · 모집 글 · 공지 상세), 비공개 화면 `X-Robots-Tag: noindex`(next.config), 선수 · 공고 · 구단 · 모집 글 · 클랜 상세 제목 · 설명 · 공유 이미지(`lib/seo.ts`, 덜 채운 선수 프로필은 noindex, 연락처 · 실명 제외), 한국 · 모집 중 공고에 구글 채용 구조화 데이터(JobPosting)
 - [x] 배포 후 프로필 화면 정리 (#56) — 공개 프로필 "최고 성적" · 상단 "경력" 삭제(입력 칸이 없어 늘 비어 있던 항목), "Phase 2" 안내 문구 삭제(내 프로필 · 공개 프로필 연락하기 · 공고 쓰기 지원 문의 채널), 미리보기 소속은 현 소속 팀만(없으면 무소속), 하이라이트 썸네일을 안 올리면 첫 유튜브 링크 썸네일(`lib/players.ts` `youtubeThumbOf` · `firstYoutubeThumb`, 화면에서만 · 서버 변경 없음)
 - [x] 회원 관리 "공개 프로필" 404 · 선수 찾기 카드 사진 (#59) — 회원 링크를 `profileId` 로(없으면 버튼 숨김), 선수 찾기 · 비슷한 선수 카드에 `avatarUrl` (서버 lftall-api #92)
+- [x] 방문자 수 (#61) — `VisitBeacon` 이 주소가 바뀔 때마다 `POST /api/visits` (sendBeacon, 목업 · /admin 제외), 관리자 대시보드 추이 "방문자" 탭 (`Metric` 에 "visit"), 개인정보처리방침 이용 목적 · 보관 기간에 익명 방문 통계 (서버 lftall-api #98)
 
 ## 진행 중
 - (없음)
@@ -113,5 +114,5 @@
 
 ## 마지막 작업
 - 날짜: 2026-10-21
-- 한 일: #59 조각 1 — `types.ts` `PlayerSummary.avatarUrl?` · `admin-members.ts` `profileId?` · `MembersBoard.tsx` 링크 · 조각 2 — `PlayersBrowser.tsx` · `PlayerProfileView.tsx` 카드 사진
-- 남은 것: 무중단 배포 · 새 공고 디스코드 채널 · 관리자 방문자 수 · 지원서 (구글 독스 대신)
+- 한 일: #61 방문자 수 — 조각 1 `VisitBeacon.tsx` · `layout.tsx`, 조각 2 `admin.ts` · `AdminDashboard.tsx` 방문자 탭, 조각 3 `legal.ts` 익명 방문 통계 · PROGRESS
+- 남은 것: 관리자 회원 프로필 수정 (모든 칸) · 지원서 (구글 독스 대신)

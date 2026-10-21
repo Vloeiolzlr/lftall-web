@@ -6,6 +6,7 @@ import { Footer } from "@/components/Footer";
 import { HideOnAdmin } from "@/components/HideOnAdmin";
 import { Header } from "@/components/Header";
 import { NoticeBar } from "@/components/notices/NoticeBar";
+import { VisitBeacon } from "@/components/VisitBeacon";
 import { getPinnedNotice } from "@/lib/api";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/site";
 
@@ -67,6 +68,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <HideOnAdmin>
           <Footer />
         </HideOnAdmin>
+        {/* 방문자 수 — 화면을 열 때마다 서버에 알림 (관리자 화면 · 목업 제외) */}
+        <VisitBeacon />
       </body>
     </html>
   );

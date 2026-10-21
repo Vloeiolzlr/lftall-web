@@ -55,7 +55,8 @@ export const findAdminItem = (slug: string) => ADMIN_ITEMS.find((i) => i.slug ==
 
 /* ─────────── 대시보드 ─────────── */
 
-export type Metric = "signup" | "posting" | "apply";
+/** visit = 하루 방문자 수 (같은 사람은 하루 1명, lftall-api #98) */
+export type Metric = "signup" | "posting" | "apply" | "visit";
 export type AuditTone = "approve" | "reject" | "suspend" | "hide" | "banner";
 
 export interface AdminDashboard {
@@ -86,6 +87,7 @@ export const mockAdminDashboard: AdminDashboard = {
     signup: [12, 9, 14, 11, 18, 22, 16, 13, 17, 21, 19, 26, 24, 28, 15, 18, 20, 23, 19, 25, 27, 22, 30, 26, 29, 31, 24, 33, 35, 32],
     posting: [3, 2, 4, 3, 5, 6, 4, 3, 5, 4, 6, 7, 5, 8, 4, 5, 6, 5, 7, 6, 8, 7, 9, 6, 8, 10, 7, 9, 11, 9],
     apply: [21, 18, 25, 22, 30, 34, 27, 24, 31, 36, 33, 41, 38, 44, 29, 32, 37, 35, 40, 43, 39, 46, 48, 42, 47, 52, 45, 51, 56, 53],
+    visit: [140, 122, 151, 138, 176, 203, 188, 160, 172, 195, 181, 224, 210, 236, 168, 179, 192, 185, 207, 221, 199, 238, 246, 219, 233, 258, 227, 249, 271, 262],
   },
   activePostings: { value: 86, deltaPct: 6 },
   verifyQueue: [

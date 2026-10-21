@@ -16,6 +16,7 @@ const METRICS: [Metric, string, string][] = [
   ["signup", "가입", "명 가입"],
   ["posting", "공고", "건 등록"],
   ["apply", "지원", "건 지원"],
+  ["visit", "방문자", "명 방문"],
 ];
 const TONE: Record<AuditTone, string> = {
   approve: "bg-accent-soft text-accent",
@@ -123,10 +124,10 @@ export function AdminDashboard({ data }: { data: Data }) {
       <section className={`${card} px-4 py-5 sm:px-6 sm:py-[22px]`}>
         <div className="flex flex-wrap items-center gap-3">
           <h2 className={h2}>추이</h2>
-          <div className="relative grid grid-cols-[repeat(3,minmax(64px,1fr))] rounded-control bg-surface-2 p-1">
+          <div className="relative grid grid-cols-[repeat(4,minmax(64px,1fr))] rounded-control bg-surface-2 p-1">
             <span
               aria-hidden
-              className="absolute bottom-1 left-1 top-1 w-[calc((100%-8px)/3)] rounded-control bg-bg shadow-card transition-transform duration-[280ms] ease-lfall dark:shadow-card-dark"
+              className="absolute bottom-1 left-1 top-1 w-[calc((100%-8px)/4)] rounded-control bg-bg shadow-card transition-transform duration-[280ms] ease-lfall dark:shadow-card-dark"
               style={{ transform: `translateX(${mIdx * 100}%)` }}
             />
             {METRICS.map(([v, label]) => (
@@ -170,7 +171,7 @@ export function AdminDashboard({ data }: { data: Data }) {
             const last = i === vals.length - 1;
             const hot = i === (hover == null || hover >= vals.length ? vals.length - 1 : hover);
             const h = `${Math.max(4, Math.round((v / max) * 100))}%`;
-            const unit = { signup: "명 가입", posting: "건 등록", apply: "건 지원" }[metric];
+            const unit = { signup: "명 가입", posting: "건 등록", apply: "건 지원", visit: "명 방문" }[metric];
             const show = range <= 14 ? i % 2 === vals.length % 2 || last : i % 5 === 4 || last;
             // 640px 미만은 날짜 글자가 겹치니 14일은 4칸, 30일은 10칸마다만
             const showNarrow = (vals.length - 1 - i) % (range <= 14 ? 4 : 10) === 0;
