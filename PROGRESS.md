@@ -101,6 +101,7 @@
 - [x] 배포 후 프로필 화면 정리 (#56) — 공개 프로필 "최고 성적" · 상단 "경력" 삭제(입력 칸이 없어 늘 비어 있던 항목), "Phase 2" 안내 문구 삭제(내 프로필 · 공개 프로필 연락하기 · 공고 쓰기 지원 문의 채널), 미리보기 소속은 현 소속 팀만(없으면 무소속), 하이라이트 썸네일을 안 올리면 첫 유튜브 링크 썸네일(`lib/players.ts` `youtubeThumbOf` · `firstYoutubeThumb`, 화면에서만 · 서버 변경 없음)
 - [x] 회원 관리 "공개 프로필" 404 · 선수 찾기 카드 사진 (#59) — 회원 링크를 `profileId` 로(없으면 버튼 숨김), 선수 찾기 · 비슷한 선수 카드에 `avatarUrl` (서버 lftall-api #92)
 - [x] 방문자 수 (#61) — `VisitBeacon` 이 주소가 바뀔 때마다 `POST /api/visits` (sendBeacon, 목업 · /admin 제외), 관리자 대시보드 추이 "방문자" 탭 (`Metric` 에 "visit"), 개인정보처리방침 이용 목적 · 보관 기간에 익명 방문 통계 (서버 lftall-api #98)
+- [x] 관리자 회원 프로필 수정 (#63) — 회원 관리 상세 "프로필 수정" → `/admin/members/[id]/profile` 에서 회원이 쓰는 화면(`ProfileEditor` · `OrgOnboardingForm`)을 관리자 모드(`adminMemberId`)로: 사유 필수, 사진 · 로고는 지우기만, 구단 인증 칸 숨김, 저장하면 회원 관리로. 구단 폼 초기값은 `lib/orgs.ts` `toOrgFormValues` (서버 lftall-api #100)
 
 ## 진행 중
 - (없음)
@@ -114,5 +115,5 @@
 
 ## 마지막 작업
 - 날짜: 2026-10-21
-- 한 일: #61 방문자 수 — 조각 1 `VisitBeacon.tsx` · `layout.tsx`, 조각 2 `admin.ts` · `AdminDashboard.tsx` 방문자 탭, 조각 3 `legal.ts` 익명 방문 통계 · PROGRESS
-- 남은 것: 관리자 회원 프로필 수정 (모든 칸) · 지원서 (구글 독스 대신)
+- 한 일: #63 관리자 회원 프로필 수정 — 조각 1 `admin-members.ts` · `api.ts`, 조각 2 `orgs.ts` · `/me/org/edit`, 조각 3 `ProfileEditor` 관리자 모드, 조각 4 `OrgOnboardingForm` 관리자 모드, 조각 5 관리자 화면 · `MembersBoard` 버튼 · PROGRESS
+- 남은 것: 지원서 (구글 독스 대신)
