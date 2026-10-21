@@ -91,7 +91,6 @@ export function PlayerProfileView({
     ...(player.subTiers ?? []).map((x) => ({ label: `${x.position} 티어`, value: tierText(player.gameTitle, x.tier, x.division) })),
     // 비워두면 노출하지 않습니다
     ...(player.picks?.trim() ? [{ label: picksLabel, value: player.picks }] : []),
-    { label: "경력", value: player.career ?? "비공개" },
     { label: "지역", value: player.region },
     { label: "나이", value: age },
   ];
@@ -109,7 +108,6 @@ export function PlayerProfileView({
           { label: "포지션", value: player.subPositions ?? player.position },
           { label: "현재 티어", value: tierText(player.gameTitle, player.currentTier, player.tierDivision) },
           ...(player.subTiers ?? []).map((x) => ({ label: `${x.position} 티어`, value: tierText(player.gameTitle, x.tier, x.division) })),
-          { label: "최고 성적", value: player.peakTier ?? "—" },
         ]
       : []),
     ...(isStaff

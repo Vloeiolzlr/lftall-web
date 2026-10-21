@@ -179,6 +179,8 @@ export function ProfileEditor({
   const filledHistory = history.filter((h) => h.teamName.trim() && h.period.trim());
   const filledAwards = awards.filter((a) => a.event.trim() && a.result.trim());
   const filledLinks = links.filter((l) => l.url.trim());
+  // 미리보기 소속 — 현 소속으로 표시한 팀만 (없으면 무소속)
+  const currentTeam = filledHistory.find((h) => h.current)?.teamName;
 
   const checks = [
     { ok: !!nickname.trim(), label: "닉네임" },
@@ -1093,10 +1095,7 @@ export function ProfileEditor({
           </section>
 
           <section className="rounded-card border border-hair bg-surface p-5 shadow-card sm:p-6 dark:shadow-card-dark">
-            <h2 className="mb-1.5 text-[17px] font-bold tracking-tight text-ink">공개 설정 · 연락 채널</h2>
-            <p className="mb-4 text-[13px] leading-relaxed text-dim">
-              플랫폼 메시지 기능은 Phase 2입니다. 그때까지 구단이 연락할 채널을 남겨주세요.
-            </p>
+            <h2 className="mb-4 text-[17px] font-bold tracking-tight text-ink">공개 설정 · 연락 채널</h2>
 
             <Toggle
               checked={openToOffers}
@@ -1256,7 +1255,7 @@ export function ProfileEditor({
                 </div>
                 <div className="mb-2 mt-1 text-[13px] text-dim">
                   {region === "all" ? "지역 미정" : region} ·{" "}
-                  {filledHistory[0]?.teamName || "무소속"}
+                  {currentTeam || "무소속"}
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {previewTags.map((t) => (
