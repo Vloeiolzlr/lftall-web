@@ -21,7 +21,7 @@ export interface Organization {
   founded?: string;
   roster?: string;
   titles?: string;
-  /** 지원 문의 채널 (플랫폼 지원 기능은 Phase 2) */
+  /** 지원 문의 채널 */
   discord?: string;
   email?: string;
 }

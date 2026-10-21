@@ -440,7 +440,7 @@ export function PlayerProfileView({
                 <h2 className="text-[17px] font-bold text-ink">연락하기</h2>
                 <p className="mb-4 mt-2 text-[13px] leading-relaxed text-dim">
                   {openToOffers
-                    ? "플랫폼 메시지 기능은 Phase 2입니다. 아래 채널로 직접 연락하세요."
+                    ? "아래 채널로 직접 연락하세요."
                     : "이 선수는 현재 제안 받기를 닫아둔 상태입니다."}
                 </p>
                 {openToOffers ? (
