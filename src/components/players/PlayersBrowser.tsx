@@ -307,7 +307,7 @@ export function PlayersBrowser({
               className="block rounded-card border border-hair bg-surface p-4 shadow-card sm:p-[18px] transition-[border-color] duration-200 ease-lfall hover:border-accent-fill dark:shadow-card-dark"
             >
               <div className="flex items-start gap-3.5">
-                <EntityAvatar className="tabular flex h-12 w-12 flex-none items-center justify-center rounded-control border border-hair bg-surface-2 text-[15px] font-bold text-dim" game={p.gameTitle} fallback={p.nickname.slice(0, 2).toUpperCase()} />
+                <EntityAvatar className="tabular flex h-12 w-12 flex-none items-center justify-center rounded-control border border-hair bg-surface-2 text-[15px] font-bold text-dim" src={p.avatarUrl} game={p.gameTitle} fallback={p.nickname.slice(0, 2).toUpperCase()} />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5">
                     <strong className="truncate text-[17px] font-bold text-ink">{p.nickname}</strong>
