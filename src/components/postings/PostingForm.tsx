@@ -735,7 +735,7 @@ export function PostingForm({
         <section className="rounded-card border border-hair bg-surface p-5 shadow-card sm:p-6 dark:shadow-card-dark">
           <h2 className="mb-1.5 text-[17px] font-bold tracking-tight text-ink">지원 문의 채널</h2>
           <p className="mb-4 text-[13px] leading-relaxed text-dim">
-            플랫폼 지원 기능은 Phase 2입니다. 그때까지 선수가 직접 연락할 채널을 남겨주세요.
+            선수가 직접 연락할 채널을 남겨주세요.
           </p>
           <div className="grid gap-4 sm:grid-cols-2">
             {([
