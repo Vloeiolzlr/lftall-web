@@ -1,5 +1,6 @@
 // 회원 관리 — 데이터 형태 · 목업 · 안내문 템플릿
 import { adminTime } from "./admin";
+import type { OrgProfile, PlayerProfile } from "./types";
 // 실서비스: GET /api/admin/members?q=&role=&status= (최근 가입순 최대 MEMBER_LIMIT 명)
 // 시각은 모두 ISO UTC → 화면에서 adminTime() · ymd() 로 (lftall-api #45)
 
@@ -8,6 +9,20 @@ export type MemberStatus = "ACTIVE" | "SUSPENDED" | "WITHDRAWING";
 export type MemberFilter = "ALL" | MemberStatus | "EXPIRING";
 export type SuspendLen = "3" | "7" | "30" | "PERM";
 export type HistTone = "warn" | "suspend" | "release" | "neutral";
+
+/** GET · PATCH /api/admin/members/{memberId}/profile (lftall-api #100) — 회원이 보는 모양 그대로. kind 에 맞는 쪽만 옵니다 */
+export interface MemberProfile {
+  kind: MemberRole;
+  player?: PlayerProfile;
+  org?: OrgProfile;
+}
+
+/** PATCH 본문 — reason 은 처리 기록 · 회원 알림에 남습니다. player = 선수 PATCH 와 같은 칸, org = 구단 수정 폼 값 */
+export interface MemberProfileEdit {
+  reason: string;
+  player?: Record<string, unknown>;
+  org?: object;
+}
 
 export interface MemberHistory {
   /** ISO UTC */
