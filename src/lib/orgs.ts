@@ -1,5 +1,7 @@
-import { GameTitle } from "./types";
+import { GameTitle, OrgProfile } from "./types";
 import type { OrgListFilters } from "./api";
+import type { OrgFormValues } from "@/components/me/OrgOnboardingForm";
+import { GAMES } from "./postings";
 
 // 구단 온보딩 선택지의 단일 소스입니다.
 /** 소속 리그 — 실제 리그 이름은 지역·시즌마다 달라 1부 · 2부 · 아마추어로만 받습니다 (1·2부 = 프로) */
@@ -51,4 +53,26 @@ export function orgSearchParams(f: OrgListFilters) {
   if (f.level !== "all") p.set("level", f.level);
   if (f.q.trim()) p.set("q", f.q.trim());
   return p;
+}
+
+/** 구단 수정 폼 초기값 — 구단 정보 수정 (/me/org/edit) · 관리자 회원 프로필 수정이 같이 씁니다.
+ *  서버는 빈 값을 빼고 보내므로(intro · founded 등) 빈 문자열로 채웁니다 */
+export function toOrgFormValues(o: OrgProfile): OrgFormValues {
+  const links = o.links ?? [];
+  return {
+    name: o.name,
+    level: o.level,
+    game: (GAMES.includes(o.gameTitle) ? o.gameTitle : "all") as "all" | GameTitle,
+    // 예전 데이터(실제 리그 이름)는 프로 → 1부, 아마추어 → 아마추어로 맞춥니다
+    league: (["TIER1", "TIER2", "AMATEUR"].includes(o.league) ? o.league : o.level === "PRO" ? "TIER1" : "AMATEUR") as OrgTier,
+    region: o.region || "all",
+    founded: (o.founded ?? "").replace(/[^0-9]/g, ""),
+    intro: o.intro ?? "",
+    discord: o.discord ?? "",
+    email: o.email ?? "",
+    links: links.length > 0 ? links.map((l, i) => ({ id: i + 1, kind: l.kind, url: l.url ?? "" })) : [{ id: 1, kind: "X", url: "" }],
+    verify: "LATER",
+    verifyRef: "",
+    logoUrl: o.logoUrl,
+  };
 }
