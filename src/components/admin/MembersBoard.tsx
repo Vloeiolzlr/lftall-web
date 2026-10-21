@@ -428,13 +428,15 @@ export function MembersBoard({ initial, initialFilter = "ALL" }: { initial: Memb
                 </div>
                 <div className="tabular mt-1.5 text-[15px] text-dim [overflow-wrap:anywhere]">{sel.email}</div>
               </div>
+              {sel.profileId && (
               <Link
-                href={isOrg ? `/orgs/${sel.memberId}` : `/players/${sel.memberId}`}
+                href={isOrg ? `/orgs/${sel.profileId}` : `/players/${sel.profileId}`}
                 target="_blank"
                 className="inline-flex h-9 flex-none items-center justify-center rounded-control border border-hair px-3 text-[13px] font-bold text-ink transition-[border-color] duration-200 ease-lfall hover:border-accent-fill max-sm:w-full"
               >
                 {isOrg ? "구단 페이지" : "공개 프로필"} ↗
               </Link>
+              )}
             </div>
 
             <div className="grid grid-cols-1 gap-[22px] px-4 py-5 sm:px-6 sm:py-[22px]">

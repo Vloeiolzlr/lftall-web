@@ -20,6 +20,8 @@ export interface MemberHistory {
 
 export interface Member {
   memberId: string;
+  /** 공개 화면 id — 선수 /players/{id} · 구단 /orgs/{id} (lftall-api #92). 회원 id(memberId)와 다릅니다 */
+  profileId?: string;
   name: string;
   role: MemberRole;
   email: string;

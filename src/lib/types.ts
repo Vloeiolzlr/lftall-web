@@ -157,6 +157,8 @@ export interface PlayerSummary {
   /** 주요 챔피언 · 요원 · 영웅 / 스태프는 주요 업무 (선택) */
   picks?: string;
   openToOffers: boolean;
+  /** 프로필 사진 — 없으면 게임 로고 (lftall-api #92) */
+  avatarUrl?: string;
 }
 
 /** 구단 프로필 (GET /api/orgs/{id}) */
