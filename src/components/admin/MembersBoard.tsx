@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ApiError, getMembers, suspendMember, unsuspendMember, USE_MOCK, warnMember, withdrawMember } from "@/lib/api";
 import { adminTime } from "@/lib/admin";
 import {
+  alertsOf,
   HistTone,
   isExpiring,
   matchFilter,
@@ -477,7 +478,7 @@ export function MembersBoard({ initial, initialFilter = "ALL" }: { initial: Memb
                     ["가입 방식", sel.loginMethod],
                     ["디스코드", sel.discord],
                     ["회원 ID", sel.memberId.toUpperCase()],
-                    isOrg ? ["구단 인증", sel.verified ? "인증 구단" : "미인증"] : ["알림", sel.discord === "미연결" ? "이메일만" : "이메일 · 디스코드 DM"],
+                    ...(isOrg ? [["구단 인증", sel.verified ? "인증 구단" : "미인증"]] : []),
                   ].map(([k, v]) => (
                     <div key={k} className="flex gap-3 border-b border-hair py-[11px]">
                       <dt className="w-[84px] flex-none text-[13px] text-dim">{k}</dt>
@@ -485,6 +486,24 @@ export function MembersBoard({ initial, initialFilter = "ALL" }: { initial: Memb
                     </div>
                   ))}
                 </dl>
+              </section>
+
+              <section>
+                <div className="mb-2.5 flex flex-wrap items-baseline gap-2">
+                  <h3 className={h3}>알림 설정</h3>
+                  <span className="text-[13px] text-dim">
+                    {sel.discord === "미연결" ? "디스코드 미연결 — DM 은 켜져 있어도 안 가요" : "사이트 알림은 항상 가요"}
+                  </span>
+                </div>
+                <div className="grid border-t border-hair">
+                  {alertsOf(sel).map((a) => (
+                    <div key={a.id} className="flex items-center gap-3 border-b border-hair py-[11px]">
+                      <span className="min-w-0 flex-1 text-[15px] font-semibold text-ink">{a.label}</span>
+                      <span className={`text-[13px] ${a.email ? "font-bold text-ink" : "text-dim"}`}>이메일 {a.email ? "켜짐" : "꺼짐"}</span>
+                      <span className={`text-[13px] ${a.dm && sel.discord !== "미연결" ? "font-bold text-ink" : "text-dim"}`}>DM {a.dm ? "켜짐" : "꺼짐"}</span>
+                    </div>
+                  ))}
+                </div>
               </section>
 
               <section>
