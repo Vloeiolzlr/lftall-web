@@ -5,7 +5,8 @@ import { useEffect, useRef, useState } from "react";
 import { applyToPosting } from "@/lib/api";
 import { TIERS } from "@/lib/postings";
 import { readSession } from "@/lib/session";
-import { JobPosting, PlayerProfile } from "@/lib/types";
+import { ApplyQuestion, JobPosting, PlayerProfile } from "@/lib/types";
+import { AnswerDraft, ApplyQuestionsForm, answerErrors, toAnswerInputs } from "./ApplyQuestionsForm";
 
 const MAX = 300;
 
@@ -23,7 +24,8 @@ export function ApplyDialog({
   onApplied,
   onLinkDiscord,
 }: {
-  posting: JobPosting & { org: { name: string } };
+  /** questions = 구단이 만든 지원서 질문 (없으면 메시지만) */
+  posting: JobPosting & { org: { name: string }; questions?: ApplyQuestion[] };
   applicant: Applicant;
   onClose: () => void;
   /** 성공 시 — 3단계에서 카드가 "지원 완료"로 바뀝니다 */
@@ -33,6 +35,12 @@ export function ApplyDialog({
   const [msg, setMsg] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const questions = posting.questions ?? [];
+  const [answers, setAnswers] = useState<Record<string, AnswerDraft>>({});
+  const [answerErr, setAnswerErr] = useState<Record<string, string>>({});
+  const [consent, setConsent] = useState(false);
+  const [consentErr, setConsentErr] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const closeRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -59,11 +67,28 @@ export function ApplyDialog({
   const mismatch = rows.some((r) => !r.ok);
 
   const submit = async () => {
-    if (sending) return;
+    if (sending || uploading) return;
+    if (questions.length > 0) {
+      const errs = answerErrors(questions, answers);
+      setAnswerErr(errs);
+      setConsentErr(!consent);
+      const first = questions.find((q) => errs[q.id]);
+      if (first || !consent) {
+        const el = document.querySelector(first ? `[data-err="aq-${first.id}"]` : "#apply-consent");
+        el?.scrollIntoView({ block: "center", behavior: "smooth" });
+        return;
+      }
+    }
     setSending(true);
     setError(null);
     try {
-      const res = await applyToPosting(readSession()?.accessToken ?? null, posting.postingId, msg.trim());
+      const res = await applyToPosting(
+        readSession()?.accessToken ?? null,
+        posting.postingId,
+        msg.trim(),
+        questions.length > 0 ? toAnswerInputs(questions, answers) : undefined,
+        questions.length > 0 ? consent : undefined
+      );
       onApplied({ ...res, message: msg.trim() });
     } catch (e) {
       setError(e instanceof Error ? e.message : "지원하지 못했습니다. 잠시 후 다시 시도해 주세요.");
@@ -159,6 +184,19 @@ export function ApplyDialog({
             </Link>
           </section>
 
+          {questions.length > 0 && (
+            <ApplyQuestionsForm
+              questions={questions}
+              value={answers}
+              onChange={(next) => {
+                setAnswers(next);
+                setAnswerErr({});
+              }}
+              errors={answerErr}
+              onBusy={setUploading}
+            />
+          )}
+
           {/* 메시지 */}
           <section>
             <label htmlFor="apply-msg" className="mb-2 flex items-baseline gap-2">
@@ -213,6 +251,29 @@ export function ApplyDialog({
             </div>
           </section>
 
+          {questions.length > 0 && (
+            <label
+              id="apply-consent"
+              className={`flex cursor-pointer items-start gap-2.5 rounded-control border px-3.5 py-3 ${
+                consentErr ? "border-danger bg-danger-soft" : "border-hair bg-surface"
+              }`}
+            >
+              <input
+                type="checkbox"
+                checked={consent}
+                onChange={(e) => {
+                  setConsent(e.target.checked);
+                  setConsentErr(false);
+                }}
+                className="mt-0.5 h-4 w-4 flex-none accent-accent-fill"
+              />
+              <span className="text-[13px] leading-[1.6] text-ink">
+                <b>지원서 답변과 첨부 사진을 {posting.org.name}에 보내는 데 동의해요.</b> 이 구단만 볼 수 있고, 공고 마감 90일 뒤에
+                지워져요. 지원을 취소하면 바로 지워져요. (필수)
+              </span>
+            </label>
+          )}
+
           {error && (
             <p role="alert" className="rounded-control bg-danger-soft px-3.5 py-2.5 text-[13px] font-semibold text-danger">
               {error}
@@ -235,7 +296,7 @@ export function ApplyDialog({
           <button
             type="button"
             onClick={submit}
-            disabled={sending}
+            disabled={sending || uploading}
             aria-busy={sending}
             className={`inline-flex h-11 min-w-[112px] flex-1 items-center justify-center rounded-control bg-accent-fill px-[18px] text-[15px] font-bold text-accent-fill-ink sm:flex-none transition-[filter,opacity] duration-200 ease-lfall hover:brightness-95 ${
               sending ? "cursor-progress opacity-70" : ""
