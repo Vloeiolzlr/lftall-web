@@ -22,7 +22,7 @@ export default async function AdminManagedPostingNewPage({ params }: { params: P
       </nav>
       <h1 className="text-[26px] font-extrabold tracking-tighter text-ink sm:text-[32px]">공고 대신 올리기</h1>
       <p className="mb-6 mt-1.5 text-[15px] leading-relaxed text-dim">
-        팀이 올린 원문 내용 그대로 옮겨 주세요. 공고에 &quot;운영자가 대신 올린 공고&quot; 배지와 &quot;지원하러 가기&quot; 버튼이 붙어요.
+        팀이 올린 원문 내용 그대로 옮겨 주세요. 공고에 &quot;운영자 등록&quot; 배지와 &quot;지원하러 가기&quot; 버튼이 붙어요.
       </p>
       <PostingForm orgName={found.org.name} managed={{ orgId: id, extra: EMPTY_MANAGED_EXTRA }} />
     </main>

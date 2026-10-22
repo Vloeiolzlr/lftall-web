@@ -15,7 +15,7 @@ export interface AuditEntry {
   /** 가린 값 ("211.234.*.*") */
   ip: string;
   /** 바로가기 — /admin/{link} */
-  link?: "verify" | "reports" | "members" | "postings" | "banners" | "notices" | "admins";
+  link?: "verify" | "reports" | "members" | "postings" | "banners" | "notices" | "admins" | "managed";
 }
 
 export type AuditRange = "TODAY" | "7" | "30" | "ALL";
@@ -50,6 +50,7 @@ export const AUDIT_LINK_LABEL: Record<NonNullable<AuditEntry["link"]>, string> =
   banners: "배너 관리에서 보기",
   notices: "서비스 공지에서 보기",
   admins: "관리자 계정에서 보기",
+  managed: "대신 올리기에서 보기",
 };
 
 /** 목업 거르기용 — 오늘(보는 사람 날짜) 기준 며칠 전인지 */
