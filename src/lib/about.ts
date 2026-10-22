@@ -6,7 +6,7 @@ import { CONTACT_EMAIL, DISCORD_INVITE_URL } from "./site";
 
 /** 한 문장 소개 — AI · 검색이 "LFTALL 이 뭐야?" 에 답할 때 쓰는 문장 */
 export const ABOUT_SUMMARY =
-  "LFTALL(엘에프티올)은 오버워치 2 · 발로란트 · 리그 오브 레전드 선수와 구단(팀), 클랜을 잇는 한국 e스포츠 구인구직 사이트예요.";
+  "LFTALL은 오버워치 2 · 발로란트 · 리그 오브 레전드 선수와 구단(팀), 클랜을 잇는 e스포츠 구인구직 사이트예요.";
 
 export const ABOUT_INTRO = [
   "프로 로스터부터 아마추어 팀, 감독 · 코치 · 분석관 같은 코칭스태프 채용까지 게임과 포지션, 티어로 좁혀서 찾을 수 있어요.",

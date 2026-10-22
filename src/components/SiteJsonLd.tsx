@@ -13,7 +13,7 @@ export function SiteJsonLd() {
         "@type": "Organization",
         "@id": `${SITE_URL}/#organization`,
         name: SITE_NAME,
-        alternateName: ["LFT ALL", "엘에프티올"],
+        alternateName: "LFT ALL",
         url: SITE_URL,
         logo: `${SITE_URL}/brand/lftall-mark-512.png`,
         description: SITE_DESCRIPTION,
