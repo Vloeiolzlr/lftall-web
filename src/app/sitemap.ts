@@ -8,7 +8,7 @@ import { SITE_URL } from "@/lib/site";
 // 상세 주소는 서버 목록에서 받아요. 요청 때마다 새로 만들고(api.ts 는 캐시 안 씀), 서버가 안 되면 그 목록만 빼고 냅니다.
 export const dynamic = "force-dynamic";
 
-const STATIC_PATHS = ["", "/postings", "/players", "/orgs", "/clans", "/clans/ranking", "/clans/recruit", "/notices", "/terms", "/privacy"];
+const STATIC_PATHS = ["", "/postings", "/players", "/orgs", "/clans", "/clans/ranking", "/clans/recruit", "/notices", "/about", "/terms", "/privacy"];
 const PAGE_SIZE = 50; // 서버 MAX_PAGE_SIZE
 const MAX_PAGES = 20; // 목록 하나에 최대 1000개
 

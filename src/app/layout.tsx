@@ -4,6 +4,7 @@ import "./globals.css";
 import { ThemeScript } from "@/components/ThemeScript";
 import { Footer } from "@/components/Footer";
 import { HideOnAdmin } from "@/components/HideOnAdmin";
+import { SiteJsonLd } from "@/components/SiteJsonLd";
 import { Header } from "@/components/Header";
 import { NoticeBar } from "@/components/notices/NoticeBar";
 import { VisitBeacon } from "@/components/VisitBeacon";
@@ -57,6 +58,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <ThemeScript />
       </head>
       <body className="flex min-h-screen flex-col font-sans">
+        {/* 사이트 정보 구조화 데이터 — AI 검색 · 구글용 (8-8 AEO) */}
+        <SiteJsonLd />
         {/* 사이트 상단 띠 — 헤더 위 한 줄 (관리자 화면에서는 숨김) */}
         <NoticeBar notice={pinned} />
         {/* 헤더는 레이아웃에 한 번만 둡니다 — 페이지를 옮겨도 다시 그려지지 않아 흔들리지 않아요 */}
