@@ -224,6 +224,58 @@ export function ApplyCard({
   );
 }
 
+/** 운영자가 대신 올린 공고 (lftall-api #110) — 사이트 안 지원 대신 팀이 안내한 곳(구글 폼 · 디스코드 · 메일)으로 보냅니다.
+ *  로그인 없이 누구나 열 수 있어요. 사이트 안 지원은 서버가 409 EXTERNAL_APPLY_ONLY 로 막습니다 */
+export function ExternalApplyCard({ url, sourceUrl, orgName, closed }: { url: string; sourceUrl?: string; orgName: string; closed: boolean }) {
+  const mail = url.toLowerCase().startsWith("mailto:");
+  return (
+    <section className="rounded-card border border-hair bg-surface p-5 shadow-card dark:shadow-card-dark">
+      <h2 className="text-[17px] font-bold text-ink">지원하기</h2>
+      <p className="mb-4 mt-2 text-[13px] leading-relaxed text-dim [text-wrap:pretty]">
+        {orgName}은(는) 아직 LFTALL 에 가입하지 않은 팀이에요. 운영자가 팀의 허락을 받아 대신 올린 공고라서, 지원은 팀이 안내한 곳에서 직접 해요.
+      </p>
+      {closed ? (
+        <>
+          <button
+            type="button"
+            disabled
+            className="flex h-12 w-full cursor-not-allowed items-center justify-center rounded-control border border-hair bg-surface-2 text-[15px] font-bold text-dim"
+          >
+            마감된 공고입니다
+          </button>
+          <p className="mt-2.5 text-[13px] leading-snug text-dim [text-wrap:pretty]">이 공고는 모집이 끝났습니다. 아래 비슷한 공고를 둘러보세요.</p>
+        </>
+      ) : (
+        <>
+          <a href={url} target="_blank" rel="noopener noreferrer" className={primary} style={primaryShadow}>
+            {mail ? "메일로 지원하기 ↗" : "지원하러 가기 ↗"}
+          </a>
+          <ul className="mt-3 grid gap-1.5">
+            {["새 창에서 팀의 지원 페이지가 열려요", "LFTALL 프로필은 자동으로 보내지지 않아요"].map((t) => (
+              <li key={t} className="flex gap-2 text-[13px] leading-normal text-dim">
+                <span className="mt-[7px] h-[5px] w-[5px] flex-none rounded-full bg-accent-fill" />
+                {t}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {sourceUrl && (
+        <div className="mt-[18px] border-t border-hair pt-3.5">
+          <a
+            href={sourceUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[13px] font-semibold text-accent underline underline-offset-[3px]"
+          >
+            팀이 올린 원문 보기 ↗
+          </a>
+        </div>
+      )}
+    </section>
+  );
+}
+
 function LoginPrompt({ title, next, onClose }: { title: string; next: string; onClose: () => void }) {
   const firstRef = useRef<HTMLAnchorElement>(null);
   useEffect(() => {
