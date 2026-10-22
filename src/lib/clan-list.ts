@@ -87,3 +87,18 @@ export const mockClanList: ListClan[] = [
   C("SSP", "Seoul Sparks", "마스터 리그에서 꾸준히 매치해요.", 19, 31, [T("오버워치 2", "KR", 1209, 17, 9)]),
   C("LNE", "Lane Breakers", "롤 플래 · 에메 5인 큐 클랜. 주중 저녁 내전.", 17, 10, [T("리그 오브 레전드", "KR", 760, 6, 5, ["원딜"])]),
 ];
+
+// 운영자가 대신 만든 미가입 클랜 (lftall-api #112) — 프로필은 admin-managed.ts 의 mockManagedClanProfile
+mockClanList.push({
+  clanId: "mc1",
+  tag: "NVS",
+  name: "Nova Squad",
+  intro: "평일 밤 발로란트 내전 · 주말 친목 클랜이에요. 카카오톡 오픈채팅으로 들어와 주세요.",
+  members: 0,
+  activeHours: 4,
+  teams: [
+    { game: "발로란트", server: "KR", rating: 0, wins: 0, losses: 0, want: null, placing: false, league: null },
+    { game: "오버워치 2", server: "KR", rating: 0, wins: 0, losses: 0, want: null, placing: false, league: null },
+  ],
+  managed: true,
+});
