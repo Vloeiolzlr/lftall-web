@@ -144,8 +144,8 @@ export function AuthForm({ mode: initialMode = "login" }: { mode?: Mode }) {
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) e.email = "이메일 형식이 올바르지 않습니다";
     if (!pw) e.pw = "비밀번호를 입력하세요";
     else if (isSignup && passwordProblem(pw)) e.pw = passwordProblem(pw)!; // 로그인은 예전 비밀번호도 되게 검사 안 함
-    if ((isSignup || needCode) && !/^\d{6}$/.test(code.trim())) {
-      e.code = isSignup && !codeSent ? "먼저 코드 받기를 눌러 주세요" : "메일로 받은 6자리 숫자를 넣어 주세요";
+    if (((isSignup && codeSent) || (!isSignup && needCode)) && !/^\d{6}$/.test(code.trim())) {
+      e.code = "메일로 받은 6자리 숫자를 넣어 주세요";
     }
     if (isSignup) {
       if (pw2 !== pw) e.pw2 = "비밀번호가 일치하지 않습니다";
@@ -154,6 +154,12 @@ export function AuthForm({ mode: initialMode = "login" }: { mode?: Mode }) {
     }
     setErrors(e);
     if (Object.keys(e).length > 0) return;
+
+    // 가입은 두 단계 — 입력 검사를 다 통과하면 코드 메일을 보내고 코드 칸을 열어요. 코드를 넣고 다시 누르면 가입
+    if (isSignup && !codeSent) {
+      await sendSignupCode();
+      return;
+    }
 
     // 서버 주소가 없으면(NEXT_PUBLIC_API_BASE_URL 미설정) 화면 확인용 성공 상태만 보여줍니다.
     // 목업 세션도 저장해 헤더 내 메뉴·next 복귀를 확인할 수 있게 합니다.
@@ -353,18 +359,7 @@ export function AuthForm({ mode: initialMode = "login" }: { mode?: Mode }) {
               resetCode(); // 이메일을 바꾸면 받은 코드는 못 씀
             }}
           />
-          {isSignup && (
-            <CodeField
-              code={code}
-              onCode={setCode}
-              error={errors.code}
-              notice={codeNotice}
-              sent={!!codeSent}
-              cooldown={cooldown}
-              busy={sending}
-              onSend={sendSignupCode}
-            />
-          )}
+
           <Input
             id="pw"
             label="비밀번호"
@@ -480,6 +475,19 @@ export function AuthForm({ mode: initialMode = "login" }: { mode?: Mode }) {
             </label>
           )}
 
+          {isSignup && codeSent && (
+            <CodeField
+              code={code}
+              onCode={setCode}
+              error={errors.code}
+              notice={codeNotice}
+              sent
+              cooldown={cooldown}
+              busy={sending}
+              onSend={sendSignupCode}
+            />
+          )}
+
           {serverError && (
             <div className="flex items-center gap-2 rounded-control border border-danger bg-danger-soft px-3 py-2.5">
               <span className="flex-none tabular text-[13px] font-semibold text-danger">!</span>
@@ -489,12 +497,14 @@ export function AuthForm({ mode: initialMode = "login" }: { mode?: Mode }) {
 
           <Button
             onClick={submit}
-            disabled={pending}
+            disabled={pending || sending}
             className="h-11 w-full justify-center text-[16px] font-bold"
           >
-            {pending
+            {pending || sending
               ? "처리 중…"
-              : isSignup
+              : isSignup && !codeSent
+                ? "이메일 인증 코드 받기"
+                : isSignup
                 ? role === "ORG"
                   ? "계정 만들고 구단 정보 입력"
                   : "선수 계정 만들기"
