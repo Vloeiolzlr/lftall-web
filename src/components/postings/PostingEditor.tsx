@@ -3,6 +3,7 @@
 import { JobPosting, JobPostingDetail, PostingSection } from "@/lib/types";
 import { CAREERS, GAMES, STAFF_POSITIONS } from "@/lib/postings";
 import { toIso } from "@/components/ui/DatePicker";
+import { toDrafts } from "@/lib/apply-questions";
 import { PostingForm, PostingFormValues } from "./PostingForm";
 
 /** 상세 응답의 sections[] 를 폼 블록으로 되돌립니다 */
@@ -48,6 +49,7 @@ export function toFormValues(posting: JobPosting | JobPostingDetail): PostingFor
         { id: 1, kind: "list", heading: "이런 선수를 찾습니다", body: "", items: ["", ""] },
         { id: 2, kind: "text", heading: "전형 절차", body: "", items: [""] },
       ],
+    questions: toDrafts((posting as JobPostingDetail).questions),
   };
 }
 

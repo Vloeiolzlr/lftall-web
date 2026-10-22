@@ -11,6 +11,8 @@ import { Select } from "@/components/ui/Select";
 import { DatePicker, localDay, toIso } from "@/components/ui/DatePicker";
 import { Toggle } from "@/components/ui/Toggle";
 import { findErrorAnchor, smoothScrollToEl } from "@/lib/scroll";
+import { QuestionDraft, questionErrors, sameQuestions, toPayload } from "@/lib/apply-questions";
+import { QuestionsEditor } from "./QuestionsEditor";
 
 type BlockKind = "text" | "list" | "image";
 
@@ -47,6 +49,8 @@ export interface PostingFormValues {
   discord: string;
   email: string;
   blocks: Block[];
+  /** 지원서 질문 (lftall-api #102) — 비우면 지원 메시지만 받아요 */
+  questions: QuestionDraft[];
 }
 
 const DEFAULTS: PostingFormValues = {
@@ -67,6 +71,7 @@ const DEFAULTS: PostingFormValues = {
     { id: 1, kind: "list", heading: "이런 선수를 찾습니다", body: "", items: ["", ""] },
     { id: 2, kind: "text", heading: "전형 절차", body: "", items: [""] },
   ],
+  questions: [],
 };
 
 const cloneBlocks = (blocks: Block[]) => blocks.map((b) => ({ ...b, items: [...b.items] }));
@@ -115,6 +120,8 @@ export function PostingForm({
   const [scrollToErr, setScrollToErr] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
   const [blocks, setBlocks] = useState<Block[]>(() => cloneBlocks(base.blocks));
+  const [questions, setQuestions] = useState<QuestionDraft[]>(base.questions);
+  const [qErrors, setQErrors] = useState<Record<number, string>>({});
 
   // 저장된 값의 기준선 — 저장 성공 시 갱신되고 "변경 취소"의 기준이 됩니다
   const [saved, setSaved] = useState<PostingFormValues>(() => ({ ...base, blocks: cloneBlocks(base.blocks) }));
@@ -129,11 +136,12 @@ export function PostingForm({
 
   const current: PostingFormValues = {
     title, level, game, kind, position, tier, career,
-    employmentType, region, deadline, always, discord, email, blocks,
+    employmentType, region, deadline, always, discord, email, blocks, questions,
   };
 
   const dirty =
     SCALARS.some((k) => current[k] !== saved[k]) ||
+    !sameQuestions(questions, saved.questions) ||
     blocks.length !== saved.blocks.length ||
     blocks.some((b, i) => {
       const o = saved.blocks[i];
@@ -161,6 +169,8 @@ export function PostingForm({
     setDiscord(values.discord);
     setEmail(values.email);
     setBlocks(cloneBlocks(values.blocks));
+    setQuestions(values.questions);
+    setQErrors({});
     setErrors({});
     setReady(false);
     setWarnGame(false);
@@ -205,10 +215,21 @@ export function PostingForm({
     if (region === "all") e.region = "지역을 선택하세요";
     if (!discord.trim() && !email.trim()) e.contact = "디스코드나 이메일 중 하나는 반드시 남겨주세요";
     setErrors(e);
-    // 위에서부터 title → game → position → region → contact 순으로 검사하므로 첫 키가 최상단 에러입니다
-    const keys = Object.keys(e);
+    const qe = questionErrors(questions);
+    setQErrors(qe);
+    // 위에서부터 title → game → position → region → 지원서 질문 → contact 순서
+    const keys = Object.keys(e).filter((k) => k !== "contact");
+    const firstQ = questions.find((q) => qe[q.key]);
     if (keys.length > 0) {
       setScrollToErr(keys[0]);
+      return;
+    }
+    if (firstQ) {
+      setScrollToErr(`q-${firstQ.key}`);
+      return;
+    }
+    if (e.contact) {
+      setScrollToErr("contact");
       return;
     }
 
@@ -227,7 +248,11 @@ export function PostingForm({
           return f ? { ...b, imageUrl: await uploadFile(token(), f, "POSTING_IMAGE"), file: undefined } : b;
         })
       );
-      const { postingId: id } = await savePosting(token(), { ...current, status, blocks: withUrls }, isEdit ? postingId : undefined);
+      const { postingId: id } = await savePosting(
+        token(),
+        { ...current, status, blocks: withUrls, questions: toPayload(questions) },
+        isEdit ? postingId : undefined
+      );
       // 올린 사진은 서버 주소로 바꿔 둡니다 — 다시 저장해도 또 올리지 않아요
       setBlocks(withUrls);
       if (isEdit) setSaved({ ...current, blocks: cloneBlocks(withUrls) });
@@ -284,6 +309,7 @@ export function PostingForm({
     { ok: game !== "all" && position !== "all", label: isStaff ? "게임 · 직무 선택" : "게임 · 포지션 선택" },
     { ok: region !== "all", label: "지역 선택" },
     { ok: filledBlocks > 0, label: `상세 설명 블록 (${filledBlocks}개 작성)` },
+    { ok: questions.length > 0, label: questions.length > 0 ? `지원서 질문 ${questions.length}개` : "지원서 질문 (선택)" },
     { ok: !!(discord.trim() || email.trim()), label: "문의 채널 1개 이상" },
   ];
 
@@ -731,6 +757,16 @@ export function PostingForm({
             </button>
           </div>
         </section>
+
+        <QuestionsEditor
+          value={questions}
+          errors={qErrors}
+          onChange={(next) => {
+            setQuestions(next);
+            setQErrors({});
+            setReady(false);
+          }}
+        />
 
         <section className="rounded-card border border-hair bg-surface p-5 shadow-card sm:p-6 dark:shadow-card-dark">
           <h2 className="mb-1.5 text-[17px] font-bold tracking-tight text-ink">지원 문의 채널</h2>

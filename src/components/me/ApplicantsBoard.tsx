@@ -8,6 +8,7 @@ import { readSession } from "@/lib/session";
 import { Dialog } from "@/components/ui/Dialog";
 import { dayOf, TIERS } from "@/lib/postings";
 import { JobPosting } from "@/lib/types";
+import { AnswersView } from "@/components/postings/AnswersView";
 
 type Filter = "ALL" | "MATCH";
 type StFilter = "ALL" | ApplicationStatus;
@@ -60,6 +61,8 @@ export function ApplicantsBoard({ posting, applications: initial }: { posting: J
   const [busy, setBusy] = useState(false);
   const [sort, setSort] = useState<Sort>("LATEST");
   const [open, setOpen] = useState<Record<string, boolean>>({});
+  /** 지원서 답을 펼친 지원 */
+  const [answersOpen, setAnswersOpen] = useState<Record<string, boolean>>({});
   const [copied, setCopied] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
@@ -156,11 +159,13 @@ export function ApplicantsBoard({ posting, applications: initial }: { posting: J
     }
   }
 
-  const copy = (a: ApplicationItem) => {
-    if (!a.discord) return;
-    navigator.clipboard?.writeText(a.discord).catch(() => {});
-    setCopied(a.applicationId);
-    setToast("디스코드 아이디를 복사했습니다");
+  /** 디스코드 아이디 · 이메일 주소 복사 — copied 는 "지원id:종류" */
+  const copy = (a: ApplicationItem, kind: "discord" | "email") => {
+    const text = kind === "discord" ? a.discord : a.email;
+    if (!text) return;
+    navigator.clipboard?.writeText(text).catch(() => {});
+    setCopied(`${a.applicationId}:${kind}`);
+    setToast(kind === "discord" ? "디스코드 아이디를 복사했습니다" : "이메일 주소를 복사했습니다");
     timers.current.push(setTimeout(() => setCopied(null), 1600), setTimeout(() => setToast(null), 1800));
   };
 
@@ -365,6 +370,28 @@ export function ApplicantsBoard({ posting, applications: initial }: { posting: J
                   )}
                 </div>
 
+                {a.answers && a.answers.length > 0 && (
+                  <div className="mt-2.5 rounded-control border border-hair bg-bg px-3.5 py-3">
+                    <button
+                      type="button"
+                      aria-expanded={!!answersOpen[a.applicationId]}
+                      onClick={() => setAnswersOpen((o) => ({ ...o, [a.applicationId]: !o[a.applicationId] }))}
+                      className="flex w-full items-center gap-2 text-left text-[15px] font-bold text-ink"
+                    >
+                      지원서 답 {a.answers.length}개
+                      <span className="ml-auto text-[13px] font-bold text-accent">{answersOpen[a.applicationId] ? "접기" : "보기"}</span>
+                    </button>
+                    {answersOpen[a.applicationId] && (
+                      <div className="mt-3 border-t border-hair pt-3">
+                        <AnswersView answers={a.answers} />
+                      </div>
+                    )}
+                  </div>
+                )}
+                {a.answersPurgedAt && !a.answers && (
+                  <p className="mt-2.5 text-[13px] text-dim">보관 기간(공고 마감 후 90일)이 지나 지원서 답을 지웠어요.</p>
+                )}
+
                 <div className="mt-3.5 flex flex-wrap items-center gap-2">
                   <Link
                     href={`/players/${a.playerId}`}
@@ -375,24 +402,30 @@ export function ApplicantsBoard({ posting, applications: initial }: { posting: J
                   {a.discord ? (
                     <button
                       type="button"
-                      onClick={() => copy(a)}
+                      onClick={() => copy(a, "discord")}
                       title={a.discord}
                       className="inline-flex h-10 items-center gap-2 rounded-control border border-hair px-3 text-[15px] font-semibold text-ink transition-[border-color,background-color] duration-200 ease-lfall hover:border-accent-fill hover:bg-surface-2"
                     >
                       <DiscordMark />
-                      {copied === a.applicationId ? "복사했어요" : a.discord}
+                      {copied === `${a.applicationId}:discord` ? "복사했어요" : a.discord}
                     </button>
                   ) : (
                     <span className="inline-flex h-10 items-center rounded-control border border-dashed border-hair px-3 text-[13px] text-dim">
                       디스코드 미연결
                     </span>
                   )}
-                  <a
-                    href={`mailto:${a.email}?subject=${encodeURIComponent(`[LFTALL] ${posting.title} 지원 관련`)}`}
-                    className="inline-flex h-10 items-center rounded-control border border-hair px-3 text-[15px] font-semibold text-ink transition-[border-color,background-color] duration-200 ease-lfall hover:border-accent-fill hover:bg-surface-2"
+                  <button
+                    type="button"
+                    onClick={() => copy(a, "email")}
+                    title={a.email}
+                    className="inline-flex h-10 min-w-0 max-w-full items-center gap-2 rounded-control border border-hair px-3 text-[15px] font-semibold text-ink transition-[border-color,background-color] duration-200 ease-lfall hover:border-accent-fill hover:bg-surface-2"
                   >
-                    이메일
-                  </a>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="flex-none text-dim" aria-hidden>
+                      <rect x="3" y="5" width="18" height="14" rx="2" />
+                      <path d="m3 7 9 6 9-6" />
+                    </svg>
+                    <span className="truncate">{copied === `${a.applicationId}:email` ? "복사했어요" : a.email}</span>
+                  </button>
                 </div>
 
                 <div className="mt-3.5 grid gap-2.5 border-t border-hair pt-3.5">

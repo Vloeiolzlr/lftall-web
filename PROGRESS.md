@@ -102,6 +102,7 @@
 - [x] 회원 관리 "공개 프로필" 404 · 선수 찾기 카드 사진 (#59) — 회원 링크를 `profileId` 로(없으면 버튼 숨김), 선수 찾기 · 비슷한 선수 카드에 `avatarUrl` (서버 lftall-api #92)
 - [x] 방문자 수 (#61) — `VisitBeacon` 이 주소가 바뀔 때마다 `POST /api/visits` (sendBeacon, 목업 · /admin 제외), 관리자 대시보드 추이 "방문자" 탭 (`Metric` 에 "visit"), 개인정보처리방침 이용 목적 · 보관 기간에 익명 방문 통계 (서버 lftall-api #98)
 - [x] 관리자 회원 프로필 수정 (#63) — 회원 관리 상세 "프로필 수정" → `/admin/members/[id]/profile` 에서 회원이 쓰는 화면(`ProfileEditor` · `OrgOnboardingForm`)을 관리자 모드(`adminMemberId`)로: 사유 필수, 사진 · 로고는 지우기만, 구단 인증 칸 숨김, 저장하면 회원 관리로. 구단 폼 초기값은 `lib/orgs.ts` `toOrgFormValues` (서버 lftall-api #100)
+- [x] 공고 지원서 질문 — 구글 폼 대신 (#65) — 공고 쓰기 "지원서 질문" 칸(`QuestionsEditor`, 종류 6가지 · 필수 · 설명 · 선택지 · 기타 칸 · 파일 개수 · 순서, 최대 30개, 기본 템플릿 버튼, 휴대폰 질문 막음, `lib/apply-questions.ts`), 지원 창 질문 폼(`ApplyQuestionsForm`, 사진은 고르면 바로 `APPLY_FILE` 비공개 업로드) + 구단에 답변 제공 동의 체크, 지원자 관리 "지원서 답 N개" · 지운 답 안내, 지원 완료 카드 "낸 지원서 답" (`AnswersView`), 개인정보처리방침 수집 항목 · 공개 범위 · 보관 기간(마감 후 90일), 목업 공고 p1 질문 7개 (서버 lftall-api #102)
 
 ## 진행 중
 - (없음)
@@ -114,6 +115,6 @@
 - (없음)
 
 ## 마지막 작업
-- 날짜: 2026-10-21
-- 한 일: #63 관리자 회원 프로필 수정 — 조각 1 `admin-members.ts` · `api.ts`, 조각 2 `orgs.ts` · `/me/org/edit`, 조각 3 `ProfileEditor` 관리자 모드, 조각 4 `OrgOnboardingForm` 관리자 모드, 조각 5 관리자 화면 · `MembersBoard` 버튼 · PROGRESS
-- 남은 것: 지원서 (구글 독스 대신)
+- 날짜: 2026-10-22
+- 한 일: #65 공고 지원서 질문 — 조각 1 타입 · api, 조각 2 질문 만들기 부품 · 기본 템플릿, 조각 3 공고 쓰기에 붙이기, 조각 4 지원서 쓰기 · 동의, 조각 5 답 보기(지원자 관리 · 지원 완료 카드), 조각 6 개인정보처리방침 · 목업 · PROGRESS
+- 남은 것: (없음)
