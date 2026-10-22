@@ -26,7 +26,8 @@ let qid = 0;
 export function newQuestion(type: ApplyQuestionType = "SHORT"): QuestionDraft {
   return {
     key: ++qid,
-    id: "",
+    // id 는 화면에서 만들어 둬요 — 저장할 때마다 바뀌면 지원서를 쓰던 선수가 "질문이 바뀌었어요"를 봐요
+    id: "q" + Math.random().toString(36).slice(2, 10),
     type,
     title: "",
     help: "",
