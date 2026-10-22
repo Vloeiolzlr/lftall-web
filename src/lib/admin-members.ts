@@ -1,5 +1,6 @@
 // 회원 관리 — 데이터 형태 · 목업 · 안내문 템플릿
 import { adminTime } from "./admin";
+import { ALERTS, mockSettings } from "./settings";
 import type { OrgProfile, PlayerProfile } from "./types";
 // 실서비스: GET /api/admin/members?q=&role=&status= (최근 가입순 최대 MEMBER_LIMIT 명)
 // 시각은 모두 ISO UTC → 화면에서 adminTime() · ymd() 로 (lftall-api #45)
@@ -57,6 +58,15 @@ export interface Member {
   /** 탈퇴 대기일 때 (ISO UTC) */
   withdrawRequestedAt?: string;
   history: MemberHistory[];
+  /** 알림 설정 (lftall-api #106) — 역할별 기본값 + 회원이 바꾼 값. 목업에는 없어서 기본값으로 */
+  alerts?: MemberAlert[];
+}
+
+/** 알림 스위치 하나 — alertId = 설정 화면 알림 id (APPLY · RESULT · WAR · POSTING · NOTICE · REPORT) */
+export interface MemberAlert {
+  alertId: string;
+  email: boolean;
+  dm: boolean;
 }
 
 export const MEMBER_REASONS = ["연락처 외부 유도", "허위 정보", "사칭", "욕설·비하", "스팸·광고", "기타"];
@@ -70,6 +80,15 @@ export const SUSPEND_LENGTHS: [SuspendLen, string][] = [
 export const WARN_LIMIT = 3;
 /** 서버가 한 번에 주는 최대 인원 — 넘으면 검색으로 찾기 */
 export const MEMBER_LIMIT = 200;
+
+/** 회원 상세 "알림 설정" 줄 — 이름 · 순서는 설정 화면(ALERTS)과 같게 */
+export function alertsOf(m: Member): { id: string; label: string; email: boolean; dm: boolean }[] {
+  const saved = m.alerts ?? Object.entries(mockSettings(m.role).alerts).map(([alertId, p]) => ({ alertId, ...p }));
+  return ALERTS[m.role].flatMap((d) => {
+    const a = saved.find((x) => x.alertId === d.id);
+    return a ? [{ id: d.id, label: d.label, email: a.email, dm: a.dm }] : [];
+  });
+}
 
 export const isExpiring = (m: Member) => m.status === "SUSPENDED" && !!m.suspend?.expiresToday;
 export const matchFilter = (m: Member, f: MemberFilter) => (f === "ALL" ? true : f === "EXPIRING" ? isExpiring(m) : m.status === f);
