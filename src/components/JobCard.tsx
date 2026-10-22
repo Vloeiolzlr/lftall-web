@@ -27,7 +27,7 @@ export function JobCard({ posting }: { posting: JobPosting }) {
           )}
           {posting.org.managed && (
             <span className="flex-none rounded-badge border border-hair bg-surface-2 px-1.5 py-0.5 text-[11px] font-semibold text-dim">
-              대신 올림
+              운영자 등록
             </span>
           )}
         </span>

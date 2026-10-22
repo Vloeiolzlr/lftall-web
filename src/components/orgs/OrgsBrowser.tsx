@@ -285,8 +285,8 @@ export function OrgsBrowser({
                               </span>
                             )}
                             {o.managed && (
-                              <span title="운영자가 대신 만든 미가입 구단" className="inline-flex flex-none items-center rounded-badge border border-hair bg-surface-2 px-[7px] py-0.5 text-[13px] font-bold text-dim">
-                                미가입
+                              <span title="운영자가 팀의 허락을 받아 대신 만든 구단" className="inline-flex flex-none items-center rounded-badge border border-hair bg-surface-2 px-[7px] py-0.5 text-[13px] font-bold text-dim">
+                                운영자 등록
                               </span>
                             )}
                           </div>

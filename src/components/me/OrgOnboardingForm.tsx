@@ -913,7 +913,7 @@ export function OrgOnboardingForm({
                   {name.trim() || "구단명이 여기에 표시됩니다"}
                 </strong>
                 {managed && (
-                  <span className="flex-none rounded-badge border border-hair bg-surface-2 px-1.5 py-0.5 text-[13px] font-semibold text-dim">미가입</span>
+                  <span className="flex-none rounded-badge border border-hair bg-surface-2 px-1.5 py-0.5 text-[13px] font-semibold text-dim">운영자 등록</span>
                 )}
                 {(verified || pending || verify !== "LATER") && (
                   <span className="flex-none rounded-badge bg-accent-soft px-1.5 py-0.5 text-[13px] font-semibold text-accent">
