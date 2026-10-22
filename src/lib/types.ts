@@ -24,6 +24,8 @@ export interface Organization {
   /** 지원 문의 채널 */
   discord?: string;
   email?: string;
+  /** 운영자가 대신 만든 미가입 구단 (lftall-api #110) — 아니면 빠짐. 연락처 없이 공개 링크만, 인증 표시 없음 */
+  managed?: boolean;
 }
 
 /** 소속 이력 한 줄 */
@@ -101,7 +103,7 @@ export interface PlayerProfile {
 
 export interface JobPosting {
   postingId: string;
-  org: Pick<Organization, "orgId" | "name" | "logoUrl" | "verified">;
+  org: Pick<Organization, "orgId" | "name" | "logoUrl" | "verified" | "managed">;
   title: string;
   gameTitle: GameTitle;
   /** 없으면 "PLAYER" 로 취급합니다 */
@@ -171,6 +173,10 @@ export interface JobPostingDetail extends JobPosting {
   questions?: ApplyQuestion[];
   /** 같은 구단의 다른 공고 (서버가 함께 내려주지 않으면 별도 조회) */
   otherPostings?: Pick<JobPosting, "postingId" | "title" | "position" | "employmentType" | "deadline" | "status">[];
+  /** 대신 올린 공고(org.managed)만 — 팀이 올린 원문 (X · 디스코드 글) */
+  sourceUrl?: string;
+  /** 대신 올린 공고(org.managed)만 — "지원하러 가기" 주소 (https · mailto). 있으면 사이트 안 지원은 409 EXTERNAL_APPLY_ONLY */
+  externalApplyUrl?: string;
 }
 
 /** 선수 찾기 목록 카드 (GET /api/players) — 프로필 전체가 아니라 목록용 요약입니다 */
@@ -215,6 +221,8 @@ export interface OrgProfile {
   logoUrl?: string;
   sections: OrgSection[];
   links: { kind: string; label: string; url?: string }[];
+  /** 운영자가 대신 만든 미가입 구단 (lftall-api #110) — 아니면 빠짐 */
+  managed?: boolean;
 }
 
 /** 구단 소개 블록 — items 가 있으면 목록, 없으면 body 문단 */
