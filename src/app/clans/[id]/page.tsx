@@ -1,5 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { ClanProfileView } from "@/components/clans/ClanProfileView";
+import { ManagedClanView } from "@/components/clans/ManagedClanView";
 import { ApiError, USE_MOCK, auth, getClanProfile, players } from "@/lib/api";
 import { ClanProfile, ClanRole, ClanViewer } from "@/lib/clans";
 import { GAME_CONFIG } from "@/lib/games";
@@ -17,7 +18,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   if (!clan) return { title: "클랜 · LFTALL" };
   return pageMeta({
     title: `[${clan.tag}] ${clan.name} · 클랜 · LFTALL`,
-    description: joinDot(clan.game, clan.server, `${clan.record.w}승 ${clan.record.l}패`, snippet(clan.intro || clan.about, 100)),
+    description: joinDot(clan.game, clan.server, clan.managed ? "운영자 등록" : `${clan.record.w}승 ${clan.record.l}패`, snippet(clan.intro || clan.about, 100)),
     path: `/clans/${clan.clanId}`,
   });
 }
@@ -84,6 +85,8 @@ export default async function ClanPage({
   // 서버: 심사 중 · 반려 · 해체된 클랜은 클랜장 말고 404
   const clan = await getClanProfile(null, id);
   if (!clan) notFound();
+  // 운영자가 대신 만든 미가입 클랜 (lftall-api #112) — 클랜원 · 가입 신청 없이 "가입하러 가기"만
+  if (clan.managed) return <ManagedClanView clan={clan} />;
 
   if (!USE_MOCK) {
     const { viewer, myRole, me } = await resolveViewer(clan);
