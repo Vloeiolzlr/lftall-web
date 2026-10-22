@@ -8,6 +8,7 @@ import { readSession } from "@/lib/session";
 import { Dialog } from "@/components/ui/Dialog";
 import { dayOf, TIERS } from "@/lib/postings";
 import { JobPosting } from "@/lib/types";
+import { AnswersView } from "@/components/postings/AnswersView";
 
 type Filter = "ALL" | "MATCH";
 type StFilter = "ALL" | ApplicationStatus;
@@ -60,6 +61,8 @@ export function ApplicantsBoard({ posting, applications: initial }: { posting: J
   const [busy, setBusy] = useState(false);
   const [sort, setSort] = useState<Sort>("LATEST");
   const [open, setOpen] = useState<Record<string, boolean>>({});
+  /** 지원서 답을 펼친 지원 */
+  const [answersOpen, setAnswersOpen] = useState<Record<string, boolean>>({});
   const [copied, setCopied] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
@@ -364,6 +367,28 @@ export function ApplicantsBoard({ posting, applications: initial }: { posting: J
                     <p className="text-[13px] text-dim">남긴 메시지가 없습니다.</p>
                   )}
                 </div>
+
+                {a.answers && a.answers.length > 0 && (
+                  <div className="mt-2.5 rounded-control border border-hair bg-bg px-3.5 py-3">
+                    <button
+                      type="button"
+                      aria-expanded={!!answersOpen[a.applicationId]}
+                      onClick={() => setAnswersOpen((o) => ({ ...o, [a.applicationId]: !o[a.applicationId] }))}
+                      className="flex w-full items-center gap-2 text-left text-[15px] font-bold text-ink"
+                    >
+                      지원서 답 {a.answers.length}개
+                      <span className="ml-auto text-[13px] font-bold text-accent">{answersOpen[a.applicationId] ? "접기" : "보기"}</span>
+                    </button>
+                    {answersOpen[a.applicationId] && (
+                      <div className="mt-3 border-t border-hair pt-3">
+                        <AnswersView answers={a.answers} />
+                      </div>
+                    )}
+                  </div>
+                )}
+                {a.answersPurgedAt && !a.answers && (
+                  <p className="mt-2.5 text-[13px] text-dim">보관 기간(공고 마감 후 90일)이 지나 지원서 답을 지웠어요.</p>
+                )}
 
                 <div className="mt-3.5 flex flex-wrap items-center gap-2">
                   <Link

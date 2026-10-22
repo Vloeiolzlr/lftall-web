@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { ApplyAnswer } from "@/lib/types";
+import { AnswersView } from "./AnswersView";
 
 /** 지원 카드를 보는 사람 — 서버 세션 + 프로필 완성도로 판정합니다 */
 export type ApplyViewer = "GUEST" | "PLAYER" | "PLAYER_INCOMPLETE" | "OTHER_ORG";
@@ -38,7 +40,7 @@ export function ApplyCard({
   /** 2단계 지원 창을 여는 자리 */
   onApply: () => void;
   /** 이미 지원했으면 — GET /api/postings/{id}/applications/me */
-  applied?: { appliedAt: string; message: string } | null;
+  applied?: { appliedAt: string; message: string; answers?: ApplyAnswer[] } | null;
   orgName: string;
   /** 완료 안내에 쓰는 내 연락처 */
   applicantContact: { email: string; discord?: string; discordLinked: boolean };
@@ -81,6 +83,14 @@ export function ApplyCard({
                   <div className="text-[13px] font-semibold text-dim">남긴 메시지</div>
                   <p className="mt-1 line-clamp-3 whitespace-pre-wrap break-words text-[13px] leading-[1.6] text-ink">{applied.message}</p>
                 </div>
+              )}
+              {applied.answers && applied.answers.length > 0 && (
+                <details className="mt-2 rounded-control bg-bg px-3 py-2.5">
+                  <summary className="cursor-pointer text-[13px] font-semibold text-dim">낸 지원서 답 {applied.answers.length}개</summary>
+                  <div className="mt-2.5">
+                    <AnswersView answers={applied.answers} compact />
+                  </div>
+                </details>
               )}
             </div>
             <div className="mt-3 grid gap-2">
