@@ -9,5 +9,6 @@ export const mockOrgList: OrgListItem[] = [
   { orgId: "o5", name: "Team Falcons", region: "아시아", gameTitles: ["오버워치 2"], verified: true, level: "PRO", openPostings: 1 },
   { orgId: "o6", name: "블루윙즈 게이밍", region: "한국", gameTitles: ["발로란트"], verified: false, level: "AMATEUR", openPostings: 1 },
   { orgId: "o7", name: "NA Rising", region: "북미", gameTitles: ["오버워치 2"], verified: false, level: "AMATEUR", openPostings: 0 },
+  { orgId: "mo1", name: "Nova Esports", region: "한국", gameTitles: ["발로란트"], verified: false, level: "AMATEUR", openPostings: 1, managed: true },
   { orgId: "o8", name: "Nordic Wolves", region: "유럽", gameTitles: ["리그 오브 레전드", "발로란트"], verified: false, level: "PRO", openPostings: 0 },
 ];
