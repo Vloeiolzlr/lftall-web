@@ -128,6 +128,14 @@ export function OrgProfileView({
                     인증 구단
                   </span>
                 )}
+                {org.managed && (
+                  <span
+                    title="운영자가 팀의 허락을 받아 대신 만든 구단"
+                    className="inline-flex items-center rounded-badge border border-hair bg-surface-2 px-2.5 py-1 text-[13px] font-semibold text-dim"
+                  >
+                    미가입
+                  </span>
+                )}
               </div>
               <p data-enter="2.5" className="mt-2.5 max-w-[640px] text-[15px] leading-[1.7] text-dim [text-wrap:pretty]">
                 {org.intro}
@@ -309,7 +317,15 @@ export function OrgProfileView({
               </div>
             </section>
 
-            {guest ? (
+            {org.managed ? (
+              // 대신 만든 구단 (lftall-api #110) — 연락처 없이 공개 링크만, 지원은 공고마다 "지원하러 가기"
+              <section className="rounded-card border border-hair bg-surface p-5 shadow-card dark:shadow-card-dark">
+                <h2 className="text-[17px] font-bold text-ink">아직 가입하지 않은 팀</h2>
+                <p className="mt-2 text-[13px] leading-relaxed text-dim [text-wrap:pretty]">
+                  운영자가 팀의 허락을 받아 구단 정보와 공고를 대신 올렸어요. 지원은 각 공고의 &quot;지원하러 가기&quot;로, 문의는 아래 채널로 해 주세요.
+                </p>
+              </section>
+            ) : guest ? (
               <section className="rounded-card border border-hair bg-surface p-5 shadow-card dark:shadow-card-dark">
                 <h2 className="text-[17px] font-bold text-ink">연락하기</h2>
                 <p className="mb-4 mt-2 text-[13px] leading-relaxed text-dim">

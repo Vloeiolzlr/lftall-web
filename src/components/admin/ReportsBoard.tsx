@@ -46,6 +46,8 @@ const REPORT_ERRORS: Record<string, string> = {
   ALREADY_DECIDED: "다른 관리자가 이미 처리한 신고예요. 목록을 다시 불러왔습니다.",
   NOT_FOUND: "신고 대상을 찾을 수 없어요 (삭제됐을 수 있어요). 목록을 다시 불러왔습니다.",
   SUPER_ONLY: "영구 정지는 최고관리자만 할 수 있어요.",
+  // 대신 올린 공고 · 대신 만든 구단은 주인 회원이 없어요 (lftall-api #110)
+  NO_MEMBER_TO_SANCTION: "운영자가 대신 올린 공고 · 구단이라 경고 · 정지할 회원이 없어요. 숨김이나 기각으로 처리해 주세요.",
 };
 
 function statusOf(r: ReportCase): [string, string] {
