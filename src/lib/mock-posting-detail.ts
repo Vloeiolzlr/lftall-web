@@ -53,6 +53,16 @@ export const mockPostingDetail: JobPostingDetail = {
       body: "연봉은 경력·직전 시즌 성적을 반영해 협의하며, 숙소·식사·연습 장비 일체를 구단이 제공합니다. 계약 기간은 기본 1년(연장 옵션 포함)입니다.",
     },
   ],
+  // 지원서 질문 — 목업 모드에서 지원 창을 열면 이 질문들이 보여요
+  questions: [
+    { id: "name", type: "SHORT", title: "본명", required: true },
+    { id: "birth", type: "DATE", title: "생년월일", required: true },
+    { id: "battletag", type: "SHORT", title: "배틀태그", help: "예: Sora#31245", required: true },
+    { id: "tier", type: "FILE", title: "티어 캡처 (현재 · 시즌 최고)", maxFiles: 2, required: true },
+    { id: "scrim", type: "CHOICE", title: "주 5일 스크림 가능", options: ["가능", "주 3~4일", "어려움"], allowOther: true, required: true },
+    { id: "heroes", type: "MULTI", title: "자신 있는 영웅", options: ["라인하르트", "시그마", "윈스턴", "D.Va", "자리야"], required: false },
+    { id: "replay", type: "LONG", title: "리플레이 코드", help: "최근 경쟁전 3판", required: false },
+  ],
   otherPostings: [
     { postingId: "p2", title: "OWCS 2군 힐러 트라이아웃", position: "힐러", employmentType: "트라이아웃", deadline: "2026-09-18", status: "OPEN" },
     { postingId: "p13", title: "2군 플렉스 딜러 상시 모집", position: "딜러", employmentType: "계약", status: "OPEN" },

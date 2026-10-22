@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
-// 날짜 입력칸 — 칸을 누르면 달력이 펼쳐집니다 (공고 마감일 · 배너 노출 기간 · 공지 게시 기간)
+// 날짜 입력칸 — 칸을 누르면 달력이 펼쳐집니다 (공고 마감일 · 배너 노출 기간 · 공지 게시 기간 · 지원서 날짜 질문)
 // 값은 "YYYY-MM-DD", 비우면 "". 빠른 선택이 붙은 달력은 QuickDatePicker.
 
 const DOW = ["일", "월", "화", "수", "목", "금", "토"];
@@ -29,6 +29,9 @@ export function DatePicker({
   disabled = false,
   hint,
   min,
+  max,
+  yearPicker = false,
+  startAt,
 }: {
   value: string;
   onChange: (iso: string) => void;
@@ -39,14 +42,24 @@ export function DatePicker({
   hint?: string;
   /** 이 날 이전은 고를 수 없어요 — 기본 오늘 */
   min?: string;
+  /** 이 날 이후는 고를 수 없어요 (예: 생년월일은 오늘) */
+  max?: string;
+  /** 달력 위 "2026년" 을 누르면 연도 목록 — 생년월일처럼 먼 날짜를 고를 때. "오늘" 버튼은 숨김 */
+  yearPicker?: boolean;
+  /** 값이 없을 때 처음 펼칠 달 (예: 생년월일은 "2005-01-01") — 기본 오늘 */
+  startAt?: string;
 }) {
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
   const today = new Date();
   const todayIso = toIso(today);
   const minIso = min ?? todayIso;
-  const base0 = value ? localDay(value) : today;
+  const maxIso = max ?? "9999-12-31";
+  const start = () => (value ? localDay(value) : startAt ? localDay(startAt) : today);
+  const base0 = start();
   const [view, setView] = useState(() => new Date(base0.getFullYear(), base0.getMonth(), 1));
+  const [years, setYears] = useState(false);
+  const yearList = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -66,6 +79,16 @@ export function DatePicker({
   const last = new Date(y, m + 1, 0).getDate();
   const minView = localDay(minIso);
   const canPrev = y > minView.getFullYear() || (y === minView.getFullYear() && m > minView.getMonth());
+  const maxView = localDay(maxIso);
+  const canNext = y < maxView.getFullYear() || (y === maxView.getFullYear() && m < maxView.getMonth());
+  const yMin = minView.getFullYear();
+  const yMax = Math.min(maxView.getFullYear(), today.getFullYear() + 10);
+
+  // 연도 목록을 열면 지금 연도가 가운데 오게
+  useEffect(() => {
+    if (!years) return;
+    yearList.current?.querySelector("[aria-pressed=true]")?.scrollIntoView({ block: "center" });
+  }, [years]);
 
   return (
     <div ref={wrap} className="relative w-full min-w-[220px] max-w-[320px]">
@@ -74,8 +97,9 @@ export function DatePicker({
         disabled={disabled}
         aria-expanded={open}
         onClick={() => {
-          const b = value ? localDay(value) : today;
+          const b = start();
           setView(new Date(b.getFullYear(), b.getMonth(), 1));
+          setYears(false);
           setOpen((o) => !o);
         }}
         className={`flex h-11 w-full items-center gap-2 rounded-control border bg-surface px-3 text-left text-[15px] transition-[border-color,box-shadow] duration-200 ease-lfall disabled:cursor-not-allowed disabled:opacity-45 ${
@@ -105,18 +129,54 @@ export function DatePicker({
             >
               ‹
             </button>
-            <span className="tabular flex-1 text-center text-[15px] font-extrabold text-ink">
-              {y}년 {m + 1}월
-            </span>
+            {yearPicker ? (
+              <button
+                type="button"
+                aria-expanded={years}
+                onClick={() => setYears((v) => !v)}
+                className="tabular flex h-8 flex-1 items-center justify-center gap-1 rounded-control text-[15px] font-extrabold text-ink transition-colors duration-150 ease-lfall hover:bg-surface-2"
+              >
+                {y}년 {m + 1}월
+                <span className={`text-[13px] text-dim transition-transform duration-200 ease-lfall ${years ? "rotate-180" : ""}`}>▾</span>
+              </button>
+            ) : (
+              <span className="tabular flex-1 text-center text-[15px] font-extrabold text-ink">
+                {y}년 {m + 1}월
+              </span>
+            )}
             <button
               type="button"
               aria-label="다음 달"
+              disabled={!canNext}
               onClick={() => setView(new Date(y, m + 1, 1))}
-              className="flex h-8 w-8 items-center justify-center rounded-control border border-hair text-[17px] text-ink hover:border-accent-fill"
+              className="flex h-8 w-8 items-center justify-center rounded-control border border-hair text-[17px] text-ink hover:border-accent-fill disabled:opacity-35"
             >
               ›
             </button>
           </div>
+          {years ? (
+            <div ref={yearList} className="grid max-h-[264px] grid-cols-4 gap-1 overflow-y-auto pr-0.5">
+              {Array.from({ length: yMax - yMin + 1 }, (_, i) => yMax - i).map((yy) => (
+                <button
+                  key={yy}
+                  type="button"
+                  aria-pressed={yy === y}
+                  onClick={() => {
+                    // 그 해에 고를 수 있는 달로 (최대 날짜를 넘지 않게)
+                    const mm = yy === maxView.getFullYear() ? Math.min(m, maxView.getMonth()) : yy === yMin ? Math.max(m, minView.getMonth()) : m;
+                    setView(new Date(yy, mm, 1));
+                    setYears(false);
+                  }}
+                  className={`tabular h-9 rounded-control text-[15px] transition-[background-color,color] duration-150 ease-lfall ${
+                    yy === y ? "bg-accent-fill font-extrabold text-accent-fill-ink" : "font-medium text-ink hover:bg-surface-2"
+                  }`}
+                >
+                  {yy}
+                </button>
+              ))}
+            </div>
+          ) : (
+          <>
           <div className="mb-1 grid grid-cols-7 gap-0.5">
             {DOW.map((d, i) => (
               <span key={d} className={`text-center text-[13px] font-semibold ${i === 0 || i === 6 ? "text-accent" : "text-dim"}`}>
@@ -129,7 +189,7 @@ export function DatePicker({
               const n = i - lead + 1;
               if (n < 1 || n > last) return <span key={i} />;
               const v = toIso(new Date(y, m, n));
-              const out = v < minIso;
+              const out = v < minIso || v > maxIso;
               const on = v === value;
               const isToday = v === todayIso;
               const dow = (lead + n - 1) % 7;
@@ -156,17 +216,21 @@ export function DatePicker({
               );
             })}
           </div>
+          </>
+          )}
           <div className="mt-3 flex items-center gap-2 border-t border-hair pt-2.5">
-            <button
-              type="button"
-              onClick={() => {
-                onChange(todayIso);
-                setOpen(false);
-              }}
-              className="text-[13px] font-bold text-accent"
-            >
-              오늘
-            </button>
+            {!yearPicker && todayIso >= minIso && todayIso <= maxIso && (
+              <button
+                type="button"
+                onClick={() => {
+                  onChange(todayIso);
+                  setOpen(false);
+                }}
+                className="text-[13px] font-bold text-accent"
+              >
+                오늘
+              </button>
+            )}
             {placeholder && value && (
               <button
                 type="button"

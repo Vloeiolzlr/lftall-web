@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ApiError, ApplyAnswerInput, uploadFile } from "@/lib/api";
 import { PHONE_NUMBER } from "@/lib/apply-questions";
 import { readSession } from "@/lib/session";
+import { DatePicker, toIso } from "@/components/ui/DatePicker";
 import { ApplyQuestion } from "@/lib/types";
 
 /** 질문 하나에 쓰는 중인 답 */
@@ -19,6 +20,8 @@ export interface AnswerDraft {
 }
 
 const OTHER = "\u0000기타";
+/** 생년월일을 묻는 질문 — 달력을 오늘까지만 · 2005년부터 펼쳐요 */
+const BIRTH = /생년월일|생일|출생/;
 
 /** 쓰는 중인 답 → 보낼 답. 빈 답은 뺌 */
 export function toAnswerInputs(questions: ApplyQuestion[], drafts: Record<string, AnswerDraft>): ApplyAnswerInput[] {
@@ -130,7 +133,16 @@ export function ApplyQuestionsForm({
                   <textarea id={`aq-${q.id}`} value={d.value ?? ""} maxLength={3000} rows={4} onChange={(e) => set(q.id, { value: e.target.value })} className={`${box} resize-y border-hair py-3 leading-[1.6]`} />
                 )}
                 {q.type === "DATE" && (
-                  <input id={`aq-${q.id}`} type="date" value={d.value ?? ""} min="1900-01-01" max="2100-12-31" onChange={(e) => set(q.id, { value: e.target.value })} className={`${box} h-11 max-w-[220px] border-hair`} />
+                  // 생년월일 같은 질문은 오늘까지만, 2005년부터 펼침 · 연도는 목록에서 바로 골라요
+                  <DatePicker
+                    value={d.value ?? ""}
+                    onChange={(iso) => set(q.id, { value: iso })}
+                    placeholder={q.required ? undefined : "비워 두기"}
+                    min="1900-01-01"
+                    max={BIRTH.test(q.title) ? toIso(new Date()) : "2100-12-31"}
+                    startAt={BIRTH.test(q.title) ? "2005-01-01" : undefined}
+                    yearPicker
+                  />
                 )}
                 {q.type === "CHOICE" && (
                   <div className="grid gap-1.5">
