@@ -87,6 +87,8 @@ export interface RecruitListItem {
   /** YYYY-MM-DD, 상시면 null */
   closesAt: string | null;
   postedAt: string;
+  /** 운영자가 대신 올린 글 (lftall-api #112) — "운영자 등록" 배지 */
+  managed?: boolean;
 }
 
 const daysFrom = (n: number) => recruitClosesAt(String(n) as RecruitClose) ?? null;
@@ -112,8 +114,8 @@ export interface RecruitDetail extends RecruitListItem {
   verified: boolean;
   members: number;
   founded: string;
-  /** record = 클랜대전 전적 (화면에서 "18승 7패") */
-  teams: { game: string; server: string; record: { w: number; l: number }; league: string; logo: string }[];
+  /** record = 클랜대전 전적 (화면에서 "18승 7패"). 대신 만든 클랜 팀은 league null · 0승 0패 */
+  teams: { game: string; server: string; record: { w: number; l: number }; league: string | null; logo: string }[];
   body: string;
   /** 없으면 상세에 이미지 칸 자체를 그리지 않습니다 */
   imageUrl?: string;
@@ -125,6 +127,10 @@ export interface RecruitDetail extends RecruitListItem {
   joinCount?: number;
   /** 보는 사람이 이미 신청했는지 */
   myRequestPending: boolean;
+  /** 대신 올린 글만 — 클랜이 올린 원문 (https) */
+  sourceUrl?: string;
+  /** 대신 올린 글만 — "가입하러 가기" 주소. 사이트 안 가입 신청은 409 EXTERNAL_JOIN_ONLY */
+  externalJoinUrl?: string;
 }
 
 export function mockRecruitDetail(id: string, asOwner = false): RecruitDetail | null {
