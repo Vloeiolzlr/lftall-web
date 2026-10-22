@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CONTACT_EMAIL, DISCORD_INVITE_URL } from "@/lib/site";
 import { Logo } from "./Logo";
 
 const NAV = [
@@ -11,6 +12,7 @@ const NAV = [
 ];
 
 const LEGAL = [
+  { href: "/about", label: "서비스 소개 · FAQ" },
   { href: "/terms", label: "이용약관" },
   { href: "/privacy", label: "개인정보처리방침" },
 ];
@@ -43,7 +45,10 @@ export function Footer() {
         </nav>
 
         <div className="text-[13px] leading-relaxed text-dim sm:ml-auto">
-          <div>문의 · contact@lftall.com</div>
+          <div>문의 · {CONTACT_EMAIL}</div>
+          <a href={DISCORD_INVITE_URL} target="_blank" rel="noopener noreferrer" className="mt-1 block transition-colors duration-200 ease-lfall hover:text-ink">
+            공식 디스코드
+          </a>
           <div className="tabular mt-2">© 2026 LFTALL</div>
         </div>
 
