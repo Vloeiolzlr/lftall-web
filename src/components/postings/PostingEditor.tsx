@@ -53,7 +53,9 @@ export function toFormValues(posting: JobPosting | JobPostingDetail): PostingFor
   };
 }
 
-export function PostingEditor({ posting }: { posting: JobPosting | JobPostingDetail }) {
+/** managed = 대신 올린 공고 (lftall-api #110) — 관리자 수정 화면. 지원 링크 · 원문은 상세 응답에서, 허락 메모는 따로 받아요 */
+export function PostingEditor({ posting, managed }: { posting: JobPosting | JobPostingDetail; managed?: { permissionNote: string } }) {
+  const d = posting as JobPostingDetail;
   return (
     <PostingForm
       mode="edit"
@@ -61,6 +63,11 @@ export function PostingEditor({ posting }: { posting: JobPosting | JobPostingDet
       orgName={posting.org.name}
       initialStatus={posting.status === "CLOSED" ? "CLOSED" : "OPEN"}
       initial={toFormValues(posting)}
+      managed={
+        managed && {
+          extra: { externalApplyUrl: d.externalApplyUrl ?? "", sourceUrl: d.sourceUrl ?? "", permissionNote: managed.permissionNote },
+        }
+      }
     />
   );
 }

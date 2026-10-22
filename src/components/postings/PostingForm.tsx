@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ApiError, deletePosting, savePosting, setPostingClosed, uploadFile } from "@/lib/api";
+import { ApiError, deletePosting, saveManagedPosting, savePosting, setPostingClosed, uploadFile } from "@/lib/api";
+import { isApplyUrl, isWebUrl, ManagedExtra } from "@/lib/admin-managed";
 import { readSession } from "@/lib/session";
 import { GameTitle, PostingKind, PostingLevel } from "@/lib/types";
 import { CAREERS, EMPLOYMENT_TYPES, GAMES, POSITIONS, REGIONS, STAFF_POSITIONS, TIERS } from "@/lib/postings";
@@ -29,7 +30,7 @@ interface Block {
   file?: File;
 }
 
-type Errors = Partial<Record<"title" | "game" | "position" | "region" | "contact", string>>;
+type Errors = Partial<Record<"title" | "game" | "position" | "region" | "contact" | "apply" | "source" | "note", string>>;
 
 let uid = 3;
 
@@ -88,6 +89,7 @@ export function PostingForm({
   initial,
   postingId,
   initialStatus = "OPEN",
+  managed,
 }: {
   orgName?: string;
   mode?: "create" | "edit";
@@ -95,8 +97,14 @@ export function PostingForm({
   initial?: PostingFormValues;
   postingId?: string;
   initialStatus?: "OPEN" | "CLOSED";
+  /** 대신 올린 공고 (lftall-api #110) — 관리자가 미가입 팀 공고를 올리고 고칩니다. orgId = 올릴 구단 (등록만).
+   *  연락처 · 지원서 질문 대신 지원 링크 · 원문 링크 · 허락 메모를 받고, 마감 · 삭제는 공고 관리에서 */
+  managed?: { orgId?: string; extra: ManagedExtra };
 }) {
   const isEdit = mode === "edit";
+  const [extra, setExtra] = useState<ManagedExtra>(() => managed?.extra ?? { externalApplyUrl: "", sourceUrl: "", permissionNote: "" });
+  const [savedExtra, setSavedExtra] = useState<ManagedExtra>(extra);
+  const backHref = managed ? "/admin/managed" : "/me/org";
   const base: PostingFormValues = initial ?? {
     ...DEFAULTS,
     deadline: toIso(new Date(Date.now() + 21 * 86400000)),
@@ -140,6 +148,7 @@ export function PostingForm({
   };
 
   const dirty =
+    (!!managed && (Object.keys(extra) as (keyof ManagedExtra)[]).some((k) => extra[k] !== savedExtra[k])) ||
     SCALARS.some((k) => current[k] !== saved[k]) ||
     !sameQuestions(questions, saved.questions) ||
     blocks.length !== saved.blocks.length ||
@@ -213,12 +222,16 @@ export function PostingForm({
     if (game === "all") e.game = "게임을 선택하세요";
     if (position === "all") e.position = isStaff ? "직무를 선택하세요" : "포지션을 선택하세요";
     if (region === "all") e.region = "지역을 선택하세요";
-    if (!discord.trim() && !email.trim()) e.contact = "디스코드나 이메일 중 하나는 반드시 남겨주세요";
+    if (managed) {
+      if (!isApplyUrl(extra.externalApplyUrl)) e.apply = "지원 링크를 https:// 주소나 mailto: 메일 주소로 넣어 주세요";
+      if (extra.sourceUrl.trim() && !isWebUrl(extra.sourceUrl)) e.source = "원문 링크는 https:// 주소로 넣어 주세요";
+      if (!extra.permissionNote.trim()) e.note = "허락받은 곳 · 날짜를 적어 주세요";
+    } else if (!discord.trim() && !email.trim()) e.contact = "디스코드나 이메일 중 하나는 반드시 남겨주세요";
     setErrors(e);
     const qe = questionErrors(questions);
     setQErrors(qe);
     // 위에서부터 title → game → position → region → 지원서 질문 → contact 순서
-    const keys = Object.keys(e).filter((k) => k !== "contact");
+    const keys = Object.keys(e).filter((k) => !["contact", "apply", "source", "note"].includes(k));
     const firstQ = questions.find((q) => qe[q.key]);
     if (keys.length > 0) {
       setScrollToErr(keys[0]);
@@ -226,6 +239,11 @@ export function PostingForm({
     }
     if (firstQ) {
       setScrollToErr(`q-${firstQ.key}`);
+      return;
+    }
+    const lastKey = (["apply", "source", "note"] as const).find((k) => e[k]);
+    if (lastKey) {
+      setScrollToErr(lastKey);
       return;
     }
     if (e.contact) {
@@ -248,16 +266,24 @@ export function PostingForm({
           return f ? { ...b, imageUrl: await uploadFile(token(), f, "POSTING_IMAGE"), file: undefined } : b;
         })
       );
-      const { postingId: id } = await savePosting(
-        token(),
-        { ...current, status, blocks: withUrls, questions: toPayload(questions) },
-        isEdit ? postingId : undefined
-      );
+      const { postingId: id } = managed
+        ? await saveManagedPosting(
+            token(),
+            { ...current, status, blocks: withUrls, questions: [] },
+            extra,
+            isEdit && postingId ? { postingId } : { orgId: managed.orgId ?? "" }
+          )
+        : await savePosting(
+            token(),
+            { ...current, status, blocks: withUrls, questions: toPayload(questions) },
+            isEdit ? postingId : undefined
+          );
       // 올린 사진은 서버 주소로 바꿔 둡니다 — 다시 저장해도 또 올리지 않아요
       setBlocks(withUrls);
       if (isEdit) setSaved({ ...current, blocks: cloneBlocks(withUrls) });
+      if (isEdit) setSavedExtra(extra);
       setReady(true);
-      if (!isEdit) router.push(`/postings/${id}`);
+      if (!isEdit) router.push(managed ? "/admin/managed" : `/postings/${id}`);
     } catch (e) {
       setSaveError(errText(e));
     } finally {
@@ -310,8 +336,10 @@ export function PostingForm({
     { ok: region !== "all", label: "지역 선택" },
     { ok: filledBlocks > 0, label: `상세 설명 블록 (${filledBlocks}개 작성)` },
     { ok: questions.length > 0, label: questions.length > 0 ? `지원서 질문 ${questions.length}개` : "지원서 질문 (선택)" },
-    { ok: !!(discord.trim() || email.trim()), label: "문의 채널 1개 이상" },
-  ];
+    managed
+      ? { ok: isApplyUrl(extra.externalApplyUrl) && !!extra.permissionNote.trim(), label: "지원 링크 · 허락 메모" }
+      : { ok: !!(discord.trim() || email.trim()), label: "문의 채널 1개 이상" },
+  ].filter((c) => !(managed && c.label.startsWith("지원서 질문")));
 
   const previewTags = [
     { label: level === "PRO" ? "프로" : "아마추어", tone: "fill" as const },
@@ -355,6 +383,15 @@ export function PostingForm({
                   공고 보기
                 </Link>
               )}
+              {managed ? (
+                <Link
+                  href="/admin/postings"
+                  className="inline-flex h-10 items-center rounded-control border border-hair bg-bg px-3.5 text-[15px] font-semibold text-dim transition-[border-color] duration-200 ease-lfall hover:border-accent-fill"
+                >
+                  마감 · 숨김 · 삭제는 공고 관리에서
+                </Link>
+              ) : (
+              <>
               {/* TODO: PATCH /api/postings/{id}/close · /reopen */}
               <button
                 type="button"
@@ -371,6 +408,8 @@ export function PostingForm({
               >
                 삭제
               </button>
+              </>
+              )}
             </div>
           </section>
         )}
@@ -758,6 +797,7 @@ export function PostingForm({
           </div>
         </section>
 
+        {!managed && (
         <QuestionsEditor
           value={questions}
           errors={qErrors}
@@ -767,7 +807,51 @@ export function PostingForm({
             setReady(false);
           }}
         />
+        )}
 
+        {managed && (
+          <section className="rounded-card border border-hair bg-surface p-5 shadow-card sm:p-6 dark:shadow-card-dark">
+            <h2 className="mb-1.5 text-[17px] font-bold tracking-tight text-ink">대신 올린 공고</h2>
+            <p className="mb-4 text-[13px] leading-relaxed text-dim">
+              사이트 안 지원 대신 &quot;지원하러 가기&quot; 버튼이 이 링크로 보내요. 허락 메모는 관리자만 봐요.
+            </p>
+            <div className="grid gap-4">
+              {([
+                { key: "externalApplyUrl", err: "apply", label: "지원 링크", req: true, ph: "https://forms.gle/… 또는 mailto:team@example.com" },
+                { key: "sourceUrl", err: "source", label: "원문 링크 (선택)", req: false, ph: "팀이 올린 X · 디스코드 글 주소 https://…" },
+                { key: "permissionNote", err: "note", label: "허락 메모", req: true, ph: "예) 2026-10-22 X DM 으로 팀장 허락" },
+              ] as const).map((fld) => (
+                <div key={fld.key}>
+                  <label htmlFor={`pf-${fld.err}`} className="mb-1.5 block text-[15px] font-semibold text-ink">
+                    {fld.label} {fld.req && <span className="text-danger">*</span>}
+                  </label>
+                  <input
+                    id={`pf-${fld.err}`}
+                    value={extra[fld.key]}
+                    maxLength={500}
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      setExtra((x) => ({ ...x, [fld.key]: v }));
+                      setErrors((x) => ({ ...x, [fld.err]: undefined }));
+                      touched();
+                    }}
+                    placeholder={fld.ph}
+                    className={`h-11 w-full rounded-control border bg-bg px-3 text-[15px] text-ink transition-[border-color] duration-200 ease-lfall hover:border-accent-fill ${
+                      errors[fld.err] ? "border-danger" : "border-hair"
+                    }`}
+                  />
+                  {errors[fld.err] && (
+                    <div data-err={fld.err} className="mt-2 text-[13px] font-medium text-danger">
+                      {errors[fld.err]}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {!managed && (
         <section className="rounded-card border border-hair bg-surface p-5 shadow-card sm:p-6 dark:shadow-card-dark">
           <h2 className="mb-1.5 text-[17px] font-bold tracking-tight text-ink">지원 문의 채널</h2>
           <p className="mb-4 text-[13px] leading-relaxed text-dim">
@@ -804,6 +888,7 @@ export function PostingForm({
             </div>
           )}
         </section>
+        )}
 
         {saveError && (
           <section role="alert" className="rounded-card border border-danger bg-danger-soft px-5 py-4 text-[15px] font-semibold text-danger">
@@ -815,7 +900,7 @@ export function PostingForm({
             <div className="text-[15px] font-bold text-accent">
               {deleted ? "공고를 삭제했어요" : isEdit ? "변경사항을 저장했어요" : "공고를 등록했어요"}
             </div>
-            <p className="mt-1 text-[13px] text-accent">{deleted ? "구단 관리로 이동해요." : isEdit ? "공고 상세에 바로 반영돼요." : "공고 상세로 이동해요."}</p>
+            <p className="mt-1 text-[13px] text-accent">{deleted ? "구단 관리로 이동해요." : isEdit ? "공고 상세에 바로 반영돼요." : managed ? "대신 올리기로 이동해요." : "공고 상세로 이동해요."}</p>
           </section>
         )}
 
@@ -842,7 +927,7 @@ export function PostingForm({
             >
               변경 취소
             </button>
-          ) : (
+          ) : managed ? null : (
             <button
               type="button"
               className="inline-flex h-[46px] items-center rounded-control border border-hair px-5 text-[15px] font-semibold text-ink transition-[border-color] duration-200 ease-lfall hover:border-accent-fill"
@@ -850,8 +935,8 @@ export function PostingForm({
               임시 저장
             </button>
           )}
-          <Link href={isEdit ? "/me/org" : "/postings"} className="ml-auto text-[13px] font-semibold text-dim">
-            {isEdit ? "구단 관리로" : "취소"}
+          <Link href={managed ? backHref : isEdit ? "/me/org" : "/postings"} className="ml-auto text-[13px] font-semibold text-dim">
+            {managed ? "대신 올리기로" : isEdit ? "구단 관리로" : "취소"}
           </Link>
         </div>
       </div>
