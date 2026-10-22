@@ -133,7 +133,7 @@ export function OrgProfileView({
                     title="운영자가 팀의 허락을 받아 대신 만든 구단"
                     className="inline-flex items-center rounded-badge border border-hair bg-surface-2 px-2.5 py-1 text-[13px] font-semibold text-dim"
                   >
-                    미가입
+                    운영자 등록
                   </span>
                 )}
               </div>

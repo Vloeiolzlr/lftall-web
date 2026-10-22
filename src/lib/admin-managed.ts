@@ -2,8 +2,14 @@
 // 실서비스 (lftall-api #110): GET · POST /api/admin/managed-orgs · PATCH /api/admin/managed-orgs/{id}
 //   POST /api/admin/managed-orgs/{id}/postings · GET · PATCH /api/admin/managed-postings/{id}
 //   POST /api/admin/managed-orgs/{id}/handover — 숨김 · 마감 · 삭제는 공고 관리(/api/admin/postings/{id}/...) 그대로
+// 클랜 (lftall-api #112): GET · POST /api/admin/managed-clans · PATCH /api/admin/managed-clans/{id}
+//   POST /api/admin/managed-clans/{id}/recruits · GET · PATCH /api/admin/managed-recruits/{id}
+//   POST /api/admin/managed-recruits/{id}/close · DELETE /api/admin/managed-recruits/{id}
+//   POST /api/admin/managed-clans/{id}/handover { clanTag, memo } — 가입 · 승인된 클랜으로 옮겨요
 // 시각은 ISO UTC → 화면에서 adminTime()
 import type { JobPostingDetail, OrgProfile } from "./types";
+import type { ClanProfile } from "./clans";
+import type { RecruitClanBrief, RecruitDetail } from "./clan-recruit";
 import { mockOrgProfile } from "./mock-org-profile";
 import { mockPostingDetail } from "./mock-posting-detail";
 
@@ -64,6 +70,80 @@ export const HANDOVER_ERRORS: Record<string, string> = {
 };
 
 export const managedStatusLabel = (s: ManagedPostingStatus) => (s === "OPEN" ? "모집 중" : s === "CLOSED" ? "마감" : "숨김");
+
+/* ─────────── 클랜 (lftall-api #112) ─────────── */
+
+export type ManagedRecruitStatus = "DRAFT" | "OPEN" | "CLOSED" | "HIDDEN";
+
+/** 대신 올린 모집 글 한 줄 — 관리자 목록용 (허락 메모 포함) */
+export interface ManagedRecruitRow {
+  recruitId: string;
+  title: string;
+  status: ManagedRecruitStatus;
+  /** YYYY-MM-DD — 상시 모집이면 없음 */
+  closesAt?: string;
+  sourceUrl?: string;
+  permissionNote?: string;
+  /** ISO UTC */
+  createdAt: string;
+}
+
+/** GET /api/admin/managed-clans 한 건 — 클랜 프로필(managed: true, 클랜원 없음) + 그 클랜 모집 글. 최근 만든 클랜 순 */
+export interface ManagedClan {
+  clan: ClanProfile;
+  recruits: ManagedRecruitRow[];
+}
+
+/** POST /api/admin/managed-clans · PATCH …/{id} 본문 — 게임은 표시값("오버워치 2")도 받아요 */
+export interface ManagedClanForm {
+  name: string;
+  tag: string;
+  intro: string;
+  divisions: { game: string; server: string }[];
+  /** "가입하러 가기" 주소 — 디스코드 초대 · 카카오톡 오픈채팅 (https) */
+  externalJoinUrl: string;
+}
+
+/** GET /api/admin/managed-recruits/{id} — 모집 글 상세 + 허락 메모 */
+export interface ManagedRecruit {
+  recruit: RecruitDetail;
+  permissionNote: string;
+}
+
+/** 대신 올린 모집 글 칸 — 폼 값 (sourceUrl 은 비워도 됨) */
+export interface ManagedRecruitExtra {
+  sourceUrl: string;
+  permissionNote: string;
+}
+
+/** POST /api/admin/managed-clans/{id}/handover 응답 — moved = 옮긴 글 수, closed = 그 클랜에 게시 중 글이 있어서 마감으로 옮긴 수 */
+export interface ClanHandedOver {
+  clanId: string;
+  moved: number;
+  closed: number;
+}
+
+export const EMPTY_RECRUIT_EXTRA: ManagedRecruitExtra = { sourceUrl: "", permissionNote: "" };
+
+/** 클랜 넘겨주기 에러 → 화면 문구 */
+export const CLAN_HANDOVER_ERRORS: Record<string, string> = {
+  CLAN_NOT_FOUND: "그 태그로 가입한 클랜이 없어요. 태그를 다시 확인해 주세요.",
+  CLAN_NOT_APPROVED: "그 클랜이 아직 심사 중이에요. 승인된 뒤에 넘겨주세요.",
+};
+
+/** 모집 글 폼 머리말 · "우리 클랜 게임" — 대신 만든 클랜은 리그가 없어서 비워 둬요 */
+export function managedClanBrief(c: ClanProfile): RecruitClanBrief {
+  const logo = (g: string) => (g === "발로란트" ? "/games/valorant.svg" : g === "리그 오브 레전드" ? "/games/lol.png" : "/games/ow2.png");
+  return {
+    clanId: c.clanId,
+    tag: c.tag,
+    name: c.name,
+    teams: (c.divisions ?? [{ game: c.game, server: c.server }]).map((d) => ({ game: d.game, server: d.server, league: "", logo: logo(d.game) })),
+  };
+}
+
+export const recruitStatusLabel = (s: ManagedRecruitStatus) =>
+  s === "OPEN" ? "모집 중" : s === "DRAFT" ? "임시저장" : s === "CLOSED" ? "마감" : "숨김";
 
 /* ─────────── 목업 ─────────── */
 
@@ -129,6 +209,106 @@ export function mockManagedPosting(id: string): ManagedPosting | null {
         otherPostings: [],
         sourceUrl: row.sourceUrl,
         externalApplyUrl: row.externalApplyUrl,
+      },
+      permissionNote: row.permissionNote ?? "",
+    };
+  }
+  return null;
+}
+
+/* ─────────── 목업 · 클랜 ─────────── */
+
+/** 대신 만든 클랜 프로필 — 클랜원 · 레이팅 · 경기 없음 (서버와 같은 모양) */
+export const mockManagedClanProfile: ClanProfile = {
+  clanId: "mc1",
+  tag: "NVS",
+  name: "Nova Squad",
+  game: "발로란트",
+  server: "KR",
+  verified: false,
+  foundedYear: 2026,
+  intro: "평일 밤 발로란트 내전 · 주말 친목 클랜이에요. 카카오톡 오픈채팅으로 들어와 주세요.",
+  about: "",
+  rating: 0,
+  division: 2,
+  rank: { value: 0, of: 0 },
+  record: { w: 0, l: 0 },
+  schedule: "",
+  voice: "",
+  leaderName: "",
+  recruiting: { open: true, positions: [], minTier: "", response: "" },
+  members: [],
+  divisions: [
+    { game: "발로란트", server: "KR", leadId: null, rating: 0, league: null, record: { w: 0, l: 0 }, rank: null },
+    { game: "오버워치 2", server: "KR", leadId: null, rating: 0, league: null, record: { w: 0, l: 0 }, rank: null },
+  ],
+  matches: [],
+  managed: true,
+  externalJoinUrl: "https://open.kakao.com/o/nvsquad",
+};
+
+export const mockManagedClans: ManagedClan[] = [
+  {
+    clan: mockManagedClanProfile,
+    recruits: [
+      {
+        recruitId: "mr1",
+        title: "발로란트 · 오버워치 같이 할 클랜원 상시 모집",
+        status: "OPEN",
+        sourceUrl: "https://x.com/nova_squad/status/1",
+        permissionNote: "2026-10-22 카카오톡 오픈채팅에서 클랜장 허락",
+        createdAt: "2026-10-22T05:00:00Z",
+      },
+      {
+        recruitId: "mr2",
+        title: "여름 시즌 클랜원 모집",
+        status: "CLOSED",
+        closesAt: "2026-09-30",
+        permissionNote: "2026-09-10 디스코드 DM 으로 허락",
+        createdAt: "2026-09-10T05:00:00Z",
+      },
+    ],
+  },
+];
+
+/** 목업 GET /api/admin/managed-recruits/{id} · GET /api/recruits/{id} — 목록 한 줄로 상세를 만들어요 */
+export function mockManagedRecruit(id: string): ManagedRecruit | null {
+  for (const m of mockManagedClans) {
+    const row = m.recruits.find((r) => r.recruitId === id);
+    if (!row) continue;
+    const c = m.clan;
+    const teams = c.divisions ?? [];
+    return {
+      recruit: {
+        recruitId: row.recruitId,
+        clanId: c.clanId,
+        tag: c.tag,
+        name: c.name,
+        games: teams.map((d) => d.game),
+        servers: [...new Set(teams.map((d) => d.server))],
+        extraGames: [],
+        title: row.title,
+        activities: ["내전", "친목"],
+        conditions: ["voice"],
+        closesAt: row.closesAt ?? null,
+        postedAt: row.createdAt,
+        verified: false,
+        members: 0,
+        founded: String(c.foundedYear),
+        teams: teams.map((d) => ({
+          game: d.game,
+          server: d.server,
+          record: { w: 0, l: 0 },
+          league: null,
+          logo: d.game === "발로란트" ? "/games/valorant.svg" : d.game === "리그 오브 레전드" ? "/games/lol.png" : "/games/ow2.png",
+        })),
+        body: "평일 밤 10시 발로란트 내전, 주말에는 오버워치 친목 매치를 해요.\n\n실력보다 꾸준히 같이 할 분을 찾아요. 카카오톡 오픈채팅으로 들어와 주세요.",
+        views: 41,
+        owner: false,
+        myRequestPending: false,
+        managed: true,
+        sourceUrl: row.sourceUrl,
+        externalJoinUrl: c.externalJoinUrl,
       },
       permissionNote: row.permissionNote ?? "",
     };

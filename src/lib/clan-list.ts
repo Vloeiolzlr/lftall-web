@@ -1,5 +1,6 @@
 // 클랜 찾기 — 인증 클랜 목록 · 리그 계산 · 목업
 // 실서비스: GET /api/clans?game=&server=&league=&recruiting=&q=&sort=
+// 운영자가 대신 만든 미가입 클랜(managed, lftall-api #112)도 섞여 와요 — 레이팅 0 · 리그 null · 전적 없음
 
 export type ListGame = "오버워치 2" | "발로란트" | "리그 오브 레전드";
 export type ListServer = "KR" | "ASIA" | "NA";
@@ -31,8 +32,8 @@ export interface ListTeam {
   want: string[] | null;
   /** 배치 5경기 전 */
   placing: boolean;
-  /** 배정된 리그 — 배치 때 정해지고 승강전으로만 바뀝니다 (레이팅은 리그 안 순위용) */
-  league: string;
+  /** 배정된 리그 — 배치 때 정해지고 승강전으로만 바뀝니다 (레이팅은 리그 안 순위용). 대신 만든 클랜 팀은 null */
+  league: string | null;
 }
 
 /** 승격 도전 · 강등권이 붙는 최소 팀 수 */
@@ -47,6 +48,8 @@ export interface ListClan {
   /** 마지막 활동 후 지난 시간 */
   activeHours: number;
   teams: ListTeam[];
+  /** 운영자가 대신 만든 미가입 클랜 — "운영자 등록" 배지, 클랜원 · 레이팅 · 리그 없음 */
+  managed?: boolean;
 }
 
 export const activeAgo = (h: number) => (h < 1 ? "방금 활동" : h < 24 ? `${h}시간 전 활동` : `${Math.floor(h / 24)}일 전 활동`);
@@ -84,3 +87,18 @@ export const mockClanList: ListClan[] = [
   C("SSP", "Seoul Sparks", "마스터 리그에서 꾸준히 매치해요.", 19, 31, [T("오버워치 2", "KR", 1209, 17, 9)]),
   C("LNE", "Lane Breakers", "롤 플래 · 에메 5인 큐 클랜. 주중 저녁 내전.", 17, 10, [T("리그 오브 레전드", "KR", 760, 6, 5, ["원딜"])]),
 ];
+
+// 운영자가 대신 만든 미가입 클랜 (lftall-api #112) — 프로필은 admin-managed.ts 의 mockManagedClanProfile
+mockClanList.push({
+  clanId: "mc1",
+  tag: "NVS",
+  name: "Nova Squad",
+  intro: "평일 밤 발로란트 내전 · 주말 친목 클랜이에요. 카카오톡 오픈채팅으로 들어와 주세요.",
+  members: 0,
+  activeHours: 4,
+  teams: [
+    { game: "발로란트", server: "KR", rating: 0, wins: 0, losses: 0, want: null, placing: false, league: null },
+    { game: "오버워치 2", server: "KR", rating: 0, wins: 0, losses: 0, want: null, placing: false, league: null },
+  ],
+  managed: true,
+});

@@ -69,7 +69,8 @@
 - 운영 주소: 화면 https://lftall.com (Vercel, `main` 에 머지하면 자동 배포) · 서버 https://api.lftall.com. 브라우저가 화면째 이동하는 주소(구글 · 디스코드 로그인, 디스코드 연결 · 봇 초대)는 `apiNavUrl` 로 서버 주소에 바로 — 프록시로 시작하면 OAuth 중간 쿠키가 lftall.com 에 붙어 콜백(api.lftall.com)에서 못 읽음 (8-5)
 - 프록시 뒤 실제 IP: `middleware.ts` 가 `/api` 요청에 `X-Lftall-Client-Ip`(사용자 IP) · `X-Lftall-Proxy-Key`(Vercel 환경 변수 `WEB_PROXY_KEY`, 서버 `.env.prod` 와 같은 값, `NEXT_PUBLIC_` 아님)를 붙임 — 밖에서 온 같은 이름 헤더는 먼저 지움. 키를 바꾸면 Vercel · 서버 둘 다 바꾸고 다시 배포 (8-6)
 - 오류 화면: `app/error.tsx` (페이지 안 오류) · `app/global-error.tsx` (레이아웃까지 깨질 때) — 다시 시도 · 홈으로. 헤더 동그라미는 `AuthTokens.user.avatarUrl` (선수 사진 · 구단 로고, 없으면 글자), 내 프로필 저장 때 바로 갱신. 사진 지우기는 `avatarUrl: ""` (8-6)
-- 대신 올리기 (#75): 미가입 팀의 구단 · 공고는 관리자가 `/admin/managed` 에서 (팀 허락받은 경우만). 구단 · 공고 폼은 회원 화면을 `managed` 모드로 재사용 (`OrgOnboardingForm managed` = 한 화면 · 연락처 · 인증 칸 없음, `PostingForm managed` = 연락처 · 지원서 질문 대신 지원 링크 · 원문 · 허락 메모). 마감 · 숨김 · 삭제는 공고 관리(`/admin/postings`) 그대로 — `/api/postings/{id}/close` 는 구단 주인 전용이라 관리자 공고 폼에서는 숨김. 화면 표시: 공고 "대신 올림" · "운영자가 대신 올린 공고" 배지 + `ExternalApplyCard`("지원하러 가기 ↗" 새 창, mailto 면 "메일로 지원하기"), 구단 "미가입" 배지 (인증 · 미인증 표시 없음). 목업은 `lib/admin-managed.ts` (Nova Esports `mo1` · 공고 `mp1` · `mp2`)
+- 대신 올리기 (#75): 미가입 팀의 구단 · 공고는 관리자가 `/admin/managed` 에서 (팀 허락받은 경우만). 구단 · 공고 폼은 회원 화면을 `managed` 모드로 재사용 (`OrgOnboardingForm managed` = 한 화면 · 연락처 · 인증 칸 없음, `PostingForm managed` = 연락처 · 지원서 질문 대신 지원 링크 · 원문 · 허락 메모). 마감 · 숨김 · 삭제는 공고 관리(`/admin/postings`) 그대로 — `/api/postings/{id}/close` 는 구단 주인 전용이라 관리자 공고 폼에서는 숨김. 화면 표시: 공고 · 구단 "운영자 등록" 배지 (#77 에서 "대신 올림" · "미가입" 을 통일) + `ExternalApplyCard`("지원하러 가기 ↗" 새 창, mailto 면 "메일로 지원하기"), 인증 · 미인증 표시 없음. 목업은 `lib/admin-managed.ts` (Nova Esports `mo1` · 공고 `mp1` · `mp2`)
+- 클랜 대신 올리기 (#77): `/admin/managed?tab=clans` (`ManagedTabs` · `ManagedClanBoard`). 클랜 폼은 관리자 전용 `ManagedClanForm` (이름 · 태그 · 소개 · 게임 팀 · 가입 링크 https 필수, 디스코드 인증 · 심사 없음), 모집 글은 `RecruitForm managed` (원문 링크 · 허락 메모, 상시 모집 가능, 저장은 `/api/admin/managed-*`). 마감 · 삭제는 클랜 탭에서 (숨김은 신고 처리). 넘겨주기는 클랜 태그로 (가입 · 승인된 클랜만, `CLAN_HANDOVER_ERRORS`, `closed > 0` 이면 마감으로 옮긴 수 안내). 대신 만든 클랜(`managed`)은 클랜 페이지를 `ManagedClanView` 로 따로 그림 (클랜원 · 레이팅 · 리그 · 대전 기록 · 가입 신청 없음, "가입하러 가기 ↗"), 클랜 찾기 카드는 레이팅 · 리그 숨김, 순위표에서 뺌. 모집 글 목록 · 상세 "운영자 등록" 배지 · 원문 보기 · "가입하러 가기 ↗" (`externalJoinUrl`). 리그 · 팀장은 null 일 수 있음 (`ListTeam.league` · `ClanDivision.leadId/league` · 모집 상세 `teams[].league`). 목업: 클랜 Nova Squad `mc1`(NVS) · 모집 글 `mr1` · `mr2`
 
 ## 완료
 - [x] 이슈 · PR 템플릿, 작업 규칙 (#1 · PR #2)
@@ -108,6 +109,7 @@
 - [x] 이메일 가입 인증 (#69) — 가입은 두 단계: 입력 검사를 다 통과하면 「이메일 인증 코드 받기」로 `POST /api/auth/signup/code` → 6자리 코드 칸(`autocomplete=one-time-code`, 60초 뒤 다시 받기) → 가입에 `emailCode`. 코드 받은 뒤 이메일을 바꾸면 처음부터. 로그인은 403 `EMAIL_VERIFY_REQUIRED`(인증 전에 가입한 이메일 회원)면 코드 칸을 열고 `auth.login(email, pw, emailCode)`, 다시 받기는 코드 없이 로그인을 한 번 더. 목업 모드는 아무 6자리나 (서버 lftall-api #104 — 서버 · 웹 같이 배포). 로컬 개발 서버: Node 24 에서 `npm run dev` 가 Starting 에서 멈추면 `npx next dev --turbo`
 - [x] 관리자 회원 상세 알림 설정 (#71) — "알림" 줄(늘 "이메일 · 디스코드 DM" 으로 보이던 것)을 지우고 「알림 설정」 칸: 알림마다 이메일 · DM 켜짐/꺼짐 (`Member.alerts`, `alertsOf`, 이름 · 순서는 `settings.ts` `ALERTS`), 디스코드 미연결이면 DM 은 흐리게 + 안내, 목업은 기본값 (서버 lftall-api #106)
 - [x] 미가입 팀 공고 대신 올리기 (#75) — 관리자 메뉴 「대신 올리기」(`/admin/managed`, `ManagedBoard`): 대신 만든 구단 목록 · 공고(상태 · 지원 링크 · 원문 · 허락 메모) · 넘겨주기 창(구단 계정 이메일 + 메모, 에러 4종 문구 `HANDOVER_ERRORS`), 구단 대신 만들기 · 수정(`/admin/managed/new` · `/[id]/edit`), 공고 대신 올리기 · 수정(`/admin/managed/[id]/postings/new` · `/admin/managed/postings/[id]`). 공고 목록 카드 · 상세 배지 + 원문 보기 + 「지원하러 가기」(사이트 안 지원 카드 대신, 바닥 띠 문구도), 구단 목록 · 프로필 「미가입」 배지 · 연락처 칸 대신 안내, 공고 관리 「대신 올림」 배지 · 수정 버튼, 신고 처리 `NO_MEMBER_TO_SANCTION` 문구, 타입 `managed?` · `sourceUrl?` · `externalApplyUrl?` (서버 lftall-api #110)
+- [x] 미가입 클랜 모집 글 대신 올리기 (#77) — 대신 올리기 「클랜 · 모집 글」 탭(`ManagedClanBoard`): 대신 만든 클랜 목록 · 모집 글(상태 · 마감일/상시 · 원문 · 허락 메모) · 마감 · 삭제 · 태그로 넘겨주기, 클랜 대신 만들기 · 수정(`/admin/managed/clans/new` · `/[id]/edit`), 모집 글 대신 쓰기 · 수정(`/admin/managed/clans/[id]/recruits/new` · `/admin/managed/recruits/[id]`). 모집 글 목록 · 상세 · 클랜 찾기 · 클랜 페이지 「운영자 등록」 배지 · 「가입하러 가기」, 구단 쪽 배지도 「운영자 등록」으로 통일, 처리 기록 바로가기 `managed`, 타입 `managed?` · `externalJoinUrl?` · `sourceUrl?` · 리그 null (서버 lftall-api #112)
 - [x] 개인정보 처리방침 시행일 (#73) — `LEGAL_EFFECTIVE` 2026년 10월 17일 → 10월 22일 (익명 방문 통계 · 지원서 답 90일 보관이 들어간 뒤라서, 공지 없이). 이용약관 · 처리방침이 같은 날짜를 씀
 
 ## 진행 중
@@ -122,5 +124,5 @@
 
 ## 마지막 작업
 - 날짜: 2026-10-22
-- 한 일: #75 미가입 팀 공고 대신 올리기 — 관리자 대신 올리기 화면 · 넘겨주기, 공고 · 구단 배지 · 지원하러 가기, 공고 관리 표시, 목업, PROGRESS
+- 한 일: #77 미가입 클랜 모집 글 대신 올리기 — 관리자 클랜 탭 · 클랜 · 모집 글 폼 · 넘겨주기, 모집 글 · 클랜 배지 · 가입하러 가기, 배지 "운영자 등록" 통일, 목업, PROGRESS
 - 남은 것: (없음)

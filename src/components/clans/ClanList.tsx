@@ -68,6 +68,8 @@ export function ClanList({ clans, page = "find", recruits = [], canWrite = false
   const list = useMemo(() => {
     const ql = q.trim().toLowerCase();
     const pass = (c: ListClan) => {
+      // 대신 만든 미가입 클랜은 레이팅 · 리그가 없어서 순위표에서 빼요
+      if (isRanking && c.managed) return false;
       const ts = teamsOf(c);
       if (!ts.length) return false;
       if (g && league !== "ALL" && !ts.some((t) => !t.placing && t.league === league)) return false;
@@ -355,7 +357,13 @@ export function ClanList({ clans, page = "find", recruits = [], canWrite = false
                       <div className="flex min-w-0 items-center gap-1.5">
                         <span className="tabular flex-none text-[13px] font-extrabold tracking-[.04em] text-dim">[{c.tag}]</span>
                         <span className="truncate text-[17px] font-extrabold tracking-[-0.01em] text-ink">{c.name}</span>
-                        <span className="flex-none rounded-badge bg-accent-soft px-[7px] py-px text-[13px] font-bold text-accent">인증</span>
+                        {c.managed ? (
+                          <span title="운영자가 클랜의 허락을 받고 대신 등록한 클랜" className="flex-none rounded-badge border border-hair bg-surface-2 px-[7px] py-px text-[13px] font-semibold text-dim">
+                            운영자 등록
+                          </span>
+                        ) : (
+                          <span className="flex-none rounded-badge bg-accent-soft px-[7px] py-px text-[13px] font-bold text-accent">인증</span>
+                        )}
                       </div>
                       <p className="mt-1 line-clamp-2 text-[15px] leading-normal text-dim">{c.intro}</p>
                     </div>
@@ -369,23 +377,33 @@ export function ClanList({ clans, page = "find", recruits = [], canWrite = false
                             <span className="text-[15px] font-bold text-ink">{t.game}</span>
                             <span className="tabular text-[13px] text-dim">{t.server}</span>
                           </span>
-                          <span className="tabular block text-[13px] text-dim">
-                            {t.placing
-                              ? `배치 ${t.wins + t.losses} / 5경기`
-                              : `레이팅 ${t.rating.toLocaleString("ko-KR")} · ${t.wins}승 ${t.losses}패${t.want ? " · 모집 중" : ""}`}
+                          {!c.managed && (
+                            <span className="tabular block text-[13px] text-dim">
+                              {t.placing
+                                ? `배치 ${t.wins + t.losses} / 5경기`
+                                : `레이팅 ${t.rating.toLocaleString("ko-KR")} · ${t.wins}승 ${t.losses}패${t.want ? " · 모집 중" : ""}`}
+                            </span>
+                          )}
+                        </span>
+                        {(t.placing || t.league) && (
+                          <span className="flex-none rounded-badge bg-surface-2 px-[7px] py-px text-[13px] font-bold text-ink">
+                            {t.placing ? "배치 중" : t.league}
                           </span>
-                        </span>
-                        <span className="flex-none rounded-badge bg-surface-2 px-[7px] py-px text-[13px] font-bold text-ink">
-                          {t.placing ? "배치 중" : t.league}
-                        </span>
+                        )}
                       </div>
                     ))}
                   </div>
                   <div className="mt-auto flex flex-wrap items-center gap-x-2.5 gap-y-1.5 border-t border-hair pt-3 text-[13px] text-dim">
-                    <span className="tabular">
-                      클랜원 <strong className="font-extrabold text-ink">{c.members}</strong>명
-                    </span>
-                    <span className="tabular">{activeAgo(c.activeHours)}</span>
+                    {c.managed ? (
+                      <span>가입은 클랜 링크로</span>
+                    ) : (
+                      <>
+                        <span className="tabular">
+                          클랜원 <strong className="font-extrabold text-ink">{c.members}</strong>명
+                        </span>
+                        <span className="tabular">{activeAgo(c.activeHours)}</span>
+                      </>
+                    )}
                     {wants.length > 0 && (
                       <span className="ml-auto inline-flex flex-wrap items-center gap-1">
                         <span className="h-[7px] w-[7px] rounded-full bg-accent-fill" />

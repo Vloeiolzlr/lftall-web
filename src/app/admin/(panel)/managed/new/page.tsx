@@ -16,7 +16,7 @@ export default function AdminManagedNewPage() {
       </nav>
       <h1 className="text-[26px] font-extrabold tracking-tighter text-ink sm:text-[32px]">구단 대신 만들기</h1>
       <p className="mb-6 mt-1.5 text-[15px] leading-relaxed text-dim">
-        팀에게 허락받은 경우만 만들어요. 구단 페이지에 &quot;미가입&quot; 배지가 붙고, 연락처 없이 공개 채널만 보여요.
+        팀에게 허락받은 경우만 만들어요. 구단 페이지에 &quot;운영자 등록&quot; 배지가 붙고, 연락처 없이 공개 채널만 보여요.
       </p>
       <OrgOnboardingForm managed />
     </main>

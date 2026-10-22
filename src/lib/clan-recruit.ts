@@ -87,6 +87,8 @@ export interface RecruitListItem {
   /** YYYY-MM-DD, 상시면 null */
   closesAt: string | null;
   postedAt: string;
+  /** 운영자가 대신 올린 글 (lftall-api #112) — "운영자 등록" 배지 */
+  managed?: boolean;
 }
 
 const daysFrom = (n: number) => recruitClosesAt(String(n) as RecruitClose) ?? null;
@@ -106,14 +108,19 @@ export const mockRecruitList: RecruitListItem[] = [
   RL("rc7", "stl", "STL", "Starlight Busan", ["오버워치 2"], "처음 클랜대전 해보는 분 환영 · Starlight Busan", ["클랜대전", "친목"], [], 25, 52),
 ];
 mockRecruitList[5].servers = ["ASIA"];
+// 운영자가 대신 올린 글 (lftall-api #112) — 상세는 admin-managed.ts 의 mockManagedRecruit
+mockRecruitList.splice(1, 0, {
+  ...RL("mr1", "mc1", "NVS", "Nova Squad", ["발로란트", "오버워치 2"], "발로란트 · 오버워치 같이 할 클랜원 상시 모집", ["내전", "친목"], ["voice"], null, 4),
+  managed: true,
+});
 
 /** 모집 상세 — GET /api/recruits/{id} · owner: 보는 사람이 그 클랜 클랜장·운영진 */
 export interface RecruitDetail extends RecruitListItem {
   verified: boolean;
   members: number;
   founded: string;
-  /** record = 클랜대전 전적 (화면에서 "18승 7패") */
-  teams: { game: string; server: string; record: { w: number; l: number }; league: string; logo: string }[];
+  /** record = 클랜대전 전적 (화면에서 "18승 7패"). 대신 만든 클랜 팀은 league null · 0승 0패 */
+  teams: { game: string; server: string; record: { w: number; l: number }; league: string | null; logo: string }[];
   body: string;
   /** 없으면 상세에 이미지 칸 자체를 그리지 않습니다 */
   imageUrl?: string;
@@ -125,11 +132,16 @@ export interface RecruitDetail extends RecruitListItem {
   joinCount?: number;
   /** 보는 사람이 이미 신청했는지 */
   myRequestPending: boolean;
+  /** 대신 올린 글만 — 클랜이 올린 원문 (https) */
+  sourceUrl?: string;
+  /** 대신 올린 글만 — "가입하러 가기" 주소. 사이트 안 가입 신청은 409 EXTERNAL_JOIN_ONLY */
+  externalJoinUrl?: string;
 }
 
 export function mockRecruitDetail(id: string, asOwner = false): RecruitDetail | null {
   const base = mockRecruitList.find((r) => r.recruitId === id);
-  if (!base) return null;
+  // 대신 올린 글은 admin-managed.ts 의 mockManagedRecruit 가 만들어요
+  if (!base || base.managed) return null;
   return {
     ...base,
     verified: true,

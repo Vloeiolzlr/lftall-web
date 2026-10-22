@@ -29,7 +29,22 @@ import { mockMyRecruits, mockRecruitClan, mockRecruitDetail, mockRecruitList, My
 import { ClanDiscordStatus, ClanProfile, ClanRole, ClanServer, ClanSettings, DiscordServerCheck, MOCK_DISCORD, ManageJoinRequest, mockClanProfile, mockManageRequests } from "./clans";
 import { ClanApplication, mockClanApplications } from "./admin-clans";
 import { ClanWarDispute, DisputeOutcome, mockDisputes } from "./admin-disputes";
-import { HandedOver, ManagedExtra, ManagedOrg, ManagedPosting, mockManagedOrgs, mockManagedPosting } from "./admin-managed";
+import {
+  ClanHandedOver,
+  HandedOver,
+  ManagedClan,
+  ManagedClanForm,
+  ManagedExtra,
+  ManagedOrg,
+  ManagedPosting,
+  ManagedRecruit,
+  ManagedRecruitExtra,
+  mockManagedClanProfile,
+  mockManagedClans,
+  mockManagedOrgs,
+  mockManagedPosting,
+  mockManagedRecruit,
+} from "./admin-managed";
 
 /** 서버 주소 — 목업인지 판단 + 서버 화면에서 직접 부를 때. 브라우저 요청에는 안 붙여요(프록시가 넘겨줌) */
 export const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "";
@@ -723,6 +738,80 @@ export async function handoverManagedOrg(token: string | null, id: string, body:
   return request<HandedOver>(`/api/admin/managed-orgs/${id}/handover`, { method: "POST", token, body: JSON.stringify(body) });
 }
 
+/* ─────────── 대신 올리기 · 클랜 (lftall-api #112) ─────────── */
+
+/** GET /api/admin/managed-clans — 대신 만든 클랜 전부 (최근 만든 순) + 각 클랜 모집 글 (임시저장 · 마감 · 숨김 포함) */
+export async function getManagedClans(token: string | null): Promise<ManagedClan[]> {
+  if (USE_MOCK) return structuredClone(mockManagedClans);
+  return request<ManagedClan[]>("/api/admin/managed-clans", { token });
+}
+
+/** 만들기 POST /api/admin/managed-clans → { clanId } · 수정 PATCH /api/admin/managed-clans/{id}
+ *  에러: 400 INVALID_CLAN_TAG · 409 CLAN_TAG_TAKEN · 400 VALIDATION_FAILED (가입 링크 등) */
+export async function saveManagedClan(token: string | null, values: ManagedClanForm, clanId?: string): Promise<{ clanId: string }> {
+  if (USE_MOCK) {
+    await new Promise((r) => setTimeout(r, 500));
+    return { clanId: clanId ?? `mc${Date.now()}` };
+  }
+  if (clanId) {
+    const c = await request<ClanProfile>(`/api/admin/managed-clans/${clanId}`, { method: "PATCH", token, body: JSON.stringify(values) });
+    return { clanId: c.clanId };
+  }
+  return request<{ clanId: string }>("/api/admin/managed-clans", { method: "POST", token, body: JSON.stringify(values) });
+}
+
+/** GET /api/admin/managed-recruits/{id} — 수정 화면 초기값 (모집 글 상세 + 허락 메모). 일반 클랜 글이면 404 */
+export async function getManagedRecruit(token: string | null, id: string): Promise<ManagedRecruit> {
+  if (USE_MOCK) {
+    const r = mockManagedRecruit(id);
+    if (!r) throw new ApiError(404, "찾을 수 없습니다", "NOT_FOUND");
+    return r;
+  }
+  return request<ManagedRecruit>(`/api/admin/managed-recruits/${id}`, { token });
+}
+
+/** 올리기 POST /api/admin/managed-clans/{clanId}/recruits · 수정 PATCH /api/admin/managed-recruits/{recruitId}
+ *  본문 { recruit: 모집 글 폼 값 (status DRAFT · OPEN, closesAt null = 상시), sourceUrl, permissionNote } → { recruitId }
+ *  에러: 409 RECRUIT_ALREADY_OPEN (게시 중 글은 클랜당 1개) · 409 RECRUIT_CLOSED */
+export async function saveManagedRecruit(
+  token: string | null,
+  recruit: RecruitFormValues & { status: "DRAFT" | "OPEN"; closesAt: string | null },
+  extra: ManagedRecruitExtra,
+  target: { clanId: string } | { recruitId: string }
+): Promise<{ recruitId: string }> {
+  if (USE_MOCK) {
+    await new Promise((r) => setTimeout(r, 500));
+    return { recruitId: "recruitId" in target ? target.recruitId : `mr${Date.now()}` };
+  }
+  const body = JSON.stringify({ recruit, sourceUrl: extra.sourceUrl.trim() || null, permissionNote: extra.permissionNote.trim() });
+  return "recruitId" in target
+    ? request<{ recruitId: string }>(`/api/admin/managed-recruits/${target.recruitId}`, { method: "PATCH", token, body })
+    : request<{ recruitId: string }>(`/api/admin/managed-clans/${target.clanId}/recruits`, { method: "POST", token, body });
+}
+
+/** POST /api/admin/managed-recruits/{id}/close — 게시 중 글만 (409 RECRUIT_NOT_OPEN) */
+export async function closeManagedRecruit(token: string | null, id: string): Promise<void> {
+  if (USE_MOCK) return;
+  await request<void>(`/api/admin/managed-recruits/${id}/close`, { method: "POST", token });
+}
+
+/** DELETE /api/admin/managed-recruits/{id} — 목록에서 내려가요 (되돌릴 수 없음) */
+export async function deleteManagedRecruit(token: string | null, id: string): Promise<void> {
+  if (USE_MOCK) return;
+  await request<void>(`/api/admin/managed-recruits/${id}`, { method: "DELETE", token });
+}
+
+/** POST /api/admin/managed-clans/{id}/handover { clanTag, memo } — 가입 · 승인된 클랜으로 모집 글을 옮기고 대신 만든 클랜은 지워요.
+ *  에러: 404 CLAN_NOT_FOUND · 409 CLAN_NOT_APPROVED (문구는 CLAN_HANDOVER_ERRORS) */
+export async function handoverManagedClan(token: string | null, id: string, body: { clanTag: string; memo: string }): Promise<ClanHandedOver> {
+  if (USE_MOCK) {
+    await new Promise((r) => setTimeout(r, 400));
+    const m = mockManagedClans.find((x) => x.clan.clanId === id);
+    return { clanId: "c1", moved: m?.recruits.length ?? 0, closed: 0 };
+  }
+  return request<ClanHandedOver>(`/api/admin/managed-clans/${id}/handover`, { method: "POST", token, body: JSON.stringify(body) });
+}
+
 /* ─────────── 배너 관리 ─────────── */
 
 /** GET /api/banners?slot= — 지금 노출 중인 배너 (노출 순서, 로그인 없이). 목업이거나 서버에 하나도 없으면 · 못 받으면 기본 배너 (lib/home.ts) */
@@ -1301,6 +1390,7 @@ export async function decideClanWarDispute(token: string | null, id: string, bod
 function mockClanFromList(id: string): ClanProfile | null {
   const key = id.toLowerCase();
   if (key === mockClanProfile.clanId || key === mockClanProfile.tag.toLowerCase()) return structuredClone(mockClanProfile);
+  if (key === mockManagedClanProfile.clanId || key === mockManagedClanProfile.tag.toLowerCase()) return structuredClone(mockManagedClanProfile);
   const c = mockClanList.find((x) => x.clanId === key || x.tag.toLowerCase() === key);
   if (!c) return null;
   const POS: Record<string, string[]> = {
@@ -1478,7 +1568,7 @@ export async function getRecruits(): Promise<RecruitListItem[]> {
 
 /** GET /api/recruits/{id} — 없거나 내려간 글이면 null */
 export async function getRecruit(token: string | null, id: string, mockAsOwner = false): Promise<RecruitDetail | null> {
-  if (USE_MOCK) return mockRecruitDetail(id, mockAsOwner);
+  if (USE_MOCK) return mockRecruitDetail(id, mockAsOwner) ?? mockManagedRecruit(id)?.recruit ?? null;
   try {
     return await request<RecruitDetail>(`/api/recruits/${id}`, { token });
   } catch (e) {

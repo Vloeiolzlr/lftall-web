@@ -354,7 +354,7 @@ export function PostingsAdminBoard({ initial, initialFilter = "ALL" }: { initial
               >
                 <span className="flex items-center gap-1.5">
                   <span className="min-w-0 truncate text-[13px] font-semibold text-dim">{p.org}</span>
-                  {p.managed && <span className="flex-none rounded-badge border border-hair bg-surface-2 px-1.5 text-[13px] font-bold text-dim">대신 올림</span>}
+                  {p.managed && <span className="flex-none rounded-badge border border-hair bg-surface-2 px-1.5 text-[13px] font-bold text-dim">운영자 등록</span>}
                   {p.openReports > 0 && (
                     <span className="tabular flex-none rounded-badge bg-danger-soft px-1.5 text-[13px] font-bold text-danger">신고 {p.openReports}</span>
                   )}
@@ -385,7 +385,7 @@ export function PostingsAdminBoard({ initial, initialFilter = "ALL" }: { initial
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-[15px] font-bold text-ink">{sel.org}</span>
                 {sel.verified && <span className="rounded-badge bg-accent-soft px-[7px] py-0.5 text-[13px] font-bold text-accent">인증</span>}
-                {sel.managed && <span className="rounded-badge border border-hair bg-surface-2 px-[7px] py-0.5 text-[13px] font-bold text-dim">대신 올림</span>}
+                {sel.managed && <span className="rounded-badge border border-hair bg-surface-2 px-[7px] py-0.5 text-[13px] font-bold text-dim">운영자 등록</span>}
                 <span className={`rounded-badge px-[9px] py-[3px] text-[13px] font-bold ${st[1]}`}>{st[0]}</span>
                 {sel.managed && (
                   <Link

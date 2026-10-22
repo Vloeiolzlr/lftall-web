@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { ReactNode, useRef, useState } from "react";
 import { ApiError, handoverManagedOrg } from "@/lib/api";
 import { adminTime } from "@/lib/admin";
 import { HANDOVER_ERRORS, ManagedOrg, ManagedPostingStatus, managedStatusLabel } from "@/lib/admin-managed";
@@ -26,8 +26,8 @@ const STATUS_TONE: Record<ManagedPostingStatus, string> = {
 };
 
 /** 대신 올리기 (lftall-api #110) — 대신 만든 구단 목록 · 공고 · 넘겨주기.
- *  구단 · 공고 만들기와 수정은 각자 화면으로, 숨김 · 마감 · 삭제는 공고 관리에서 */
-export function ManagedBoard({ initial }: { initial: ManagedOrg[] }) {
+ *  구단 · 공고 만들기와 수정은 각자 화면으로, 숨김 · 마감 · 삭제는 공고 관리에서. 클랜 탭(#77)은 children 으로 */
+export function ManagedBoard({ initial, tabs, children }: { initial: ManagedOrg[]; tabs?: ReactNode; children?: ReactNode }) {
   const [items, setItems] = useState(initial);
   const [handover, setHandover] = useState<ManagedOrg | null>(null);
   const [email, setEmail] = useState("");
@@ -71,6 +71,9 @@ export function ManagedBoard({ initial }: { initial: ManagedOrg[] }) {
 
   return (
     <main className="grid w-full max-w-[1280px] grid-cols-1 gap-4 px-4 pb-24 pt-5 sm:px-7 sm:pt-6">
+      {tabs}
+      {children ?? (
+      <>
       <div className="flex flex-wrap items-center gap-3 rounded-card border border-hair bg-surface px-4 py-3.5">
         <p className="min-w-[240px] flex-1 text-[13px] leading-relaxed text-dim [text-wrap:pretty]">
           가입하지 않은 팀의 공고를 대신 올려요. <strong className="text-ink">팀에게 허락받은 경우만</strong> 올리고, 팀이 내려 달라고 하면 공고 관리에서 바로
@@ -94,7 +97,7 @@ export function ManagedBoard({ initial }: { initial: ManagedOrg[] }) {
             <div className="min-w-0 flex-[1_1_240px]">
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-[19px] font-extrabold tracking-[-0.02em] text-ink">{m.org.name}</h2>
-                <span className="rounded-badge border border-hair bg-surface-2 px-[7px] py-0.5 text-[13px] font-bold text-dim">미가입</span>
+                <span className="rounded-badge border border-hair bg-surface-2 px-[7px] py-0.5 text-[13px] font-bold text-dim">운영자 등록</span>
               </div>
               <p className="tabular mt-1 text-[13px] text-dim">
                 {m.org.gameTitle} · {orgTierLabel(m.org.league)} · 공고 {m.postings.length}개
@@ -200,6 +203,9 @@ export function ManagedBoard({ initial }: { initial: ManagedOrg[] }) {
             </button>
           </div>
         </Dialog>
+      )}
+
+      </>
       )}
 
       <Toast text={toast} />
