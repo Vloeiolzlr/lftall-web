@@ -112,10 +112,11 @@ export interface ClanMember {
 export interface ClanDivision {
   game: GameTitle;
   server: ClanServer;
-  leadId: string;
+  /** 팀장 playerId — 대신 만든 클랜 팀은 null */
+  leadId: string | null;
   rating: number;
-  /** 리그 이름 또는 "배치 중" */
-  league: string;
+  /** 리그 이름 또는 "배치 중" — 대신 만든 클랜 팀은 null */
+  league: string | null;
   /** 팀별 모집 (없으면 클랜 recruiting 을 대표 게임에 씀) */
   recruit?: DivisionRecruit;
   record?: { w: number; l: number };
@@ -179,6 +180,10 @@ export interface ClanProfile {
   requests?: JoinRequest[];
   /** 내 가입 신청이 대기 중인지 (선수) */
   myRequestPending?: boolean;
+  /** 운영자가 대신 만든 미가입 클랜 (lftall-api #112) — 클랜원 · 레이팅 · 경기 없음, 사이트 안 가입 신청 대신 externalJoinUrl */
+  managed?: boolean;
+  /** "가입하러 가기" 주소 (디스코드 초대 · 카카오톡 오픈채팅) — managed 클랜만 */
+  externalJoinUrl?: string;
 }
 
 /** 프로필에 붙는 소속 표시 — GET /api/players/{id} 의 clan */

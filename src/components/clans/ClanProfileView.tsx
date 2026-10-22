@@ -385,7 +385,7 @@ export function ClanProfileView({
           <div key={`stats-${team}`} className="tabular mt-3 grid gap-2.5 [grid-template-columns:repeat(auto-fit,minmax(150px,1fr))]" style={{ animation: anim }}>
             {(div
               ? [
-                  { k: "레이팅", v: div.rating.toLocaleString("ko-KR"), badge: div.league },
+                  { k: "레이팅", v: div.rating.toLocaleString("ko-KR"), badge: div.league ?? undefined },
                   { k: `${div.server} 순위`, v: div.rank ? String(div.rank.value) : "—", sub: div.rank ? ` / ${div.rank.of}` : "" },
                   { k: "클랜대전", v: `${div.record?.w ?? 0}승 ${div.record?.l ?? 0}패` },
                   { k: "팀 클랜원", v: `${teamMembers.length}명` },
