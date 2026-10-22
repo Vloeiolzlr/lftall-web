@@ -131,11 +131,44 @@ export interface PostingSection {
   caption?: string;
 }
 
+/** 지원서 질문 종류 — 짧은 답 · 긴 글 · 하나 고르기 · 여러 개 고르기 · 날짜 · 이미지 파일 (lftall-api #102) */
+export type ApplyQuestionType = "SHORT" | "LONG" | "CHOICE" | "MULTI" | "DATE" | "FILE";
+
+/** 공고 지원서 질문 하나 — 구단이 공고마다 만들어요 (최대 30개, 휴대폰 번호는 못 물어요) */
+export interface ApplyQuestion {
+  /** 새 질문은 빈 값으로 보내면 서버가 만들어요 */
+  id: string;
+  type: ApplyQuestionType;
+  /** 100자 */
+  title: string;
+  /** 설명 300자 */
+  help?: string;
+  required: boolean;
+  /** CHOICE · MULTI 만 — 1~20개, 각 100자 */
+  options?: string[];
+  /** CHOICE · MULTI 만 — "기타" 칸 (선택지에 없는 답을 직접 씀) */
+  allowOther?: boolean;
+  /** FILE 만 — 1~5개 (이미지 PNG · JPG · WEBP, 10MB) */
+  maxFiles?: number;
+}
+
+/** 지원할 때 낸 답 — 종류 · 제목은 그때 질문의 사본이라 구단이 질문을 바꿔도 그대로예요.
+ *  SHORT · LONG · CHOICE · DATE 는 value, MULTI 는 values(고른 것), FILE 은 values(파일 주소) */
+export interface ApplyAnswer {
+  questionId: string;
+  type: ApplyQuestionType;
+  title: string;
+  value?: string;
+  values?: string[];
+}
+
 /** GET /api/postings/{id} 응답 — 목록 항목 + 상세 전용 필드 */
 export interface JobPostingDetail extends JobPosting {
   org: Organization;
   sections: PostingSection[];
   views: number;
+  /** 지원서 질문 — 없으면 빈 배열 (지원은 메시지만) */
+  questions?: ApplyQuestion[];
   /** 같은 구단의 다른 공고 (서버가 함께 내려주지 않으면 별도 조회) */
   otherPostings?: Pick<JobPosting, "postingId" | "title" | "position" | "employmentType" | "deadline" | "status">[];
 }

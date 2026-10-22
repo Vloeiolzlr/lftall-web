@@ -2,7 +2,7 @@
 // 서버가 준비되기 전에는 NEXT_PUBLIC_API_BASE_URL 을 비워두면 목업으로 동작합니다.
 // 값이 있으면 next.config.mjs 가 /api · /oauth2 를 그 서버로 넘깁니다(프록시).
 // 그래서 요청은 항상 같은 주소(/api/...)로 보내고, 로그인 쿠키도 같은 주소에 저장됩니다.
-import { GameTitle, JobPosting, JobPostingDetail, OrgProfile, PlayerProfile, PlayerSummary, PostingLevel, UserRole } from "./types";
+import { ApplyAnswer, GameTitle, JobPosting, JobPostingDetail, OrgProfile, PlayerProfile, PlayerSummary, PostingLevel, UserRole } from "./types";
 import { mockOrgList } from "./mock-org-list";
 import { PostingFilters, toQueryString } from "./postings";
 import { AccountSettings, AlertChannel, mockSettings } from "./settings";
@@ -382,15 +382,30 @@ export async function deleteAccount(token: string | null) {
 
 /* ─────────── 지원 ─────────── */
 
-/** POST /api/postings/{id}/applications { message }
+/** 지원할 때 보내는 답 하나 — SHORT · LONG · CHOICE · DATE 는 value, MULTI · FILE 은 values */
+export type ApplyAnswerInput = { questionId: string; value?: string; values?: string[] };
+
+/** POST /api/postings/{id}/applications { message, answers?, consent? }
  *  서버가 지원 시점의 프로필 스냅샷을 붙이고, 구단 담당자에게 디스코드 DM(봇)·이메일을 보냅니다.
- *  에러 code: ALREADY_APPLIED · POSTING_CLOSED · PROFILE_INCOMPLETE · NOT_PLAYER */
-export async function applyToPosting(token: string | null, postingId: string, message: string): Promise<{ applicationId: string; appliedAt: string }> {
+ *  지원서 질문이 있는 공고는 answers 와 consent: true(구단에 답변 제공 동의)가 필요해요 (lftall-api #102)
+ *  에러 code: ALREADY_APPLIED · POSTING_CLOSED · PROFILE_INCOMPLETE · NOT_PLAYER
+ *  · CONSENT_REQUIRED · ANSWER_REQUIRED · PHONE_NOT_ALLOWED · INVALID_UPLOAD · QUESTIONS_CHANGED(409, 새로고침) */
+export async function applyToPosting(
+  token: string | null,
+  postingId: string,
+  message: string,
+  answers?: ApplyAnswerInput[],
+  consent?: boolean,
+): Promise<{ applicationId: string; appliedAt: string }> {
   if (USE_MOCK) {
     await new Promise((r) => setTimeout(r, 700));
     return { applicationId: `app-${postingId}-mock`, appliedAt: new Date().toISOString().slice(0, 10) };
   }
-  return request("/api/postings/" + postingId + "/applications", { method: "POST", token, body: JSON.stringify({ message }) });
+  return request("/api/postings/" + postingId + "/applications", {
+    method: "POST",
+    token,
+    body: JSON.stringify(answers ? { message, answers, consent } : { message }),
+  });
 }
 
 /** GET /api/postings/{id}/applications/me — 내가 이 공고에 지원했는지 (없으면 404 → null) */
@@ -410,7 +425,8 @@ export async function cancelMyApplication(token: string | null, postingId: strin
   await request<void>("/api/postings/" + postingId + "/applications/me", { method: "DELETE", token });
 }
 
-export type MyApplication = { applicationId: string; appliedAt: string; message: string };
+/** 내 지원 — answers 는 내가 낸 지원서 답 (질문 없는 공고였거나 지웠으면 없어요) */
+export type MyApplication = { applicationId: string; appliedAt: string; message: string; answers?: ApplyAnswer[] };
 
 /** GET /api/org/postings/{id}/applications — 공고 소유 구단만. 지원 취소한 선수는 빠져 있습니다. */
 export async function getPostingApplications(token: string | null, postingId: string): Promise<ApplicationItem[]> {
@@ -1266,7 +1282,8 @@ function mockClanFromList(id: string): ClanProfile | null {
 /* ─────────── 공고 · 구단 저장 (폼) ─────────── */
 
 /** 업로드 용도 — 서버가 용도마다 최대 크기 · 형식 · 공개 여부를 다르게 봅니다 (lftall-api UploadPurpose)
- *  AVATAR 5MB · ORG_LOGO 5MB · 나머지 10MB. VERIFY_DOC 만 비공개(관리자만). 배너는 uploadBannerImage */
+ *  AVATAR 5MB · ORG_LOGO 5MB · 나머지 10MB. VERIFY_DOC 는 비공개(관리자만), APPLY_FILE(지원서 파일 답)은
+ *  비공개 — 올린 본인과 지원을 받은 구단만 /api/applications/files/{id} 로 열어요. 배너는 uploadBannerImage */
 export type UploadPurpose =
   | "AVATAR"
   | "HIGHLIGHT"
@@ -1274,7 +1291,8 @@ export type UploadPurpose =
   | "VERIFY_DOC"
   | "POSTING_IMAGE"
   | "RECRUIT_IMAGE"
-  | "WAR_SHOT";
+  | "WAR_SHOT"
+  | "APPLY_FILE";
 
 /** POST /api/uploads (multipart: file · purpose) → { url } — 공고 이미지 · 구단 로고 · 인증 서류 · 프로필 사진 · 결과 스크린샷 공용
  *  목업은 브라우저 미리보기 URL 을 그대로 돌려줍니다 */
