@@ -106,6 +106,7 @@
 - [x] 8-8 AI 검색 노출 · AEO (#67) — 사이트 정보 구조화 데이터(Organization · WebSite, `SiteJsonLd`, 로고 · 연락처 · 공식 디스코드 `DISCORD_INVITE_URL`), 서비스 소개 · 자주 묻는 질문 `/about`(FAQPage 구조화 데이터, 문구는 `lib/about.ts`, 전부 무료), 푸터 「서비스 소개 · FAQ」 · 공식 디스코드, `/llms.txt`(AI 안내, `app/llms.txt/route.ts`), robots.txt 에 AI 검색 · 학습 로봇 허용 명시, 사이트맵에 `/about`. 사이트 밖: Bing 웹마스터 도구 등록 · 사이트맵 제출
 - [x] 이메일 가입 인증 (#69) — 가입은 두 단계: 입력 검사를 다 통과하면 「이메일 인증 코드 받기」로 `POST /api/auth/signup/code` → 6자리 코드 칸(`autocomplete=one-time-code`, 60초 뒤 다시 받기) → 가입에 `emailCode`. 코드 받은 뒤 이메일을 바꾸면 처음부터. 로그인은 403 `EMAIL_VERIFY_REQUIRED`(인증 전에 가입한 이메일 회원)면 코드 칸을 열고 `auth.login(email, pw, emailCode)`, 다시 받기는 코드 없이 로그인을 한 번 더. 목업 모드는 아무 6자리나 (서버 lftall-api #104 — 서버 · 웹 같이 배포). 로컬 개발 서버: Node 24 에서 `npm run dev` 가 Starting 에서 멈추면 `npx next dev --turbo`
 - [x] 관리자 회원 상세 알림 설정 (#71) — "알림" 줄(늘 "이메일 · 디스코드 DM" 으로 보이던 것)을 지우고 「알림 설정」 칸: 알림마다 이메일 · DM 켜짐/꺼짐 (`Member.alerts`, `alertsOf`, 이름 · 순서는 `settings.ts` `ALERTS`), 디스코드 미연결이면 DM 은 흐리게 + 안내, 목업은 기본값 (서버 lftall-api #106)
+- [x] 개인정보 처리방침 시행일 (#73) — `LEGAL_EFFECTIVE` 2026년 10월 17일 → 10월 22일 (익명 방문 통계 · 지원서 답 90일 보관이 들어간 뒤라서, 공지 없이). 이용약관 · 처리방침이 같은 날짜를 씀
 
 ## 진행 중
 - (없음)
@@ -119,5 +120,5 @@
 
 ## 마지막 작업
 - 날짜: 2026-10-22
-- 한 일: #71 관리자 회원 상세 알림 설정 — admin-members.ts `alerts` · `alertsOf`, MembersBoard 「알림 설정」 칸, PROGRESS
-- 남은 것: 서버(lftall-api #106) 배포 뒤 실제 회원으로 확인
+- 한 일: #73 처리방침 시행일 2026년 10월 22일 — legal.ts `LEGAL_EFFECTIVE`, PROGRESS
+- 남은 것: (없음)
