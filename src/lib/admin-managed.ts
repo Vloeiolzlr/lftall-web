@@ -9,7 +9,7 @@
 // 시각은 ISO UTC → 화면에서 adminTime()
 import type { JobPostingDetail, OrgProfile } from "./types";
 import type { ClanProfile } from "./clans";
-import type { RecruitDetail } from "./clan-recruit";
+import type { RecruitClanBrief, RecruitDetail } from "./clan-recruit";
 import { mockOrgProfile } from "./mock-org-profile";
 import { mockPostingDetail } from "./mock-posting-detail";
 
@@ -130,6 +130,17 @@ export const CLAN_HANDOVER_ERRORS: Record<string, string> = {
   CLAN_NOT_FOUND: "그 태그로 가입한 클랜이 없어요. 태그를 다시 확인해 주세요.",
   CLAN_NOT_APPROVED: "그 클랜이 아직 심사 중이에요. 승인된 뒤에 넘겨주세요.",
 };
+
+/** 모집 글 폼 머리말 · "우리 클랜 게임" — 대신 만든 클랜은 리그가 없어서 비워 둬요 */
+export function managedClanBrief(c: ClanProfile): RecruitClanBrief {
+  const logo = (g: string) => (g === "발로란트" ? "/games/valorant.svg" : g === "리그 오브 레전드" ? "/games/lol.png" : "/games/ow2.png");
+  return {
+    clanId: c.clanId,
+    tag: c.tag,
+    name: c.name,
+    teams: (c.divisions ?? [{ game: c.game, server: c.server }]).map((d) => ({ game: d.game, server: d.server, league: "", logo: logo(d.game) })),
+  };
+}
 
 export const recruitStatusLabel = (s: ManagedRecruitStatus) =>
   s === "OPEN" ? "모집 중" : s === "DRAFT" ? "임시저장" : s === "CLOSED" ? "마감" : "숨김";

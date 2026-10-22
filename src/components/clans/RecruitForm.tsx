@@ -1,8 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { DragEvent, useEffect, useRef, useState } from "react";
-import { ApiError, saveRecruit, uploadFile } from "@/lib/api";
+import { ApiError, saveManagedRecruit, saveRecruit, uploadFile } from "@/lib/api";
+import { isWebUrl, ManagedRecruitExtra } from "@/lib/admin-managed";
 import { readSession } from "@/lib/session";
 import { FormTitleBand, GLASS_BG } from "@/components/FormTitleBand";
 import {
@@ -34,8 +36,22 @@ const toggle = <T,>(arr: T[], v: T) => (arr.includes(v) ? arr.filter((x) => x !=
 
 type Img = { file: File; url: string; w: number; h: number };
 
-export function RecruitForm({ clan, initial, recruitId }: { clan: RecruitClanBrief; initial?: RecruitFormValues; recruitId?: string }) {
+/** managed = 운영자가 미가입 클랜 글을 대신 올림 (lftall-api #112) — 원문 링크 · 허락 메모 칸, 저장은 관리자 API 로 */
+export function RecruitForm({
+  clan,
+  initial,
+  recruitId,
+  managed,
+}: {
+  clan: RecruitClanBrief;
+  initial?: RecruitFormValues;
+  recruitId?: string;
+  managed?: { extra: ManagedRecruitExtra };
+}) {
   const router = useRouter();
+  const [extra, setExtra] = useState<ManagedRecruitExtra>(() => managed?.extra ?? { sourceUrl: "", permissionNote: "" });
+  const [extraErr, setExtraErr] = useState<Partial<Record<keyof ManagedRecruitExtra, string>>>({});
+  const extraRef = useRef<HTMLElement>(null);
   const base = initial ?? RECRUIT_DEFAULTS;
   const [title, setTitle] = useState(base.title);
   const [extras, setExtras] = useState<string[]>(base.extraGames);
@@ -112,6 +128,18 @@ export function RecruitForm({ clan, initial, recruitId }: { clan: RecruitClanBri
       if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 200, behavior: "smooth" });
       return;
     }
+    if (managed) {
+      const e: typeof extraErr = {};
+      if (extra.sourceUrl.trim() && !isWebUrl(extra.sourceUrl)) e.sourceUrl = "원문 링크는 https:// 주소로 넣어 주세요";
+      if (!extra.permissionNote.trim()) e.permissionNote = "허락받은 곳 · 날짜를 적어 주세요";
+      setExtraErr(e);
+      if (Object.keys(e).length) {
+        setDone(null);
+        const el = extraRef.current;
+        if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 200, behavior: "smooth" });
+        return;
+      }
+    }
     setBusy(true);
     setSaveError(null);
     try {
@@ -130,10 +158,17 @@ export function RecruitForm({ clan, initial, recruitId }: { clan: RecruitClanBri
         imageHeight: img?.h ?? keptImage?.h,
         status,
       };
-      await saveRecruit(token, clan.clanId, values, recruitId);
+      if (managed) {
+        const { recruitId: id } = await saveManagedRecruit(token, values, extra, recruitId ? { recruitId } : { clanId: clan.clanId });
+        // 새 글을 임시저장하면 수정 화면으로 옮겨서 다음 저장이 같은 글을 고치게 해요
+        if (!recruitId && status === "DRAFT") router.replace(`/admin/managed/recruits/${id}`);
+      } else {
+        await saveRecruit(token, clan.clanId, values, recruitId);
+      }
       setTried(false);
       setDone(status === "DRAFT" ? "draft" : "posted");
-      if (status === "OPEN") setTimeout(() => router.push(recruitId ? `/clans/recruit/${recruitId}` : "/clans/recruit"), 900);
+      if (status === "OPEN")
+        setTimeout(() => router.push(managed ? "/admin/managed?tab=clans" : recruitId ? `/clans/recruit/${recruitId}` : "/clans/recruit"), 900);
     } catch (e) {
       setSaveError(e instanceof ApiError ? e.message : "저장하지 못했어요. 잠시 후 다시 시도해 주세요");
     } finally {
@@ -150,9 +185,15 @@ export function RecruitForm({ clan, initial, recruitId }: { clan: RecruitClanBri
       <FormTitleBand>
         <div className="flex flex-wrap items-end gap-4">
           <div>
-            <span className="inline-flex rounded-badge bg-accent-soft px-2.5 py-1 text-[13px] font-semibold text-accent">클랜장 · 운영진</span>
-            <h1 className="mt-3 text-[26px] font-extrabold tracking-[-0.03em] text-ink sm:text-[32px]">{recruitId ? "클랜원 모집 글 수정" : "클랜원 모집 글 쓰기"}</h1>
-            <p className="mt-1.5 text-[15px] text-dim">클랜 전체로 클랜원을 구해요. 활동 내용 · 분위기 · 조건을 적으면 클랜원 모집 목록에 올라가요.</p>
+            <span className="inline-flex rounded-badge bg-accent-soft px-2.5 py-1 text-[13px] font-semibold text-accent">{managed ? "관리자 · 대신 올리기" : "클랜장 · 운영진"}</span>
+            <h1 className="mt-3 text-[26px] font-extrabold tracking-[-0.03em] text-ink sm:text-[32px]">
+              {managed ? (recruitId ? "대신 올린 모집 글 수정" : "모집 글 대신 올리기") : recruitId ? "클랜원 모집 글 수정" : "클랜원 모집 글 쓰기"}
+            </h1>
+            <p className="mt-1.5 text-[15px] text-dim">
+              {managed
+                ? "클랜이 올린 원문 내용 그대로 옮겨 주세요. 글에 \"운영자 등록\" 배지와 \"가입하러 가기\" 버튼이 붙어요."
+                : "클랜 전체로 클랜원을 구해요. 활동 내용 · 분위기 · 조건을 적으면 클랜원 모집 목록에 올라가요."}
+            </p>
           </div>
           <span className="ml-auto inline-flex items-center gap-1.5 rounded-control border border-hair px-3 py-2 text-[13px] text-dim" style={GLASS_BG}>
             작성 클랜 · <strong className="text-ink">[{clan.tag}] {clan.name}</strong>
@@ -192,7 +233,8 @@ export function RecruitForm({ clan, initial, recruitId }: { clan: RecruitClanBri
                       <span className="block h-7 w-7 flex-none rounded-md border border-hair bg-white bg-[length:78%] bg-center bg-no-repeat" style={{ backgroundImage: `url(${t.logo})` }} />
                       <span className="text-[15px] font-bold text-ink">{t.game}</span>
                       <span className="tabular text-[13px] text-dim">
-                        {t.server} · {t.league}
+                        {t.server}
+                        {t.league ? ` · ${t.league}` : ""}
                       </span>
                     </span>
                   ))}
@@ -419,10 +461,46 @@ export function RecruitForm({ clan, initial, recruitId }: { clan: RecruitClanBri
                   ))}
                 </div>
                 <p className="tabular mt-2 text-[13px] text-dim">
-                  {closesAt ? `${dotDate(closesAt)} 자정에 자동으로 마감돼요 · 클랜 관리에서 언제든 먼저 마감할 수 있어요` : "직접 마감할 때까지 계속 보여요"}
+                  {closesAt
+                    ? `${dotDate(closesAt)} 자정에 자동으로 마감돼요 · ${managed ? "대신 올리기" : "클랜 관리"}에서 언제든 먼저 마감할 수 있어요`
+                    : "직접 마감할 때까지 계속 보여요"}
                 </p>
               </div>
             </section>
+
+            {managed && (
+              <section ref={extraRef} className={card}>
+                <div>
+                  <h2 className={h2}>대신 올린 글</h2>
+                  <p className="mt-1.5 text-[13px] leading-relaxed text-dim">가입은 클랜 정보에 넣은 가입 링크로 받아요. 허락 메모는 관리자만 봐요.</p>
+                </div>
+                {(
+                  [
+                    { key: "sourceUrl", label: "원문 링크 (선택)", req: false, ph: "클랜이 올린 X · 디스코드 · 카페 글 주소 https://…" },
+                    { key: "permissionNote", label: "허락 메모", req: true, ph: "예) 2026-10-22 카카오톡 오픈채팅에서 클랜장 허락" },
+                  ] as const
+                ).map((fld) => (
+                  <label key={fld.key} className="block">
+                    <span className={`${label} mb-1.5 block`}>
+                      {fld.label} {fld.req && <span className="text-danger">*</span>}
+                    </span>
+                    <input
+                      value={extra[fld.key]}
+                      maxLength={500}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setExtra((x) => ({ ...x, [fld.key]: val }));
+                        setExtraErr((x) => ({ ...x, [fld.key]: undefined }));
+                        setDone(null);
+                      }}
+                      placeholder={fld.ph}
+                      className={`${field} h-11 ${extraErr[fld.key] ? "border-danger" : "border-hair"}`}
+                    />
+                    {extraErr[fld.key] && <p className="mt-1.5 text-[13px] font-semibold text-danger">{extraErr[fld.key]}</p>}
+                  </label>
+                ))}
+              </section>
+            )}
 
             {saveError && (
               <section role="alert" className="rounded-card border border-danger bg-danger-soft px-5 py-4 text-[15px] font-semibold text-danger">
@@ -433,7 +511,15 @@ export function RecruitForm({ clan, initial, recruitId }: { clan: RecruitClanBri
               <section role="status" className="rounded-card border border-accent-fill bg-accent-soft px-5 py-4" style={{ animation: "lf-in-a .3s cubic-bezier(0.4,0,0.2,1) both" }}>
                 <div className="text-[15px] font-extrabold text-accent">{done === "draft" ? "임시저장했어요" : recruitId ? "변경사항을 저장했어요" : "모집 글을 올렸어요"}</div>
                 <p className="mt-1 text-[13px] text-accent">
-                  {done === "draft" ? "클랜 관리 → 모집 글에서 이어서 쓸 수 있어요." : recruitId ? "모집 글 상세로 이동해요." : "클랜원 모집 목록으로 이동해요. 가입 신청은 신청함으로 와요."}
+                  {managed
+                    ? done === "draft"
+                      ? "대신 올리기 → 클랜 탭에서 이어서 쓸 수 있어요."
+                      : "대신 올리기로 이동해요."
+                    : done === "draft"
+                      ? "클랜 관리 → 모집 글에서 이어서 쓸 수 있어요."
+                      : recruitId
+                        ? "모집 글 상세로 이동해요."
+                        : "클랜원 모집 목록으로 이동해요. 가입 신청은 신청함으로 와요."}
                 </p>
               </section>
             )}
@@ -459,6 +545,11 @@ export function RecruitForm({ clan, initial, recruitId }: { clan: RecruitClanBri
                 {busy ? "올리는 중…" : recruitId ? "변경사항 저장" : "모집 글 올리기"}
               </button>
               <span className="text-[13px] text-dim max-sm:hidden">올리면 클랜원 모집 목록 · 클랜 페이지에 바로 보여요</span>
+              {managed && (
+                <Link href="/admin/managed?tab=clans" className="ml-auto text-[13px] font-semibold text-dim">
+                  대신 올리기로
+                </Link>
+              )}
             </div>
           </div>
 
@@ -501,7 +592,9 @@ export function RecruitForm({ clan, initial, recruitId }: { clan: RecruitClanBri
               <p className={`whitespace-pre-line text-[15px] leading-[1.7] [overflow-wrap:anywhere] ${body.trim() ? "text-ink" : "text-dim"}`}>
                 {body.trim() || "클랜 소개를 쓰면 여기에 보여요."}
               </p>
-              <span className="inline-flex h-11 items-center justify-self-start rounded-control bg-accent-fill px-5 text-[15px] font-extrabold text-accent-fill-ink">가입 신청</span>
+              <span className="inline-flex h-11 items-center justify-self-start rounded-control bg-accent-fill px-5 text-[15px] font-extrabold text-accent-fill-ink">
+                {managed ? "가입하러 가기 ↗" : "가입 신청"}
+              </span>
             </div>
           </aside>
         </div>
