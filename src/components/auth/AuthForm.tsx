@@ -31,7 +31,10 @@ const GAMES = ["오버워치 2", "발로란트", "리그 오브 레전드"];
 
 type Mode = "login" | "signup";
 type Role = "PLAYER" | "ORG";
-type Errors = Partial<Record<"email" | "pw" | "pw2" | "nickname" | "agree", string>>;
+type Errors = Partial<Record<"email" | "pw" | "pw2" | "nickname" | "agree" | "code", string>>;
+
+/** 메일 코드 다시 받기 대기 (서버 1분에 한 번, lftall-api #104) */
+const RESEND_SECONDS = 60;
 
 export function AuthForm({ mode: initialMode = "login" }: { mode?: Mode }) {
   const [mode, setMode] = useState<Mode>(initialMode);
@@ -46,6 +49,18 @@ export function AuthForm({ mode: initialMode = "login" }: { mode?: Mode }) {
   const [errors, setErrors] = useState<Errors>({});
   const [done, setDone] = useState<"login" | Role | null>(null);
   const [pending, setPending] = useState(false);
+  // 이메일 인증 코드 (lftall-api #104) — 가입은 "코드 받기", 로그인은 인증 안 된 예전 회원만 (403 EMAIL_VERIFY_REQUIRED)
+  const [code, setCode] = useState("");
+  const [codeSent, setCodeSent] = useState<string | null>(null); // 코드를 보낸 이메일
+  const [codeNotice, setCodeNotice] = useState<string | null>(null);
+  const [needCode, setNeedCode] = useState(false); // 로그인 코드 칸
+  const [cooldown, setCooldown] = useState(0);
+  const [sending, setSending] = useState(false);
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const t = setTimeout(() => setCooldown((c) => c - 1), 1000);
+    return () => clearTimeout(t);
+  }, [cooldown]);
   const params = useSearchParams();
   // 잠금 카드에서 ?next=/orgs/o1 처럼 넘어옵니다 — 로그인 후 그 화면으로 돌려보냅니다
   const nextPath = safeNextPath(params.get("next"));
@@ -70,6 +85,57 @@ export function AuthForm({ mode: initialMode = "login" }: { mode?: Mode }) {
     setMode(next);
     setErrors({});
     setDone(null);
+    resetCode();
+  }
+
+  function resetCode() {
+    setCode("");
+    setCodeSent(null);
+    setCodeNotice(null);
+    setNeedCode(false);
+  }
+
+  const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+
+  /** 가입: 코드 메일 받기 · 다시 받기 */
+  async function sendSignupCode() {
+    if (!emailOk) {
+      setErrors((x) => ({ ...x, email: email.trim() ? "이메일 형식이 올바르지 않습니다" : "이메일을 입력하세요" }));
+      return;
+    }
+    setSending(true);
+    setServerError(null);
+    setErrors((x) => ({ ...x, email: undefined, code: undefined }));
+    try {
+      await auth.signupCode(email.trim());
+      setCodeSent(email.trim());
+      setCooldown(RESEND_SECONDS);
+      setCodeNotice(
+        USE_MOCK
+          ? "목업 모드예요. 아무 6자리 숫자나 넣으면 돼요."
+          : `${email.trim()} 로 6자리 코드를 보냈어요. 10분 안에 넣어 주세요. 메일이 안 보이면 스팸함도 확인해 주세요.`
+      );
+    } catch (err) {
+      if (err instanceof ApiError && err.code === "EMAIL_TAKEN") setErrors((x) => ({ ...x, email: err.message }));
+      else if (err instanceof ApiError) setServerError(err.message);
+      else setServerError("서버에 연결할 수 없습니다. 잠시 후 다시 시도해주세요.");
+    } finally {
+      setSending(false);
+    }
+  }
+
+  /** 로그인: 코드 다시 받기 — 코드 없이 로그인하면 서버가 새 코드를 보내고 다시 403 */
+  async function resendLoginCode() {
+    setSending(true);
+    try {
+      await auth.login(email, pw);
+    } catch {
+      // 403 EMAIL_VERIFY_REQUIRED 가 정상 — 메일만 다시 감
+    } finally {
+      setSending(false);
+      setCooldown(RESEND_SECONDS);
+      setCodeNotice(`${email.trim()} 로 새 코드를 보냈어요. 10분 안에 넣어 주세요.`);
+    }
   }
 
   async function submit() {
@@ -78,6 +144,9 @@ export function AuthForm({ mode: initialMode = "login" }: { mode?: Mode }) {
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) e.email = "이메일 형식이 올바르지 않습니다";
     if (!pw) e.pw = "비밀번호를 입력하세요";
     else if (isSignup && passwordProblem(pw)) e.pw = passwordProblem(pw)!; // 로그인은 예전 비밀번호도 되게 검사 안 함
+    if (((isSignup && codeSent) || (!isSignup && needCode)) && !/^\d{6}$/.test(code.trim())) {
+      e.code = "메일로 받은 6자리 숫자를 넣어 주세요";
+    }
     if (isSignup) {
       if (pw2 !== pw) e.pw2 = "비밀번호가 일치하지 않습니다";
       if (role === "PLAYER" && !nickname.trim()) e.nickname = "닉네임을 입력하세요";
@@ -85,6 +154,12 @@ export function AuthForm({ mode: initialMode = "login" }: { mode?: Mode }) {
     }
     setErrors(e);
     if (Object.keys(e).length > 0) return;
+
+    // 가입은 두 단계 — 입력 검사를 다 통과하면 코드 메일을 보내고 코드 칸을 열어요. 코드를 넣고 다시 누르면 가입
+    if (isSignup && !codeSent) {
+      await sendSignupCode();
+      return;
+    }
 
     // 서버 주소가 없으면(NEXT_PUBLIC_API_BASE_URL 미설정) 화면 확인용 성공 상태만 보여줍니다.
     // 목업 세션도 저장해 헤더 내 메뉴·next 복귀를 확인할 수 있게 합니다.
@@ -113,10 +188,11 @@ export function AuthForm({ mode: initialMode = "login" }: { mode?: Mode }) {
             password: pw,
             role,
             agreedToTerms: agree,
+            emailCode: code.trim(),
             // ORG 는 계정만 먼저 만들고 구단 정보는 POST /api/orgs 로 따로 보냅니다
             ...(role === "PLAYER" ? { nickname, mainGameTitle: mainGame } : {}),
           })
-        : await auth.login(email, pw);
+        : await auth.login(email, pw, needCode ? code.trim() : undefined);
 
       saveSession(tokens);
       setDone(isSignup ? role : "login");
@@ -126,7 +202,19 @@ export function AuthForm({ mode: initialMode = "login" }: { mode?: Mode }) {
         isSignup && role === "ORG" ? "/me/org/new" : postLoginPath(tokens.role, nextPath)
       );
     } catch (err) {
-      if (err instanceof ApiError) {
+      if (err instanceof ApiError && err.code === "EMAIL_VERIFY_REQUIRED") {
+        // 인증 전에 가입한 이메일 회원 — 서버가 코드 메일을 보냈어요. 코드 칸을 열고 같이 다시 로그인
+        setNeedCode(true);
+        setCooldown(RESEND_SECONDS);
+        setCodeNotice(err.message);
+        setServerError(null);
+      } else if (err instanceof ApiError && err.code?.startsWith("EMAIL_CODE")) {
+        setErrors({ code: err.message });
+        setServerError(null);
+      } else if (err instanceof ApiError && err.code === "EMAIL_TAKEN") {
+        setErrors({ email: err.message });
+        setServerError(null);
+      } else if (err instanceof ApiError) {
         // 서버가 fields 를 주면 그대로 필드 오류로 흡수합니다.
         if (err.fields) setErrors(err.fields as Errors);
         setServerError(err.fields ? null : err.message);
@@ -266,8 +354,12 @@ export function AuthForm({ mode: initialMode = "login" }: { mode?: Mode }) {
             placeholder="name@team.gg"
             value={email}
             error={errors.email}
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              resetCode(); // 이메일을 바꾸면 받은 코드는 못 씀
+            }}
           />
+
           <Input
             id="pw"
             label="비밀번호"
@@ -327,6 +419,19 @@ export function AuthForm({ mode: initialMode = "login" }: { mode?: Mode }) {
             </div>
           )}
 
+          {!isSignup && needCode && (
+            <CodeField
+              code={code}
+              onCode={setCode}
+              error={errors.code}
+              notice={codeNotice}
+              sent
+              cooldown={cooldown}
+              busy={sending}
+              onSend={resendLoginCode}
+            />
+          )}
+
           {!isSignup && (
             <div className="flex flex-wrap items-center gap-3">
               <label className="flex cursor-pointer items-center gap-2 text-[15px] text-dim">
@@ -370,6 +475,19 @@ export function AuthForm({ mode: initialMode = "login" }: { mode?: Mode }) {
             </label>
           )}
 
+          {isSignup && codeSent && (
+            <CodeField
+              code={code}
+              onCode={setCode}
+              error={errors.code}
+              notice={codeNotice}
+              sent
+              cooldown={cooldown}
+              busy={sending}
+              onSend={sendSignupCode}
+            />
+          )}
+
           {serverError && (
             <div className="flex items-center gap-2 rounded-control border border-danger bg-danger-soft px-3 py-2.5">
               <span className="flex-none tabular text-[13px] font-semibold text-danger">!</span>
@@ -379,12 +497,14 @@ export function AuthForm({ mode: initialMode = "login" }: { mode?: Mode }) {
 
           <Button
             onClick={submit}
-            disabled={pending}
+            disabled={pending || sending}
             className="h-11 w-full justify-center text-[16px] font-bold"
           >
-            {pending
+            {pending || sending
               ? "처리 중…"
-              : isSignup
+              : isSignup && !codeSent
+                ? "이메일 인증 코드 받기"
+                : isSignup
                 ? role === "ORG"
                   ? "계정 만들고 구단 정보 입력"
                   : "선수 계정 만들기"
@@ -452,6 +572,57 @@ export function AuthForm({ mode: initialMode = "login" }: { mode?: Mode }) {
         </button>
       </p>
     </>
+  );
+}
+
+/** 이메일 인증 6자리 칸 + 코드 받기 · 다시 받기 (lftall-api #104) */
+function CodeField({
+  code,
+  onCode,
+  error,
+  notice,
+  sent,
+  cooldown,
+  busy,
+  onSend,
+}: {
+  code: string;
+  onCode: (v: string) => void;
+  error?: string;
+  notice: string | null;
+  sent: boolean;
+  cooldown: number;
+  busy: boolean;
+  onSend: () => void;
+}) {
+  return (
+    <div>
+      <div className="flex items-end gap-2">
+        <div className="min-w-0 flex-1">
+          <Input
+            id="email-code"
+            label="이메일 인증 코드"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            maxLength={6}
+            placeholder="6자리 숫자"
+            value={code}
+            error={error}
+            onChange={(e) => onCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+            className="tabular tracking-[0.2em]"
+          />
+        </div>
+        <Button
+          variant="ghost"
+          onClick={onSend}
+          disabled={busy || cooldown > 0}
+          className={`h-10 flex-none justify-center whitespace-nowrap ${error ? "mb-[30px]" : ""}`}
+        >
+          {busy ? "보내는 중…" : cooldown > 0 ? `다시 받기 ${cooldown}초` : sent ? "다시 받기" : "코드 받기"}
+        </Button>
+      </div>
+      {notice && !error && <p className="mt-1.5 text-[13px] leading-relaxed text-dim">{notice}</p>}
+    </div>
   );
 }
 
