@@ -108,6 +108,11 @@ export const mockRecruitList: RecruitListItem[] = [
   RL("rc7", "stl", "STL", "Starlight Busan", ["오버워치 2"], "처음 클랜대전 해보는 분 환영 · Starlight Busan", ["클랜대전", "친목"], [], 25, 52),
 ];
 mockRecruitList[5].servers = ["ASIA"];
+// 운영자가 대신 올린 글 (lftall-api #112) — 상세는 admin-managed.ts 의 mockManagedRecruit
+mockRecruitList.splice(1, 0, {
+  ...RL("mr1", "mc1", "NVS", "Nova Squad", ["발로란트", "오버워치 2"], "발로란트 · 오버워치 같이 할 클랜원 상시 모집", ["내전", "친목"], ["voice"], null, 4),
+  managed: true,
+});
 
 /** 모집 상세 — GET /api/recruits/{id} · owner: 보는 사람이 그 클랜 클랜장·운영진 */
 export interface RecruitDetail extends RecruitListItem {
@@ -135,7 +140,8 @@ export interface RecruitDetail extends RecruitListItem {
 
 export function mockRecruitDetail(id: string, asOwner = false): RecruitDetail | null {
   const base = mockRecruitList.find((r) => r.recruitId === id);
-  if (!base) return null;
+  // 대신 올린 글은 admin-managed.ts 의 mockManagedRecruit 가 만들어요
+  if (!base || base.managed) return null;
   return {
     ...base,
     verified: true,

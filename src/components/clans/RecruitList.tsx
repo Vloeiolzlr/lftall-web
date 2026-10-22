@@ -155,6 +155,11 @@ export function RecruitList({ recruits, canWrite }: { recruits: RecruitListItem[
                   <div className="flex min-w-0 items-center gap-1.5 text-[13px]">
                     <span className="tabular flex-none font-extrabold tracking-[.04em] text-dim">[{r.tag}]</span>
                     <span className="min-w-0 truncate font-bold text-ink">{r.name}</span>
+                    {r.managed && (
+                      <span title="운영자가 클랜의 허락을 받고 대신 올린 글" className="flex-none rounded-badge border border-hair bg-surface-2 px-1.5 py-px text-[13px] font-semibold text-dim">
+                        운영자 등록
+                      </span>
+                    )}
                     <span className="min-w-0 truncate text-dim">· {[...r.games, ...r.extraGames].join(" · ")}</span>
                   </div>
                   <div className="mt-[3px] truncate text-[17px] font-extrabold tracking-[-0.01em] text-ink">{r.title}</div>

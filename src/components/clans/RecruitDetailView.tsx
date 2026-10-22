@@ -21,6 +21,8 @@ const ghost =
 export function RecruitDetailView({ recruit }: { recruit: RecruitDetail }) {
   const r = recruit;
   const [sent, setSent] = useState(r.myRequestPending);
+  // 운영자가 대신 올린 글 (lftall-api #112) — 사이트 안 가입 신청 대신 클랜의 가입 링크로
+  const join = r.managed ? r.externalJoinUrl : undefined;
   const [open, setOpen] = useState(false);
   const [interest, setInterest] = useState<string[]>([]);
   const [msg, setMsg] = useState("");
@@ -83,11 +85,22 @@ export function RecruitDetailView({ recruit }: { recruit: RecruitDetail }) {
             <span className="tabular text-[13px] font-extrabold tracking-[.04em] text-dim">[{r.tag}]</span>
             <span className="text-[15px] font-bold text-ink">{r.name}</span>
             {r.verified && <span className="rounded-badge bg-accent-soft px-[7px] py-px text-[13px] font-bold text-accent">인증</span>}
+            {r.managed && <span className="rounded-badge border border-hair bg-surface-2 px-[7px] py-px text-[13px] font-semibold text-dim">운영자 등록</span>}
             <span className={`tabular rounded-badge px-2 py-0.5 text-[13px] font-extrabold ${closed ? "bg-surface-2 text-dim" : soon ? "bg-danger-soft text-danger" : "bg-surface-2 text-ink"}`}>
               {closed ? "마감" : dLeft === null ? "상시" : `D-${dLeft}`}
             </span>
           </div>
           <h1 className="mt-2.5 text-[26px] font-extrabold sm:text-[32px] tracking-[-0.03em] text-ink [text-wrap:pretty]">{r.title}</h1>
+          {r.managed && (
+            <p className="mt-2 text-[13px] text-dim">
+              운영자가 클랜의 허락을 받고 대신 올린 글이에요.
+              {r.sourceUrl && (
+                <a href={r.sourceUrl} target="_blank" rel="noopener noreferrer" className="ml-1.5 font-semibold text-accent underline underline-offset-[3px]">
+                  원문 보기 ↗
+                </a>
+              )}
+            </p>
+          )}
           <div className="mt-3.5 flex flex-wrap gap-1.5">
             {r.activities.map((a) => (
               <span key={a} className="rounded-badge border border-hair bg-bg px-[9px] py-[3px] text-[13px] font-bold text-ink">
@@ -156,7 +169,7 @@ export function RecruitDetailView({ recruit }: { recruit: RecruitDetail }) {
                 <div className="min-w-0">
                   <div className="text-[17px] font-extrabold text-ink">{r.name}</div>
                   <div className="tabular text-[13px] text-dim">
-                    {r.teams.length > 1 ? "종합 클랜" : "단일 게임"} · 클랜원 {r.members}명 · 창단 {r.founded}
+                    {r.teams.length > 1 ? "종합 클랜" : "단일 게임"} · {r.managed ? "운영자 등록" : `클랜원 ${r.members}명 · 창단 ${r.founded}`}
                   </div>
                 </div>
               </div>
@@ -167,10 +180,11 @@ export function RecruitDetailView({ recruit }: { recruit: RecruitDetail }) {
                     <span className="min-w-0 flex-1">
                       <span className="block text-[15px] font-bold text-ink">{t.game}</span>
                       <span className="tabular block text-[13px] text-dim">
-                        {t.server} · {t.record.w}승 {t.record.l}패
+                        {t.server}
+                        {!r.managed && ` · ${t.record.w}승 ${t.record.l}패`}
                       </span>
                     </span>
-                    <span className="flex-none rounded-badge bg-surface-2 px-[7px] py-px text-[13px] font-bold text-ink">{t.league}</span>
+                    {t.league && <span className="flex-none rounded-badge bg-surface-2 px-[7px] py-px text-[13px] font-bold text-ink">{t.league}</span>}
                   </div>
                 ))}
               </div>
@@ -215,6 +229,16 @@ export function RecruitDetailView({ recruit }: { recruit: RecruitDetail }) {
                 <div className="grid gap-2">
                   {closed ? (
                     <div className="rounded-control bg-surface-2 px-3.5 py-3 text-[15px] font-bold text-dim">마감된 모집 글이에요</div>
+                  ) : join ? (
+                    <a
+                      href={join}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex h-12 w-full items-center justify-center rounded-control bg-accent-fill text-[15px] font-extrabold text-accent-fill-ink transition-[filter] duration-200 ease-lfall hover:brightness-95"
+                      style={{ boxShadow: "0 0 0 1px var(--accent-fill), 0 8px 24px color-mix(in srgb, var(--accent-fill) 30%, transparent)" }}
+                    >
+                      가입하러 가기 ↗
+                    </a>
                   ) : sent ? (
                     <div className="grid gap-2">
                       <div className="flex items-center gap-2 rounded-control bg-accent-soft px-3.5 py-3">
@@ -256,7 +280,11 @@ export function RecruitDetailView({ recruit }: { recruit: RecruitDetail }) {
                 </div>
               )}
             </div>
-            <p className="px-1 text-[13px] leading-relaxed text-dim">가입하면 클랜 디스코드 서버 초대가 와요. 게임 팀 합류는 들어간 뒤 클랜에서 정해요.</p>
+            <p className="px-1 text-[13px] leading-relaxed text-dim">
+              {join
+                ? "클랜의 디스코드 · 카카오톡 오픈채팅으로 이동해요. 가입 여부는 클랜이 직접 정해요."
+                : "가입하면 클랜 디스코드 서버 초대가 와요. 게임 팀 합류는 들어간 뒤 클랜에서 정해요."}
+            </p>
           </aside>
         </div>
       </main>
@@ -273,6 +301,11 @@ export function RecruitDetailView({ recruit }: { recruit: RecruitDetail }) {
             <span className="min-w-0 flex-1 truncate text-[13px] text-dim">
               [{r.tag}] {r.name}
             </span>
+            {join ? (
+              <a href={join} target="_blank" rel="noopener noreferrer" className="inline-flex h-11 flex-none items-center rounded-control bg-accent-fill px-5 text-[15px] font-bold text-accent-fill-ink">
+                가입하러 가기 ↗
+              </a>
+            ) : (
             <button
               type="button"
               onClick={() => {
@@ -288,6 +321,7 @@ export function RecruitDetailView({ recruit }: { recruit: RecruitDetail }) {
             >
               {sent ? "신청 내역 보기" : "가입 신청"}
             </button>
+            )}
           </div>
         </div>
       )}
