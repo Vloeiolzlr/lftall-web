@@ -10,7 +10,7 @@ import { glow } from "@/lib/home";
 import { PageEntrance } from "@/components/PageEntrance";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { ApplyCard } from "./ApplyCard";
+import { ApplyCard, ExternalApplyCard } from "./ApplyCard";
 import { Applicant, ApplyDialog } from "./ApplyDialog";
 import { mockPlayer } from "@/lib/mock-player";
 import { ReportButton } from "@/components/ReportButton";
@@ -90,6 +90,8 @@ export function PostingDetail({
   const view: JobPosting = { ...posting, status: closed ? "CLOSED" : "OPEN" };
   const dday = ddayLabel(view);
   const org = posting.org;
+  // 대신 올린 공고 (lftall-api #110) — 사이트 안 지원 대신 팀의 원래 링크로
+  const external = org.managed ? posting.externalApplyUrl : undefined;
   const initials = org.name.slice(0, 3).toUpperCase();
   const kindQ = posting.kind === "STAFF" ? { kind: "STAFF" as const } : {};
   const gameHref = `/postings${toQueryString({ ...EMPTY_FILTERS, ...kindQ, game: posting.gameTitle })}`;
@@ -210,6 +212,21 @@ export function PostingDetail({
                   <span className="rounded-badge bg-accent-soft px-1.5 py-0.5 text-[13px] font-semibold text-accent">
                     인증 구단
                   </span>
+                )}
+                {org.managed && (
+                  <span className="rounded-badge border border-hair bg-surface-2 px-1.5 py-0.5 text-[13px] font-semibold text-dim">
+                    운영자가 대신 올린 공고
+                  </span>
+                )}
+                {org.managed && posting.sourceUrl && (
+                  <a
+                    href={posting.sourceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-[13px] font-semibold text-accent underline underline-offset-[3px]"
+                  >
+                    원문 보기 ↗
+                  </a>
                 )}
               </div>
               <h1 data-enter="2" className="text-[24px] font-extrabold leading-[1.3] tracking-tighter sm:text-[32px] sm:leading-[1.25] text-ink [text-wrap:pretty]">
@@ -334,7 +351,12 @@ export function PostingDetail({
           </div>
 
           <aside data-enter-rise="5" className="grid min-w-0 gap-4 lg:sticky lg:top-[88px]">
-            {!ownerView && (
+            {!ownerView && external && (
+              <div id="apply" className="scroll-mt-[88px]">
+                <ExternalApplyCard url={external} sourceUrl={posting.sourceUrl} orgName={org.name} closed={closed || dday.tone === "closed"} />
+              </div>
+            )}
+            {!ownerView && !external && (
               // id="apply": 좁은 화면 바닥 띠의 버튼이 여기로 스크롤합니다
               <div id="apply" className="scroll-mt-[88px]">
               <ApplyCard
@@ -536,7 +558,7 @@ export function PostingDetail({
               onClick={() => document.getElementById("apply")?.scrollIntoView({ behavior: "smooth", block: "start" })}
               className="inline-flex h-11 flex-none items-center rounded-control bg-accent-fill px-5 text-[15px] font-bold text-accent-fill-ink"
             >
-              {demoView === "PLAYER" && applied ? "지원 내역 보기" : closed || dday.tone === "closed" ? "마감 안내 보기" : "지원하기"}
+              {demoView === "PLAYER" && applied ? "지원 내역 보기" : external && !(closed || dday.tone === "closed") ? "지원하러 가기" : closed || dday.tone === "closed" ? "마감 안내 보기" : "지원하기"}
             </button>
           </div>
         </div>

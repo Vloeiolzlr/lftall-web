@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ApiError, OrgVerification, saveMemberProfile, saveOrg, uploadFile } from "@/lib/api";
+import { ApiError, OrgVerification, saveManagedOrg, saveMemberProfile, saveOrg, uploadFile } from "@/lib/api";
 import { readSession, saveSession } from "@/lib/session";
 import { GameTitle, PostingLevel } from "@/lib/types";
 import { GAMES } from "@/lib/postings";
@@ -83,6 +83,7 @@ export function OrgOnboardingForm({
   orgId,
   verifyStatus = "NONE",
   adminMemberId,
+  managed = false,
 }: {
   mode?: "create" | "edit";
   /** 수정 모드의 초기값 — 저장 기준선이 되기도 합니다 */
@@ -93,6 +94,9 @@ export function OrgOnboardingForm({
   /** 관리자 모드 (lftall-api #100, mode="edit" 와 함께) — 회원 관리에서 이 구단 정보를 고칩니다.
    *  저장 전에 사유를 받고, 로고는 지우기만, 인증 칸은 숨김, 저장하면 회원 관리로 돌아갑니다 */
   adminMemberId?: string;
+  /** 대신 만든 구단 (lftall-api #110) — 관리자가 미가입 팀의 구단을 만들고 고칩니다.
+   *  한 화면에 다 보이고, 연락처 · 인증 칸 없이 공개 채널만, 저장하면 대신 올리기로 돌아갑니다 */
+  managed?: boolean;
 }) {
   const admin = !!adminMemberId;
   /** 관리자 모드 — 수정 사유 (처리 기록 · 회원 알림에 남음) */
@@ -102,6 +106,8 @@ export function OrgOnboardingForm({
   // 반려 뒤 다시 낼 수 없는 신청 — 서버가 409 RESUBMIT_NOT_ALLOWED 로 알려 줄 때만 압니다
   const [noResubmit, setNoResubmit] = useState(false);
   const isEdit = mode === "edit";
+  // 수정 · 대신 만들기는 세 블록을 한 화면에 (단계 없음)
+  const onePage = isEdit || managed;
   const base: OrgFormValues = initial ?? DEFAULTS;
 
   const [step, setStep] = useState(1);
@@ -188,7 +194,7 @@ export function OrgOnboardingForm({
       if (game === "all") e.game = "주 종목을 선택하세요";
       if (region === "all") e.region = "활동 지역을 선택하세요";
     }
-    if (target === 2 && !discord.trim() && !email.trim()) {
+    if (target === 2 && !managed && !discord.trim() && !email.trim()) {
       e.contact = "디스코드나 이메일 중 하나는 반드시 남겨주세요";
     }
     return e;
@@ -196,7 +202,7 @@ export function OrgOnboardingForm({
 
   function next() {
     // 수정 화면은 세 블록이 한 화면에 있으므로 단계 진행 없이 전체를 검증합니다
-    if (!isEdit) {
+    if (!onePage) {
       const e = validate(step);
       const keys = Object.keys(e);
       if (keys.length > 0) {
@@ -250,6 +256,28 @@ export function OrgOnboardingForm({
   // 로고: 새로 고르면 업로드 주소 · 그대로면 기존 주소 · 지웠으면 "" (서버가 지움) · 원래 없으면 안 보냄
   async function persist() {
     if (busy) return;
+    if (managed) {
+      setBusy(true);
+      setSaveError(null);
+      try {
+        const token = readSession()?.accessToken ?? null;
+        const logoUrl = logo?.file ? await uploadFile(token, logo.file, "ORG_LOGO") : logo ? logo.url : saved.logoUrl ? "" : undefined;
+        // 연락처는 서버가 무시해요 (대신 만든 구단은 공개 채널만). 인증 신청 없음
+        await saveManagedOrg(token, { ...current, discord: "", email: "", links, logoUrl, verify: "LATER" }, isEdit ? orgId : undefined);
+        setSaved({ ...current, links: cloneLinks(links), logoUrl: logoUrl || undefined });
+        setSubmitted(true);
+        window.setTimeout(() => {
+          router.push("/admin/managed");
+          router.refresh();
+        }, 1200);
+      } catch (e) {
+        setSaveError(e instanceof ApiError ? e.message : "저장하지 못했어요. 잠시 후 다시 시도해 주세요");
+        setSubmitted(false);
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
     if (adminMemberId) {
       if (!reason.trim()) {
         setSaveError("수정 사유를 입력해 주세요 — 처리 기록과 회원 알림에 남아요");
@@ -332,13 +360,20 @@ export function OrgOnboardingForm({
   const basicsOk = nameOk && game !== "all" && region !== "all";
   const contactOk = discord.trim() !== "" || email.trim() !== "";
 
-  const checklist = [
-    { ok: nameOk, label: "구단명 입력" },
-    { ok: basicsOk, label: "주 종목 · 활동 지역 선택" },
-    { ok: contactOk, label: "문의 채널 1개 이상" },
-    { ok: intro.trim().length >= 30, label: "구단 소개 30자 이상 (선택)" },
-    { ok: verified || pending || verify !== "LATER", label: isEdit ? "구단 인증" : "인증 신청 (선택)" },
-  ];
+  const checklist = managed
+    ? [
+        { ok: nameOk, label: "구단명 입력" },
+        { ok: basicsOk, label: "주 종목 · 활동 지역 선택" },
+        { ok: intro.trim().length >= 30, label: "구단 소개 30자 이상 (선택)" },
+        { ok: links.some((l) => l.url.trim()), label: "팀 공개 채널 (X · 디스코드 등)" },
+      ]
+    : [
+        { ok: nameOk, label: "구단명 입력" },
+        { ok: basicsOk, label: "주 종목 · 활동 지역 선택" },
+        { ok: contactOk, label: "문의 채널 1개 이상" },
+        { ok: intro.trim().length >= 30, label: "구단 소개 30자 이상 (선택)" },
+        { ok: verified || pending || verify !== "LATER", label: isEdit ? "구단 인증" : "인증 신청 (선택)" },
+      ];
 
   const previewTags = [
     { label: orgTierLabel(league), tone: "fill" as const },
@@ -349,7 +384,7 @@ export function OrgOnboardingForm({
   return (
     <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,340px)]">
       <div className="grid min-w-0 grid-cols-1 gap-5">
-        {!isEdit && (
+        {!onePage && (
         <div className="flex flex-wrap gap-2 border-b border-hair pb-4 max-sm:grid max-sm:grid-cols-3">
           {STEPS.map((s) => {
             const active = step === s.num;
@@ -384,9 +419,9 @@ export function OrgOnboardingForm({
 
         {/* 단계 카드의 등장 애니메이션은 backwards — 끝난 뒤에도 남으면(both) 카드가 따로 쌓여서
             드롭다운이 아래 붙은 저장 띠 밑으로 들어갑니다 */}
-        {(isEdit || step === 1) && (
+        {(onePage || step === 1) && (
           <section
-            style={isEdit ? undefined : { animation: "lf-in-a .3s cubic-bezier(0.4,0,0.2,1) backwards" }}
+            style={onePage ? undefined : { animation: "lf-in-a .3s cubic-bezier(0.4,0,0.2,1) backwards" }}
             className="rounded-card border border-hair bg-surface p-5 shadow-card sm:p-6 dark:shadow-card-dark"
           >
             <h2 className="mb-[18px] text-[17px] font-bold tracking-tight text-ink">구단 기본 정보</h2>
@@ -564,16 +599,19 @@ export function OrgOnboardingForm({
           </section>
         )}
 
-        {(isEdit || step === 2) && (
+        {(onePage || step === 2) && (
           <section
-            style={isEdit ? undefined : { animation: "lf-in-b .3s cubic-bezier(0.4,0,0.2,1) backwards" }}
+            style={onePage ? undefined : { animation: "lf-in-b .3s cubic-bezier(0.4,0,0.2,1) backwards" }}
             className="rounded-card border border-hair bg-surface p-5 shadow-card sm:p-6 dark:shadow-card-dark"
           >
-            <h2 className="mb-1.5 text-[17px] font-bold tracking-tight text-ink">연락 채널</h2>
+            <h2 className="mb-1.5 text-[17px] font-bold tracking-tight text-ink">{managed ? "공개 채널" : "연락 채널"}</h2>
             <p className="mb-[18px] text-[13px] leading-relaxed text-dim">
-              선수가 지원할 때 쓰는 채널입니다. 공고마다 따로 지정할 수도 있습니다.
+              {managed
+                ? "대신 만든 구단은 연락처를 두지 않아요. 팀이 공개한 채널(X · 유튜브 · 웹사이트)만 링크로 남겨요."
+                : "선수가 지원할 때 쓰는 채널입니다. 공고마다 따로 지정할 수도 있습니다."}
             </p>
 
+            {!managed && (
             <div className="grid gap-4 sm:grid-cols-2">
               {([
                 { id: "oo-discord", label: "디스코드", value: discord, set: setDiscord, ph: "예: t1-ow-scout#4417" },
@@ -599,13 +637,14 @@ export function OrgOnboardingForm({
                 </div>
               ))}
             </div>
+            )}
             {errors.contact && (
               <div data-err="contact" className="mt-2 text-[13px] font-medium text-danger">
                 {errors.contact}
               </div>
             )}
 
-            <div className="mt-5 border-t border-hair pt-5">
+            <div className={managed ? "" : "mt-5 border-t border-hair pt-5"}>
               <div className="mb-2.5 flex items-baseline gap-2">
                 <span className="text-[15px] font-bold text-ink">공식 채널</span>
                 <span className="text-[13px] text-dim">선택 · 구단 프로필에 링크로 노출됩니다</span>
@@ -653,9 +692,9 @@ export function OrgOnboardingForm({
           </section>
         )}
 
-        {!admin && (isEdit || step === 3) && (
+        {!admin && !managed && (onePage || step === 3) && (
           <section
-            style={isEdit ? undefined : { animation: "lf-in-a .3s cubic-bezier(0.4,0,0.2,1) backwards" }}
+            style={onePage ? undefined : { animation: "lf-in-a .3s cubic-bezier(0.4,0,0.2,1) backwards" }}
             className="rounded-card border border-hair bg-surface p-5 shadow-card sm:p-6 dark:shadow-card-dark"
           >
             <h2 className="mb-1.5 text-[17px] font-bold tracking-tight text-ink">구단 인증</h2>
@@ -784,14 +823,16 @@ export function OrgOnboardingForm({
         {submitted && !saveError && (
           <section role="status" className="rounded-card border border-accent-fill bg-accent-soft px-5 py-4">
             <div className="text-[15px] font-bold text-accent">
-              {admin
+              {managed
+                ? "저장했어요 · 대신 올리기로 돌아가는 중…"
+                : admin
                 ? "저장했어요 · 회원 관리로 돌아가는 중…"
                 : isEdit
                 ? sentVerify ? "저장하고 인증 자료를 제출했어요" : "변경사항을 저장했어요"
                 : sentVerify ? "구단을 등록하고 인증을 신청했어요" : "구단을 등록했어요"}
             </div>
             <p className="mt-1 text-[13px] text-accent">
-              {isEdit ? "구단 페이지에 바로 반영돼요." : !sentVerify ? "구단 관리로 이동해요." : "심사 결과는 등록한 이메일로 알려드려요. 구단 관리로 이동해요."}
+              {isEdit || managed ? "구단 페이지에 바로 반영돼요." : !sentVerify ? "구단 관리로 이동해요." : "심사 결과는 등록한 이메일로 알려드려요. 구단 관리로 이동해요."}
             </p>
           </section>
         )}
@@ -818,7 +859,7 @@ export function OrgOnboardingForm({
 
         {/* 1024 미만: 저장 · 다음 버튼을 화면 아래에 붙여 둡니다 (폼 끝에 오면 제자리) */}
         <div className="flex flex-wrap items-center gap-2.5 max-lg:sticky max-lg:bottom-0 max-lg:z-10 max-lg:border-t max-lg:border-hair max-lg:bg-bg max-lg:py-3 max-sm:-mx-4 max-sm:px-4 sm:max-lg:-mx-6 sm:max-lg:px-6">
-          {!isEdit && step > 1 && (
+          {!onePage && step > 1 && (
             <button
               type="button"
               onClick={() => setStep(step - 1)}
@@ -838,7 +879,7 @@ export function OrgOnboardingForm({
                 : "border border-transparent bg-accent-fill text-accent-fill-ink hover:brightness-95"
             }`}
           >
-            {isEdit ? "변경사항 저장" : step < 3 ? "다음" : verify === "LATER" ? "구단 만들기" : "구단 만들고 인증 신청"}
+            {isEdit ? "변경사항 저장" : managed ? "구단 만들기" : step < 3 ? "다음" : verify === "LATER" ? "구단 만들기" : "구단 만들고 인증 신청"}
           </button>
           {isEdit && (
             <button
@@ -849,8 +890,8 @@ export function OrgOnboardingForm({
               변경 취소
             </button>
           )}
-          <Link href={admin ? "/admin/members" : "/me/org"} className="ml-auto text-[13px] font-semibold text-dim">
-            {admin ? "회원 관리로" : isEdit ? "구단 관리로" : "나중에 하기"}
+          <Link href={managed ? "/admin/managed" : admin ? "/admin/members" : "/me/org"} className="ml-auto text-[13px] font-semibold text-dim">
+            {managed ? "대신 올리기로" : admin ? "회원 관리로" : isEdit ? "구단 관리로" : "나중에 하기"}
           </Link>
         </div>
       </div>
@@ -871,6 +912,9 @@ export function OrgOnboardingForm({
                 >
                   {name.trim() || "구단명이 여기에 표시됩니다"}
                 </strong>
+                {managed && (
+                  <span className="flex-none rounded-badge border border-hair bg-surface-2 px-1.5 py-0.5 text-[13px] font-semibold text-dim">미가입</span>
+                )}
                 {(verified || pending || verify !== "LATER") && (
                   <span className="flex-none rounded-badge bg-accent-soft px-1.5 py-0.5 text-[13px] font-semibold text-accent">
                     {verified ? "인증 구단" : pending ? "심사 중" : "인증 신청"}
@@ -919,7 +963,9 @@ export function OrgOnboardingForm({
         </div>
 
         <p className="m-0 text-[13px] leading-relaxed text-dim">
-          {isEdit
+          {managed
+            ? "운영자가 팀의 허락을 받아 대신 만든 구단이에요. 팀이 가입하면 대신 올리기에서 넘겨줘요."
+            : isEdit
             ? "구단명과 연락 채널은 진행 중인 공고에도 함께 반영됩니다."
             : "구단 계정 하나에 구단 하나를 운영합니다. 등록한 뒤에도 구단 관리에서 언제든 고칠 수 있어요."}
         </p>

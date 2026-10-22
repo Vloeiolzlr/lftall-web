@@ -4,6 +4,7 @@ import { PostingJsonLd } from "@/components/postings/PostingJsonLd";
 import { ApiError, auth, orgs, players as playersApi, postings as postingsApi, USE_MOCK } from "@/lib/api";
 import { mockPostings } from "@/lib/mock-data";
 import { mockPostingDetail } from "@/lib/mock-posting-detail";
+import { mockManagedPosting } from "@/lib/admin-managed";
 import { EMPTY_FILTERS, pickSimilar } from "@/lib/postings";
 import { JobPosting, JobPostingDetail, PlayerProfile } from "@/lib/types";
 import { joinDot, pageMeta, snippet } from "@/lib/seo";
@@ -27,6 +28,9 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 // 목업: 상세 목업이 있는 공고는 그 값을, 나머지는 목록 항목으로 상세 모양을 채웁니다.
 function mockDetail(id: string): JobPostingDetail | null {
   if (id === mockPostingDetail.postingId) return mockPostingDetail;
+  // 대신 올린 공고 (mp1 · mp2) — 배지 · 지원하러 가기 확인용
+  const managed = mockManagedPosting(id);
+  if (managed) return managed.posting;
   const p = mockPostings.find((x) => x.postingId === id);
   if (!p) return null;
   return {

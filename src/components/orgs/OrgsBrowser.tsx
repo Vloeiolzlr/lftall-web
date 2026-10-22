@@ -284,13 +284,18 @@ export function OrgsBrowser({
                                 인증
                               </span>
                             )}
+                            {o.managed && (
+                              <span title="운영자가 대신 만든 미가입 구단" className="inline-flex flex-none items-center rounded-badge border border-hair bg-surface-2 px-[7px] py-0.5 text-[13px] font-bold text-dim">
+                                미가입
+                              </span>
+                            )}
                           </div>
                           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                             <span className={`inline-flex items-center rounded-badge px-2 py-0.5 text-[13px] font-bold ${o.level === "PRO" ? "bg-ink text-bg" : "bg-surface-2 text-ink"}`}>
                               {o.level === "PRO" ? "프로" : "아마추어"}
                             </span>
                             <span className="inline-flex items-center rounded-badge border border-hair px-2 py-px text-[13px] font-semibold text-dim">{o.region}</span>
-                            {!o.verified && <span className="text-[13px] text-dim">미인증</span>}
+                            {!o.verified && !o.managed && <span className="text-[13px] text-dim">미인증</span>}
                           </div>
                         </div>
                       </div>

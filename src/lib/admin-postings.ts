@@ -44,6 +44,8 @@ export interface AdminPosting {
   body: string;
   contact: string;
   history: PostingHistory[];
+  /** 운영자가 대신 올린 공고 (lftall-api #110, 아니면 빠짐) — 수정은 /admin/managed/postings/{id} */
+  managed?: boolean;
 }
 
 /** 서버가 한 번에 주는 최대 건수 (미처리 신고 공고는 따로 더 옴) — 넘으면 검색으로 찾기 */
@@ -102,5 +104,10 @@ export const mockAdminPostings: AdminPosting[] = [
     postingId: "p7", title: "Overclock Seoul 서포터 트라이아웃", org: "Overclock Seoul", verified: true, level: "PRO", game: "오버워치 2", position: "힐러", region: "한국",
     status: "CLOSED", deadline: "2026-09-25", createdAt: "2026-09-01T02:00:00Z", views: 2104, applies: 37, openReports: 0,
     body: "서포터 트라이아웃을 진행합니다.", contact: "LFTALL 지원하기", history: [],
+  },
+  {
+    postingId: "mp1", title: "발로란트 감시자 구합니다 (주말 대회)", org: "Nova Esports", verified: false, level: "AMATEUR", game: "발로란트", position: "감시자", region: "한국",
+    status: "OPEN", createdAt: "2026-10-22T03:00:00Z", views: 57, applies: 0, openReports: 0,
+    body: "주말 오픈 대회에 함께 나갈 감시자를 구합니다.", contact: "https://forms.gle/nova-sentinel", history: [], managed: true,
   },
 ];

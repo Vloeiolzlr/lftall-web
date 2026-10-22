@@ -29,6 +29,7 @@ import { mockMyRecruits, mockRecruitClan, mockRecruitDetail, mockRecruitList, My
 import { ClanDiscordStatus, ClanProfile, ClanRole, ClanServer, ClanSettings, DiscordServerCheck, MOCK_DISCORD, ManageJoinRequest, mockClanProfile, mockManageRequests } from "./clans";
 import { ClanApplication, mockClanApplications } from "./admin-clans";
 import { ClanWarDispute, DisputeOutcome, mockDisputes } from "./admin-disputes";
+import { HandedOver, ManagedExtra, ManagedOrg, ManagedPosting, mockManagedOrgs, mockManagedPosting } from "./admin-managed";
 
 /** 서버 주소 — 목업인지 판단 + 서버 화면에서 직접 부를 때. 브라우저 요청에는 안 붙여요(프록시가 넘겨줌) */
 export const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "";
@@ -231,7 +232,7 @@ export interface Page<T> {
 /** 서버 DTO — 필드명이 확정되면 이 타입만 고치고 toJobPosting 으로 흡수합니다. */
 export interface PostingDto {
   postingId: string;
-  org: { orgId: string; name: string; logoUrl?: string; verified: boolean };
+  org: { orgId: string; name: string; logoUrl?: string; verified: boolean; managed?: boolean };
   title: string;
   gameTitle: string;
   position: string;
@@ -314,6 +315,8 @@ export interface OrgListItem {
   level: PostingLevel;
   /** 지금 모집 중인 공고 수 */
   openPostings: number;
+  /** 운영자가 대신 만든 미가입 구단 (lftall-api #110) — 아니면 빠짐 */
+  managed?: boolean;
 }
 
 /** 구단 목록 필터 — game · level 은 "all" 이면 거르지 않음, q 는 구단 이름 검색 */
@@ -652,6 +655,72 @@ export async function closeAdminPosting(token: string | null, id: string, body: 
 export async function deleteAdminPosting(token: string | null, id: string, memo: string): Promise<void> {
   if (USE_MOCK) return;
   await request<void>(`/api/admin/postings/${id}`, { method: "DELETE", token, body: JSON.stringify({ memo }) });
+}
+
+/* ─────────── 대신 올리기 (lftall-api #110) ─────────── */
+
+/** GET /api/admin/managed-orgs — 대신 만든 구단 전부 (최근 만든 순) + 각 구단 공고 (숨김 · 마감 포함) */
+export async function getManagedOrgs(token: string | null): Promise<ManagedOrg[]> {
+  if (USE_MOCK) return mockManagedOrgs;
+  return request<ManagedOrg[]>("/api/admin/managed-orgs", { token });
+}
+
+/** 만들기 POST /api/admin/managed-orgs → { orgId } · 수정 PATCH /api/admin/managed-orgs/{id}
+ *  구단 폼 값 그대로 — 연락처(discord · email)는 서버가 무시하고 공개 links 만, 인증 신청 없음 */
+export async function saveManagedOrg<T extends object>(token: string | null, values: T, orgId?: string): Promise<{ orgId: string }> {
+  if (USE_MOCK) {
+    await new Promise((r) => setTimeout(r, 500));
+    return { orgId: orgId ?? `mo${Date.now()}` };
+  }
+  if (orgId) {
+    const o = await request<OrgProfile>(`/api/admin/managed-orgs/${orgId}`, { method: "PATCH", token, body: JSON.stringify(values) });
+    return { orgId: o.orgId };
+  }
+  return request<{ orgId: string }>("/api/admin/managed-orgs", { method: "POST", token, body: JSON.stringify(values) });
+}
+
+/** GET /api/admin/managed-postings/{id} — 수정 화면 초기값 (공고 상세 + 허락 메모). 일반 구단 공고면 404 */
+export async function getManagedPosting(token: string | null, id: string): Promise<ManagedPosting> {
+  if (USE_MOCK) {
+    const p = mockManagedPosting(id);
+    if (!p) throw new ApiError(404, "찾을 수 없습니다", "NOT_FOUND");
+    return p;
+  }
+  return request<ManagedPosting>(`/api/admin/managed-postings/${id}`, { token });
+}
+
+/** 올리기 POST /api/admin/managed-orgs/{orgId}/postings · 수정 PATCH /api/admin/managed-postings/{postingId}
+ *  본문 { posting: 공고 폼 값 (연락처 없어도 됨), externalApplyUrl, sourceUrl, permissionNote } → { postingId } */
+export async function saveManagedPosting<T extends object>(
+  token: string | null,
+  posting: T,
+  extra: ManagedExtra,
+  target: { orgId: string } | { postingId: string }
+): Promise<{ postingId: string }> {
+  if (USE_MOCK) {
+    await new Promise((r) => setTimeout(r, 500));
+    return { postingId: "postingId" in target ? target.postingId : `mp${Date.now()}` };
+  }
+  const body = JSON.stringify({
+    posting,
+    externalApplyUrl: extra.externalApplyUrl.trim(),
+    sourceUrl: extra.sourceUrl.trim() || null,
+    permissionNote: extra.permissionNote.trim(),
+  });
+  return "postingId" in target
+    ? request<{ postingId: string }>(`/api/admin/managed-postings/${target.postingId}`, { method: "PATCH", token, body })
+    : request<{ postingId: string }>(`/api/admin/managed-orgs/${target.orgId}/postings`, { method: "POST", token, body });
+}
+
+/** POST /api/admin/managed-orgs/{id}/handover { email, memo } — 그 구단 계정으로 공고를 옮기고 대신 만든 구단은 지워요.
+ *  에러: 404 ACCOUNT_NOT_FOUND · 409 NOT_ORG_ACCOUNT · ACCOUNT_NOT_ACTIVE · ORG_NOT_REGISTERED (문구는 HANDOVER_ERRORS) */
+export async function handoverManagedOrg(token: string | null, id: string, body: { email: string; memo: string }): Promise<HandedOver> {
+  if (USE_MOCK) {
+    await new Promise((r) => setTimeout(r, 400));
+    const m = mockManagedOrgs.find((x) => x.org.orgId === id);
+    return { orgId: "o1", moved: m?.postings.length ?? 0 };
+  }
+  return request<HandedOver>(`/api/admin/managed-orgs/${id}/handover`, { method: "POST", token, body: JSON.stringify(body) });
 }
 
 /* ─────────── 배너 관리 ─────────── */

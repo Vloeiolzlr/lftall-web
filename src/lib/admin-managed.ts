@@ -1,0 +1,137 @@
+// 대신 올리기 — 가입하지 않은 팀의 구단 · 공고를 운영자가 대신 만들어요 (팀에게 허락받은 경우만)
+// 실서비스 (lftall-api #110): GET · POST /api/admin/managed-orgs · PATCH /api/admin/managed-orgs/{id}
+//   POST /api/admin/managed-orgs/{id}/postings · GET · PATCH /api/admin/managed-postings/{id}
+//   POST /api/admin/managed-orgs/{id}/handover — 숨김 · 마감 · 삭제는 공고 관리(/api/admin/postings/{id}/...) 그대로
+// 시각은 ISO UTC → 화면에서 adminTime()
+import type { JobPostingDetail, OrgProfile } from "./types";
+import { mockOrgProfile } from "./mock-org-profile";
+import { mockPostingDetail } from "./mock-posting-detail";
+
+export type ManagedPostingStatus = "OPEN" | "CLOSED" | "HIDDEN";
+
+/** 대신 올린 공고 한 줄 — 관리자 목록용 (허락 메모 포함) */
+export interface ManagedPostingRow {
+  postingId: string;
+  title: string;
+  status: ManagedPostingStatus;
+  /** "지원하러 가기" 주소 (https · mailto) — 넘겨주기 전에는 늘 있어요 */
+  externalApplyUrl?: string;
+  /** 팀이 올린 원문 (X · 디스코드 글) */
+  sourceUrl?: string;
+  /** 허락받은 곳 · 날짜 (관리자만 봄) */
+  permissionNote?: string;
+  /** ISO UTC */
+  createdAt: string;
+}
+
+/** GET /api/admin/managed-orgs 한 건 — 구단 프로필(managed: true, 연락처 없음) + 그 구단 공고. 최근 만든 구단 순 */
+export interface ManagedOrg {
+  org: OrgProfile;
+  postings: ManagedPostingRow[];
+}
+
+/** GET /api/admin/managed-postings/{id} — 공고 상세 + 허락 메모 */
+export interface ManagedPosting {
+  posting: JobPostingDetail;
+  permissionNote: string;
+}
+
+/** 대신 올린 공고 칸 — 폼 값 (sourceUrl 은 비워도 됨) */
+export interface ManagedExtra {
+  externalApplyUrl: string;
+  sourceUrl: string;
+  permissionNote: string;
+}
+
+/** POST /api/admin/managed-orgs/{id}/handover 응답 — orgId = 넘겨받은 구단, moved = 옮긴 공고 수 */
+export interface HandedOver {
+  orgId: string;
+  moved: number;
+}
+
+export const EMPTY_MANAGED_EXTRA: ManagedExtra = { externalApplyUrl: "", sourceUrl: "", permissionNote: "" };
+
+/** 서버와 같은 규칙 — 지원 링크는 http(s) · mailto:, 원문은 http(s) */
+export const isApplyUrl = (s: string) => /^(https?:\/\/|mailto:)\S+$/i.test(s.trim());
+export const isWebUrl = (s: string) => /^https?:\/\/\S+$/i.test(s.trim());
+
+/** 넘겨주기 에러 → 화면 문구 (없는 코드는 서버 message 그대로) */
+export const HANDOVER_ERRORS: Record<string, string> = {
+  ACCOUNT_NOT_FOUND: "그 이메일로 가입한 회원이 없어요.",
+  NOT_ORG_ACCOUNT: "구단 계정에만 넘겨줄 수 있어요. 선수 계정이에요.",
+  ACCOUNT_NOT_ACTIVE: "정지 · 탈퇴 대기 중인 계정이라 넘겨줄 수 없어요.",
+  ORG_NOT_REGISTERED: "그 계정이 아직 구단 정보를 등록하지 않았어요. 등록한 뒤에 다시 해 주세요.",
+};
+
+export const managedStatusLabel = (s: ManagedPostingStatus) => (s === "OPEN" ? "모집 중" : s === "CLOSED" ? "마감" : "숨김");
+
+/* ─────────── 목업 ─────────── */
+
+export const mockManagedOrgs: ManagedOrg[] = [
+  {
+    org: {
+      ...mockOrgProfile,
+      orgId: "mo1",
+      name: "Nova Esports",
+      verified: false,
+      level: "AMATEUR",
+      gameTitle: "발로란트",
+      league: "AMATEUR",
+      founded: "2024년",
+      rosterSize: 6,
+      staffSize: 1,
+      intro: "주말 오픈 대회에 나가는 발로란트 아마추어 팀입니다.",
+      discord: undefined,
+      email: undefined,
+      logoUrl: undefined,
+      sections: [],
+      links: [{ kind: "X", label: "X", url: "https://x.com/nova_esports" }],
+      managed: true,
+    },
+    postings: [
+      {
+        postingId: "mp1",
+        title: "발로란트 감시자 구합니다 (주말 대회)",
+        status: "OPEN",
+        externalApplyUrl: "https://forms.gle/nova-sentinel",
+        sourceUrl: "https://x.com/nova_esports/status/1",
+        permissionNote: "2026-10-22 X DM 으로 팀장 허락",
+        createdAt: "2026-10-22T03:00:00Z",
+      },
+      {
+        postingId: "mp2",
+        title: "발로란트 코치 모집",
+        status: "CLOSED",
+        externalApplyUrl: "mailto:nova.esports@gmail.com",
+        permissionNote: "2026-10-15 디스코드 DM 으로 허락",
+        createdAt: "2026-10-15T03:00:00Z",
+      },
+    ],
+  },
+];
+
+/** 목업 GET /api/admin/managed-postings/{id} — 목록 한 줄로 상세를 만들어요 */
+export function mockManagedPosting(id: string): ManagedPosting | null {
+  for (const m of mockManagedOrgs) {
+    const row = m.postings.find((p) => p.postingId === id);
+    if (!row) continue;
+    return {
+      posting: {
+        ...mockPostingDetail,
+        postingId: row.postingId,
+        title: row.title,
+        gameTitle: "발로란트",
+        position: "감시자",
+        level: "AMATEUR",
+        status: row.status === "CLOSED" ? "CLOSED" : "OPEN",
+        org: { orgId: m.org.orgId, name: m.org.name, gameTitles: [m.org.gameTitle], region: "한국", verified: false, managed: true },
+        questions: [],
+        otherPostings: [],
+        sourceUrl: row.sourceUrl,
+        externalApplyUrl: row.externalApplyUrl,
+      },
+      permissionNote: row.permissionNote ?? "",
+    };
+  }
+  return null;
+}
