@@ -128,6 +128,8 @@ export interface SignupBody {
   orgName?: string;
   gameTitles?: string[];
   agreedToTerms: boolean;
+  /** 메일로 받은 6자리 — auth.signupCode 로 먼저 받음 (lftall-api #104) */
+  emailCode?: string;
 }
 
 /** GET /api/auth/me — 쿠키 세션으로 지금 로그인한 사람 (토큰은 안 내려옴) */
@@ -137,11 +139,17 @@ export interface AuthMe {
 }
 
 export const auth = {
-  login: (email: string, password: string) =>
+  /** 인증 안 된 예전 이메일 회원은 403 EMAIL_VERIFY_REQUIRED + 코드 메일 → emailCode 와 같이 다시 (lftall-api #104) */
+  login: (email: string, password: string, emailCode?: string) =>
     request<AuthTokens>("/api/auth/login", {
       method: "POST",
-      body: JSON.stringify({ email, password }),
+      body: JSON.stringify(emailCode ? { email, password, emailCode } : { email, password }),
     }),
+  /** 가입 인증 코드 메일 → 204 (10분 · 1회용). 409 EMAIL_TAKEN · 429 EMAIL_CODE_TOO_SOON (1분에 한 번) · EMAIL_CODE_LIMIT (하루 10번) */
+  signupCode: async (email: string): Promise<void> => {
+    if (USE_MOCK) return;
+    await request<void>("/api/auth/signup/code", { method: "POST", body: JSON.stringify({ email }) });
+  },
   signup: (body: SignupBody) =>
     request<AuthTokens>("/api/auth/signup", { method: "POST", body: JSON.stringify(body) }),
   refresh: (refreshToken: string) =>
