@@ -1049,8 +1049,8 @@ export async function verifyClanDiscord(token: string | null, mock: keyof typeof
 /** POST /api/clans — 심사 대기(PENDING)로 생성. 서버도 태그 형식·중복과 디스코드 조건을 다시 확인합니다 */
 export async function createClan(
   token: string | null,
-  /** divisions: 게임 팀 1개 이상 — 팀장은 만든 사람(클랜장) */
-  body: { name: string; tag: string; divisions: { game: string; server: ClanServer }[]; intro: string; discordServerId: string }
+  /** divisions: 게임 팀 1개 이상 — 팀장은 만든 사람(클랜장). logoUrl = uploadFile(…, "CLAN_LOGO") 로 먼저 올린 주소 (선택) */
+  body: { name: string; tag: string; divisions: { game: string; server: ClanServer }[]; intro: string; discordServerId: string; logoUrl?: string }
 ): Promise<{ clanId: string }> {
   if (USE_MOCK) return { clanId: `c-${Date.now()}` };
   return request<{ clanId: string }>("/api/clans", { method: "POST", token, body: JSON.stringify(body) });
@@ -1449,12 +1449,13 @@ function mockClanFromList(id: string): ClanProfile | null {
 /* ─────────── 공고 · 구단 저장 (폼) ─────────── */
 
 /** 업로드 용도 — 서버가 용도마다 최대 크기 · 형식 · 공개 여부를 다르게 봅니다 (lftall-api UploadPurpose)
- *  AVATAR 5MB · ORG_LOGO 5MB · 나머지 10MB. VERIFY_DOC 는 비공개(관리자만), APPLY_FILE(지원서 파일 답)은
+ *  AVATAR 5MB · ORG_LOGO · CLAN_LOGO 5MB · 나머지 10MB. VERIFY_DOC 는 비공개(관리자만), APPLY_FILE(지원서 파일 답)은
  *  비공개 — 올린 본인과 지원을 받은 구단만 /api/applications/files/{id} 로 열어요. 배너는 uploadBannerImage */
 export type UploadPurpose =
   | "AVATAR"
   | "HIGHLIGHT"
   | "ORG_LOGO"
+  | "CLAN_LOGO"
   | "VERIFY_DOC"
   | "POSTING_IMAGE"
   | "RECRUIT_IMAGE"

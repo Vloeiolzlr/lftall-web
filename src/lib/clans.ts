@@ -184,6 +184,8 @@ export interface ClanProfile {
   managed?: boolean;
   /** "가입하러 가기" 주소 (디스코드 초대 · 카카오톡 오픈채팅) — managed 클랜만 */
   externalJoinUrl?: string;
+  /** 클랜 로고 (lftall-api #118) — 없으면 빠짐, 화면은 태그 · 게임 로고 */
+  logoUrl?: string;
 }
 
 /** 프로필에 붙는 소속 표시 — GET /api/players/{id} 의 clan */
@@ -262,6 +264,8 @@ export interface ClanSettings {
   schedule: string;
   /** 클랜원에게 보이는 디스코드 초대 링크 (discord.gg/…) — "" 면 지움. 클랜장 · 운영진 */
   discordInvite: string;
+  /** 클랜 로고 — uploadFile(…, "CLAN_LOGO") 로 올린 주소, "" 면 지움, 안 보내면 그대로. 클랜장만 (lftall-api #118) */
+  logoUrl?: string;
 }
 /** GET /api/clans/{id}/discord — 봇이 클랜 디스코드 서버에 아직 있는지 (클랜장 · 운영진). 봇이 없으면 name · members 는 null */
 export interface ClanDiscordStatus {
