@@ -13,12 +13,14 @@ import {
   RECRUIT_CLOSES,
   RECRUIT_CONDS,
   RECRUIT_DEFAULTS,
+  RECRUIT_IMAGE_MAX_COUNT,
   RECRUIT_IMAGE_MAX_MB,
   RECRUIT_IMAGE_TYPES,
   RecruitClanBrief,
   RecruitClose,
   RecruitCond,
   RecruitFormValues,
+  RecruitImage,
   recruitClosesAt,
 } from "@/lib/clan-recruit";
 
@@ -34,7 +36,24 @@ const chipCls = (on: boolean) =>
 const dotDate = (iso: string) => iso.replaceAll("-", ".");
 const toggle = <T,>(arr: T[], v: T) => (arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
 
-type Img = { file: File; url: string; w: number; h: number };
+/** 사진 한 장 — file 이 있으면 새로 고른 사진(저장할 때 올림), 없으면 이미 올려 둔 사진 */
+type Img = { key: string; url: string; w: number; h: number; file?: File };
+let imgSeq = 0;
+
+/** 고른 파일의 원본 크기를 읽어요 — 이미지로 못 읽으면 null */
+function loadImg(file: File): Promise<Img | null> {
+  return new Promise((resolve) => {
+    const url = URL.createObjectURL(file);
+    const im = new Image();
+    im.onload = () => resolve({ key: `new-${++imgSeq}`, url, w: im.naturalWidth, h: im.naturalHeight, file });
+    im.onerror = () => {
+      URL.revokeObjectURL(url);
+      resolve(null);
+    };
+    im.src = url;
+  });
+}
+const sizeText = (b: number) => (b >= 1024 * 1024 ? (b / 1024 / 1024).toFixed(1) + "MB" : Math.round(b / 1024) + "KB");
 
 /** managed = 운영자가 미가입 클랜 글을 대신 올림 (lftall-api #112) — 원문 링크 · 허락 메모 칸, 저장은 관리자 API 로 */
 export function RecruitForm({
@@ -61,9 +80,10 @@ export function RecruitForm({
   const [conds, setConds] = useState<RecruitCond[]>(base.conditions);
   const [body, setBody] = useState(base.body);
   const [close, setClose] = useState<RecruitClose>(base.close);
-  const [img, setImg] = useState<Img | null>(null);
-  // 수정 화면 — 이미 올려 둔 이미지 (새로 고르기 전까지 유지, 지우면 빠짐)
-  const [keptImage, setKeptImage] = useState(base.imageUrl ? { url: base.imageUrl, w: base.imageWidth ?? 0, h: base.imageHeight ?? 0 } : null);
+  // 사진 최대 5장 — 수정 화면이면 이미 올려 둔 사진부터. 첫 장 = 대표
+  const [imgs, setImgs] = useState<Img[]>(() => base.images.map((m, i) => ({ key: `kept-${i}`, url: m.url, w: m.width, h: m.height })));
+  const imgsRef = useRef(imgs);
+  imgsRef.current = imgs;
   const [imgError, setImgError] = useState("");
   const [drag, setDrag] = useState(false);
   const [tried, setTried] = useState(false);
@@ -79,7 +99,8 @@ export function RecruitForm({
     setDone(null);
     setTick((t) => t + 1);
   };
-  useEffect(() => () => void (img && URL.revokeObjectURL(img.url)), [img]);
+  // 화면을 떠나면 새로 고른 사진의 미리보기 주소를 풀어요
+  useEffect(() => () => imgsRef.current.forEach((m) => m.file && URL.revokeObjectURL(m.url)), []);
 
   const titleOk = title.trim().length >= 4;
   const closesAt = recruitClosesAt(close);
@@ -100,24 +121,48 @@ export function RecruitForm({
     touch();
   }
 
-  function pickImage(file?: File | null) {
+  /** 여러 장 고르기 — 남은 칸(5장 - 지금 장수)까지만 넣고, 형식 · 크기가 안 맞는 파일은 빼요 */
+  async function pickImages(list?: FileList | null) {
     setDrag(false);
-    if (!file) return;
-    if (!RECRUIT_IMAGE_TYPES.includes(file.type)) return setImgError("PNG · JPG · WEBP 이미지만 올릴 수 있어요.");
-    if (file.size > RECRUIT_IMAGE_MAX_MB * 1024 * 1024) return setImgError(`${RECRUIT_IMAGE_MAX_MB}MB 이하 이미지만 올릴 수 있어요.`);
-    const url = URL.createObjectURL(file);
-    const im = new Image();
-    im.onload = () => {
-      setImg({ file, url, w: im.naturalWidth, h: im.naturalHeight });
-      setImgError("");
-      touch();
-    };
-    im.src = url;
+    const files = Array.from(list ?? []);
+    if (!files.length) return;
+    const room = RECRUIT_IMAGE_MAX_COUNT - imgs.length;
+    let err = files.length > room ? `사진은 ${RECRUIT_IMAGE_MAX_COUNT}장까지 올릴 수 있어요.${room > 0 ? ` 앞의 ${room}장만 넣었어요.` : ""}` : "";
+    const ok: File[] = [];
+    for (const f of files.slice(0, Math.max(room, 0))) {
+      if (!RECRUIT_IMAGE_TYPES.includes(f.type)) err = "PNG · JPG · WEBP 이미지만 올릴 수 있어요.";
+      else if (f.size > RECRUIT_IMAGE_MAX_MB * 1024 * 1024) err = `${RECRUIT_IMAGE_MAX_MB}MB 이하 이미지만 올릴 수 있어요.`;
+      else ok.push(f);
+    }
+    const loaded = (await Promise.all(ok.map(loadImg))).filter((m): m is Img => !!m);
+    if (loaded.length < ok.length) err = "이미지를 읽지 못한 파일은 뺐어요.";
+    setImgError(err);
+    if (!loaded.length) return;
+    setImgs((xs) => [...xs, ...loaded].slice(0, RECRUIT_IMAGE_MAX_COUNT));
+    touch();
   }
   const onDrop = (e: DragEvent) => {
     e.preventDefault();
-    pickImage(e.dataTransfer.files?.[0]);
+    void pickImages(e.dataTransfer.files);
   };
+  function removeImg(key: string) {
+    const m = imgs.find((x) => x.key === key);
+    if (m?.file) URL.revokeObjectURL(m.url);
+    setImgs((xs) => xs.filter((x) => x.key !== key));
+    setImgError("");
+    touch();
+  }
+  /** 순서 바꾸기 — d = -1 앞으로, +1 뒤로 */
+  function moveImg(i: number, d: -1 | 1) {
+    setImgs((xs) => {
+      const j = i + d;
+      if (j < 0 || j >= xs.length) return xs;
+      const next = [...xs];
+      [next[i], next[j]] = [next[j], next[i]];
+      return next;
+    });
+    touch();
+  }
 
   async function persist(status: "DRAFT" | "OPEN") {
     if (busy) return;
@@ -144,7 +189,14 @@ export function RecruitForm({
     setSaveError(null);
     try {
       const token = readSession()?.accessToken ?? null;
-      const imageUrl = img ? await uploadFile(token, img.file, "RECRUIT_IMAGE") : keptImage?.url;
+      // 새로 고른 사진만 올려요 (올린 순서 그대로). 이미 올려 둔 사진은 주소를 그대로 보내요
+      const images: RecruitImage[] = [];
+      const uploaded = new Map<string, string>();
+      for (const m of imgs) {
+        const url = m.file ? await uploadFile(token, m.file, "RECRUIT_IMAGE") : m.url;
+        if (m.file) uploaded.set(m.key, url);
+        images.push({ url, width: m.w, height: m.h });
+      }
       const values: RecruitFormValues & { status: "DRAFT" | "OPEN"; closesAt: string | null } = {
         title: title.trim(),
         extraGames: extras,
@@ -153,9 +205,7 @@ export function RecruitForm({
         body: body.trim(),
         close,
         closesAt,
-        imageUrl,
-        imageWidth: img?.w ?? keptImage?.w,
-        imageHeight: img?.h ?? keptImage?.h,
+        images,
         status,
       };
       if (managed) {
@@ -165,6 +215,16 @@ export function RecruitForm({
       } else {
         await saveRecruit(token, clan.clanId, values, recruitId);
       }
+      // 올린 사진은 "올려 둔 사진"으로 바꿔서 다음 저장 때 다시 올리지 않아요
+      if (uploaded.size)
+        setImgs((xs) =>
+          xs.map((m) => {
+            const url = uploaded.get(m.key);
+            if (!url || !m.file) return m;
+            URL.revokeObjectURL(m.url);
+            return { key: m.key, url, w: m.w, h: m.h };
+          })
+        );
       setTried(false);
       setDone(status === "DRAFT" ? "draft" : "posted");
       if (status === "OPEN")
@@ -176,9 +236,7 @@ export function RecruitForm({
     }
   }
 
-  const imgMeta = img
-    ? `${img.file.name} · ${img.w}×${img.h} · ${img.file.size >= 1024 * 1024 ? (img.file.size / 1024 / 1024).toFixed(1) + "MB" : Math.round(img.file.size / 1024) + "KB"}`
-    : "";
+  const imgFull = imgs.length >= RECRUIT_IMAGE_MAX_COUNT;
 
   return (
     <>
@@ -349,62 +407,73 @@ export function RecruitForm({
               <h2 className={h2}>소개 · 마감</h2>
               <div>
                 <span className="mb-2 flex items-baseline">
-                  <span className={label}>클랜 홍보 이미지</span>
-                  <span className="ml-2 text-[13px] text-dim">선택 · 크기 자유 · 모집 글 상세에 원본 그대로 보여요 · {RECRUIT_IMAGE_MAX_MB}MB까지</span>
+                  <span className={label}>클랜 홍보 사진</span>
+                  <span className="ml-2 text-[13px] text-dim">
+                    선택 · 최대 {RECRUIT_IMAGE_MAX_COUNT}장 · 첫 사진이 대표 · 상세에 원본 비율 그대로 · 장당 {RECRUIT_IMAGE_MAX_MB}MB까지
+                  </span>
+                  <span className="tabular ml-auto pl-2 text-[13px] text-dim">
+                    {imgs.length} / {RECRUIT_IMAGE_MAX_COUNT}
+                  </span>
                 </span>
                 <input
                   ref={fileRef}
                   type="file"
+                  multiple
                   accept={RECRUIT_IMAGE_TYPES.join(",")}
                   className="hidden"
                   onChange={(e) => {
-                    pickImage(e.target.files?.[0]);
+                    void pickImages(e.target.files);
                     e.target.value = "";
                   }}
                 />
-                {!img && keptImage ? (
-                  <div className="grid gap-2">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={keptImage.url} alt="클랜 홍보 이미지" className="block h-auto w-full rounded-control border border-hair bg-bg" />
-                    <div className="tabular flex flex-wrap items-center gap-2 text-[13px] text-dim">
-                      <span>올려 둔 이미지{keptImage.w ? ` · ${keptImage.w}×${keptImage.h}` : ""}</span>
-                      <button type="button" onClick={() => fileRef.current?.click()} className="ml-auto inline-flex h-8 items-center rounded-control border border-hair bg-bg px-2.5 text-[13px] font-bold text-ink hover:border-accent-fill">
-                        바꾸기
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setKeptImage(null);
-                          touch();
-                        }}
-                        className="inline-flex h-8 items-center rounded-control border border-hair bg-bg px-2.5 text-[13px] font-bold text-dim hover:border-danger hover:text-danger"
-                      >
-                        지우기
-                      </button>
-                    </div>
-                  </div>
-                ) : img ? (
-                  <div className="grid gap-2">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={img.url} alt="클랜 홍보 이미지" className="block h-auto w-full rounded-control border border-hair bg-bg" />
-                    <div className="tabular flex flex-wrap items-center gap-2 text-[13px] text-dim">
-                      <span className="min-w-0 truncate">{imgMeta}</span>
-                      <button type="button" onClick={() => fileRef.current?.click()} className="ml-auto inline-flex h-8 items-center rounded-control border border-hair bg-bg px-2.5 text-[13px] font-bold text-ink hover:border-accent-fill">
-                        바꾸기
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setImg(null);
-                          touch();
-                        }}
-                        className="inline-flex h-8 items-center rounded-control border border-hair bg-bg px-2.5 text-[13px] font-bold text-dim hover:border-danger hover:text-danger"
-                      >
-                        지우기
-                      </button>
-                    </div>
-                  </div>
-                ) : (
+                {imgs.length > 0 && (
+                  <ol className="mb-2 grid gap-2">
+                    {imgs.map((m, i) => (
+                      <li key={m.key} className="flex items-center gap-3 rounded-control border border-hair bg-bg p-2" style={{ animation: "lf-in-a .2s cubic-bezier(0.4,0,0.2,1) both" }}>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={m.url} alt={`클랜 홍보 사진 ${i + 1}`} className="block h-16 w-24 flex-none rounded-md border border-hair bg-surface object-contain" />
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-1.5 text-[13px] font-bold text-ink">
+                            {i + 1}번째
+                            {i === 0 && <span className="rounded-badge bg-accent-soft px-1.5 py-px text-[12px] font-extrabold text-accent">대표</span>}
+                          </div>
+                          <div className="tabular truncate text-[13px] text-dim">
+                            {m.file ? `${m.file.name} · ${m.w}×${m.h} · ${sizeText(m.file.size)}` : `올려 둔 사진${m.w ? ` · ${m.w}×${m.h}` : ""}`}
+                          </div>
+                        </div>
+                        <div className="flex flex-none items-center gap-1">
+                          <button
+                            type="button"
+                            aria-label={`${i + 1}번째 사진 앞으로`}
+                            disabled={i === 0}
+                            onClick={() => moveImg(i, -1)}
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-control border border-hair bg-bg text-[15px] font-bold text-ink hover:border-accent-fill disabled:opacity-35"
+                          >
+                            ↑
+                          </button>
+                          <button
+                            type="button"
+                            aria-label={`${i + 1}번째 사진 뒤로`}
+                            disabled={i === imgs.length - 1}
+                            onClick={() => moveImg(i, 1)}
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-control border border-hair bg-bg text-[15px] font-bold text-ink hover:border-accent-fill disabled:opacity-35"
+                          >
+                            ↓
+                          </button>
+                          <button
+                            type="button"
+                            aria-label={`${i + 1}번째 사진 빼기`}
+                            onClick={() => removeImg(m.key)}
+                            className="inline-flex h-8 items-center rounded-control border border-hair bg-bg px-2.5 text-[13px] font-bold text-dim hover:border-danger hover:text-danger"
+                          >
+                            빼기
+                          </button>
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+                {!imgFull && (
                   <button
                     type="button"
                     onClick={() => fileRef.current?.click()}
@@ -414,14 +483,17 @@ export function RecruitForm({
                     }}
                     onDragLeave={() => setDrag(false)}
                     onDrop={onDrop}
-                    className={`grid min-h-[180px] w-full place-items-center content-center gap-1.5 rounded-control border border-dashed p-6 text-dim transition-[border-color,background-color] duration-200 ease-lfall hover:border-accent-fill ${
-                      drag ? "border-accent-fill bg-accent-soft" : "border-hair bg-bg"
-                    }`}
+                    className={`grid w-full place-items-center content-center gap-1.5 rounded-control border border-dashed text-dim transition-[border-color,background-color] duration-200 ease-lfall hover:border-accent-fill ${
+                      imgs.length ? "min-h-[72px] p-4" : "min-h-[180px] p-6"
+                    } ${drag ? "border-accent-fill bg-accent-soft" : "border-hair bg-bg"}`}
                   >
-                    <span className="text-[15px] font-bold text-ink">이미지를 끌어다 놓거나 눌러서 고르세요</span>
-                    <span className="text-[13px]">PNG · JPG · WEBP — 모집 조건을 담은 세로 포스터도 잘리지 않아요</span>
+                    <span className="text-[15px] font-bold text-ink">
+                      {imgs.length ? `사진 더 고르기 · ${RECRUIT_IMAGE_MAX_COUNT - imgs.length}장 더 넣을 수 있어요` : "사진을 끌어다 놓거나 눌러서 고르세요 · 여러 장 한 번에 돼요"}
+                    </span>
+                    {!imgs.length && <span className="text-[13px]">PNG · JPG · WEBP — 모집 조건을 담은 세로 포스터도 잘리지 않아요</span>}
                   </button>
                 )}
+                {imgFull && <p className="text-[13px] text-dim">{RECRUIT_IMAGE_MAX_COUNT}장을 다 넣었어요. 바꾸려면 한 장을 빼고 골라 주세요.</p>}
                 {imgError && <p className="mt-1.5 text-[13px] font-semibold text-danger">{imgError}</p>}
               </div>
 

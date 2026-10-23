@@ -48,10 +48,8 @@ export interface RecruitFormValues {
   conditions: RecruitCond[];
   body: string;
   close: RecruitClose;
-  /** 업로드 뒤 주소 · 원본 크기 (비율 자유 — 상세에 원본 비율 그대로) */
-  imageUrl?: string;
-  imageWidth?: number;
-  imageHeight?: number;
+  /** 사진 0~5장, 올린 순서 (첫 장 = 대표) — 새 사진은 uploadFile(RECRUIT_IMAGE) 로 먼저 올린 주소 */
+  images: RecruitImage[];
 }
 
 export const RECRUIT_DEFAULTS: RecruitFormValues = {
@@ -61,6 +59,7 @@ export const RECRUIT_DEFAULTS: RecruitFormValues = {
   conditions: ["voice"],
   body: "",
   close: "14",
+  images: [],
 };
 
 /** 마감일 (상시면 null) — YYYY-MM-DD */

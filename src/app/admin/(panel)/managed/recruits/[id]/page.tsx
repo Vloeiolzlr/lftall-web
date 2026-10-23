@@ -34,9 +34,7 @@ export default async function AdminManagedRecruitEditPage({ params }: { params: 
     conditions: recruit.conditions,
     body: recruit.body,
     close: closeOf(recruit.closesAt),
-    imageUrl: recruit.imageUrl,
-    imageWidth: recruit.imageWidth,
-    imageHeight: recruit.imageHeight,
+    images: recruit.images,
   };
   return (
     <RecruitForm
