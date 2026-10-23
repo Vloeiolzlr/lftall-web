@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { RECRUIT_ACTS, RECRUIT_CONDS, RecruitCond, RecruitListItem } from "@/lib/clan-recruit";
 import { GAME_LOGO, LIST_GAMES, LIST_SERVERS, ListGame } from "@/lib/clan-list";
+import { EntityAvatar } from "@/components/EntityAvatar";
 
 const EASE = "cubic-bezier(0.4,0,0.2,1)";
 const chipCls = (on: boolean) =>
@@ -150,7 +151,11 @@ export function RecruitList({ recruits, canWrite }: { recruits: RecruitListItem[
                 className={`flex items-center gap-3 p-3.5 transition-colors sm:gap-3.5 sm:p-4 duration-200 ease-lfall hover:bg-surface-2 ${i ? "border-t border-hair" : ""}`}
                 style={{ animation: anim, animationDelay: `${Math.min(i, 8) * 30}ms` }}
               >
-                <span className="flex h-12 w-12 flex-none items-center max-sm:hidden justify-center rounded-control border border-hair bg-bg text-[13px] font-black tracking-[-0.02em] text-accent">{r.tag}</span>
+                <EntityAvatar
+                  src={r.logoUrl}
+                  fallback={r.tag}
+                  className="flex h-12 w-12 flex-none items-center max-sm:hidden justify-center rounded-control border border-hair bg-bg text-[13px] font-black tracking-[-0.02em] text-accent"
+                />
                 <div className="min-w-0 flex-1">
                   <div className="flex min-w-0 items-center gap-1.5 text-[13px]">
                     <span className="tabular flex-none font-extrabold tracking-[.04em] text-dim">[{r.tag}]</span>

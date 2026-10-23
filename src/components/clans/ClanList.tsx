@@ -17,6 +17,7 @@ import {
 } from "@/lib/clan-list";
 import { RecruitListItem } from "@/lib/clan-recruit";
 import { RecruitList } from "./RecruitList";
+import { EntityAvatar } from "@/components/EntityAvatar";
 
 const EASE = "cubic-bezier(0.4,0,0.2,1)";
 const SORTS: [ListSort, string][] = [
@@ -350,9 +351,11 @@ export function ClanList({ clans, page = "find", recruits = [], canWrite = false
                   style={{ animation: anim, animationDelay: `${Math.min(i, 8) * 30}ms` }}
                 >
                   <div className="flex items-start gap-3">
-                    <span className="flex h-[52px] w-[52px] flex-none items-center justify-center rounded-card border border-hair bg-bg text-[15px] font-black tracking-[.02em] text-accent">
-                      {c.tag.slice(0, 4)}
-                    </span>
+                    <EntityAvatar
+                      src={c.logoUrl}
+                      fallback={c.tag.slice(0, 4)}
+                      className="flex h-[52px] w-[52px] flex-none items-center justify-center rounded-card border border-hair bg-bg text-[15px] font-black tracking-[.02em] text-accent"
+                    />
                     <div className="min-w-0 flex-1">
                       <div className="flex min-w-0 items-center gap-1.5">
                         <span className="tabular flex-none text-[13px] font-extrabold tracking-[.04em] text-dim">[{c.tag}]</span>
@@ -449,9 +452,11 @@ export function ClanList({ clans, page = "find", recruits = [], canWrite = false
                 >
                   <span className={`text-[17px] font-extrabold ${r.top ? "text-accent" : "text-ink"}`}>{r.rank}</span>
                   <span className="flex min-w-0 items-center gap-2.5">
-                    <span className="flex h-9 w-9 flex-none items-center max-sm:hidden justify-center rounded-control border border-hair bg-bg text-[13px] font-black text-accent">
-                      {r.clan.tag.slice(0, 4)}
-                    </span>
+                    <EntityAvatar
+                      src={r.clan.logoUrl}
+                      fallback={r.clan.tag.slice(0, 4)}
+                      className="flex h-9 w-9 flex-none items-center max-sm:hidden justify-center rounded-control border border-hair bg-bg text-[13px] font-black text-accent"
+                    />
                     <span className="min-w-0">
                       <span className="flex min-w-0 items-center gap-1.5">
                         <span className="flex-none text-[13px] font-extrabold tracking-[.04em] text-dim">[{r.clan.tag}]</span>
