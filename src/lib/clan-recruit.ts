@@ -132,10 +132,6 @@ export interface RecruitDetail extends RecruitListItem {
   body: string;
   /** 사진 0~5장, 올린 순서 (첫 장 = 대표). 없으면 [] — 상세에 사진 칸 자체를 그리지 않습니다 */
   images: RecruitImage[];
-  /** 옛 필드 — 첫 사진. images 로 옮기면 지워요 */
-  imageUrl?: string;
-  imageWidth?: number;
-  imageHeight?: number;
   views: number;
   owner: boolean;
   /** owner 일 때 받은 가입 신청 수 */

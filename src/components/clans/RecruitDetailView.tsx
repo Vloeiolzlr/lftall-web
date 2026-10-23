@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { ApiError, cancelRecruitJoin, closeRecruit, deleteRecruit, sendRecruitJoin } from "@/lib/api";
 import { readSession } from "@/lib/session";
-import { RECRUIT_CONDS, RecruitDetail } from "@/lib/clan-recruit";
+import { RECRUIT_CONDS, RecruitDetail, RecruitImage } from "@/lib/clan-recruit";
 import { Dialog, Toast } from "@/components/ui/Dialog";
 import { ReportButton } from "@/components/ReportButton";
 
@@ -17,6 +17,72 @@ const dLeftOf = (closesAt: string | null) => {
 };
 const ghost =
   "inline-flex h-11 items-center justify-center rounded-control border border-hair px-[18px] text-[15px] font-bold text-ink transition-[border-color,background-color] duration-200 ease-lfall hover:border-accent-fill hover:bg-surface-2";
+
+/** 사진 1장이면 그 사진만, 여러 장이면 큰 사진 + 아래 작은 사진 줄 (← → 로 넘겨 보기) */
+function RecruitGallery({ images, name }: { images: RecruitImage[]; name: string }) {
+  const [cur, setCur] = useState(0);
+  const n = images.length;
+  const m = images[Math.min(cur, n - 1)];
+  const go = (d: number) => setCur((c) => (c + d + n) % n);
+  const navBtn =
+    "absolute top-1/2 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-hair bg-surface text-[17px] font-bold text-ink shadow-card transition-[border-color] duration-200 ease-lfall hover:border-accent-fill";
+  return (
+    <section
+      aria-label={`${name} 클랜 홍보 사진`}
+      className="grid w-full max-w-[720px] gap-2.5"
+      onKeyDown={(e) => {
+        if (n < 2) return;
+        if (e.key === "ArrowLeft") go(-1);
+        if (e.key === "ArrowRight") go(1);
+      }}
+    >
+      <div className="relative">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          key={m.url}
+          src={m.url}
+          alt={`${name} 클랜 홍보 사진${n > 1 ? ` ${cur + 1}` : ""}`}
+          width={m.width}
+          height={m.height}
+          className="block h-auto w-full rounded-card border border-hair bg-surface"
+          style={{ animation: "lf-in-a .2s cubic-bezier(0.4,0,0.2,1) both" }}
+        />
+        {n > 1 && (
+          <>
+            <button type="button" aria-label="이전 사진" onClick={() => go(-1)} className={`${navBtn} left-2.5`}>
+              ←
+            </button>
+            <button type="button" aria-label="다음 사진" onClick={() => go(1)} className={`${navBtn} right-2.5`}>
+              →
+            </button>
+            <span className="tabular absolute bottom-2.5 right-2.5 rounded-badge bg-black/60 px-2 py-0.5 text-[13px] font-bold text-white">
+              {cur + 1} / {n}
+            </span>
+          </>
+        )}
+      </div>
+      {n > 1 && (
+        <div className="flex gap-2 overflow-x-auto pb-1">
+          {images.map((x, i) => (
+            <button
+              key={x.url}
+              type="button"
+              aria-label={`${i + 1}번째 사진 보기`}
+              aria-current={i === cur}
+              onClick={() => setCur(i)}
+              className={`block h-14 w-20 flex-none overflow-hidden rounded-md border-2 bg-surface transition-[border-color,opacity] duration-200 ease-lfall ${
+                i === cur ? "border-accent-fill" : "border-transparent opacity-60 hover:opacity-100"
+              }`}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={x.url} alt="" className="block h-full w-full object-cover" />
+            </button>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
 
 export function RecruitDetailView({ recruit }: { recruit: RecruitDetail }) {
   const r = recruit;
@@ -119,17 +185,8 @@ export function RecruitDetailView({ recruit }: { recruit: RecruitDetail }) {
       <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 pb-24 pt-6 sm:px-6 sm:pt-7">
         <div className="grid items-start gap-8 min-[1100px]:grid-cols-[minmax(0,1fr)_360px]">
           <article className="grid min-w-0 gap-6">
-            {/* 홍보 이미지 — 올린 원본 비율 그대로. 없으면 칸 자체를 그리지 않습니다 */}
-            {r.imageUrl && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={r.imageUrl}
-                alt={`${r.name} 클랜 홍보 이미지`}
-                width={r.imageWidth}
-                height={r.imageHeight}
-                className="block h-auto w-full max-w-[720px] rounded-card border border-hair bg-surface"
-              />
-            )}
+            {/* 홍보 사진 — 올린 원본 비율 그대로. 없으면 칸 자체를 그리지 않습니다 */}
+            {r.images.length > 0 && <RecruitGallery images={r.images} name={r.name} />}
 
             <section>
               <h2 className="mb-2.5 text-[17px] font-extrabold tracking-[-0.02em] text-ink">모집 정보</h2>
