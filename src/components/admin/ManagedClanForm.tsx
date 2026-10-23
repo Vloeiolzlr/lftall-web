@@ -7,6 +7,7 @@ import { ApiError, saveManagedClan } from "@/lib/api";
 import { isWebUrl, ManagedClanForm as FormValues } from "@/lib/admin-managed";
 import { ASIA_OF, CLAN_SERVERS, ClanServer, isClanTag } from "@/lib/clans";
 import { LIST_GAMES, ListGame } from "@/lib/clan-list";
+import { ClanLogoPicker } from "@/components/clans/ClanLogoPicker";
 
 const card = "grid gap-[18px] rounded-card border border-hair bg-surface p-5 shadow-card sm:p-6 dark:shadow-card-dark";
 const h2 = "text-[17px] font-bold tracking-[-0.02em] text-ink";
@@ -18,14 +19,14 @@ const chipCls = (on: boolean) =>
     on ? "border-accent-fill bg-accent-soft text-accent" : "border-hair bg-bg text-ink"
   }`;
 
-export const EMPTY_MANAGED_CLAN: FormValues = { name: "", tag: "", intro: "", divisions: [{ game: "오버워치 2", server: "KR" }], externalJoinUrl: "" };
+export const EMPTY_MANAGED_CLAN: FormValues = { name: "", tag: "", intro: "", divisions: [{ game: "오버워치 2", server: "KR" }], externalJoinUrl: "", logoUrl: "" };
 
 type Err = Partial<Record<"name" | "tag" | "divisions" | "url", string>>;
 
 /** 서버 에러 코드 → 칸 */
 const FIELD_OF: Record<string, keyof Err> = { INVALID_CLAN_TAG: "tag", CLAN_TAG_TAKEN: "tag" };
 
-/** 클랜 대신 만들기 · 수정 (lftall-api #112) — 이름 · 태그 · 소개 · 게임 팀(1~3) · 가입 링크.
+/** 클랜 대신 만들기 · 수정 (lftall-api #112) — 이름 · 태그 · 소개 · 게임 팀(1~3) · 가입 링크 · 로고(#118, "" = 없음 · 지움).
  *  디스코드 서버 인증 · 심사 없이 바로 "운영자 등록" 클랜이 돼요 */
 export function ManagedClanForm({ initial = EMPTY_MANAGED_CLAN, clanId }: { initial?: FormValues; clanId?: string }) {
   const router = useRouter();
@@ -68,7 +69,14 @@ export function ManagedClanForm({ initial = EMPTY_MANAGED_CLAN, clanId }: { init
     try {
       await saveManagedClan(
         null,
-        { name: v.name.trim(), tag: v.tag.trim().toUpperCase(), intro: v.intro.trim(), divisions: v.divisions, externalJoinUrl: v.externalJoinUrl.trim() },
+        {
+          name: v.name.trim(),
+          tag: v.tag.trim().toUpperCase(),
+          intro: v.intro.trim(),
+          divisions: v.divisions,
+          externalJoinUrl: v.externalJoinUrl.trim(),
+          logoUrl: v.logoUrl ?? "",
+        },
         clanId
       );
       setSaved(true);
@@ -158,6 +166,13 @@ export function ManagedClanForm({ initial = EMPTY_MANAGED_CLAN, clanId }: { init
           )}
           {errText("divisions")}
         </div>
+        <ClanLogoPicker
+          value={v.logoUrl || null}
+          onChange={(url) => set("logoUrl", url ?? "")}
+          game={v.divisions[0]?.game}
+          tag={v.tag.trim().toUpperCase()}
+          hint="클랜이 쓰는 로고를 허락받고 올려 주세요 · PNG · JPG · WEBP 5MB 이하. 없으면 게임 로고가 보여요."
+        />
       </section>
 
       <section className={card}>
