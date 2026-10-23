@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { JobPosting } from "@/lib/types";
-import { ddayLabel } from "@/lib/postings";
+import { ddayLabel, postingPositions } from "@/lib/postings";
 import { Badge } from "./ui/Badge";
 import { EntityAvatar } from "@/components/EntityAvatar";
 
@@ -45,7 +45,9 @@ export function JobCard({ posting }: { posting: JobPosting }) {
             {pro ? "프로" : "아마추어"}
           </span>
           <Badge tone="accent">{posting.gameTitle}</Badge>
-          <Badge>{posting.position}</Badge>
+          {postingPositions(posting).map((p) => (
+            <Badge key={p}>{p}</Badge>
+          ))}
           {posting.requiredTier && <Badge>{posting.requiredTier}</Badge>}
           <Badge>{posting.region}</Badge>
           <Badge>{posting.employmentType}</Badge>
