@@ -1,5 +1,10 @@
 import { GameTitle, JobPosting, PostingKind, PostingLevel } from "./types";
 
+/** 공고의 모집 포지션 전부 — positions 가 없는 예전 응답 · 목업은 [position] (lftall-api #121) */
+export function postingPositions(p: Pick<JobPosting, "position" | "positions">): string[] {
+  return p.positions?.length ? p.positions : [p.position];
+}
+
 // 필터 축의 단일 소스. 게임 타이틀마다 포지션 세트가 다릅니다.
 export const GAMES: GameTitle[] = ["오버워치 2", "발로란트", "리그 오브 레전드"];
 
@@ -85,7 +90,7 @@ export function matchesExcept(f: PostingFilters, skip: (keyof PostingFilters)[] 
     (skip.includes("kind") || (p.kind ?? "PLAYER") === f.kind) &&
     (skip.includes("level") || f.level === "all" || p.level === f.level) &&
     (skip.includes("game") || f.game === "all" || p.gameTitle === f.game) &&
-    (skip.includes("position") || f.position === "all" || p.position === f.position) &&
+    (skip.includes("position") || f.position === "all" || postingPositions(p).includes(f.position)) &&
     (skip.includes("region") || f.region === "all" || p.region === f.region) &&
     (skip.includes("types") || f.types.length === 0 || f.types.includes(p.employmentType)) &&
     (f.includeClosed || p.status === "OPEN") &&
@@ -188,7 +193,10 @@ export function pickSimilar(all: JobPosting[], base: JobPosting, limit = 4): Job
     .filter((p) => p.postingId !== base.postingId && p.org.orgId !== base.org.orgId && p.status !== "CLOSED")
     .filter((p) => (p.kind ?? "PLAYER") === kind && p.gameTitle === base.gameTitle)
     .sort(byDeadline);
-  const same = pool.filter((p) => p.position === base.position);
-  const rest = pool.filter((p) => p.position !== base.position);
+  // 포지션이 하나라도 겹치면 같은 포지션으로 봅니다
+  const wanted = postingPositions(base);
+  const overlaps = (p: JobPosting) => postingPositions(p).some((x) => wanted.includes(x));
+  const same = pool.filter(overlaps);
+  const rest = pool.filter((p) => !overlaps(p));
   return [...same, ...rest].slice(0, limit);
 }

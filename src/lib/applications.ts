@@ -7,7 +7,10 @@ export interface ApplicationItem {
   nickname: string;
   level: PostingLevel;
   gameTitle: GameTitle;
+  /** 선수 프로필의 주 포지션 (지원 시점) */
   position: string;
+  /** 지원 포지션 — 포지션 여러 개 공고에서 고른 것 (lftall-api #121, 그 전 지원은 없어요 → position) */
+  appliedPosition?: string;
   currentTier: string;
   region: string;
   /** YYYY-MM-DD */
@@ -62,7 +65,7 @@ export const mockApplications: Record<string, ApplicationItem[]> = {
       ] },
     { applicationId: "a2", playerId: "pl-204", nickname: "Haewol", level: "PRO", gameTitle: "오버워치 2", position: "탱커", currentTier: "챔피언", region: "한국", appliedAt: "2026-09-08", email: "haewol.tank@gmail.com", discord: "haewol#2041", status: "PASS", memo: "트라이아웃 10/12(일) 오후 2시 확정 · 콜 능력 좋음", notices: [{ kind: "PASS", at: "10.08" }], message: "OWCS Korea 오픈 디비전 본선 2회 진출했습니다. 라인전 주도권을 잡는 공격적인 메인탱커이고, 궁극기 사이클을 팀 콜에 맞춰 조정하는 걸 강점으로 생각합니다.\n현재 2군 코치도 겸하고 있어 밴픽 리뷰와 스크림 피드백도 함께 도울 수 있어요. 주 5회 이상 스크림 가능합니다." },
     { applicationId: "a3", playerId: "pl-322", nickname: "Ttori", level: "AMATEUR", gameTitle: "오버워치 2", position: "탱커", currentTier: "마스터", region: "한국", appliedAt: "2026-09-06", email: "ttori.ow@naver.com", message: "", status: "HOLD", memo: "디스코드 미연결 — 이메일로 연락 후 판단" },
-    { applicationId: "a4", playerId: "pl-318", nickname: "Neon", level: "PRO", gameTitle: "오버워치 2", position: "딜러", currentTier: "그랜드마스터", region: "한국", appliedAt: "2026-09-05", email: "neon.flex@gmail.com", discord: "@neon_flex", message: "원래 딜러지만 오프탱 서브로 2시즌 뛰었습니다. 메인탱커 포지션 전환 의향 있어요." },
+    { applicationId: "a4", playerId: "pl-318", nickname: "Neon", level: "PRO", gameTitle: "오버워치 2", position: "딜러", appliedPosition: "탱커", currentTier: "그랜드마스터", region: "한국", appliedAt: "2026-09-05", email: "neon.flex@gmail.com", discord: "@neon_flex", message: "원래 딜러지만 오프탱 서브로 2시즌 뛰었습니다. 메인탱커 포지션 전환 의향 있어요." },
     { applicationId: "a5", playerId: "pl-327", nickname: "Gyeol", level: "AMATEUR", gameTitle: "오버워치 2", position: "탱커", currentTier: "그랜드마스터", region: "한국", appliedAt: "2026-09-03", email: "gyeol@kakao.com", discord: "@gyeol", message: "대학리그 우승 팀 메인탱커입니다.", status: "FAIL", notices: [{ kind: "FAIL", at: "10.07" }], answersPurgedAt: "2026-10-01T03:00:00Z" },
   ],
   p2: [

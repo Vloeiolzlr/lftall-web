@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { cancelMyApplication, discordConnectUrl, getMyApplication, MyApplication, setPostingClosed } from "@/lib/api";
 import { readSession } from "@/lib/session";
 import { JobPosting, JobPostingDetail } from "@/lib/types";
-import { dayOf, ddayLabel, EMPTY_FILTERS, toQueryString } from "@/lib/postings";
+import { dayOf, ddayLabel, EMPTY_FILTERS, postingPositions, toQueryString } from "@/lib/postings";
 import { glow } from "@/lib/home";
 import { PageEntrance } from "@/components/PageEntrance";
 import { Badge } from "@/components/ui/Badge";
@@ -95,11 +95,13 @@ export function PostingDetail({
   const initials = org.name.slice(0, 3).toUpperCase();
   const kindQ = posting.kind === "STAFF" ? { kind: "STAFF" as const } : {};
   const gameHref = `/postings${toQueryString({ ...EMPTY_FILTERS, ...kindQ, game: posting.gameTitle })}`;
+  // 모집 포지션 전부 (lftall-api #121) — 이동 링크 · "비슷한 공고 더 보기" 는 첫 포지션 기준
+  const positions = postingPositions(posting);
   const positionHref = `/postings${toQueryString({ ...EMPTY_FILTERS, ...kindQ, game: posting.gameTitle, position: posting.position })}`;
 
   const specs = [
     { label: "게임", value: posting.gameTitle },
-    { label: posting.kind === "STAFF" ? "직무" : "포지션", value: posting.position },
+    { label: posting.kind === "STAFF" ? "직무" : "포지션", value: positions.join(" · ") },
     {
       label: posting.kind === "STAFF" ? "요구 경력" : "요구 티어",
       value: posting.requiredTier ?? "무관",
@@ -194,7 +196,7 @@ export function PostingDetail({
             </Link>
             <span>›</span>
             <Link href={positionHref} className="text-ink transition-colors duration-200 ease-lfall hover:text-accent">
-              {posting.position}
+              {positions.join(" · ")}
             </Link>
           </nav>
 
@@ -243,7 +245,9 @@ export function PostingDetail({
                   {posting.level === "PRO" ? "프로" : "아마추어"}
                 </span>
                 <Badge tone="accent">{posting.gameTitle}</Badge>
-                <span className="inline-flex items-center rounded-badge border border-hair bg-surface px-2.5 py-1 text-[13px] font-semibold text-dim">{posting.position}</span>
+                {positions.map((p) => (
+                  <span key={p} className="inline-flex items-center rounded-badge border border-hair bg-surface px-2.5 py-1 text-[13px] font-semibold text-dim">{p}</span>
+                ))}
                 <span className="inline-flex items-center rounded-badge border border-hair bg-surface px-2.5 py-1 text-[13px] font-semibold text-dim">{posting.employmentType}</span>
               </div>
             </div>
@@ -336,7 +340,7 @@ export function PostingDetail({
                             {o.title}
                           </span>
                           <span className="mt-1 block text-[13px] text-dim">
-                            {o.position} · {o.employmentType}
+                            {postingPositions(o).join(" · ")} · {o.employmentType}
                           </span>
                         </span>
                         <Badge tone={ddayTone[od.tone]} className="flex-none">
@@ -493,7 +497,7 @@ export function PostingDetail({
               <div>
                 <h2 className="text-[22px] font-extrabold tracking-tight text-ink sm:text-[26px]">비슷한 공고</h2>
                 <p className="mt-1.5 text-[15px] text-dim">
-                  {posting.gameTitle} · {posting.position} 포지션을 모집 중인 다른 구단입니다.
+                  {posting.gameTitle} · {positions.join(" · ")} 포지션을 모집 중인 다른 구단입니다.
                 </p>
               </div>
               <Link href={positionHref} className="ml-auto text-[15px] font-semibold text-accent">

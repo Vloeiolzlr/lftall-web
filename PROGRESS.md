@@ -116,6 +116,7 @@
 - [x] 8-11 검색 키워드 · 게임별 페이지 (#83) — 게임별 소개 페이지 `/games/overwatch` · `/games/valorant` · `/games/lol`(문구는 `lib/game-pages.ts`: 제목 · 설명 · 큰 제목 · 소개, 줄임말 옵치 · 발로 · 롤, 그 게임의 클랜원 모집 글 · 선수 공고 6개씩 + 바로가기 4개), 기본 설명에 게임 이름 · `keywords` 메타(`SITE_KEYWORDS`, 효과는 작음), 홈 · 구인공고 · 선수 찾기 · 구단 찾기 · 클랜 찾기 · 클랜원 모집 제목 · 설명 · canonical(`pageMeta`), 사이트맵 · 푸터 · llms.txt 에 게임별 페이지, /about FAQ 2개(게임별 클랜 · 프로팀 공고). 서버 변경 없음
 - [x] 가입 선수 설명에 클랜 (#85) — 회원가입 역할 선택 선수 카드 설명 「프로필 관리 · 공고 지원」 → 「프로필 · 공고 지원 · 클랜 만들기·가입」 (클랜은 선수 계정으로). 서버 변경 없음
 - [x] 클랜 로고 올리기 · 보여주기 (#87, 서버 lftall-api #118) — 공용 `components/clans/ClanLogoPicker.tsx`(고르면 바로 `CLAN_LOGO` 로 올리고 주소만 들고 있음 · PNG · JPG · WEBP 5MB · 지우기, `ClanLogoTile` 은 로고 → 게임 로고 → 태그). 클랜 등록(`ClanOnboardingForm`, 봇 초대로 다녀와도 임시 저장에 주소 남음 · `createClan` 의 `logoUrl`) · 클랜 관리 기본 정보(`ClanManageBoard`, 클랜장만 · 바뀌었을 때만 `logoUrl` 보냄, `""` = 지움 · `settingsOf` 에 `logoUrl`) · 관리자 클랜 대신 만들기 · 수정(`ManagedClanForm`, `""` = 없음 · 지움). 보여주기: 클랜 찾기 카드 · 순위표, 클랜원 모집 목록 · 상세 클랜 카드(`EntityAvatar src`, 없으면 태그 글자), 클랜 페이지 · 대신 만든 클랜 페이지 머리(없으면 게임 로고). 타입: `ClanProfile` · `ClanSettings` · `ListClan` · `RecruitListItem`(상세가 물려받음) · `ManagedClanForm` 에 `logoUrl?`, `UploadPurpose` 에 `CLAN_LOGO`. 목업 데이터엔 로고 없음
+- [x] 공고 여러 포지션 모집 · 지원 포지션 고르기 (#89, 서버 lftall-api #121) — 타입 `JobPosting.positions?`(없으면 `[position]`, `postingPositions()` in `lib/postings.ts`) · `otherPostings` 에 `positions` · `MyApplication` · `ApplicationItem` 에 `appliedPosition?`. 공고 폼(`PostingForm`): 포지션 · 직무 드롭다운 → 칩 여러 개(1개 이상, 목록 순서), 보낼 때 `positions` + `position`(첫 번째), 수정 · 복제는 `positions` 로 채움(`toFormValues`). 목록 카드 · 상세 머리 배지 · 경로 · 요약표 · 다른 공고 · 비슷한 공고에 포지션 전부 「탱커 · 딜러 · 힐러」, 목록 포지션 필터 · 비슷한 공고는 하나라도 겹치면. 지원 창(`ApplyDialog`): 포지션 2개 이상이면 「지원 포지션」 칩(필수, 주 포지션이 있으면 미리 선택) → `applyToPosting(…, position)`, 400 `INVALID_POSITION` 이면 다시 고르기 안내. 구단 지원자 목록: 「힐러 지원」 · 주 포지션과 다르면 「탱커 지원 (주 딜러)」 빨간 표시, 예전 지원은 주 포지션. 목업 p4 · 지원자 Neon(탱커 지원)
 
 ## 진행 중
 - (없음)
@@ -129,5 +130,5 @@
 
 ## 마지막 작업
 - 날짜: 2026-10-23
-- 한 일: #87 클랜 로고 올리기 · 보여주기 (타입 · 등록 폼 · 관리 설정 · 관리자 대신 만들기 · 목록 · 페이지 · 상세), PROGRESS
+- 한 일: #89 공고 여러 포지션 모집 · 지원 포지션 고르기 (타입 · 공고 폼 · 카드 · 상세 · 지원 창 · 지원자 목록), PROGRESS
 - 남은 것: 배포 뒤 구글 서치 콘솔 · 네이버 서치어드바이저에서 사이트맵 다시 제출 · /games/* 색인 요청
