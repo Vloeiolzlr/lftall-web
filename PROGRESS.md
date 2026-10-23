@@ -16,7 +16,7 @@
 - 서버 화면(Server Component)은 `api.ts › request()` 가 서버 주소로 직접 부르고 `lftall_session` 쿠키를 넘김 → 서버 화면에선 토큰 대신 `""` / `null` 넘겨도 됨
 - 보는 사람 판정: 서버 화면에서 `auth.me()` (401 = 비로그인) · `players.get("me")` · `orgs.me("")` 로. 서버 모드에선 화면 위 "데모 · 보는 사람" 스위치를 숨김
 - 서버 시각은 UTC ISO (`2026-10-13T04:20:15Z`) → 화면 표시는 `lib/postings.ts › dayOf()` 로 내 날짜
-- 업로드: `uploadFile(token, file, purpose)` — purpose 는 `AVATAR` · `HIGHLIGHT` · `ORG_LOGO` · `VERIFY_DOC` · `POSTING_IMAGE` · `RECRUIT_IMAGE` · `WAR_SHOT`
+- 업로드: `uploadFile(token, file, purpose)` — purpose 는 `AVATAR` · `HIGHLIGHT` · `ORG_LOGO` · `CLAN_LOGO` · `VERIFY_DOC` · `POSTING_IMAGE` · `RECRUIT_IMAGE` · `WAR_SHOT`
 - 서버 모드 연락처는 연결된 디스코드뿐 (프로필 이메일 연락처 없음)
 - 선수 목록 `GET /api/players` 는 최대 500줄을 받아 화면에서 거름 (7-2 결정)
 - 공고 목록은 서버에서 거르고 50개까지 (서버 최대치), 탭 건수는 size=1 요청의 totalElements (7-3)
@@ -25,7 +25,7 @@
 - 내 페이지 바로가기 주소: `/players/me` · `/orgs/me` · `/clans/me` → 화면이 진짜 id 주소로 보냄 (7-2 · 7-4 · 7-5)
 - 클랜 보는 사람: 명단의 내 역할로 클랜장 · 운영진 → `leader`(+ `myRole` 로 운영진 구분), 클랜원 → `member`. 상단 "클랜 ▾" 는 `GET /api/clans/me/role` 이 MEMBER 면 "내 클랜"(`/clans/me`), 아니면 "내 클랜 관리" (7-5)
 - 클랜 탈퇴: 클랜원 · 운영진만 클랜 페이지의 "클랜 탈퇴" (`DELETE /api/clans/{id}/members/me`), 클랜장은 위임 · 해체 (7-5)
-- 서버에 없는 클랜 기능(팀장 바꾸기 · 한 팀에서만 빼기 · 디스코드 상태 카드 · 클랜 로고 올리기)은 목업에서만 보이고 서버 모드에선 숨김 (7-5)
+- 서버에 없는 클랜 기능(팀장 바꾸기 · 한 팀에서만 빼기 · 디스코드 상태 카드)은 목업에서만 보이고 서버 모드에선 숨김 (7-5). 클랜 로고는 #87 에서 서버 연결
 - 로그인 · 가입 성공 뒤엔 `window.location.assign` 으로 페이지를 새로 엶 (router 캐시에 남은 비로그인 화면 방지) · 로그인한 채로 `/login` · `/signup` 오면 `auth.me()` 확인 후 `?next=` 또는 첫 화면으로 (7-4)
 - 로그인 · 권한이 필요한 주소는 `middleware.ts` 가 먼저 막음 (목업 모드는 통과)
 - 서버 응답 → 화면 문구 변환은 `lib/*.ts` 의 `toClanWar` · `toBoardGame` · `toBoardPost` 와 신청함 `inboxAt` · `whoMeta` · `targetMeta` · `inboxFacts` 에서 (api.ts 가 부름). 시각은 내 컴퓨터 시간대로 "10.09(목) 21:00" · "오늘 21:00" (7-6)
@@ -115,6 +115,7 @@
 - [x] 클랜 모집 글 본문 1000자 (#81) — `RecruitForm` 클랜 소개 600 → 1000자 (글자 수 표시 · 자르기, 관리자 대신 올리기도 같은 폼) (서버 lftall-api #116)
 - [x] 8-11 검색 키워드 · 게임별 페이지 (#83) — 게임별 소개 페이지 `/games/overwatch` · `/games/valorant` · `/games/lol`(문구는 `lib/game-pages.ts`: 제목 · 설명 · 큰 제목 · 소개, 줄임말 옵치 · 발로 · 롤, 그 게임의 클랜원 모집 글 · 선수 공고 6개씩 + 바로가기 4개), 기본 설명에 게임 이름 · `keywords` 메타(`SITE_KEYWORDS`, 효과는 작음), 홈 · 구인공고 · 선수 찾기 · 구단 찾기 · 클랜 찾기 · 클랜원 모집 제목 · 설명 · canonical(`pageMeta`), 사이트맵 · 푸터 · llms.txt 에 게임별 페이지, /about FAQ 2개(게임별 클랜 · 프로팀 공고). 서버 변경 없음
 - [x] 가입 선수 설명에 클랜 (#85) — 회원가입 역할 선택 선수 카드 설명 「프로필 관리 · 공고 지원」 → 「프로필 · 공고 지원 · 클랜 만들기·가입」 (클랜은 선수 계정으로). 서버 변경 없음
+- [x] 클랜 로고 올리기 · 보여주기 (#87, 서버 lftall-api #118) — 공용 `components/clans/ClanLogoPicker.tsx`(고르면 바로 `CLAN_LOGO` 로 올리고 주소만 들고 있음 · PNG · JPG · WEBP 5MB · 지우기, `ClanLogoTile` 은 로고 → 게임 로고 → 태그). 클랜 등록(`ClanOnboardingForm`, 봇 초대로 다녀와도 임시 저장에 주소 남음 · `createClan` 의 `logoUrl`) · 클랜 관리 기본 정보(`ClanManageBoard`, 클랜장만 · 바뀌었을 때만 `logoUrl` 보냄, `""` = 지움 · `settingsOf` 에 `logoUrl`) · 관리자 클랜 대신 만들기 · 수정(`ManagedClanForm`, `""` = 없음 · 지움). 보여주기: 클랜 찾기 카드 · 순위표, 클랜원 모집 목록 · 상세 클랜 카드(`EntityAvatar src`, 없으면 태그 글자), 클랜 페이지 · 대신 만든 클랜 페이지 머리(없으면 게임 로고). 타입: `ClanProfile` · `ClanSettings` · `ListClan` · `RecruitListItem`(상세가 물려받음) · `ManagedClanForm` 에 `logoUrl?`, `UploadPurpose` 에 `CLAN_LOGO`. 목업 데이터엔 로고 없음
 
 ## 진행 중
 - (없음)
@@ -128,5 +129,5 @@
 
 ## 마지막 작업
 - 날짜: 2026-10-23
-- 한 일: #85 회원가입 선수 설명에 클랜 만들기·가입 추가, PROGRESS
+- 한 일: #87 클랜 로고 올리기 · 보여주기 (타입 · 등록 폼 · 관리 설정 · 관리자 대신 만들기 · 목록 · 페이지 · 상세), PROGRESS
 - 남은 것: 배포 뒤 구글 서치 콘솔 · 네이버 서치어드바이저에서 사이트맵 다시 제출 · /games/* 색인 요청
