@@ -39,6 +39,7 @@ import {
 import { GAME_CONFIG, GAME_LIST, tierAtLeast } from "@/lib/games";
 import { GameTitle } from "@/lib/types";
 import { gameLogoOf } from "@/components/EntityAvatar";
+import { ClanLogoPicker } from "@/components/clans/ClanLogoPicker";
 import { Dialog, Toast } from "@/components/ui/Dialog";
 import { RecruitPostsPanel } from "./RecruitPostsPanel";
 import { MyRecruitRow } from "@/lib/clan-recruit";
@@ -845,6 +846,14 @@ export function ClanManageBoard({
                   <span className="mb-1.5 block text-[15px] font-semibold text-ink">정기 활동</span>
                   <input value={draft.schedule} onChange={(e) => set({ schedule: e.target.value })} maxLength={40} className={input} />
                 </label>
+                {/* 로고는 고르면 바로 올라가고, 저장해야 클랜에 반영돼요 ("" = 지움) */}
+                <ClanLogoPicker
+                  value={draft.logoUrl || null}
+                  onChange={(url) => set({ logoUrl: url ?? "" })}
+                  game={clan.game}
+                  tag={saved.tag}
+                  hint="정사각형 512px 이상 · PNG · JPG · WEBP 5MB 이하. 저장하면 클랜 찾기 · 클랜 페이지 · 모집 글에 보여요."
+                />
               </section>
 
               <section className={`${card} grid gap-3 p-4 sm:p-6`}>

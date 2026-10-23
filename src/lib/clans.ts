@@ -303,6 +303,7 @@ export const settingsOf = (c: ClanProfile): ClanSettings => ({
   intro: c.intro,
   schedule: c.schedule,
   discordInvite: c.discordInvite ?? "",
+  logoUrl: c.logoUrl ?? "",
 });
 
 export const mockManageRequests: ManageJoinRequest[] = [
