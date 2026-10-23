@@ -112,6 +112,7 @@
 - [x] 미가입 클랜 모집 글 대신 올리기 (#77) — 대신 올리기 「클랜 · 모집 글」 탭(`ManagedClanBoard`): 대신 만든 클랜 목록 · 모집 글(상태 · 마감일/상시 · 원문 · 허락 메모) · 마감 · 삭제 · 태그로 넘겨주기, 클랜 대신 만들기 · 수정(`/admin/managed/clans/new` · `/[id]/edit`), 모집 글 대신 쓰기 · 수정(`/admin/managed/clans/[id]/recruits/new` · `/admin/managed/recruits/[id]`). 모집 글 목록 · 상세 · 클랜 찾기 · 클랜 페이지 「운영자 등록」 배지 · 「가입하러 가기」, 구단 쪽 배지도 「운영자 등록」으로 통일, 처리 기록 바로가기 `managed`, 타입 `managed?` · `externalJoinUrl?` · `sourceUrl?` · 리그 null (서버 lftall-api #112)
 - [x] 개인정보 처리방침 시행일 (#73) — `LEGAL_EFFECTIVE` 2026년 10월 17일 → 10월 22일 (익명 방문 통계 · 지원서 답 90일 보관이 들어간 뒤라서, 공지 없이). 이용약관 · 처리방침이 같은 날짜를 씀
 - [x] 클랜 모집 글 사진 여러 장 (#79) — 사진 최대 5장(`RECRUIT_IMAGE_MAX_COUNT`, 장당 10MB, PNG · JPG · WEBP), 타입 `RecruitImage { url, width, height }` · `RecruitFormValues.images` · `RecruitDetail.images`(옛 `imageUrl` 3칸 삭제). 작성 폼(`RecruitForm`): 여러 장 한 번에 고르기 · 끌어 놓기, 넘치면 앞 장만, ↑ ↓ 순서 · 빼기, 첫 장 「대표」, 저장 때 새 사진만 `RECRUIT_IMAGE` 업로드(올린 뒤엔 다시 안 올림). 수정 · 관리자 대신 올리기 수정 화면은 `recruit.images` 를 불러옴. 상세(`RecruitDetailView` › `RecruitGallery`): 1장은 그대로, 여러 장은 큰 사진(원본 비율) + ← → · n / N + 작은 사진 줄. 공유 미리보기 = 첫 사진. 목업 rc1 사진 3장 (서버 lftall-api #114)
+- [x] 클랜 모집 글 본문 1000자 (#81) — `RecruitForm` 클랜 소개 600 → 1000자 (글자 수 표시 · 자르기, 관리자 대신 올리기도 같은 폼) (서버 lftall-api #116)
 
 ## 진행 중
 - (없음)
@@ -125,5 +126,5 @@
 
 ## 마지막 작업
 - 날짜: 2026-10-23
-- 한 일: #79 클랜 모집 글 사진 최대 5장 — 타입 · 작성 폼(여러 장 · 순서 · 빼기) · 수정 화면 2곳 · 상세 넘겨 보기 · 공유 미리보기, 목업, PROGRESS
-- 남은 것: (없음). 웹 배포 뒤 서버의 옛 imageUrl 3칸은 지워도 됨 (lftall-api 정리)
+- 한 일: #81 클랜 모집 글 본문 600 → 1000자 (RecruitForm), PROGRESS
+- 남은 것: (없음). 서버의 옛 imageUrl 3칸은 지워도 됨 (lftall-api 정리)

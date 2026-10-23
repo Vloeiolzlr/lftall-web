@@ -500,12 +500,12 @@ export function RecruitForm({
               <label className="block">
                 <span className="mb-1.5 flex items-baseline">
                   <span className={label}>클랜 소개</span>
-                  <span className="tabular ml-auto text-[13px] text-dim">{body.length} / 600</span>
+                  <span className="tabular ml-auto text-[13px] text-dim">{body.length} / 1000</span>
                 </span>
                 <textarea
                   value={body}
                   onChange={(e) => {
-                    setBody(e.target.value.slice(0, 600));
+                    setBody(e.target.value.slice(0, 1000));
                     setDone(null);
                   }}
                   rows={6}
