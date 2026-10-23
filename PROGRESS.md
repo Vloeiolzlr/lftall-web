@@ -113,6 +113,7 @@
 - [x] 개인정보 처리방침 시행일 (#73) — `LEGAL_EFFECTIVE` 2026년 10월 17일 → 10월 22일 (익명 방문 통계 · 지원서 답 90일 보관이 들어간 뒤라서, 공지 없이). 이용약관 · 처리방침이 같은 날짜를 씀
 - [x] 클랜 모집 글 사진 여러 장 (#79) — 사진 최대 5장(`RECRUIT_IMAGE_MAX_COUNT`, 장당 10MB, PNG · JPG · WEBP), 타입 `RecruitImage { url, width, height }` · `RecruitFormValues.images` · `RecruitDetail.images`(옛 `imageUrl` 3칸 삭제). 작성 폼(`RecruitForm`): 여러 장 한 번에 고르기 · 끌어 놓기, 넘치면 앞 장만, ↑ ↓ 순서 · 빼기, 첫 장 「대표」, 저장 때 새 사진만 `RECRUIT_IMAGE` 업로드(올린 뒤엔 다시 안 올림). 수정 · 관리자 대신 올리기 수정 화면은 `recruit.images` 를 불러옴. 상세(`RecruitDetailView` › `RecruitGallery`): 1장은 그대로, 여러 장은 큰 사진(원본 비율) + ← → · n / N + 작은 사진 줄. 공유 미리보기 = 첫 사진. 목업 rc1 사진 3장 (서버 lftall-api #114)
 - [x] 클랜 모집 글 본문 1000자 (#81) — `RecruitForm` 클랜 소개 600 → 1000자 (글자 수 표시 · 자르기, 관리자 대신 올리기도 같은 폼) (서버 lftall-api #116)
+- [x] 8-11 검색 키워드 · 게임별 페이지 (#83) — 게임별 소개 페이지 `/games/overwatch` · `/games/valorant` · `/games/lol`(문구는 `lib/game-pages.ts`: 제목 · 설명 · 큰 제목 · 소개, 줄임말 옵치 · 발로 · 롤, 그 게임의 클랜원 모집 글 · 선수 공고 6개씩 + 바로가기 4개), 기본 설명에 게임 이름 · `keywords` 메타(`SITE_KEYWORDS`, 효과는 작음), 홈 · 구인공고 · 선수 찾기 · 구단 찾기 · 클랜 찾기 · 클랜원 모집 제목 · 설명 · canonical(`pageMeta`), 사이트맵 · 푸터 · llms.txt 에 게임별 페이지, /about FAQ 2개(게임별 클랜 · 프로팀 공고). 서버 변경 없음
 
 ## 진행 중
 - (없음)
@@ -126,5 +127,5 @@
 
 ## 마지막 작업
 - 날짜: 2026-10-23
-- 한 일: #81 클랜 모집 글 본문 600 → 1000자 (RecruitForm), PROGRESS
-- 남은 것: (없음). 서버의 옛 imageUrl 3칸은 지워도 됨 (lftall-api 정리)
+- 한 일: #83 검색 키워드 · 게임별 페이지 (/games/[slug], 목록 제목 · 설명, 사이트맵 · 푸터 · llms.txt · FAQ), PROGRESS
+- 남은 것: 배포 뒤 구글 서치 콘솔 · 네이버 서치어드바이저에서 사이트맵 다시 제출 · /games/* 색인 요청
