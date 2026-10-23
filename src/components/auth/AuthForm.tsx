@@ -323,7 +323,7 @@ export function AuthForm({ mode: initialMode = "login" }: { mode?: Mode }) {
                 active={role === "PLAYER"}
                 onClick={() => setRole("PLAYER")}
                 title="선수 · PLAYER"
-                desc="프로필 관리 · 공고 지원"
+                desc="프로필 · 공고 지원 · 클랜 만들기·가입"
               />
               <RoleOption
                 active={role === "ORG"}
