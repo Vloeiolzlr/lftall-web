@@ -40,7 +40,8 @@ export interface PostingFormValues {
   level: PostingLevel;
   game: "all" | GameTitle;
   kind: PostingKind;
-  position: string;
+  /** 모집 포지션 · 직무 여러 개 (lftall-api #121) — 고른 순서가 아니라 목록 순서. 빈 배열 = 아직 안 고름 */
+  positions: string[];
   tier: string;
   career: string;
   employmentType: string;
@@ -59,7 +60,7 @@ const DEFAULTS: PostingFormValues = {
   level: "PRO",
   game: "all",
   kind: "PLAYER",
-  position: "all",
+  positions: [],
   tier: "all",
   career: CAREERS[0],
   employmentType: "정규",
@@ -79,7 +80,7 @@ const cloneBlocks = (blocks: Block[]) => blocks.map((b) => ({ ...b, items: [...b
 
 /** 폼에서 실제로 편집되는 스칼라 필드 — 변경 여부 판정에 씁니다 */
 const SCALARS = [
-  "title", "level", "game", "kind", "position", "tier", "career",
+  "title", "level", "game", "kind", "tier", "career",
   "employmentType", "region", "deadline", "always", "discord", "email",
 ] as const;
 
@@ -114,7 +115,7 @@ export function PostingForm({
   const [level, setLevel] = useState<PostingLevel>(base.level);
   const [game, setGame] = useState<"all" | GameTitle>(base.game);
   const [kind, setKind] = useState<PostingKind>(base.kind);
-  const [position, setPosition] = useState(base.position);
+  const [positions, setPositions] = useState<string[]>(base.positions);
   const [tier, setTier] = useState(base.tier);
   const [career, setCareer] = useState(base.career);
   const [employmentType, setEmploymentType] = useState<string>(base.employmentType);
@@ -143,13 +144,16 @@ export function PostingForm({
   const errText = (e: unknown) => (e instanceof ApiError ? e.message : "저장하지 못했어요. 잠시 후 다시 시도해 주세요");
 
   const current: PostingFormValues = {
-    title, level, game, kind, position, tier, career,
+    title, level, game, kind, positions, tier, career,
     employmentType, region, deadline, always, discord, email, blocks, questions,
   };
+  // 서버는 positions 를 쓰고, position 은 그 첫 번째 (예전 화면용)
+  const payload = { ...current, position: positions[0] ?? "all" };
 
   const dirty =
     (!!managed && (Object.keys(extra) as (keyof ManagedExtra)[]).some((k) => extra[k] !== savedExtra[k])) ||
     SCALARS.some((k) => current[k] !== saved[k]) ||
+    positions.join("\u0000") !== saved.positions.join("\u0000") ||
     !sameQuestions(questions, saved.questions) ||
     blocks.length !== saved.blocks.length ||
     blocks.some((b, i) => {
@@ -168,7 +172,7 @@ export function PostingForm({
     setLevel(values.level);
     setGame(values.game);
     setKind(values.kind);
-    setPosition(values.position);
+    setPositions(values.positions);
     setTier(values.tier);
     setCareer(values.career);
     setEmploymentType(values.employmentType);
@@ -195,7 +199,17 @@ export function PostingForm({
 
   const isStaff = kind === "STAFF";
   // 스태프 직무는 게임과 무관하게 같은 세트, 요구 조건은 티어가 아니라 경력입니다.
-  const positions = isStaff ? STAFF_POSITIONS : game === "all" ? [] : POSITIONS[game];
+  const positionOptions = isStaff ? STAFF_POSITIONS : game === "all" ? [] : POSITIONS[game];
+  // 칩 토글 — 목록 순서대로 정렬해 둡니다 (탱커 · 딜러 · 힐러)
+  const togglePosition = (p: string) => {
+    setPositions((prev) =>
+      prev.includes(p)
+        ? prev.filter((x) => x !== p)
+        : [...prev, p].sort((a, b) => positionOptions.indexOf(a) - positionOptions.indexOf(b))
+    );
+    setErrors((x) => ({ ...x, position: undefined }));
+    touched();
+  };
   const tiers = game === "all" ? [] : TIERS[game];
   const touched = () => {
     setReady(false);
@@ -220,7 +234,7 @@ export function PostingForm({
     const e: Errors = {};
     if (!title.trim()) e.title = "공고 제목을 입력하세요";
     if (game === "all") e.game = "게임을 선택하세요";
-    if (position === "all") e.position = isStaff ? "직무를 선택하세요" : "포지션을 선택하세요";
+    if (positions.length === 0) e.position = isStaff ? "직무를 하나 이상 선택하세요" : "포지션을 하나 이상 선택하세요";
     if (region === "all") e.region = "지역을 선택하세요";
     if (managed) {
       if (!isApplyUrl(extra.externalApplyUrl)) e.apply = "지원 링크를 https:// 주소나 mailto: 메일 주소로 넣어 주세요";
@@ -269,13 +283,13 @@ export function PostingForm({
       const { postingId: id } = managed
         ? await saveManagedPosting(
             token(),
-            { ...current, status, blocks: withUrls, questions: [] },
+            { ...payload, status, blocks: withUrls, questions: [] },
             extra,
             isEdit && postingId ? { postingId } : { orgId: managed.orgId ?? "" }
           )
         : await savePosting(
             token(),
-            { ...current, status, blocks: withUrls, questions: toPayload(questions) },
+            { ...payload, status, blocks: withUrls, questions: toPayload(questions) },
             isEdit ? postingId : undefined
           );
       // 올린 사진은 서버 주소로 바꿔 둡니다 — 다시 저장해도 또 올리지 않아요
@@ -332,7 +346,7 @@ export function PostingForm({
 
   const checklist = [
     { ok: !!title.trim(), label: "제목 입력" },
-    { ok: game !== "all" && position !== "all", label: isStaff ? "게임 · 직무 선택" : "게임 · 포지션 선택" },
+    { ok: game !== "all" && positions.length > 0, label: isStaff ? "게임 · 직무 선택" : "게임 · 포지션 선택" },
     { ok: region !== "all", label: "지역 선택" },
     { ok: filledBlocks > 0, label: `상세 설명 블록 (${filledBlocks}개 작성)` },
     { ok: questions.length > 0, label: questions.length > 0 ? `지원서 질문 ${questions.length}개` : "지원서 질문 (선택)" },
@@ -344,7 +358,7 @@ export function PostingForm({
   const previewTags = [
     { label: level === "PRO" ? "프로" : "아마추어", tone: "fill" as const },
     { label: game === "all" ? "게임 미정" : game, tone: "soft" as const },
-    { label: position === "all" ? "포지션 미정" : position, tone: "plain" as const },
+    { label: positions.length === 0 ? (isStaff ? "직무 미정" : "포지션 미정") : positions.join(" · "), tone: "plain" as const },
     {
       label: isStaff ? `경력 ${career}` : tier === "all" ? "티어 무관" : `${tier} 이상`,
       tone: "plain" as const,
@@ -512,7 +526,7 @@ export function PostingForm({
                 dirty={game !== "all"}
                 onChange={(v) => {
                   setGame(v as "all" | GameTitle);
-                  setPosition("all");
+                  setPositions([]);
                   setTier("all");
                   setErrors((x) => ({ ...x, game: undefined }));
                   touched();
@@ -527,7 +541,7 @@ export function PostingForm({
                 unsetValue=""
                 onChange={(v) => {
                   setKind(v as PostingKind);
-                  setPosition("all");
+                  setPositions([]);
                   setTier("all");
                   setCareer(CAREERS[0]);
                   touched();
@@ -537,25 +551,49 @@ export function PostingForm({
                   { value: "STAFF", label: "스태프 (감독 · 코치 등)" },
                 ]}
               />
-              <Select
-                tall
-                id="pf-position"
-                label={isStaff ? "직무" : "포지션"}
-                value={position}
-                dirty={position !== "all"}
-                locked={!isStaff && game === "all"}
-                invalid={!!errors.position || (warnGame && !isStaff && game === "all")}
-                onLockedClick={() => setWarnGame(true)}
-                onChange={(v) => {
-                  setPosition(v);
-                  setErrors((x) => ({ ...x, position: undefined }));
-                  touched();
-                }}
-                options={[
-                  { value: "all", label: isStaff ? "직무 선택" : "포지션 선택" },
-                  ...positions.map((p) => ({ value: p, label: p })),
-                ]}
-              />
+              <div id="pf-position" className="sm:col-span-2">
+                <div className="mb-1.5 flex flex-wrap items-baseline gap-2">
+                  <span className="text-[15px] font-semibold text-ink">{isStaff ? "직무" : "포지션"}</span>
+                  <span className="text-[13px] text-dim">여러 개 고를 수 있어요</span>
+                </div>
+                {!isStaff && game === "all" ? (
+                  <button
+                    type="button"
+                    onClick={() => setWarnGame(true)}
+                    className={`h-11 w-full rounded-control border bg-bg px-3 text-left text-[15px] text-dim ${
+                      warnGame || errors.position ? "border-danger" : "border-hair"
+                    }`}
+                  >
+                    게임을 고르면 포지션이 나와요
+                  </button>
+                ) : (
+                  <div className="flex flex-wrap gap-1.5">
+                    {positionOptions.map((p) => {
+                      const on = positions.includes(p);
+                      return (
+                        <button
+                          key={p}
+                          type="button"
+                          aria-pressed={on}
+                          onClick={() => togglePosition(p)}
+                          className={`inline-flex h-10 items-center rounded-control border px-3.5 text-[15px] font-semibold transition-[border-color,background-color,color] duration-200 ease-lfall ${
+                            on
+                              ? "border-accent-fill bg-accent-soft text-accent"
+                              : `bg-bg text-ink hover:border-accent-fill ${errors.position ? "border-danger" : "border-hair"}`
+                          }`}
+                        >
+                          {p}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+                {errors.position && (
+                  <div data-err="position" className="mt-2 text-[13px] font-medium text-danger">
+                    {errors.position}
+                  </div>
+                )}
+              </div>
               {isStaff ? (
                 <Select
                   tall

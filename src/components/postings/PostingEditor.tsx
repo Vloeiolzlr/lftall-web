@@ -34,7 +34,8 @@ export function toFormValues(posting: JobPosting | JobPostingDetail): PostingFor
     level: posting.level,
     game,
     kind: isStaff ? "STAFF" : "PLAYER",
-    position: posting.position || "all",
+    // 예전 응답 · 목업은 positions 가 없어요 → [position]
+    positions: posting.positions?.length ? posting.positions : posting.position ? [posting.position] : [],
     tier: isStaff ? "all" : tierText.replace(/\s*이상$/, "") || "all",
     career,
     employmentType: posting.employmentType,
