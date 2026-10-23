@@ -9,7 +9,7 @@ import { Header } from "@/components/Header";
 import { NoticeBar } from "@/components/notices/NoticeBar";
 import { VisitBeacon } from "@/components/VisitBeacon";
 import { getPinnedNotice } from "@/lib/api";
-import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/site";
+import { SITE_DESCRIPTION, SITE_KEYWORDS, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/site";
 
 // Pretendard 를 우리 서버에서 직접 내려줍니다 (빌드 때 해시 파일명 + <link rel="preload"> 자동 삽입).
 // CDN dynamic-subset 은 글자 범위별 조각 파일(~90개)을 화면에 나온 글자에 맞춰 그때그때 받아서,
@@ -31,6 +31,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: SITE_TITLE,
   description: SITE_DESCRIPTION,
+  keywords: SITE_KEYWORDS,
   applicationName: SITE_NAME,
   // 링크 공유 미리보기 — 이미지는 src/app/opengraph-image.png · twitter-image.png 를 Next 가 자동으로 붙입니다
   openGraph: {

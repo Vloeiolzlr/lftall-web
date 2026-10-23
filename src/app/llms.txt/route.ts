@@ -1,4 +1,5 @@
 import { ABOUT_INTRO, ABOUT_SUMMARY, FAQ } from "@/lib/about";
+import { GAME_PAGES } from "@/lib/game-pages";
 import { CONTACT_EMAIL, DISCORD_INVITE_URL, SITE_URL } from "@/lib/site";
 
 // /llms.txt — AI(ChatGPT · 클로드 · 퍼플렉시티 등)가 사이트를 빨리 이해하도록 쓴 안내 (8-8 AEO, #67)
@@ -15,6 +16,8 @@ const PAGES: [string, string, string][] = [
   ["클랜 랭킹", "/clans/ranking", "게임 · 서버별 클랜대전 랭킹"],
   ["서비스 소개 · 자주 묻는 질문", "/about", "LFTALL 소개와 FAQ"],
   ["공지사항", "/notices", "점검 · 업데이트 · 정책 변경 소식"],
+  // 게임별 소개 페이지 (8-11 #83)
+  ...GAME_PAGES.map((p): [string, string, string] => [p.heading, `/games/${p.slug}`, p.description]),
 ];
 
 export function GET() {

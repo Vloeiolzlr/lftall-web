@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { USE_MOCK, getClanList, getPublicNotices, getRecruits, orgs, players, postings } from "@/lib/api";
+import { GAME_PAGES } from "@/lib/game-pages";
 import { EMPTY_ORG_FILTERS } from "@/lib/orgs";
 import { EMPTY_FILTERS } from "@/lib/postings";
 import { SITE_URL } from "@/lib/site";
@@ -8,7 +9,11 @@ import { SITE_URL } from "@/lib/site";
 // 상세 주소는 서버 목록에서 받아요. 요청 때마다 새로 만들고(api.ts 는 캐시 안 씀), 서버가 안 되면 그 목록만 빼고 냅니다.
 export const dynamic = "force-dynamic";
 
-const STATIC_PATHS = ["", "/postings", "/players", "/orgs", "/clans", "/clans/ranking", "/clans/recruit", "/notices", "/about", "/terms", "/privacy"];
+// 게임별 소개 페이지 /games/{slug} 도 고정 화면으로 (8-11 #83)
+const STATIC_PATHS = [
+  "", "/postings", "/players", "/orgs", "/clans", "/clans/ranking", "/clans/recruit", "/notices", "/about", "/terms", "/privacy",
+  ...GAME_PAGES.map((p) => `/games/${p.slug}`),
+];
 const PAGE_SIZE = 50; // 서버 MAX_PAGE_SIZE
 const MAX_PAGES = 20; // 목록 하나에 최대 1000개
 

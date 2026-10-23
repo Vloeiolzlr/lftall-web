@@ -3,8 +3,13 @@ import { USE_MOCK, players as playersApi } from "@/lib/api";
 import { mockPlayers } from "@/lib/mock-players";
 import { RawSearchParams } from "@/lib/postings";
 import { playerFiltersFromSearchParams } from "@/lib/players";
+import { pageMeta } from "@/lib/seo";
 
-export const metadata = { title: "선수 찾기 · LFTALL" };
+export const metadata = pageMeta({
+  title: "선수 찾기 — 오버워치 2 · 발로란트 · 롤 선수 · LFTALL",
+  description: "팀을 찾는 오버워치 2 · 발로란트 · 리그 오브 레전드 선수 프로필. 포지션 · 티어 · 지역으로 찾아 팀에 맞는 선수에게 연락하세요.",
+  path: "/players",
+});
 
 // 필터의 단일 소스는 URL 쿼리스트링입니다.
 // 서버 GET /api/players 는 목록 전체(최대 500줄)를 주고, 거르기 · 탭 건수는 목업과 똑같이 화면에서 합니다.

@@ -12,8 +12,14 @@ import { ACCENT_CTA_SHADOW, GAME_TILES, glow, HERO_GAMES } from "@/lib/home";
 import { mockPostings } from "@/lib/mock-data";
 import { byDeadline, EMPTY_FILTERS, PostingFilters, STAFF_POSITIONS, toQueryString } from "@/lib/postings";
 import { JobPosting } from "@/lib/types";
+import { pageMeta } from "@/lib/seo";
+import { SITE_DESCRIPTION } from "@/lib/site";
 
-export const metadata = { title: "LFTALL · e스포츠 구인구직" };
+export const metadata = pageMeta({
+  title: "LFTALL — 오버워치 2 · 발로란트 · 롤 클랜 · 프로팀 구인구직",
+  description: SITE_DESCRIPTION,
+  path: "/",
+});
 
 // 마감 임박 · 스태프 채용은 GET /api/postings 에서 받습니다.
 // 서버 목록은 열린 공고만, 마감 가까운 순(상시모집은 뒤)이라 앞에서 몇 개만 받아 7일 안의 것만 남깁니다.
