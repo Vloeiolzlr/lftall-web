@@ -17,6 +17,7 @@ import {
 import { GAMES } from "@/lib/postings";
 import { GameTitle } from "@/lib/types";
 import { gameLogoOf } from "@/components/EntityAvatar";
+import { ClanLogoPicker, ClanLogoTile } from "@/components/clans/ClanLogoPicker";
 
 type TeamType = "ORG" | "CLAN";
 type Dc = "idle" | "checking" | "done";
@@ -42,7 +43,7 @@ function GameTile({ logo, className = "" }: { logo?: string; className?: string 
 
 /** 봇 초대로 디스코드에 다녀오는 동안 적어 둔 내용 (돌아오면 다시 채움) */
 const DRAFT_KEY = "lftall-clan-draft";
-type Draft = { name: string; tag: string; depts: { game: GameTitle; server: ClanServer }[]; intro: string };
+type Draft = { name: string; tag: string; depts: { game: GameTitle; server: ClanServer }[]; intro: string; logoUrl?: string | null };
 
 /** 봇 초대 콜백이 돌려준 오류 코드 → 안내 */
 const INVITE_ERROR: Record<string, string> = {
@@ -74,6 +75,8 @@ export function ClanOnboardingForm({
   const [depts, setDepts] = useState<{ game: GameTitle; server: ClanServer }[]>([{ game: "오버워치 2", server: "KR" }]);
   const [deptTick, setDeptTick] = useState(0);
   const [intro, setIntro] = useState("");
+  /** 올린 클랜 로고 주소 (고르면 바로 CLAN_LOGO 로 올림) */
+  const [logoUrl, setLogoUrl] = useState<string | null>(null);
   const [tried, setTried] = useState(false);
   const [dc, setDc] = useState<Dc>("idle");
   const [sv, setSv] = useState<DiscordServerCheck | null>(null);
@@ -106,7 +109,7 @@ export function ClanOnboardingForm({
   const canNext = step === 0 ? true : step === 1 ? true : step === 2 ? dcPass && !busy : false;
   const deptOk = depts.length > 0;
   // 클랜 로고를 올리지 않으면 첫 번째 팀의 게임 로고
-  const logo = gameLogoOf(depts[0]?.game ?? "오버워치 2");
+  const logoGame = depts[0]?.game ?? "오버워치 2";
   const toggleDept = (g: GameTitle) => {
     setDepts((xs) => (xs.some((x) => x.game === g) ? xs.filter((x) => x.game !== g) : [...xs, { game: g, server: CLAN_SERVERS[0] }]));
     setDeptTick((t) => t + 1);
@@ -133,7 +136,7 @@ export function ClanOnboardingForm({
     }
     // 디스코드에 다녀오면 화면이 새로 열리므로, 적은 내용을 잠깐 저장해 둡니다
     try {
-      sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ name, tag, depts, intro } satisfies Draft));
+      sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ name, tag, depts, intro, logoUrl } satisfies Draft));
     } catch {
       /* 저장이 막혀 있으면 돌아와서 다시 적기 */
     }
@@ -151,6 +154,7 @@ export function ClanOnboardingForm({
         setTag(d.tag ?? "");
         if (Array.isArray(d.depts) && d.depts.length) setDepts(d.depts);
         setIntro(d.intro ?? "");
+        setLogoUrl(d.logoUrl ?? null);
       }
     } catch {
       /* 없으면 빈 칸 */
@@ -178,7 +182,7 @@ export function ClanOnboardingForm({
       setBusy(true);
       setError(null);
       try {
-        const r = await createClan(null, { name: name.trim(), tag: tag.trim(), divisions: depts, intro: intro.trim(), discordServerId: sv.serverId });
+        const r = await createClan(null, { name: name.trim(), tag: tag.trim(), divisions: depts, intro: intro.trim(), discordServerId: sv.serverId, logoUrl: logoUrl ?? undefined });
         setClanId(r.clanId);
         try {
           sessionStorage.removeItem(DRAFT_KEY);
@@ -438,24 +442,7 @@ export function ClanOnboardingForm({
                 />
               </label>
 
-              <div className="flex items-center gap-3.5">
-                <GameTile logo={logo} className="h-16 w-16 rounded-card bg-[length:70%]" />
-                <div className="min-w-0">
-                  <span className="block text-[15px] font-semibold text-ink">
-                    클랜 로고 <span className="font-medium text-dim">(선택)</span>
-                  </span>
-                  <span className="mt-0.5 block text-[13px] text-dim">올리지 않으면 첫 번째 게임 팀의 로고가 기본으로 보여요 · 정사각형 PNG·JPG 1MB 이하</span>
-                </div>
-                {/* 클랜 로고는 서버에 저장할 칸이 아직 없어 목업에서만 버튼을 보여요 */}
-                {USE_MOCK && (
-                  <button
-                    type="button"
-                    className="ml-auto inline-flex h-10 flex-none items-center rounded-control border border-hair bg-bg px-3.5 text-[15px] font-semibold text-ink transition-[border-color] duration-200 ease-lfall hover:border-accent-fill"
-                  >
-                    이미지 선택
-                  </button>
-                )}
-              </div>
+              <ClanLogoPicker value={logoUrl} onChange={setLogoUrl} game={logoGame} tag={tagShow} hint="정사각형 512px 이상 · PNG · JPG · WEBP 5MB 이하. 올리지 않으면 첫 번째 게임 팀의 로고가 보여요." />
             </section>
           )}
 
@@ -653,7 +640,7 @@ export function ClanOnboardingForm({
           </div>
           <div className="grid gap-3.5 rounded-card border border-hair bg-surface p-[18px] shadow-card dark:shadow-card-dark">
             <div className="flex gap-3.5">
-              <GameTile logo={logo} className="h-14 w-14 rounded-card bg-[length:70%]" />
+              <ClanLogoTile url={logoUrl} game={logoGame} tag={tagShow} className="h-14 w-14 rounded-card" />
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span className="tabular text-[13px] font-extrabold tracking-[.04em] text-dim">[{tagShow}]</span>
