@@ -32,6 +32,7 @@ export default async function AdminManagedClanEditPage({ params }: { params: Pro
           intro: c.intro,
           divisions: (c.divisions ?? [{ game: c.game, server: c.server }]).map((d) => ({ game: d.game, server: d.server })),
           externalJoinUrl: c.externalJoinUrl ?? "",
+          logoUrl: c.logoUrl ?? "",
         }}
       />
     </main>

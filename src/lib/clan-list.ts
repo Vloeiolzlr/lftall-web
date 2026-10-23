@@ -50,6 +50,8 @@ export interface ListClan {
   teams: ListTeam[];
   /** 운영자가 대신 만든 미가입 클랜 — "운영자 등록" 배지, 클랜원 · 레이팅 · 리그 없음 */
   managed?: boolean;
+  /** 클랜 로고 (lftall-api #118) — 없으면 빠짐, 화면은 태그 글자 */
+  logoUrl?: string;
 }
 
 export const activeAgo = (h: number) => (h < 1 ? "방금 활동" : h < 24 ? `${h}시간 전 활동` : `${Math.floor(h / 24)}일 전 활동`);

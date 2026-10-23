@@ -97,6 +97,8 @@ export interface RecruitListItem {
   postedAt: string;
   /** 운영자가 대신 올린 글 (lftall-api #112) — "운영자 등록" 배지 */
   managed?: boolean;
+  /** 클랜 로고 (lftall-api #118) — 없으면 빠짐, 화면은 태그 글자 */
+  logoUrl?: string;
 }
 
 const daysFrom = (n: number) => recruitClosesAt(String(n) as RecruitClose) ?? null;

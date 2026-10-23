@@ -102,6 +102,8 @@ export interface ManagedClanForm {
   divisions: { game: string; server: string }[];
   /** "가입하러 가기" 주소 — 디스코드 초대 · 카카오톡 오픈채팅 (https) */
   externalJoinUrl: string;
+  /** 클랜 로고 — uploadFile(…, "CLAN_LOGO") 로 올린 주소. 고칠 때 안 보내면 그대로, "" = 지움 (lftall-api #118) */
+  logoUrl?: string;
 }
 
 /** GET /api/admin/managed-recruits/{id} — 모집 글 상세 + 허락 메모 */
