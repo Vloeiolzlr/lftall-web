@@ -251,6 +251,8 @@ export interface PostingDto {
   title: string;
   gameTitle: string;
   position: string;
+  /** 모집 포지션 전부 (lftall-api #121) — position 은 그 첫 번째 */
+  positions?: string[];
   requiredTier?: string;
   employmentType: string;
   level: PostingLevel;
@@ -411,9 +413,10 @@ export async function deleteAccount(token: string | null) {
 /** 지원할 때 보내는 답 하나 — SHORT · LONG · CHOICE · DATE 는 value, MULTI · FILE 은 values */
 export type ApplyAnswerInput = { questionId: string; value?: string; values?: string[] };
 
-/** POST /api/postings/{id}/applications { message, answers?, consent? }
+/** POST /api/postings/{id}/applications { message, answers?, consent?, position? }
  *  서버가 지원 시점의 프로필 스냅샷을 붙이고, 구단 담당자에게 디스코드 DM(봇)·이메일을 보냅니다.
  *  지원서 질문이 있는 공고는 answers 와 consent: true(구단에 답변 제공 동의)가 필요해요 (lftall-api #102)
+ *  포지션이 2개 이상인 공고는 position(지원 포지션)이 필요해요 — 없거나 목록에 없으면 400 INVALID_POSITION (lftall-api #121)
  *  에러 code: ALREADY_APPLIED · POSTING_CLOSED · PROFILE_INCOMPLETE · NOT_PLAYER
  *  · CONSENT_REQUIRED · ANSWER_REQUIRED · PHONE_NOT_ALLOWED · INVALID_UPLOAD · QUESTIONS_CHANGED(409, 새로고침) */
 export async function applyToPosting(
@@ -422,6 +425,7 @@ export async function applyToPosting(
   message: string,
   answers?: ApplyAnswerInput[],
   consent?: boolean,
+  position?: string,
 ): Promise<{ applicationId: string; appliedAt: string }> {
   if (USE_MOCK) {
     await new Promise((r) => setTimeout(r, 700));
@@ -430,7 +434,7 @@ export async function applyToPosting(
   return request("/api/postings/" + postingId + "/applications", {
     method: "POST",
     token,
-    body: JSON.stringify(answers ? { message, answers, consent } : { message }),
+    body: JSON.stringify({ message, ...(answers ? { answers, consent } : {}), ...(position ? { position } : {}) }),
   });
 }
 
@@ -451,8 +455,9 @@ export async function cancelMyApplication(token: string | null, postingId: strin
   await request<void>("/api/postings/" + postingId + "/applications/me", { method: "DELETE", token });
 }
 
-/** 내 지원 — answers 는 내가 낸 지원서 답 (질문 없는 공고였거나 지웠으면 없어요) */
-export type MyApplication = { applicationId: string; appliedAt: string; message: string; answers?: ApplyAnswer[] };
+/** 내 지원 — answers 는 내가 낸 지원서 답 (질문 없는 공고였거나 지웠으면 없어요).
+ *  appliedPosition 은 지원 포지션 (lftall-api #121, 그 전 지원은 없어요) */
+export type MyApplication = { applicationId: string; appliedAt: string; message: string; answers?: ApplyAnswer[]; appliedPosition?: string };
 
 /** GET /api/org/postings/{id}/applications — 공고 소유 구단만. 지원 취소한 선수는 빠져 있습니다. */
 export async function getPostingApplications(token: string | null, postingId: string): Promise<ApplicationItem[]> {

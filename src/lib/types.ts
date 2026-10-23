@@ -108,8 +108,10 @@ export interface JobPosting {
   gameTitle: GameTitle;
   /** 없으면 "PLAYER" 로 취급합니다 */
   kind?: PostingKind;
-  /** 선수는 포지션, 스태프는 직무 */
+  /** 선수는 포지션, 스태프는 직무 — positions 의 첫 번째 (예전 화면용) */
   position: string;
+  /** 모집 포지션 · 직무 전부 (lftall-api #121). 없으면 [position] 으로 취급합니다 */
+  positions?: string[];
   /** 선수는 요구 티어, 스태프는 요구 경력 */
   requiredTier?: string;
   employmentType: EmploymentType;
@@ -172,7 +174,7 @@ export interface JobPostingDetail extends JobPosting {
   /** 지원서 질문 — 없으면 빈 배열 (지원은 메시지만) */
   questions?: ApplyQuestion[];
   /** 같은 구단의 다른 공고 (서버가 함께 내려주지 않으면 별도 조회) */
-  otherPostings?: Pick<JobPosting, "postingId" | "title" | "position" | "employmentType" | "deadline" | "status">[];
+  otherPostings?: Pick<JobPosting, "postingId" | "title" | "position" | "positions" | "employmentType" | "deadline" | "status">[];
   /** 대신 올린 공고(org.managed)만 — 팀이 올린 원문 (X · 디스코드 글) */
   sourceUrl?: string;
   /** 대신 올린 공고(org.managed)만 — "지원하러 가기" 주소 (https · mailto). 있으면 사이트 안 지원은 409 EXTERNAL_APPLY_ONLY */
