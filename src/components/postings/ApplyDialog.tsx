@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { applyToPosting } from "@/lib/api";
-import { TIERS } from "@/lib/postings";
+import { ApiError, applyToPosting } from "@/lib/api";
+import { postingPositions, TIERS } from "@/lib/postings";
 import { readSession } from "@/lib/session";
 import { ApplyQuestion, JobPosting, PlayerProfile } from "@/lib/types";
 import { AnswerDraft, ApplyQuestionsForm, answerErrors, toAnswerInputs } from "./ApplyQuestionsForm";
@@ -41,6 +41,11 @@ export function ApplyDialog({
   const [consent, setConsent] = useState(false);
   const [consentErr, setConsentErr] = useState(false);
   const [uploading, setUploading] = useState(false);
+  // 포지션이 2개 이상인 공고는 지원 포지션을 골라야 해요 (lftall-api #121) — 내 주 포지션이 있으면 미리 골라 둡니다
+  const wanted = postingPositions(posting);
+  const pickPosition = wanted.length > 1;
+  const [applied, setApplied] = useState(() => (wanted.includes(applicant.position) ? applicant.position : ""));
+  const [appliedErr, setAppliedErr] = useState(false);
   const closeRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -61,13 +66,18 @@ export function ApplyDialog({
     !posting.requiredTier || tiers.indexOf(applicant.currentTier) >= tiers.indexOf(posting.requiredTier);
   const rows = [
     { label: "게임", mine: applicant.gameTitle, want: posting.gameTitle, ok: applicant.gameTitle === posting.gameTitle },
-    { label: "포지션", mine: applicant.position, want: posting.position, ok: applicant.position === posting.position },
+    { label: "포지션", mine: applicant.position, want: wanted.join(" · "), ok: wanted.includes(applicant.position) },
     { label: "티어", mine: applicant.currentTier, want: posting.requiredTier ? `${posting.requiredTier} 이상` : "무관", ok: tierOk },
   ];
   const mismatch = rows.some((r) => !r.ok);
 
   const submit = async () => {
     if (sending || uploading) return;
+    if (pickPosition && !applied) {
+      setAppliedErr(true);
+      document.querySelector("#apply-position")?.scrollIntoView({ block: "center", behavior: "smooth" });
+      return;
+    }
     if (questions.length > 0) {
       const errs = answerErrors(questions, answers);
       setAnswerErr(errs);
@@ -87,10 +97,18 @@ export function ApplyDialog({
         posting.postingId,
         msg.trim(),
         questions.length > 0 ? toAnswerInputs(questions, answers) : undefined,
-        questions.length > 0 ? consent : undefined
+        questions.length > 0 ? consent : undefined,
+        pickPosition ? applied : undefined
       );
       onApplied({ ...res, message: msg.trim() });
     } catch (e) {
+      // 그사이 구단이 포지션을 바꾼 경우 — 400 INVALID_POSITION
+      if (e instanceof ApiError && e.code === "INVALID_POSITION") {
+        setAppliedErr(true);
+        setError("지원 포지션을 다시 골라 주세요. 공고 포지션이 바뀌었으면 새로고침해 주세요.");
+        setSending(false);
+        return;
+      }
       setError(e instanceof Error ? e.message : "지원하지 못했습니다. 잠시 후 다시 시도해 주세요.");
       setSending(false);
     }
@@ -183,6 +201,39 @@ export function ApplyDialog({
               프로필 수정하기
             </Link>
           </section>
+
+          {pickPosition && (
+            <section id="apply-position">
+              <div className="mb-2.5 flex flex-wrap items-baseline gap-2">
+                <h3 className="text-[15px] font-bold text-ink">지원 포지션</h3>
+                <span className="text-[13px] text-dim">하나 골라 주세요 (필수)</span>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {wanted.map((p) => {
+                  const on = applied === p;
+                  return (
+                    <button
+                      key={p}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => {
+                        setApplied(p);
+                        setAppliedErr(false);
+                      }}
+                      className={`inline-flex h-10 items-center rounded-control border px-3.5 text-[15px] font-semibold transition-[border-color,background-color,color] duration-200 ease-lfall ${
+                        on
+                          ? "border-accent-fill bg-accent-soft text-accent"
+                          : `bg-surface text-ink hover:border-accent-fill ${appliedErr ? "border-danger" : "border-hair"}`
+                      }`}
+                    >
+                      {p}
+                    </button>
+                  );
+                })}
+              </div>
+              {appliedErr && <p className="mt-2 text-[13px] font-medium text-danger">지원할 포지션을 골라 주세요</p>}
+            </section>
+          )}
 
           {questions.length > 0 && (
             <ApplyQuestionsForm

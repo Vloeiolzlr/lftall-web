@@ -6,7 +6,7 @@ import { APPLICATION_STATUS, ApplicationItem, ApplicationStatus, noticeFor } fro
 import { saveApplicationMemo, setApplicationStatus } from "@/lib/api";
 import { readSession } from "@/lib/session";
 import { Dialog } from "@/components/ui/Dialog";
-import { dayOf, TIERS } from "@/lib/postings";
+import { dayOf, postingPositions, TIERS } from "@/lib/postings";
 import { JobPosting } from "@/lib/types";
 import { AnswersView } from "@/components/postings/AnswersView";
 
@@ -75,14 +75,22 @@ export function ApplicantsBoard({ posting, applications: initial }: { posting: J
   }, []);
 
   const tiers = TIERS[posting.gameTitle] ?? [];
+  const wanted = postingPositions(posting);
+  // 지원 포지션(appliedPosition)이 있으면 주 포지션과 같은지, 없으면(예전 지원) 주 포지션이 공고에 있는지 봅니다
+  const positionCheck = (a: ApplicationItem) => {
+    const applied = a.appliedPosition;
+    if (applied) {
+      const ok = applied === a.position;
+      return { ok, text: ok ? `${applied} 지원` : `${applied} 지원 (주 ${a.position})` };
+    }
+    const ok = wanted.includes(a.position);
+    return { ok, text: ok ? a.position : `${a.position} (공고 ${wanted.join(" · ")})` };
+  };
   const checks = (a: ApplicationItem) => {
     const tierOk = !posting.requiredTier || tiers.indexOf(a.currentTier) >= tiers.indexOf(posting.requiredTier);
     return [
       { ok: a.gameTitle === posting.gameTitle, text: a.gameTitle },
-      {
-        ok: a.position === posting.position,
-        text: a.position === posting.position ? a.position : `${a.position} (공고 ${posting.position})`,
-      },
+      positionCheck(a),
       { ok: tierOk, text: tierOk ? a.currentTier : `${a.currentTier} (공고 ${posting.requiredTier}+)` },
     ];
   };
