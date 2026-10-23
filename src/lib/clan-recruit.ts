@@ -20,8 +20,17 @@ export type RecruitStatus = "DRAFT" | "OPEN" | "CLOSED";
 
 export const EXTRA_GAMES_MAX = 5;
 export const RECRUIT_IMAGE_MAX_MB = 10;
+/** 모집 글 사진은 5장까지 (lftall-api #114) */
+export const RECRUIT_IMAGE_MAX_COUNT = 5;
 /** 서버(RECRUIT_IMAGE)가 받는 형식 — GIF 는 안 받아요 */
 export const RECRUIT_IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp"];
+
+/** 모집 글 사진 한 장 — 업로드 뒤 주소 · 원본 크기 (비율 자유 — 상세에 원본 비율 그대로) */
+export interface RecruitImage {
+  url: string;
+  width: number;
+  height: number;
+}
 
 /** 글쓰기 화면 머리말 · "우리 클랜 게임" 표시용 */
 export interface RecruitClanBrief {
@@ -39,10 +48,8 @@ export interface RecruitFormValues {
   conditions: RecruitCond[];
   body: string;
   close: RecruitClose;
-  /** 업로드 뒤 주소 · 원본 크기 (비율 자유 — 상세에 원본 비율 그대로) */
-  imageUrl?: string;
-  imageWidth?: number;
-  imageHeight?: number;
+  /** 사진 0~5장, 올린 순서 (첫 장 = 대표) — 새 사진은 uploadFile(RECRUIT_IMAGE) 로 먼저 올린 주소 */
+  images: RecruitImage[];
 }
 
 export const RECRUIT_DEFAULTS: RecruitFormValues = {
@@ -52,6 +59,7 @@ export const RECRUIT_DEFAULTS: RecruitFormValues = {
   conditions: ["voice"],
   body: "",
   close: "14",
+  images: [],
 };
 
 /** 마감일 (상시면 null) — YYYY-MM-DD */
@@ -122,10 +130,8 @@ export interface RecruitDetail extends RecruitListItem {
   /** record = 클랜대전 전적 (화면에서 "18승 7패"). 대신 만든 클랜 팀은 league null · 0승 0패 */
   teams: { game: string; server: string; record: { w: number; l: number }; league: string | null; logo: string }[];
   body: string;
-  /** 없으면 상세에 이미지 칸 자체를 그리지 않습니다 */
-  imageUrl?: string;
-  imageWidth?: number;
-  imageHeight?: number;
+  /** 사진 0~5장, 올린 순서 (첫 장 = 대표). 없으면 [] — 상세에 사진 칸 자체를 그리지 않습니다 */
+  images: RecruitImage[];
   views: number;
   owner: boolean;
   /** owner 일 때 받은 가입 신청 수 */
@@ -155,6 +161,15 @@ export function mockRecruitDetail(id: string, asOwner = false): RecruitDetail | 
       logo: g === "발로란트" ? "/games/valorant.svg" : g === "리그 오브 레전드" ? "/games/lol.png" : "/games/ow2.png",
     })),
     body: "매주 화·목 저녁 정기 내전을 하고, 주말에는 클랜대전에 나가요.\n\n실력보다 꾸준히 같이 할 분을 찾아요. 처음 클랜 생활하는 분도 환영해요.",
+    // rc1 만 사진 3장 (가로 · 가로 · 납작한 띠) — 여러 장 보기 확인용
+    images:
+      id === "rc1"
+        ? [
+            { url: "/banners/hero-1.png", width: 1200, height: 900 },
+            { url: "/banners/hero-2.png", width: 1200, height: 900 },
+            { url: "/banners/band-sponsor-m.png", width: 900, height: 300 },
+          ]
+        : [],
     views: 312,
     owner: asOwner,
     joinCount: asOwner ? 4 : undefined,

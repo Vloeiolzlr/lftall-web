@@ -34,9 +34,7 @@ export default async function RecruitEditPage({ params }: { params: Promise<{ id
     conditions: recruit.conditions,
     body: recruit.body,
     close: closeOf(recruit.closesAt),
-    imageUrl: recruit.imageUrl,
-    imageWidth: recruit.imageWidth,
-    imageHeight: recruit.imageHeight,
+    images: recruit.images,
   };
   return <RecruitForm clan={clan} initial={initial} recruitId={id} />;
 }

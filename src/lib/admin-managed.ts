@@ -303,6 +303,7 @@ export function mockManagedRecruit(id: string): ManagedRecruit | null {
           logo: d.game === "발로란트" ? "/games/valorant.svg" : d.game === "리그 오브 레전드" ? "/games/lol.png" : "/games/ow2.png",
         })),
         body: "평일 밤 10시 발로란트 내전, 주말에는 오버워치 친목 매치를 해요.\n\n실력보다 꾸준히 같이 할 분을 찾아요. 카카오톡 오픈채팅으로 들어와 주세요.",
+        images: [],
         views: 41,
         owner: false,
         myRequestPending: false,
