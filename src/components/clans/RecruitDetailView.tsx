@@ -7,6 +7,7 @@ import { readSession } from "@/lib/session";
 import { RECRUIT_CONDS, RecruitDetail, RecruitImage } from "@/lib/clan-recruit";
 import { Dialog, Toast } from "@/components/ui/Dialog";
 import { ReportButton } from "@/components/ReportButton";
+import { EntityAvatar } from "@/components/EntityAvatar";
 
 const dotDate = (iso: string) => iso.slice(0, 10).replaceAll("-", ".");
 const dLeftOf = (closesAt: string | null) => {
@@ -222,7 +223,11 @@ export function RecruitDetailView({ recruit }: { recruit: RecruitDetail }) {
           <aside id="join" className="grid min-w-0 scroll-mt-[88px] gap-3 min-[1100px]:sticky min-[1100px]:top-[88px]">
             <div className="grid gap-3.5 rounded-card border border-hair bg-surface p-5 shadow-card dark:shadow-card-dark">
               <div className="flex items-center gap-3">
-                <span className="flex h-[52px] w-[52px] flex-none items-center justify-center rounded-card border border-hair bg-bg text-[15px] font-black text-accent">{r.tag}</span>
+                <EntityAvatar
+                  src={r.logoUrl}
+                  fallback={r.tag}
+                  className="flex h-[52px] w-[52px] flex-none items-center justify-center rounded-card border border-hair bg-bg text-[15px] font-black text-accent"
+                />
                 <div className="min-w-0">
                   <div className="text-[17px] font-extrabold text-ink">{r.name}</div>
                   <div className="tabular text-[13px] text-dim">

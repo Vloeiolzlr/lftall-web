@@ -31,12 +31,13 @@ function DiscordIcon({ size, ring = false }: { size: number; ring?: boolean }) {
   );
 }
 
-function Avatar({ game, className }: { game: string; className: string }) {
-  const src = gameLogoOf(game);
+/** 클랜 로고(logo, lftall-api #118)가 있으면 꽉 채워서, 없으면 게임 로고 */
+function Avatar({ game, logo, className }: { game: string; logo?: string; className: string }) {
+  const src = logo || gameLogoOf(game);
   return (
     <span
       aria-hidden
-      className={`block flex-none border border-hair bg-white bg-center bg-no-repeat ${className}`}
+      className={`block flex-none border border-hair bg-white bg-center bg-no-repeat ${className} ${logo ? "!bg-cover" : ""}`}
       style={{ backgroundImage: src ? `url(${src})` : undefined }}
     />
   );
@@ -272,7 +273,7 @@ export function ClanProfileView({
             </span>
           </nav>
           <div className="mt-4 flex flex-wrap items-start gap-4 sm:gap-5">
-            <Avatar game={(div ?? divisions[0]).game} className="h-16 w-16 rounded-card bg-[length:70%] sm:h-24 sm:w-24 shadow-card dark:shadow-card-dark" />
+            <Avatar game={(div ?? divisions[0]).game} logo={clan.logoUrl} className="h-16 w-16 rounded-card bg-[length:70%] sm:h-24 sm:w-24 shadow-card dark:shadow-card-dark" />
             <div className="min-w-[200px] flex-1">
               <div className="flex flex-wrap items-center gap-2.5">
                 <span className="tabular text-[17px] font-extrabold tracking-[.04em] text-dim">[{clan.tag}]</span>
