@@ -117,6 +117,7 @@
 - [x] 가입 선수 설명에 클랜 (#85) — 회원가입 역할 선택 선수 카드 설명 「프로필 관리 · 공고 지원」 → 「프로필 · 공고 지원 · 클랜 만들기·가입」 (클랜은 선수 계정으로). 서버 변경 없음
 - [x] 클랜 로고 올리기 · 보여주기 (#87, 서버 lftall-api #118) — 공용 `components/clans/ClanLogoPicker.tsx`(고르면 바로 `CLAN_LOGO` 로 올리고 주소만 들고 있음 · PNG · JPG · WEBP 5MB · 지우기, `ClanLogoTile` 은 로고 → 게임 로고 → 태그). 클랜 등록(`ClanOnboardingForm`, 봇 초대로 다녀와도 임시 저장에 주소 남음 · `createClan` 의 `logoUrl`) · 클랜 관리 기본 정보(`ClanManageBoard`, 클랜장만 · 바뀌었을 때만 `logoUrl` 보냄, `""` = 지움 · `settingsOf` 에 `logoUrl`) · 관리자 클랜 대신 만들기 · 수정(`ManagedClanForm`, `""` = 없음 · 지움). 보여주기: 클랜 찾기 카드 · 순위표, 클랜원 모집 목록 · 상세 클랜 카드(`EntityAvatar src`, 없으면 태그 글자), 클랜 페이지 · 대신 만든 클랜 페이지 머리(없으면 게임 로고). 타입: `ClanProfile` · `ClanSettings` · `ListClan` · `RecruitListItem`(상세가 물려받음) · `ManagedClanForm` 에 `logoUrl?`, `UploadPurpose` 에 `CLAN_LOGO`. 목업 데이터엔 로고 없음
 - [x] 공고 여러 포지션 모집 · 지원 포지션 고르기 (#89, 서버 lftall-api #121) — 타입 `JobPosting.positions?`(없으면 `[position]`, `postingPositions()` in `lib/postings.ts`) · `otherPostings` 에 `positions` · `MyApplication` · `ApplicationItem` 에 `appliedPosition?`. 공고 폼(`PostingForm`): 포지션 · 직무 드롭다운 → 칩 여러 개(1개 이상, 목록 순서), 보낼 때 `positions` + `position`(첫 번째), 수정 · 복제는 `positions` 로 채움(`toFormValues`). 목록 카드 · 상세 머리 배지 · 경로 · 요약표 · 다른 공고 · 비슷한 공고에 포지션 전부 「탱커 · 딜러 · 힐러」, 목록 포지션 필터 · 비슷한 공고는 하나라도 겹치면. 지원 창(`ApplyDialog`): 포지션 2개 이상이면 「지원 포지션」 칩(필수, 주 포지션이 있으면 미리 선택) → `applyToPosting(…, position)`, 400 `INVALID_POSITION` 이면 다시 고르기 안내. 구단 지원자 목록: 「힐러 지원」 · 주 포지션과 다르면 「탱커 지원 (주 딜러)」 빨간 표시, 예전 지원은 주 포지션. 목업 p4 · 지원자 Neon(탱커 지원)
+- [x] 사이트 수정 4개 (#91) — 글 속 `http(s)://` 주소를 링크로(`components/LinkText.tsx`, 새 탭 · `rel="noopener noreferrer nofollow ugc"`: 공지 · 공고 · 클랜 모집 글 · 클랜 소개 · 대전 게시판 글 · 선수 · 구단 소개), 대전 게시판 오버워치 2 · 발로란트 · 롤 늘 3개(로그인하면 내 게임 뒤에 나머지를 읽기 전용 `readOnly: "game"` · `withOtherBoards`), 공개 화면 「운영자 등록」 배지 삭제(관리자 화면은 그대로), 메뉴 「새 글 N」 은 공지사항을 열면 이 브라우저에서 사라짐(`localStorage` `lftall-seen-notices`, 목록 N 표시는 3일 이내 그대로). 서버 변경 없음
 
 ## 진행 중
 - (없음)
@@ -129,6 +130,6 @@
 - (없음)
 
 ## 마지막 작업
-- 날짜: 2026-10-23
-- 한 일: #89 공고 여러 포지션 모집 · 지원 포지션 고르기 (타입 · 공고 폼 · 카드 · 상세 · 지원 창 · 지원자 목록), PROGRESS
+- 날짜: 2026-10-26
+- 한 일: #91 사이트 수정 4개 (링크 · 대전 게시판 게임 3개 · 운영자 등록 배지 삭제 · 공지 새 글 읽음), PROGRESS
 - 남은 것: 배포 뒤 구글 서치 콘솔 · 네이버 서치어드바이저에서 사이트맵 다시 제출 · /games/* 색인 요청

@@ -20,7 +20,7 @@ import { AdminNotice, mockNotices, mockReach, NoticeAudience, Reach } from "./ad
 import { AdminAccount, mockAdminAccounts } from "./admin-admins";
 import { AUDIT_KINDS, AuditEntry, AuditKind, AuditRange, inRange, mockAudit } from "./admin-audit";
 import { mockPublicNotices, Notice } from "./notices";
-import { BoardForm, BoardGameData, BoardPost, BoardPosition, BoardViewer, mockBoardPosts, mockBoardViewers, mockValBoardPosts, mockValBoardViewers, OW_BOARD, publicBoards, ServerBoardGameData, ServerBoardPost, ServerBoardViewer, toBoardGame, toBoardPost, toBoardViewer, VAL_BOARD } from "./clan-board";
+import { BoardForm, BoardGameData, BoardPost, BoardPosition, BoardViewer, mockBoardPosts, mockBoardViewers, mockValBoardPosts, mockValBoardViewers, OW_BOARD, publicBoards, ServerBoardGameData, ServerBoardPost, ServerBoardViewer, toBoardGame, toBoardPost, toBoardViewer, VAL_BOARD, withOtherBoards } from "./clan-board";
 import { ClanWarData, mockClanWar, ServerClanWarData, toClanWar } from "./clan-war";
 import { ListClan, mockClanList } from "./clan-list";
 import { InboxItem, mockInbox } from "./inbox";
@@ -1209,8 +1209,8 @@ export async function getBoardPosts(): Promise<BoardPost[]> {
 }
 
 /** GET /api/board/games — 클랜 팀이 있는 게임마다 게시판 설정 · 글 · 보는 사람(그 게임 팀 명단)
- *  팀이 없는 선수는 프로필 주 게임 하나. 로그인 전(401) · 구단 계정(403) · 주 게임 없음([])이면
- *  GET /api/board 로 공개 목록만 읽기 전용으로 보여 줘요 */
+ *  팀이 없는 선수는 프로필 주 게임 하나. 나머지 게임은 GET /api/board 공개 목록을 읽기 전용으로 붙여요.
+ *  로그인 전(401) · 구단 계정(403) · 주 게임 없음([])이면 3개 게임 모두 읽기 전용 */
 export async function getBoardGames(token: string | null, mockAs: "leader" | "player" = "leader"): Promise<BoardGameData[]> {
   if (USE_MOCK)
     return [
@@ -1220,7 +1220,7 @@ export async function getBoardGames(token: string | null, mockAs: "leader" | "pl
   let readOnly: NonNullable<BoardViewer["readOnly"]> = "profile";
   try {
     const games = (await request<ServerBoardGameData[]>("/api/board/games", { token })).map(toBoardGame).filter((g): g is BoardGameData => !!g);
-    if (games.length > 0) return games;
+    if (games.length > 0) return withOtherBoards(games, await request<ServerBoardPost[]>("/api/board", { token }));
   } catch (e) {
     if (!(e instanceof ApiError) || (e.status !== 401 && e.status !== 403)) throw e;
     readOnly = e.status === 401 ? "login" : "player";

@@ -18,7 +18,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   if (!clan) return { title: "클랜 · LFTALL" };
   return pageMeta({
     title: `[${clan.tag}] ${clan.name} · 클랜 · LFTALL`,
-    description: joinDot(clan.game, clan.server, clan.managed ? "운영자 등록" : `${clan.record.w}승 ${clan.record.l}패`, snippet(clan.intro || clan.about, 100)),
+    description: joinDot(clan.game, clan.server, !clan.managed && `${clan.record.w}승 ${clan.record.l}패`, snippet(clan.intro || clan.about, 100)),
     path: `/clans/${clan.clanId}`,
   });
 }

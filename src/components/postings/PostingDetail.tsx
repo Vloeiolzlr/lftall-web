@@ -15,6 +15,7 @@ import { Applicant, ApplyDialog } from "./ApplyDialog";
 import { mockPlayer } from "@/lib/mock-player";
 import { ReportButton } from "@/components/ReportButton";
 import { EntityAvatar } from "@/components/EntityAvatar";
+import { LinkText } from "@/components/LinkText";
 
 // 지원하는 선수 — 실서비스: GET /api/me/profile + GET /api/me/settings(디스코드 연결 여부)
 const DEMO_APPLICANT: Applicant = {
@@ -215,11 +216,6 @@ export function PostingDetail({
                     인증 구단
                   </span>
                 )}
-                {org.managed && (
-                  <span className="rounded-badge border border-hair bg-surface-2 px-1.5 py-0.5 text-[13px] font-semibold text-dim">
-                    운영자 등록
-                  </span>
-                )}
                 {org.managed && posting.sourceUrl && (
                   <a
                     href={posting.sourceUrl}
@@ -304,12 +300,14 @@ export function PostingDetail({
                       <ul className="m-0 grid list-disc gap-1.5 pl-[18px]">
                         {b.items.map((it) => (
                           <li key={it} className="text-[15px] leading-[1.7] text-dim">
-                            {it}
+                            <LinkText text={it} />
                           </li>
                         ))}
                       </ul>
                     ) : (
-                      <p className="m-0 text-[15px] leading-[1.75] text-dim">{b.body}</p>
+                      <p className="m-0 text-[15px] leading-[1.75] text-dim">
+                        <LinkText text={b.body ?? ""} />
+                      </p>
                     )}
                   </div>
                 ))}

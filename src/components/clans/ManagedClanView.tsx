@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ClanProfile, divisionsOf } from "@/lib/clans";
 import { gameLogoOf } from "@/components/EntityAvatar";
+import { LinkText } from "@/components/LinkText";
 
 const primary =
   "inline-flex h-[46px] items-center rounded-control bg-accent-fill px-[22px] text-[15px] font-extrabold text-accent-fill-ink transition-[filter] duration-200 ease-lfall hover:brightness-95";
@@ -47,7 +48,6 @@ export function ManagedClanView({ clan }: { clan: ClanProfile }) {
               <div className="flex flex-wrap items-center gap-2.5">
                 <span className="tabular text-[17px] font-extrabold tracking-[.04em] text-dim">[{clan.tag}]</span>
                 <h1 className="text-[26px] font-extrabold tracking-[-0.03em] text-ink sm:text-[32px]">{clan.name}</h1>
-                <span className="rounded-badge border border-hair bg-surface-2 px-[9px] py-[3px] text-[13px] font-semibold text-dim">운영자 등록</span>
               </div>
               <div className="mt-2.5 flex flex-wrap gap-1.5">
                 <span className="rounded-badge bg-surface-2 px-2 py-0.5 text-[13px] font-semibold text-ink">클랜</span>
@@ -58,7 +58,11 @@ export function ManagedClanView({ clan }: { clan: ClanProfile }) {
                   </span>
                 ))}
               </div>
-              {clan.intro && <p className="mt-3 max-w-[640px] whitespace-pre-line text-[15px] leading-[1.65] text-ink [text-wrap:pretty]">{clan.intro}</p>}
+              {clan.intro && (
+                <p className="mt-3 max-w-[640px] whitespace-pre-line text-[15px] leading-[1.65] text-ink [text-wrap:pretty]">
+                  <LinkText text={clan.intro} />
+                </p>
+              )}
             </div>
 
             <div className="grid w-full flex-none justify-items-start gap-2 sm:w-auto sm:min-w-[220px] sm:justify-items-end">

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getPublicNotice, getPublicNotices } from "@/lib/api";
 import { dotDate, NOTICE_KIND } from "@/lib/notices";
+import { LinkText } from "@/components/LinkText";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -56,7 +57,9 @@ export default async function NoticeDetailPage({ params }: { params: Promise<{ i
             </dl>
           ) : null}
 
-          <div className="mt-6 whitespace-pre-line text-[16px] leading-[1.8] sm:text-[17px] text-ink [text-wrap:pretty]">{notice.body}</div>
+          <div className="mt-6 whitespace-pre-line text-[16px] leading-[1.8] sm:text-[17px] text-ink [text-wrap:pretty]">
+            <LinkText text={notice.body} />
+          </div>
 
           <div className="mt-10 grid border-t border-hair">
             {(

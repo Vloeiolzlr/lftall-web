@@ -8,6 +8,7 @@ import { GAME_CONFIG } from "@/lib/games";
 import { GameTitle } from "@/lib/types";
 import { gameLogoOf } from "@/components/EntityAvatar";
 import { Dialog, Toast } from "@/components/ui/Dialog";
+import { LinkText } from "@/components/LinkText";
 
 type Tab = "members" | "matches" | "about";
 const EASE = "cubic-bezier(0.4,0,0.2,1)";
@@ -290,7 +291,9 @@ export function ClanProfileView({
                 ))}
                 <span className="tabular rounded-badge border border-hair px-2 py-px text-[13px] font-semibold text-dim">{clan.foundedYear}년 창단</span>
               </div>
-              <p className="mt-3 max-w-[640px] text-[15px] leading-[1.65] text-ink [text-wrap:pretty]">{clan.intro}</p>
+              <p className="mt-3 max-w-[640px] text-[15px] leading-[1.65] text-ink [text-wrap:pretty]">
+                <LinkText text={clan.intro} />
+              </p>
             </div>
 
             <div className="grid w-full flex-none justify-items-start gap-2 sm:w-auto sm:min-w-[220px] sm:justify-items-end">
@@ -658,7 +661,9 @@ export function ClanProfileView({
 
             {tab === "about" && (
               <section className="grid gap-3.5 rounded-card border border-hair bg-surface p-4 sm:p-[22px]">
-                <p className="whitespace-pre-line text-[17px] leading-[1.8] text-ink [text-wrap:pretty]">{clan.about}</p>
+                <p className="whitespace-pre-line text-[17px] leading-[1.8] text-ink [text-wrap:pretty]">
+                  <LinkText text={clan.about} />
+                </p>
                 <dl className="grid border-t border-hair [grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))]">
                   {(
                     [

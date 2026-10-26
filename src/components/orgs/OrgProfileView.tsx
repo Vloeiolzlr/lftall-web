@@ -9,6 +9,7 @@ import { glow } from "@/lib/home";
 import { PageEntrance } from "@/components/PageEntrance";
 import { EntityAvatar } from "@/components/EntityAvatar";
 import { ReportButton } from "@/components/ReportButton";
+import { LinkText } from "@/components/LinkText";
 
 /** 보는 사람 — 비로그인 · 로그인한 다른 사람 · 구단 본인 */
 export type OrgViewer = "GUEST" | "MEMBER" | "OWNER";
@@ -128,17 +129,9 @@ export function OrgProfileView({
                     인증 구단
                   </span>
                 )}
-                {org.managed && (
-                  <span
-                    title="운영자가 팀의 허락을 받아 대신 만든 구단"
-                    className="inline-flex items-center rounded-badge border border-hair bg-surface-2 px-2.5 py-1 text-[13px] font-semibold text-dim"
-                  >
-                    운영자 등록
-                  </span>
-                )}
               </div>
               <p data-enter="2.5" className="mt-2.5 max-w-[640px] text-[15px] leading-[1.7] text-dim [text-wrap:pretty]">
-                {org.intro}
+                <LinkText text={org.intro} />
               </p>
               <div data-enter-group="3.5" className="mt-3.5 flex flex-wrap gap-1.5">
                 <span className="inline-flex items-center rounded-badge border border-transparent bg-accent-fill px-2.5 py-1 text-[13px] font-semibold text-accent-fill-ink">
@@ -295,7 +288,9 @@ export function OrgProfileView({
                       ))}
                     </div>
                   ) : (
-                    <p className="m-0 text-[15px] leading-[1.75] text-dim [text-wrap:pretty]">{sec.body}</p>
+                    <p className="m-0 text-[15px] leading-[1.75] text-dim [text-wrap:pretty]">
+                      <LinkText text={sec.body ?? ""} />
+                    </p>
                   )}
                 </div>
               ))}
