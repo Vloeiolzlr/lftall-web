@@ -8,6 +8,7 @@ import { RECRUIT_CONDS, RecruitDetail, RecruitImage } from "@/lib/clan-recruit";
 import { Dialog, Toast } from "@/components/ui/Dialog";
 import { ReportButton } from "@/components/ReportButton";
 import { EntityAvatar } from "@/components/EntityAvatar";
+import { LinkText } from "@/components/LinkText";
 
 const dotDate = (iso: string) => iso.slice(0, 10).replaceAll("-", ".");
 const dLeftOf = (closesAt: string | null) => {
@@ -204,7 +205,9 @@ export function RecruitDetailView({ recruit }: { recruit: RecruitDetail }) {
             {r.body && (
               <section>
                 <h2 className="mb-2.5 text-[17px] font-extrabold tracking-[-0.02em] text-ink">클랜 소개</h2>
-                <p className="whitespace-pre-line text-[15px] leading-[1.8] text-ink [overflow-wrap:anywhere] [text-wrap:pretty]">{r.body}</p>
+                <p className="whitespace-pre-line text-[15px] leading-[1.8] text-ink [overflow-wrap:anywhere] [text-wrap:pretty]">
+                  <LinkText text={r.body} />
+                </p>
               </section>
             )}
 
