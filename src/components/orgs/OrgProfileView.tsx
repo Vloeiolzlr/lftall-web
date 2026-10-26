@@ -9,6 +9,7 @@ import { glow } from "@/lib/home";
 import { PageEntrance } from "@/components/PageEntrance";
 import { EntityAvatar } from "@/components/EntityAvatar";
 import { ReportButton } from "@/components/ReportButton";
+import { LinkText } from "@/components/LinkText";
 
 /** 보는 사람 — 비로그인 · 로그인한 다른 사람 · 구단 본인 */
 export type OrgViewer = "GUEST" | "MEMBER" | "OWNER";
@@ -138,7 +139,7 @@ export function OrgProfileView({
                 )}
               </div>
               <p data-enter="2.5" className="mt-2.5 max-w-[640px] text-[15px] leading-[1.7] text-dim [text-wrap:pretty]">
-                {org.intro}
+                <LinkText text={org.intro} />
               </p>
               <div data-enter-group="3.5" className="mt-3.5 flex flex-wrap gap-1.5">
                 <span className="inline-flex items-center rounded-badge border border-transparent bg-accent-fill px-2.5 py-1 text-[13px] font-semibold text-accent-fill-ink">
@@ -295,7 +296,9 @@ export function OrgProfileView({
                       ))}
                     </div>
                   ) : (
-                    <p className="m-0 text-[15px] leading-[1.75] text-dim [text-wrap:pretty]">{sec.body}</p>
+                    <p className="m-0 text-[15px] leading-[1.75] text-dim [text-wrap:pretty]">
+                      <LinkText text={sec.body ?? ""} />
+                    </p>
                   )}
                 </div>
               ))}

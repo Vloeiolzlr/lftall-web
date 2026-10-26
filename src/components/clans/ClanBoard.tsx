@@ -27,6 +27,7 @@ import {
 } from "@/lib/clan-board";
 import { Dialog, Toast } from "@/components/ui/Dialog";
 import { TimePicker } from "@/components/ui/TimePicker";
+import { LinkText } from "@/components/LinkText";
 
 type KindFilter = "ALL" | BoardKind;
 const KINDS: [KindFilter, string][] = [
@@ -556,7 +557,9 @@ function GameBoard({ initial, viewer, gameBar, onCount }: { initial: BoardPost[]
                   />
                 )}
 
-                <p className="min-w-0 whitespace-pre-line text-[15px] leading-relaxed text-ink [overflow-wrap:anywhere]">{x.body}</p>
+                <p className="min-w-0 whitespace-pre-line text-[15px] leading-relaxed text-ink [overflow-wrap:anywhere]">
+                  <LinkText text={x.body} />
+                </p>
 
                 <div className="mt-auto flex items-center gap-2.5 border-t border-hair pt-3">
                   <span
