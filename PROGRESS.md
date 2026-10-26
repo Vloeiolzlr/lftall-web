@@ -16,7 +16,7 @@
 - 서버 화면(Server Component)은 `api.ts › request()` 가 서버 주소로 직접 부르고 `lftall_session` 쿠키를 넘김 → 서버 화면에선 토큰 대신 `""` / `null` 넘겨도 됨
 - 보는 사람 판정: 서버 화면에서 `auth.me()` (401 = 비로그인) · `players.get("me")` · `orgs.me("")` 로. 서버 모드에선 화면 위 "데모 · 보는 사람" 스위치를 숨김
 - 서버 시각은 UTC ISO (`2026-10-13T04:20:15Z`) → 화면 표시는 `lib/postings.ts › dayOf()` 로 내 날짜
-- 업로드: `uploadFile(token, file, purpose)` — purpose 는 `AVATAR` · `HIGHLIGHT` · `ORG_LOGO` · `CLAN_LOGO` · `VERIFY_DOC` · `POSTING_IMAGE` · `RECRUIT_IMAGE` · `WAR_SHOT`
+- 업로드: `uploadFile(token, file, purpose)` — purpose 는 `AVATAR` · `HIGHLIGHT` · `ORG_LOGO` · `CLAN_LOGO` · `VERIFY_DOC` · `POSTING_IMAGE` · `RECRUIT_IMAGE` · `WAR_SHOT`. 서버 모드에선 Vercel 을 거쳐 4.5MB 넘는 요청이 막히므로 4MB 넘는 이미지는 `lib/shrink-image.ts` 가 먼저 줄이고, 그래도 크거나 PDF 면 `uploadFile` 이 413 `FILE_TOO_LARGE` 안내 (#97)
 - 서버 모드 연락처는 연결된 디스코드뿐 (프로필 이메일 연락처 없음)
 - 선수 목록 `GET /api/players` 는 최대 500줄을 받아 화면에서 거름 (7-2 결정)
 - 공고 목록은 서버에서 거르고 50개까지 (서버 최대치), 탭 건수는 size=1 요청의 totalElements (7-3)
@@ -120,6 +120,7 @@
 - [x] 사이트 수정 4개 (#91) — 글 속 `http(s)://` 주소를 링크로(`components/LinkText.tsx`, 새 탭 · `rel="noopener noreferrer nofollow ugc"`: 공지 · 공고 · 클랜 모집 글 · 클랜 소개 · 대전 게시판 글 · 선수 · 구단 소개), 대전 게시판 오버워치 2 · 발로란트 · 롤 늘 3개(로그인하면 내 게임 뒤에 나머지를 읽기 전용 `readOnly: "game"` · `withOtherBoards`), 공개 화면 「운영자 등록」 배지 삭제(관리자 화면은 그대로), 메뉴 「새 글 N」 은 공지사항을 열면 이 브라우저에서 사라짐(`localStorage` `lftall-seen-notices`, 목록 N 표시는 3일 이내 그대로). 서버 변경 없음
 - [x] 공지 새 글 읽음을 계정 기준으로 (#93, 서버 lftall-api #124) — 메뉴 「새 글 N」 = `GET /api/notices/unread` 의 `count` (화면을 옮길 때마다), 공지사항(`/notices` · `/notices/{id}`)을 열면 `POST /api/notices/seen` 후 0 → 다른 기기에서도 빠짐 (`api.ts` `getNoticeUnread` · `seeNotices`). #91 의 localStorage 읽음(`lftall-seen-notices`) 삭제
 - [x] 구글 검색에 에러 화면이 뜨던 것 (#95) — 검색 결과 lftall.com 제목이 「잠시 연결이 불안정해요」(`global-error.tsx`)로 저장됐던 것. `lib/error-page.ts` `useErrorPage(error)`: 에러 화면이 떠 있는 동안 `<meta name="robots" content="noindex">`(다시 시도로 살아나면 되돌림), 배포 직후 옛 JS 조각을 못 받은 `ChunkLoadError` 면 한 번 새로고침(30초 안 재발은 안 함, `sessionStorage` `lftall-chunk-reload`). `error.tsx` · `global-error.tsx` 가 사용, global-error 는 `<title>` · noindex 를 `<head>` 에 직접. 배포 뒤 구글 서치 콘솔에서 https://lftall.com/ 색인 다시 요청. 서버 변경 없음
+- [x] 4.5MB 넘는 이미지 업로드 실패 (#97) — 화면 · 서버는 10MB 인데 `/api` 가 Vercel 을 거쳐서 4.5MB 넘는 요청은 413(본문이 JSON 아님 → 「파일을 올리지 못했어요」). `lib/shrink-image.ts` `shrinkForUpload`: 4MB 넘는 PNG · JPG · WEBP 는 긴 변 3840 → 2560 → 1920 → 1280px · WEBP(못 만들면 JPG)로 4MB 아래가 될 때까지 줄임, 실패하면 원본. `uploadFile` 이 모든 업로드 전에 부름 → 그래도 4MB 넘으면 · 413 이 오면 「파일이 너무 커요…」(PDF 는 「PDF 는 4MB 까지…」). 구단 인증 자료 PDF 는 고를 때 4MB 검사 · 안내 문구 「이미지 10MB · PDF 4MB까지」. 서버 변경 없음
 
 ## 진행 중
 - (없음)
@@ -133,5 +134,5 @@
 
 ## 마지막 작업
 - 날짜: 2026-10-26
-- 한 일: #95 에러 화면 noindex · JS 조각 에러 새로고침, PROGRESS
-- 남은 것: 배포 뒤 구글 서치 콘솔에서 홈(https://lftall.com/) 색인 다시 요청 · 사이트맵 다시 제출 · /games/* 색인 요청
+- 한 일: #97 4MB 넘는 이미지 브라우저에서 줄이기 · PDF 4MB 안내, PROGRESS
+- 남은 것: 배포 뒤 lftall.com 에서 5MB 넘는 사진으로 대신 올리기 확인
