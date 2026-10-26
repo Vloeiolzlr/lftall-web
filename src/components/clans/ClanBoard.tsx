@@ -47,6 +47,7 @@ const READ_ONLY_NOTE: Record<NonNullable<BoardViewer["readOnly"]>, string> = {
   login: "로그인하면 글을 쓰고 신청할 수 있어요.",
   player: "대전 게시판 글쓰기 · 신청은 선수 계정만 할 수 있어요.",
   profile: "내 프로필에 주 게임을 등록하면 그 게임 게시판에 글을 쓰고 신청할 수 있어요.",
+  game: "이 게임 클랜 팀에 들어가거나 주 게임으로 등록하면 글을 쓰고 신청할 수 있어요.",
 };
 
 const lbl = "mb-1.5 block text-[13px] font-semibold text-dim";

@@ -150,8 +150,9 @@ export interface BoardViewer {
   /** 선수 본인 프로필의 포지션별 티어 */
   tiers: Partial<Record<BoardPosition, string>>;
   bestTier: string;
-  /** 글쓰기 · 신청을 못 하는 이유 — login: 로그인 전 · player: 구단 계정 · profile: 프로필 주 게임 없음 */
-  readOnly?: "login" | "player" | "profile";
+  /** 글쓰기 · 신청을 못 하는 이유 — login: 로그인 전 · player: 구단 계정 · profile: 프로필 주 게임 없음
+   *  game: 이 게임엔 클랜 팀도 없고 주 게임도 아님 (다른 게임 게시판은 구경만) */
+  readOnly?: "login" | "player" | "profile" | "game";
 }
 
 export const mockBoardViewers: Record<"leader" | "player", BoardViewer> = {
@@ -318,11 +319,16 @@ export function toBoardGame(d: ServerBoardGameData): BoardGameData | null {
   return { cfg: { ...cfg, server: d.cfg.server }, posts: d.posts.map(toBoardPost), viewer: toBoardViewer(d.viewer) };
 }
 
-/** 로그인 전 · 구단 계정 · 주 게임 없는 선수 — 공개 목록을 게임별로 나눠 읽기 전용으로 */
+/** 로그인 전 · 구단 계정 · 주 게임 없는 선수 — 공개 목록을 게임별로 나눠 읽기 전용으로 (글이 없어도 3개 게임 모두) */
 export function publicBoards(posts: ServerBoardPost[], readOnly: NonNullable<BoardViewer["readOnly"]>): BoardGameData[] {
   const viewer: BoardViewer = { name: "", clan: null, tiers: {}, bestTier: "", readOnly };
-  const codes = Object.keys(BOARD_CFG).filter((c) => c === "OW2" || posts.some((p) => p.game === c));
-  return codes.map((c) => ({ cfg: BOARD_CFG[c], posts: posts.filter((p) => p.game === c).map(toBoardPost), viewer }));
+  return Object.keys(BOARD_CFG).map((c) => ({ cfg: BOARD_CFG[c], posts: posts.filter((p) => p.game === c).map(toBoardPost), viewer }));
+}
+
+/** 내 게임 게시판 뒤에, 나머지 게임은 공개 목록으로 읽기 전용 칸을 붙여요 */
+export function withOtherBoards(mine: BoardGameData[], posts: ServerBoardPost[]): BoardGameData[] {
+  const have = new Set(mine.map((g) => g.cfg.code));
+  return [...mine, ...publicBoards(posts, "game").filter((g) => !have.has(g.cfg.code))];
 }
 
 /** POST /api/board · PATCH /api/board/{id} 요청 — startsAt 은 UTC ISO, minTier "상관없음" 은 빼고 보냄 */
