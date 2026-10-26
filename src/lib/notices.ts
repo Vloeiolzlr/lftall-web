@@ -1,4 +1,4 @@
-// 사용자 쪽 공지 — 종류 · 새 글 판정 · 본 공지 · 닫은 상단 띠 기억 · 목업
+// 사용자 쪽 공지 — 종류 · 새 글 판정 · 닫은 상단 띠 기억 · 목업
 // 실서비스: GET /api/notices?kind= (게시 중만) · GET /api/notices/{id} · GET /api/notices/pinned
 
 export type NoticeKindCode = "MAINT" | "UPDATE" | "POLICY" | "EVENT";
@@ -39,33 +39,6 @@ export function isNewNotice(n: Notice, today = new Date()) {
   return (+t - +new Date(y, m - 1, d)) / 86400000 <= 3;
 }
 export const dotDate = (iso: string) => iso.replaceAll("-", ".");
-
-/* ── 본 새 글 — 공지사항을 열면 그때 있던 새 글을 이 브라우저에 기억 (메뉴 "새 글 N" 에서 빠짐) ── */
-const SEEN_KEY = "lftall-seen-notices";
-
-function readSeen(): string[] {
-  try {
-    return JSON.parse(window.localStorage.getItem(SEEN_KEY) ?? "[]");
-  } catch {
-    return [];
-  }
-}
-/** 새 글(3일 이내) 중 아직 안 본 것 */
-export const unseenNew = (list: Notice[]) => {
-  const seen = readSeen();
-  return list.filter((n) => isNewNotice(n) && !seen.includes(n.noticeId));
-};
-export function markNoticesSeen(ids: string[]) {
-  const seen = readSeen();
-  if (ids.every((id) => seen.includes(id))) return;
-  // 최근 30개만 남깁니다
-  const next = [...seen.filter((id) => !ids.includes(id)), ...ids].slice(-30);
-  try {
-    window.localStorage.setItem(SEEN_KEY, JSON.stringify(next));
-  } catch {
-    // 저장이 막힌 브라우저는 배지가 그대로 남아요
-  }
-}
 export const noticeOrder = (a: Notice, b: Notice) => Number(b.pinned) - Number(a.pinned) || b.publishedAt.localeCompare(a.publishedAt);
 
 /* ── 닫은 상단 띠 — 공지 ID + 수정 시각으로 기억 (내용이 바뀌면 다시 뜸) ── */

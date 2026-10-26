@@ -4,16 +4,17 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { applicantSummary } from "@/lib/applications";
-import { getPublicNotices, orgs, USE_MOCK } from "@/lib/api";
+import { getNoticeUnread, orgs, seeNotices, USE_MOCK } from "@/lib/api";
 import { mockPostings } from "@/lib/mock-data";
 import { logout as endSession, readSession, SessionUser } from "@/lib/session";
-import { isNewNotice, markNoticesSeen, mockPublicNotices, Notice, unseenNew } from "@/lib/notices";
+import { isNewNotice, mockPublicNotices } from "@/lib/notices";
 import { applicantsOf, MyPosting } from "@/components/me/OrgPostingsBoard";
 
 type Item = { href: string; label: string; badge?: string };
 
-// 새 공지 수 — 3일 안에 올라온 공지 중 이 브라우저에서 공지사항을 열어 보기 전인 것 (서버: GET /api/notices)
+// 새 공지 수 — 3일 안에 올라온 공지 중 이 계정이 공지사항을 열어 보기 전인 것 (서버: GET /api/notices/unread)
 // 새 지원 건수 — 24시간 안에 지원이 들어온 내 공고 수 (서버: GET /api/orgs/me/postings 의 hasNewApplicants)
+const mockNoticeCount = () => mockPublicNotices.filter((n) => isNewNotice(n)).length;
 
 function mockApplicantCount() {
   return mockPostings.filter((p) => p.org.orgId === "o1" && applicantSummary(p.postingId).hasNew).length;
@@ -32,26 +33,22 @@ export function UserMenu({ user }: { user: SessionUser }) {
   const pathname = usePathname();
   const isOrg = user.role === "ORG";
   const [fresh, setFresh] = useState(() => (USE_MOCK && isOrg ? mockApplicantCount() : 0));
-  const [newNotices, setNewNotices] = useState<Notice[]>(() => (USE_MOCK ? mockPublicNotices.filter((n) => isNewNotice(n)) : []));
-  const [notices, setNotices] = useState(0);
+  const [notices, setNotices] = useState(() => (USE_MOCK ? mockNoticeCount() : 0));
   const noticeBadge = notices ? `새 글 ${notices}` : undefined;
 
-  // 서버 모드: 새 공지는 한 번, 새 지원은 화면을 옮길 때마다 다시 받아요 (실패하면 배지 없음)
+  // 서버 모드: 새 공지 · 새 지원은 화면을 옮길 때마다 다시 받아요 (실패하면 배지 없음)
+  // 공지사항(/notices · /notices/{id})을 열면 서버에 본 것으로 기록하고 0 — 다른 기기에서도 빠짐
   useEffect(() => {
     if (USE_MOCK) return;
     let live = true;
-    getPublicNotices()
-      .then((list) => live && setNewNotices(list.filter((n) => isNewNotice(n))))
+    const token = readSession()?.accessToken ?? null;
+    (pathname.startsWith("/notices") ? seeNotices(token).then(() => 0) : getNoticeUnread(token))
+      .then((n) => live && setNotices(n))
       .catch(() => {});
     return () => {
       live = false;
     };
-  }, []);
-  // 공지사항(/notices · /notices/{id})을 열면 지금 새 글을 본 것으로 기억하고 배지를 다시 셈
-  useEffect(() => {
-    if (pathname.startsWith("/notices")) markNoticesSeen(newNotices.map((n) => n.noticeId));
-    setNotices(unseenNew(newNotices).length);
-  }, [newNotices, pathname]);
+  }, [pathname]);
   useEffect(() => {
     if (USE_MOCK || !isOrg) return;
     let live = true;

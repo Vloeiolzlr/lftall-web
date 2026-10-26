@@ -19,7 +19,7 @@ import { Banner, BannerSlot, DEFAULT_BANNERS, PublicBanner, toBanner } from "./h
 import { AdminNotice, mockNotices, mockReach, NoticeAudience, Reach } from "./admin-notices";
 import { AdminAccount, mockAdminAccounts } from "./admin-admins";
 import { AUDIT_KINDS, AuditEntry, AuditKind, AuditRange, inRange, mockAudit } from "./admin-audit";
-import { mockPublicNotices, Notice } from "./notices";
+import { isNewNotice, mockPublicNotices, Notice } from "./notices";
 import { BoardForm, BoardGameData, BoardPost, BoardPosition, BoardViewer, mockBoardPosts, mockBoardViewers, mockValBoardPosts, mockValBoardViewers, OW_BOARD, publicBoards, ServerBoardGameData, ServerBoardPost, ServerBoardViewer, toBoardGame, toBoardPost, toBoardViewer, VAL_BOARD, withOtherBoards } from "./clan-board";
 import { ClanWarData, mockClanWar, ServerClanWarData, toClanWar } from "./clan-war";
 import { ListClan, mockClanList } from "./clan-list";
@@ -1015,6 +1015,18 @@ export async function exportAuditCsv(
 export async function getPublicNotices(): Promise<Notice[]> {
   if (USE_MOCK) return mockPublicNotices;
   return request<Notice[]>("/api/notices");
+}
+
+/** GET /api/notices/unread — 이 계정이 공지사항을 마지막으로 연 뒤 올라온 새 글(3일 이내) 수 (lftall-api #124) */
+export async function getNoticeUnread(token: string | null): Promise<number> {
+  if (USE_MOCK) return mockPublicNotices.filter((n) => isNewNotice(n)).length;
+  return (await request<{ count: number }>("/api/notices/unread", { token })).count;
+}
+
+/** POST /api/notices/seen — 공지사항을 열었음 → 204. 다른 기기에서도 새 글이 빠짐 */
+export async function seeNotices(token: string | null): Promise<void> {
+  if (USE_MOCK) return;
+  await request<void>("/api/notices/seen", { method: "POST", token });
 }
 
 /** GET /api/notices/{id} — 없거나 내려간 공지면 null */
