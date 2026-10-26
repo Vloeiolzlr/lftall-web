@@ -360,13 +360,7 @@ export function ClanList({ clans, page = "find", recruits = [], canWrite = false
                       <div className="flex min-w-0 items-center gap-1.5">
                         <span className="tabular flex-none text-[13px] font-extrabold tracking-[.04em] text-dim">[{c.tag}]</span>
                         <span className="truncate text-[17px] font-extrabold tracking-[-0.01em] text-ink">{c.name}</span>
-                        {c.managed ? (
-                          <span title="운영자가 클랜의 허락을 받고 대신 등록한 클랜" className="flex-none rounded-badge border border-hair bg-surface-2 px-[7px] py-px text-[13px] font-semibold text-dim">
-                            운영자 등록
-                          </span>
-                        ) : (
-                          <span className="flex-none rounded-badge bg-accent-soft px-[7px] py-px text-[13px] font-bold text-accent">인증</span>
-                        )}
+                        {!c.managed && <span className="flex-none rounded-badge bg-accent-soft px-[7px] py-px text-[13px] font-bold text-accent">인증</span>}
                       </div>
                       <p className="mt-1 line-clamp-2 text-[15px] leading-normal text-dim">{c.intro}</p>
                     </div>

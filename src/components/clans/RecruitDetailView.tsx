@@ -153,7 +153,6 @@ export function RecruitDetailView({ recruit }: { recruit: RecruitDetail }) {
             <span className="tabular text-[13px] font-extrabold tracking-[.04em] text-dim">[{r.tag}]</span>
             <span className="text-[15px] font-bold text-ink">{r.name}</span>
             {r.verified && <span className="rounded-badge bg-accent-soft px-[7px] py-px text-[13px] font-bold text-accent">인증</span>}
-            {r.managed && <span className="rounded-badge border border-hair bg-surface-2 px-[7px] py-px text-[13px] font-semibold text-dim">운영자 등록</span>}
             <span className={`tabular rounded-badge px-2 py-0.5 text-[13px] font-extrabold ${closed ? "bg-surface-2 text-dim" : soon ? "bg-danger-soft text-danger" : "bg-surface-2 text-ink"}`}>
               {closed ? "마감" : dLeft === null ? "상시" : `D-${dLeft}`}
             </span>
@@ -234,7 +233,8 @@ export function RecruitDetailView({ recruit }: { recruit: RecruitDetail }) {
                 <div className="min-w-0">
                   <div className="text-[17px] font-extrabold text-ink">{r.name}</div>
                   <div className="tabular text-[13px] text-dim">
-                    {r.teams.length > 1 ? "종합 클랜" : "단일 게임"} · {r.managed ? "운영자 등록" : `클랜원 ${r.members}명 · 창단 ${r.founded}`}
+                    {r.teams.length > 1 ? "종합 클랜" : "단일 게임"}
+                    {!r.managed && ` · 클랜원 ${r.members}명 · 창단 ${r.founded}`}
                   </div>
                 </div>
               </div>
