@@ -48,7 +48,6 @@ export function ManagedClanView({ clan }: { clan: ClanProfile }) {
               <div className="flex flex-wrap items-center gap-2.5">
                 <span className="tabular text-[17px] font-extrabold tracking-[.04em] text-dim">[{clan.tag}]</span>
                 <h1 className="text-[26px] font-extrabold tracking-[-0.03em] text-ink sm:text-[32px]">{clan.name}</h1>
-                <span className="rounded-badge border border-hair bg-surface-2 px-[9px] py-[3px] text-[13px] font-semibold text-dim">운영자 등록</span>
               </div>
               <div className="mt-2.5 flex flex-wrap gap-1.5">
                 <span className="rounded-badge bg-surface-2 px-2 py-0.5 text-[13px] font-semibold text-ink">클랜</span>

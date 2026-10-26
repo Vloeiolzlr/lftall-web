@@ -25,11 +25,6 @@ export function JobCard({ posting }: { posting: JobPosting }) {
               인증
             </span>
           )}
-          {posting.org.managed && (
-            <span className="flex-none rounded-badge border border-hair bg-surface-2 px-1.5 py-0.5 text-[11px] font-semibold text-dim">
-              운영자 등록
-            </span>
-          )}
         </span>
         <span className="mb-2 block text-[15px] text-dim">{posting.org.name}</span>
         <span className="flex flex-wrap gap-1.5">
