@@ -20,6 +20,7 @@ import { AdminNotice, mockNotices, mockReach, NoticeAudience, Reach } from "./ad
 import { AdminAccount, mockAdminAccounts } from "./admin-admins";
 import { AUDIT_KINDS, AuditEntry, AuditKind, AuditRange, inRange, mockAudit } from "./admin-audit";
 import { isNewNotice, mockPublicNotices, Notice } from "./notices";
+import { shrinkForUpload, UPLOAD_LIMIT_BYTES } from "./shrink-image";
 import { BoardForm, BoardGameData, BoardPost, BoardPosition, BoardViewer, mockBoardPosts, mockBoardViewers, mockValBoardPosts, mockValBoardViewers, OW_BOARD, publicBoards, ServerBoardGameData, ServerBoardPost, ServerBoardViewer, toBoardGame, toBoardPost, toBoardViewer, VAL_BOARD, withOtherBoards } from "./clan-board";
 import { ClanWarData, mockClanWar, ServerClanWarData, toClanWar } from "./clan-war";
 import { ListClan, mockClanList } from "./clan-list";
@@ -1479,15 +1480,23 @@ export type UploadPurpose =
   | "WAR_SHOT"
   | "APPLY_FILE";
 
+/** 4MB 넘는 파일 안내 — PDF 는 줄일 수 없어서 따로 */
+const TOO_LARGE_TEXT = (f: File) =>
+  f.type === "application/pdf" ? "PDF 는 4MB 까지 올릴 수 있어요. 이미지로 캡처해서 올려 주세요" : "파일이 너무 커요. 4MB 이하로 줄여서 올려 주세요";
+
 /** POST /api/uploads (multipart: file · purpose) → { url } — 공고 이미지 · 구단 로고 · 인증 서류 · 프로필 사진 · 결과 스크린샷 공용
  *  목업은 브라우저 미리보기 URL 을 그대로 돌려줍니다 */
-export async function uploadFile(token: string | null, file: File, purpose: UploadPurpose): Promise<string> {
-  if (USE_MOCK) return URL.createObjectURL(file);
+export async function uploadFile(token: string | null, original: File, purpose: UploadPurpose): Promise<string> {
+  if (USE_MOCK) return URL.createObjectURL(original);
+  // Vercel 을 거치면 4.5MB 넘는 요청은 서버에 닿지 않아요 → 큰 이미지는 먼저 줄이고, 그래도 크면 여기서 안내 (#97)
+  const file = await shrinkForUpload(original);
+  if (file.size > UPLOAD_LIMIT_BYTES) throw new ApiError(413, TOO_LARGE_TEXT(file), "FILE_TOO_LARGE");
   const body = new FormData();
   body.append("file", file);
   body.append("purpose", purpose);
   const res = await fetch("/api/uploads", { method: "POST", body, headers: token ? { Authorization: `Bearer ${token}` } : undefined });
   if (!res.ok) {
+    if (res.status === 413) throw new ApiError(413, TOO_LARGE_TEXT(file), "FILE_TOO_LARGE");
     // 서버 에러 { code, message } — 예: FILE_TOO_LARGE, UNSUPPORTED_FILE_TYPE
     const err = await res.json().catch(() => ({}) as Record<string, unknown>);
     throw new ApiError(res.status, (err.message as string) ?? "파일을 올리지 못했어요", (err.code as string) ?? "UPLOAD_FAILED");

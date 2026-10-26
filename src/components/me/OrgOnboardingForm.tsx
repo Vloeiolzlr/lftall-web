@@ -246,6 +246,8 @@ export function OrgOnboardingForm({
     if (!file) return;
     if (!/^(application\/pdf|image\/(png|jpeg|webp))$/.test(file.type)) return setFileError("인증 자료는 PDF · PNG · JPG · WEBP 만 올릴 수 있어요.");
     if (file.size > 10 * 1024 * 1024) return setFileError("인증 자료는 10MB 이하만 올릴 수 있어요.");
+    // PDF 는 브라우저에서 줄일 수 없어서 Vercel 한도(4.5MB) 아래로 (#97)
+    if (file.type === "application/pdf" && file.size > 4 * 1024 * 1024) return setFileError("PDF 는 4MB 이하만 올릴 수 있어요. 이미지로 캡처해서 올려도 돼요.");
     setFileError(null);
     setVerifyFile(file);
     touched();
@@ -779,8 +781,8 @@ export function OrgOnboardingForm({
                     ) : (
                       <span className="px-6 text-center text-[13px] leading-snug text-dim">
                         {verify === "BUSINESS"
-                          ? "PDF 또는 이미지를 끌어다 놓거나 클릭해서 선택 · 10MB까지"
-                          : "리그 공식 팀 명단 캡처 · 운영사 확인 메일을 올려주세요 · 10MB까지"}
+                          ? "PDF 또는 이미지를 끌어다 놓거나 클릭해서 선택 · 이미지 10MB · PDF 4MB까지"
+                          : "리그 공식 팀 명단 캡처 · 운영사 확인 메일을 올려주세요 · 이미지 10MB · PDF 4MB까지"}
                       </span>
                     )}
                     <input
