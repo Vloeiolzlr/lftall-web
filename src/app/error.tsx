@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect } from "react";
+import { useErrorPage } from "@/lib/error-page";
 
 // 화면을 그리다 서버 API 가 응답하지 않을 때 (서버 재시작 · 점검 · 잠깐 끊김) 흰 오류 화면 대신 표시됩니다 (8-6).
 // 헤더 · 푸터는 layout.tsx 그대로 남고, 이 부분만 바뀝니다. 모양은 not-found.tsx 와 같은 구성.
@@ -9,6 +10,8 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
   useEffect(() => {
     console.error(error);
   }, [error]);
+  // 검색에 저장되지 않게 noindex · 배포 직후 JS 조각 에러면 한 번 새로고침 (#95)
+  useErrorPage(error);
 
   return (
     <main className="relative flex flex-1 items-center overflow-hidden">

@@ -119,6 +119,7 @@
 - [x] 공고 여러 포지션 모집 · 지원 포지션 고르기 (#89, 서버 lftall-api #121) — 타입 `JobPosting.positions?`(없으면 `[position]`, `postingPositions()` in `lib/postings.ts`) · `otherPostings` 에 `positions` · `MyApplication` · `ApplicationItem` 에 `appliedPosition?`. 공고 폼(`PostingForm`): 포지션 · 직무 드롭다운 → 칩 여러 개(1개 이상, 목록 순서), 보낼 때 `positions` + `position`(첫 번째), 수정 · 복제는 `positions` 로 채움(`toFormValues`). 목록 카드 · 상세 머리 배지 · 경로 · 요약표 · 다른 공고 · 비슷한 공고에 포지션 전부 「탱커 · 딜러 · 힐러」, 목록 포지션 필터 · 비슷한 공고는 하나라도 겹치면. 지원 창(`ApplyDialog`): 포지션 2개 이상이면 「지원 포지션」 칩(필수, 주 포지션이 있으면 미리 선택) → `applyToPosting(…, position)`, 400 `INVALID_POSITION` 이면 다시 고르기 안내. 구단 지원자 목록: 「힐러 지원」 · 주 포지션과 다르면 「탱커 지원 (주 딜러)」 빨간 표시, 예전 지원은 주 포지션. 목업 p4 · 지원자 Neon(탱커 지원)
 - [x] 사이트 수정 4개 (#91) — 글 속 `http(s)://` 주소를 링크로(`components/LinkText.tsx`, 새 탭 · `rel="noopener noreferrer nofollow ugc"`: 공지 · 공고 · 클랜 모집 글 · 클랜 소개 · 대전 게시판 글 · 선수 · 구단 소개), 대전 게시판 오버워치 2 · 발로란트 · 롤 늘 3개(로그인하면 내 게임 뒤에 나머지를 읽기 전용 `readOnly: "game"` · `withOtherBoards`), 공개 화면 「운영자 등록」 배지 삭제(관리자 화면은 그대로), 메뉴 「새 글 N」 은 공지사항을 열면 이 브라우저에서 사라짐(`localStorage` `lftall-seen-notices`, 목록 N 표시는 3일 이내 그대로). 서버 변경 없음
 - [x] 공지 새 글 읽음을 계정 기준으로 (#93, 서버 lftall-api #124) — 메뉴 「새 글 N」 = `GET /api/notices/unread` 의 `count` (화면을 옮길 때마다), 공지사항(`/notices` · `/notices/{id}`)을 열면 `POST /api/notices/seen` 후 0 → 다른 기기에서도 빠짐 (`api.ts` `getNoticeUnread` · `seeNotices`). #91 의 localStorage 읽음(`lftall-seen-notices`) 삭제
+- [x] 구글 검색에 에러 화면이 뜨던 것 (#95) — 검색 결과 lftall.com 제목이 「잠시 연결이 불안정해요」(`global-error.tsx`)로 저장됐던 것. `lib/error-page.ts` `useErrorPage(error)`: 에러 화면이 떠 있는 동안 `<meta name="robots" content="noindex">`(다시 시도로 살아나면 되돌림), 배포 직후 옛 JS 조각을 못 받은 `ChunkLoadError` 면 한 번 새로고침(30초 안 재발은 안 함, `sessionStorage` `lftall-chunk-reload`). `error.tsx` · `global-error.tsx` 가 사용, global-error 는 `<title>` · noindex 를 `<head>` 에 직접. 배포 뒤 구글 서치 콘솔에서 https://lftall.com/ 색인 다시 요청. 서버 변경 없음
 
 ## 진행 중
 - (없음)
@@ -132,5 +133,5 @@
 
 ## 마지막 작업
 - 날짜: 2026-10-26
-- 한 일: #91 사이트 수정 4개, #93 공지 새 글 읽음을 서버 기록으로 (lftall-api #124), PROGRESS
-- 남은 것: 배포 뒤 구글 서치 콘솔 · 네이버 서치어드바이저에서 사이트맵 다시 제출 · /games/* 색인 요청
+- 한 일: #95 에러 화면 noindex · JS 조각 에러 새로고침, PROGRESS
+- 남은 것: 배포 뒤 구글 서치 콘솔에서 홈(https://lftall.com/) 색인 다시 요청 · 사이트맵 다시 제출 · /games/* 색인 요청
