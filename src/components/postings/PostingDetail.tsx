@@ -216,11 +216,6 @@ export function PostingDetail({
                     인증 구단
                   </span>
                 )}
-                {org.managed && (
-                  <span className="rounded-badge border border-hair bg-surface-2 px-1.5 py-0.5 text-[13px] font-semibold text-dim">
-                    운영자 등록
-                  </span>
-                )}
                 {org.managed && posting.sourceUrl && (
                   <a
                     href={posting.sourceUrl}

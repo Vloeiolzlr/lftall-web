@@ -129,14 +129,6 @@ export function OrgProfileView({
                     인증 구단
                   </span>
                 )}
-                {org.managed && (
-                  <span
-                    title="운영자가 팀의 허락을 받아 대신 만든 구단"
-                    className="inline-flex items-center rounded-badge border border-hair bg-surface-2 px-2.5 py-1 text-[13px] font-semibold text-dim"
-                  >
-                    운영자 등록
-                  </span>
-                )}
               </div>
               <p data-enter="2.5" className="mt-2.5 max-w-[640px] text-[15px] leading-[1.7] text-dim [text-wrap:pretty]">
                 <LinkText text={org.intro} />

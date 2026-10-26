@@ -284,11 +284,6 @@ export function OrgsBrowser({
                                 인증
                               </span>
                             )}
-                            {o.managed && (
-                              <span title="운영자가 팀의 허락을 받아 대신 만든 구단" className="inline-flex flex-none items-center rounded-badge border border-hair bg-surface-2 px-[7px] py-0.5 text-[13px] font-bold text-dim">
-                                운영자 등록
-                              </span>
-                            )}
                           </div>
                           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                             <span className={`inline-flex items-center rounded-badge px-2 py-0.5 text-[13px] font-bold ${o.level === "PRO" ? "bg-ink text-bg" : "bg-surface-2 text-ink"}`}>
