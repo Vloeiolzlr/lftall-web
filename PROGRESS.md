@@ -121,6 +121,7 @@
 - [x] 공지 새 글 읽음을 계정 기준으로 (#93, 서버 lftall-api #124) — 메뉴 「새 글 N」 = `GET /api/notices/unread` 의 `count` (화면을 옮길 때마다), 공지사항(`/notices` · `/notices/{id}`)을 열면 `POST /api/notices/seen` 후 0 → 다른 기기에서도 빠짐 (`api.ts` `getNoticeUnread` · `seeNotices`). #91 의 localStorage 읽음(`lftall-seen-notices`) 삭제
 - [x] 구글 검색에 에러 화면이 뜨던 것 (#95) — 검색 결과 lftall.com 제목이 「잠시 연결이 불안정해요」(`global-error.tsx`)로 저장됐던 것. `lib/error-page.ts` `useErrorPage(error)`: 에러 화면이 떠 있는 동안 `<meta name="robots" content="noindex">`(다시 시도로 살아나면 되돌림), 배포 직후 옛 JS 조각을 못 받은 `ChunkLoadError` 면 한 번 새로고침(30초 안 재발은 안 함, `sessionStorage` `lftall-chunk-reload`). `error.tsx` · `global-error.tsx` 가 사용, global-error 는 `<title>` · noindex 를 `<head>` 에 직접. 배포 뒤 구글 서치 콘솔에서 https://lftall.com/ 색인 다시 요청. 서버 변경 없음
 - [x] 4.5MB 넘는 이미지 업로드 실패 (#97) — 화면 · 서버는 10MB 인데 `/api` 가 Vercel 을 거쳐서 4.5MB 넘는 요청은 413(본문이 JSON 아님 → 「파일을 올리지 못했어요」). `lib/shrink-image.ts` `shrinkForUpload`: 4MB 넘는 PNG · JPG · WEBP 는 긴 변 3840 → 2560 → 1920 → 1280px · WEBP(못 만들면 JPG)로 4MB 아래가 될 때까지 줄임, 실패하면 원본. `uploadFile` 이 모든 업로드 전에 부름 → 그래도 4MB 넘으면 · 413 이 오면 「파일이 너무 커요…」(PDF 는 「PDF 는 4MB 까지…」). 구단 인증 자료 PDF 는 고를 때 4MB 검사 · 안내 문구 「이미지 10MB · PDF 4MB까지」. 서버 변경 없음
+- [x] 소개 없는 구단 페이지 500 (#99) — 소개(intro)가 빈 구단은 서버 응답에 `intro` 가 없는데 `LinkText` 가 `text.matchAll` 에서 터져 `/orgs/{id}` 화면 전체가 에러. `LinkText` 가 `null` · `undefined` 를 빈 글로 받음 → 소개 · 본문이 빈 선수 · 클랜 · 공고 화면도 함께 막힘. 서버 변경 없음
 
 ## 진행 중
 - (없음)
@@ -133,6 +134,6 @@
 - (없음)
 
 ## 마지막 작업
-- 날짜: 2026-10-26
-- 한 일: #97 4MB 넘는 이미지 브라우저에서 줄이기 · PDF 4MB 안내, PROGRESS
-- 남은 것: 배포 뒤 lftall.com 에서 5MB 넘는 사진으로 대신 올리기 확인
+- 날짜: 2026-10-27
+- 한 일: #99 소개 없는 구단 페이지 500 — LinkText 빈 값 처리, PROGRESS
+- 남은 것: 배포 뒤 https://lftall.com/orgs/01a17ca6-7c71-7ff9-9a5e-303faa8253c2 열리는지 확인

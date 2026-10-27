@@ -3,7 +3,9 @@
 const URL_RE = /https?:\/\/[^\s<>"'`]+/g;
 const TRAIL_RE = /[.,!?;:'")\]}>~…。、」』]+$/;
 
-export function LinkText({ text }: { text: string }) {
+// 서버가 빈 소개를 빼고 줄 때가 있어서 없는 값(null · undefined)은 빈 글로 봅니다
+export function LinkText({ text: raw }: { text: string | null | undefined }) {
+  const text = raw ?? "";
   const parts: React.ReactNode[] = [];
   let last = 0;
   for (const m of text.matchAll(URL_RE)) {
