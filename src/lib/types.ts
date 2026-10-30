@@ -99,6 +99,10 @@ export interface PlayerProfile {
   isNew?: boolean;
   /** 소속 클랜 (대표 게임 기준 1개) — 프로필 머리말에 "[BSB] Busan Barrier · 운영진" 으로 표시 */
   clan?: { clanId: string; tag: string; name: string; role: "LEADER" | "STAFF" | "MEMBER" };
+  /** 운영자가 본인 허락을 받고 대신 등록한 프로필 (lftall-api #126) — 계정이 없어 지원 · 클랜 가입 · 알림은 없어요. 아니면 빠짐 */
+  managed?: boolean;
+  /** managed 만: 운영자가 넣은 연락처 (디스코드 아이디 · 오픈채팅 링크 등). 로그인한 사람에게만 내려와요 (discord 와 같은 규칙) */
+  contact?: string;
 }
 
 export interface JobPosting {
@@ -200,6 +204,8 @@ export interface PlayerSummary {
   openToOffers: boolean;
   /** 프로필 사진 — 없으면 게임 로고 (lftall-api #92) */
   avatarUrl?: string;
+  /** 운영자가 대신 등록한 프로필 (lftall-api #126) — 화면엔 배지 없음 */
+  managed?: boolean;
 }
 
 /** 구단 프로필 (GET /api/orgs/{id}) */

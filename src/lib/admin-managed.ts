@@ -6,8 +6,10 @@
 //   POST /api/admin/managed-clans/{id}/recruits · GET · PATCH /api/admin/managed-recruits/{id}
 //   POST /api/admin/managed-recruits/{id}/close · DELETE /api/admin/managed-recruits/{id}
 //   POST /api/admin/managed-clans/{id}/handover { clanTag, memo } — 가입 · 승인된 클랜으로 옮겨요
+// 선수 (lftall-api #126): GET · POST /api/admin/managed-players · GET · PATCH · DELETE /api/admin/managed-players/{id}
+//   POST /api/admin/managed-players/{id}/handover { email, memo } — 그 선수 계정에 프로필을 붙여요 (playerId 그대로)
 // 시각은 ISO UTC → 화면에서 adminTime()
-import type { JobPostingDetail, OrgProfile } from "./types";
+import type { JobPostingDetail, OrgProfile, PlayerProfile } from "./types";
 import type { ClanProfile } from "./clans";
 import type { RecruitClanBrief, RecruitDetail } from "./clan-recruit";
 import { mockOrgProfile } from "./mock-org-profile";
@@ -146,6 +148,49 @@ export function managedClanBrief(c: ClanProfile): RecruitClanBrief {
 
 export const recruitStatusLabel = (s: ManagedRecruitStatus) =>
   s === "OPEN" ? "모집 중" : s === "DRAFT" ? "임시저장" : s === "CLOSED" ? "마감" : "숨김";
+
+/* ─────────── 선수 (lftall-api #126) ─────────── */
+
+/** GET /api/admin/managed-players 한 건 — 프로필(managed: true, contact 포함) + 허락 메모 + 만든 시각. 최근 만든 순 */
+export interface ManagedPlayer {
+  player: PlayerProfile;
+  permissionNote: string;
+  /** ISO UTC */
+  createdAt: string;
+}
+
+/** 대신 등록 칸 — 프로필 칸 밖에 따로 보내는 값. ageConfirmed 는 만들 때만 (서버가 필수로 봄) */
+export interface ManagedPlayerExtra {
+  /** 연락처 1개 — 디스코드 아이디 · 오픈채팅 링크 등 (200자, 비워도 됨) */
+  contact: string;
+  /** 허락받은 곳 · 날짜 (필수 500자, 관리자만 봄) */
+  permissionNote: string;
+  /** 만 14세 이상 확인 */
+  ageConfirmed: boolean;
+}
+
+/** POST /api/admin/managed-players/{id}/handover 응답 — playerId 는 그대로 (주소가 안 바뀜) */
+export interface PlayerHandedOver {
+  playerId: string;
+}
+
+/** 대신 등록 저장 에러 → 화면 문구 (없는 코드는 서버 message 그대로) */
+export const MANAGED_PLAYER_ERRORS: Record<string, string> = {
+  UNDER_14: "만 14세 미만은 대신 등록할 수 없어요. 태어난 해를 확인해 주세요.",
+  NICKNAME_TAKEN: "이미 가입한 회원이 쓰는 닉네임이에요. 다른 닉네임으로 바꿔 주세요.",
+};
+
+/** 선수 넘겨주기 에러 → 화면 문구 */
+export const PLAYER_HANDOVER_ERRORS: Record<string, string> = {
+  ACCOUNT_NOT_FOUND: "그 이메일로 가입한 회원이 없어요.",
+  NOT_PLAYER_ACCOUNT: "선수 계정에만 넘겨줄 수 있어요. 구단 계정이에요.",
+  ACCOUNT_NOT_ACTIVE: "정지 · 탈퇴 대기 중인 계정이라 넘겨줄 수 없어요.",
+  PROFILE_ALREADY_SAVED: "그 선수가 이미 자기 프로필을 저장했어요. 덮어쓰지 않으려면 대신 등록한 프로필을 삭제해 주세요.",
+  NICKNAME_TAKEN: "다른 회원이 이 닉네임을 쓰고 있어요. 대신 등록한 프로필의 닉네임을 바꾼 뒤 다시 넘겨주세요.",
+};
+
+/** 연락처가 링크인지 — 링크면 상세에서 새 창으로 열어요 */
+export const isContactLink = (s: string) => /^https?:\/\/\S+$/i.test(s.trim());
 
 /* ─────────── 목업 ─────────── */
 
@@ -318,3 +363,35 @@ export function mockManagedRecruit(id: string): ManagedRecruit | null {
   }
   return null;
 }
+
+/* ─────────── 목업 · 선수 ─────────── */
+
+/** 대신 등록한 선수 — 목업 선수 찾기 목록(mock-players.ts)의 pl-601 과 같은 사람 */
+export const mockManagedPlayers: ManagedPlayer[] = [
+  {
+    player: {
+      playerId: "pl-601",
+      nickname: "Saebyeok",
+      birthYear: 2003,
+      gameTitle: "발로란트",
+      roles: ["PLAYER"],
+      position: "척후대",
+      currentTier: "초월자",
+      tierDivision: "2",
+      picks: "소바 · 페이드 · 게코",
+      level: "AMATEUR",
+      region: "한국",
+      bio: "주말 오픈 대회 위주로 뛰는 척후대입니다. 정보 스킬로 팀 진입 타이밍을 잡는 걸 좋아합니다.",
+      teamHistory: [{ teamName: "Nova Esports", period: "2025.06 – 2026.08", role: "선수", note: "주말 대회 주전" }],
+      awards: [],
+      links: [],
+      openToOffers: true,
+      views: 57,
+      updatedAt: "2026-10-30T03:00:00Z",
+      managed: true,
+      contact: "https://open.kakao.com/o/saebyeok",
+    },
+    permissionNote: "2026-10-30 디스코드 DM 으로 본인 허락 (검색 노출 포함)",
+    createdAt: "2026-10-30T03:00:00Z",
+  },
+];
