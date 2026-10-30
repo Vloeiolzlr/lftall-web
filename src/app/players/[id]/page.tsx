@@ -3,6 +3,7 @@ import { PlayerProfileView, PlayerMatch, PlayerViewer } from "@/components/playe
 import { ApiError, USE_MOCK, players as playersApi } from "@/lib/api";
 import { mockPlayer, mockPlayerMatches } from "@/lib/mock-player";
 import { mockPlayers } from "@/lib/mock-players";
+import { mockManagedPlayers } from "@/lib/admin-managed";
 import { pickSimilarPlayers } from "@/lib/players";
 import { PlayerProfile, PlayerSummary } from "@/lib/types";
 import { joinDot, pageMeta, snippet } from "@/lib/seo";
@@ -13,7 +14,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const { id } = await params;
   if (id === "me") return { title: "내 프로필 · LFTALL", robots: { index: false } };
   // 화면 본문과 같은 요청이라 Next 가 한 번만 부릅니다 (조회수도 한 번)
-  const p = USE_MOCK ? mockPlayer : await playersApi.get(id).catch(() => null);
+  const p = USE_MOCK ? mockFor(id) : await playersApi.get(id).catch(() => null);
   if (!p) return { title: "선수 프로필 · LFTALL" };
   const isPlayer = (p.roles ?? ["PLAYER"]).includes("PLAYER");
   const role = isPlayer ? joinDot(p.position, p.currentTier && `${p.currentTier}${p.tierDivision ? ` ${p.tierDivision}` : ""}`) : p.staffPosition;
@@ -28,6 +29,11 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   });
 }
 
+/** 목업 — 대신 등록한 선수(/players/pl-601)면 그 프로필, 아니면 늘 같은 목업 선수 */
+function mockFor(id: string): PlayerProfile {
+  return mockManagedPlayers.find((m) => m.player.playerId === id)?.player ?? mockPlayer;
+}
+
 export default async function PlayerPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   let player: PlayerProfile;
@@ -37,8 +43,8 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
   let viewer: PlayerViewer | undefined;
 
   if (USE_MOCK) {
-    player = mockPlayer;
-    matches = mockPlayerMatches;
+    player = mockFor(id);
+    matches = player.managed ? [] : mockPlayerMatches;
   } else {
     // 지금 보는 사람: 내 프로필을 읽어 보고 판단 (401 = 비로그인, 404 = 선수 프로필 없는 계정 · 구단 등)
     const me = await playersApi.get("me").catch((e: unknown) => {

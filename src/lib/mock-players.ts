@@ -11,6 +11,8 @@ export const mockPlayers: PlayerSummary[] = [
   { playerId: "pl-412", nickname: "Baram", kind: "PLAYER", level: "PRO", gameTitle: "리그 오브 레전드", position: "정글", tier: "챌린저", region: "한국", career: "4년", picks: "비에고 · 자르반 4세 · 세주아니", openToOffers: true },
   { playerId: "pl-428", nickname: "Yeoul", kind: "PLAYER", level: "AMATEUR", gameTitle: "리그 오브 레전드", position: "미드", tier: "마스터", region: "한국", career: "1년", picks: "아리 · 아지르 · 오리아나", openToOffers: true },
   { playerId: "pl-436", nickname: "Solmae", kind: "PLAYER", level: "AMATEUR", gameTitle: "리그 오브 레전드", position: "서포터", tier: "다이아몬드", region: "한국", career: "2년", picks: "쓰레쉬 · 레오나 · 노틸러스", openToOffers: false },
+  // 운영자가 대신 등록한 선수 (lftall-api #126) — 목록엔 배지 없음, 상세는 admin-managed.ts › mockManagedPlayers
+  { playerId: "pl-601", nickname: "Saebyeok", kind: "PLAYER", level: "AMATEUR", gameTitle: "발로란트", position: "척후대", tier: "초월자", region: "한국", career: "1년", picks: "소바 · 페이드 · 게코", openToOffers: true, managed: true },
   { playerId: "st-021", nickname: "Gyeoul", kind: "STAFF", level: "PRO", gameTitle: "오버워치 2", position: "분석가", tier: "경력 3년", region: "한국", career: "3년", picks: "OWCS 밴픽 · 상대 조합 분석", openToOffers: true },
   { playerId: "st-034", nickname: "Doha", kind: "STAFF", level: "PRO", gameTitle: "발로란트", position: "코치", tier: "경력 5년", region: "한국", career: "5년", picks: "맵 컨트롤 · 신인 육성", openToOffers: true },
   { playerId: "st-047", nickname: "Han", kind: "STAFF", level: "AMATEUR", gameTitle: "리그 오브 레전드", position: "매니저", tier: "경력 1년", region: "한국", career: "1년", picks: "일정 · 숙소 · 대회 접수 운영", openToOffers: false },
