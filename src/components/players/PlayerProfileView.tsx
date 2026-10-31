@@ -14,6 +14,7 @@ import { ReportButton } from "@/components/ReportButton";
 import { EntityAvatar } from "@/components/EntityAvatar";
 import { ROLE_RANKED, tierText } from "@/lib/postings";
 import { LinkText } from "@/components/LinkText";
+import { isContactLink } from "@/lib/admin-managed";
 
 export interface PlayerMatch {
   postingId: string;
@@ -63,7 +64,9 @@ export function PlayerProfileView({
   // 목업은 데모 스위치로 바꿔 보고, 서버 모드는 viewer 그대로 (MEMBER = 데모의 "로그인 사용자")
   const [demoView, setDemoView] = useState<DemoView>(viewer ? (viewer === "MEMBER" ? "ORG" : viewer) : "ORG");
   const guest = demoView === "GUEST";
-  const selfView = demoView === "SELF";
+  // 운영자가 대신 등록한 프로필 (lftall-api #126) — 계정이 없어서 본인 화면이 없고, 디스코드 대신 운영자가 넣은 연락처 (배지 없음)
+  const managed = !!player.managed;
+  const selfView = demoView === "SELF" && !managed;
   const [openToOffers, setOpenToOffers] = useState(player.openToOffers);
   const [offersError, setOffersError] = useState<string | null>(null);
   // 본인 카드의 "영입 제안 받기" — 서버 모드는 PATCH /api/players/me/offers, 실패하면 되돌림
@@ -139,7 +142,7 @@ export function PlayerProfileView({
         <div className="mx-auto flex max-w-[1280px] flex-wrap items-center gap-3 px-4 py-2.5 sm:px-6">
           <span className="text-[13px] text-dim">데모 · 보는 사람</span>
           <div className="flex gap-1 rounded-control bg-surface-2 p-1">
-            {DEMO_VIEWS.map((o) => (
+            {DEMO_VIEWS.filter((o) => !managed || o.value !== "SELF").map((o) => (
               <button
                 key={o.value}
                 type="button"
@@ -418,7 +421,7 @@ export function PlayerProfileView({
                         <rect x="4" y="11" width="16" height="10" rx="2" />
                         <path d="M8 11V8a4 4 0 0 1 8 0v3" />
                       </svg>
-                      <span className="text-[15px] font-bold text-ink">디스코드 비공개</span>
+                      <span className="text-[15px] font-bold text-ink">{managed ? "연락처 비공개" : "디스코드 비공개"}</span>
                     </div>
                     <div className="text-sm leading-snug text-dim">
                       무단 수집을 막기 위해 비로그인 상태에서는 내려주지 않습니다. 구단이든 선수든 로그인하면
@@ -446,7 +449,30 @@ export function PlayerProfileView({
                     ? "아래 채널로 직접 연락하세요."
                     : "이 선수는 현재 제안 받기를 닫아둔 상태입니다."}
                 </p>
-                {openToOffers ? (
+                {openToOffers && managed ? (
+                  player.contact ? (
+                    isContactLink(player.contact) ? (
+                      <a
+                        href={player.contact}
+                        target="_blank"
+                        rel="noopener noreferrer nofollow"
+                        className="flex items-center gap-2.5 rounded-control bg-accent-fill px-3.5 py-3 text-accent-fill-ink transition-[filter] duration-200 ease-lfall hover:brightness-95"
+                      >
+                        <span className="min-w-0 flex-1 truncate text-[15px] font-bold">연락하러 가기</span>
+                        <span className="flex-none text-[13px]">↗</span>
+                      </a>
+                    ) : (
+                      <div className="rounded-control border border-hair px-3.5 py-3">
+                        <div className="text-[13px] text-dim">연락처</div>
+                        <div className="tabular mt-1 text-[15px] font-semibold text-ink [overflow-wrap:anywhere]">{player.contact}</div>
+                      </div>
+                    )
+                  ) : (
+                    <div className="rounded-control border border-hair bg-surface-2 p-3.5 text-[13px] leading-snug text-dim">
+                      등록된 연락처가 없어요. contact@lftall.com 으로 문의하면 전해 드려요.
+                    </div>
+                  )
+                ) : openToOffers ? (
                   <div className="grid gap-2.5">
                     <a
                       href="#"
