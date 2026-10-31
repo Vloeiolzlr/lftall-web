@@ -269,7 +269,7 @@ export function AuditBoard({ initial }: { initial: AuditEntry[] }) {
                     </div>
                   ))}
                   {e.link && (
-                    <Link href={`/admin/${e.link}`} className="mt-0.5 justify-self-start text-[13px] font-bold text-accent">
+                    <Link href={auditHref(e)} className="mt-0.5 justify-self-start text-[13px] font-bold text-accent">
                       {AUDIT_LINK_LABEL[e.link]} →
                     </Link>
                   )}
@@ -301,4 +301,12 @@ export function AuditBoard({ initial }: { initial: AuditEntry[] }) {
       <Toast text={toast} />
     </main>
   );
+}
+
+/** 처리 기록 바로가기 — 대신 올리기는 대상 이름으로 탭을 골라요 ("선수 · " → 선수 탭, "클랜 · " · "모집 글 · " → 클랜 탭) */
+function auditHref(e: AuditEntry) {
+  if (e.link !== "managed") return `/admin/${e.link}`;
+  if (e.target.startsWith("선수 · ")) return "/admin/managed?tab=players";
+  if (e.target.startsWith("클랜 · ") || e.target.startsWith("모집 글 · ")) return "/admin/managed?tab=clans";
+  return "/admin/managed";
 }

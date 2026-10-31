@@ -122,6 +122,7 @@
 - [x] 구글 검색에 에러 화면이 뜨던 것 (#95) — 검색 결과 lftall.com 제목이 「잠시 연결이 불안정해요」(`global-error.tsx`)로 저장됐던 것. `lib/error-page.ts` `useErrorPage(error)`: 에러 화면이 떠 있는 동안 `<meta name="robots" content="noindex">`(다시 시도로 살아나면 되돌림), 배포 직후 옛 JS 조각을 못 받은 `ChunkLoadError` 면 한 번 새로고침(30초 안 재발은 안 함, `sessionStorage` `lftall-chunk-reload`). `error.tsx` · `global-error.tsx` 가 사용, global-error 는 `<title>` · noindex 를 `<head>` 에 직접. 배포 뒤 구글 서치 콘솔에서 https://lftall.com/ 색인 다시 요청. 서버 변경 없음
 - [x] 4.5MB 넘는 이미지 업로드 실패 (#97) — 화면 · 서버는 10MB 인데 `/api` 가 Vercel 을 거쳐서 4.5MB 넘는 요청은 413(본문이 JSON 아님 → 「파일을 올리지 못했어요」). `lib/shrink-image.ts` `shrinkForUpload`: 4MB 넘는 PNG · JPG · WEBP 는 긴 변 3840 → 2560 → 1920 → 1280px · WEBP(못 만들면 JPG)로 4MB 아래가 될 때까지 줄임, 실패하면 원본. `uploadFile` 이 모든 업로드 전에 부름 → 그래도 4MB 넘으면 · 413 이 오면 「파일이 너무 커요…」(PDF 는 「PDF 는 4MB 까지…」). 구단 인증 자료 PDF 는 고를 때 4MB 검사 · 안내 문구 「이미지 10MB · PDF 4MB까지」. 서버 변경 없음
 - [x] 소개 없는 구단 페이지 500 (#99) — 소개(intro)가 빈 구단은 서버 응답에 `intro` 가 없는데 `LinkText` 가 `text.matchAll` 에서 터져 `/orgs/{id}` 화면 전체가 에러. `LinkText` 가 `null` · `undefined` 를 빈 글로 받음 → 소개 · 본문이 빈 선수 · 클랜 · 공고 화면도 함께 막힘. 서버 변경 없음
+- [x] 선수 대신 등록 (#101, 서버 lftall-api #126) — 대신 올리기 「선수」 탭(`?tab=players`, `ManagedPlayerBoard`): 대신 등록한 선수 목록(게임 · 포지션 · 티어 · 연락처 · 허락 메모) · 완전 삭제(복구 없음 확인 창) · 선수 계정 이메일로 넘겨주기(에러 5종 문구 `PLAYER_HANDOVER_ERRORS`, playerId 그대로). 등록 · 수정(`/admin/managed/players/new` · `/[id]/edit`)은 내 프로필 화면 `ProfileEditor` 를 대신 등록 모드(`managed`)로: 디스코드 대신 연락처 칸(200자), 허락 메모 필수, 만들 때 만 14세 이상 확인 체크, 사진은 관리자가 올림, `UNDER_14` · `NICKNAME_TAKEN` 문구(`MANAGED_PLAYER_ERRORS`). 선수 상세: 대신 등록이면 디스코드 자리에 연락처(https 면 「연락하러 가기」 새 창, 로그인한 사람만), 본인 화면 없음, 배지 없음. 개인정보처리방침 수집 항목 · 공개 범위 · 보관 기간 · 이용자 권리에 대신 등록, 시행일 `LEGAL_EFFECTIVE` 2026년 11월 7일(지원서 질문 변경도 같이 공지). 처리 기록 바로가기 대신 올리기는 대상으로 탭 고름(선수 · 클랜). 타입 `PlayerProfile.managed?` · `contact?`, `PlayerSummary.managed?`, `ManagedPlayer`. 목업 pl-601 (Saebyeok)
 
 ## 진행 중
 - (없음)
@@ -134,6 +135,6 @@
 - (없음)
 
 ## 마지막 작업
-- 날짜: 2026-10-27
-- 한 일: #99 소개 없는 구단 페이지 500 — LinkText 빈 값 처리, PROGRESS
-- 남은 것: 배포 뒤 https://lftall.com/orgs/01a17ca6-7c71-7ff9-9a5e-303faa8253c2 열리는지 확인
+- 날짜: 2026-10-30
+- 한 일: #101 선수 대신 등록 — 관리자 선수 탭 · 등록 · 수정 · 삭제 · 넘겨주기, 상세 연락처, 개인정보처리방침, PROGRESS
+- 남은 것: 배포한 날 서비스 공지에 개인정보처리방침 변경 안내(11월 7일 시행) 올리기

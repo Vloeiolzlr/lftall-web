@@ -28,14 +28,15 @@ const STATUS_TONE: Record<ManagedRecruitStatus, string> = {
   HIDDEN: "bg-danger-soft text-danger",
 };
 
-/** 대신 올리기 위쪽 탭 — 구단 · 클랜 */
-export function ManagedTabs({ active }: { active: "orgs" | "clans" }) {
+/** 대신 올리기 위쪽 탭 — 구단 · 클랜 · 선수 (lftall-api #126) */
+export function ManagedTabs({ active }: { active: "orgs" | "clans" | "players" }) {
   return (
-    <nav role="tablist" aria-label="대신 올리기 종류" className="flex gap-1.5">
+    <nav role="tablist" aria-label="대신 올리기 종류" className="flex flex-wrap gap-1.5">
       {(
         [
           ["orgs", "구단 · 공고", "/admin/managed"],
           ["clans", "클랜 · 모집 글", "/admin/managed?tab=clans"],
+          ["players", "선수", "/admin/managed?tab=players"],
         ] as const
       ).map(([k, label, href]) => (
         <Link

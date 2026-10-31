@@ -5,7 +5,8 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { GameTitle, PlayerProfile, PostingKind, PostingLevel } from "@/lib/types";
 import { readSession, saveSession } from "@/lib/session";
-import { ApiError, USE_MOCK, saveMemberProfile, saveMyProfile, uploadFile } from "@/lib/api";
+import { ApiError, USE_MOCK, saveManagedPlayer, saveMemberProfile, saveMyProfile, uploadFile } from "@/lib/api";
+import { MANAGED_PLAYER_ERRORS } from "@/lib/admin-managed";
 import { CAREERS, GAMES, POSITIONS, REGIONS, STAFF_POSITIONS, TIERS, TIER_DIVS, hasTierDiv, tierText, ROLE_RANKED } from "@/lib/postings";
 import { findErrorAnchor, smoothScrollToEl } from "@/lib/scroll";
 import { firstYoutubeThumb } from "@/lib/players";
@@ -52,6 +53,7 @@ export function ProfileEditor({
   player,
   returnTo,
   adminMemberId,
+  managed,
 }: {
   player: PlayerProfile;
   /** 공고에서 "프로필 완성하기"로 들어왔을 때 돌아갈 경로 (page.tsx 에서 검증해 넘깁니다) */
@@ -59,8 +61,12 @@ export function ProfileEditor({
   /** 관리자 모드 (lftall-api #100) — 회원 관리에서 이 회원의 프로필을 고칩니다.
    *  저장 전에 사유를 받고, 사진은 지우기만 (새로 올리기 없음), 저장하면 회원 관리로 돌아갑니다 */
   adminMemberId?: string;
+  /** 대신 등록 (lftall-api #126) — 계정 없는 선수 프로필을 관리자가 만들고 고칩니다 (id 가 없으면 새로 만들기).
+   *  디스코드 대신 연락처 칸, 허락 메모 필수, 만들 때 만 14세 이상 확인, 사진은 관리자가 올림, 저장하면 대신 올리기 선수 탭으로 */
+  managed?: { id?: string; contact: string; permissionNote: string };
 }) {
   const admin = !!adminMemberId;
+  const proxy = !!managed;
   const router = useRouter();
   const returnsToPosting = !!returnTo && returnTo.startsWith("/postings/");
   const [nickname, setNickname] = useState(player.nickname);
@@ -82,7 +88,7 @@ export function ProfileEditor({
   const [region, setRegion] = useState(player.region);
   const [bio, setBio] = useState(player.bio ?? "");
   // 관리자 모드는 회원 값을 그대로 보여 줍니다 (새 프로필 기본값 · 가입 계정 채우기 안 함)
-  const isNewProfile = !!player.isNew && !admin;
+  const isNewProfile = !!player.isNew && !admin && !proxy;
   // 새 프로필은 영입 제안 받기 켜짐으로 시작합니다 — 가입 목적이 제안을 받는 것이라서
   const [openToOffers, setOpenToOffers] = useState(isNewProfile ? true : player.openToOffers);
   const [discord, setDiscord] = useState(player.discord ?? "");
@@ -124,6 +130,11 @@ export function ProfileEditor({
   const [saved, setSaved] = useState(false);
   /** 관리자 모드 — 수정 사유 (처리 기록 · 회원 알림에 남음) */
   const [reason, setReason] = useState("");
+  /** 대신 등록 — 연락처 · 허락 메모 · 만 14세 이상 확인 (만들 때만), 저장 뒤 공개 프로필 주소 */
+  const [contact, setContact] = useState(managed?.contact ?? "");
+  const [permissionNote, setPermissionNote] = useState(managed?.permissionNote ?? "");
+  const [ageConfirmed, setAgeConfirmed] = useState(!!managed?.id);
+  const [savedId, setSavedId] = useState(player.playerId);
   const [preview, setPreview] = useState(false);
 
   const [history, setHistory] = useState<HistoryRow[]>(
@@ -207,7 +218,7 @@ export function ProfileEditor({
     { ok: filledHistory.length > 0, label: `소속 이력 (${filledHistory.length}팀)` },
     { ok: filledAwards.length > 0, label: `주요 성적 (${filledAwards.length}건)` },
     { ok: filledLinks.length > 0, label: "하이라이트 링크" },
-    { ok: !!(discord.trim() || email.trim()), label: "연락 채널" },
+    { ok: proxy ? !!contact.trim() : !!(discord.trim() || email.trim()), label: "연락 채널" },
   ];
   const done = checks.filter((c) => c.ok).length;
   const percent = Math.round((done / checks.length) * 100);
@@ -231,7 +242,7 @@ export function ProfileEditor({
     if (isStaffRole && staffPosition === "all") e.staffPosition = "스태프 직무를 선택하세요";
     if (region === "all") e.region = "지역을 선택하세요";
     // 서버 모드는 연락 채널이 연결된 디스코드뿐이라 막지 않고 안내만 합니다 (이메일 가입자도 저장할 수 있게)
-    if (USE_MOCK && openToOffers && !discord.trim() && !email.trim()) {
+    if (USE_MOCK && !proxy && openToOffers && !discord.trim() && !email.trim()) {
       e.contact = "제안을 받으려면 디스코드나 이메일 중 하나는 남겨주세요";
     }
     if (links.some((l) => l.url.trim() && !/^https?:\/\//i.test(l.url.trim()))) {
@@ -244,6 +255,14 @@ export function ProfileEditor({
     }
     if (admin && !reason.trim()) {
       setSaveError("수정 사유를 입력해 주세요 — 처리 기록과 회원 알림에 남아요");
+      return;
+    }
+    if (proxy && !permissionNote.trim()) {
+      setSaveError("허락 메모를 입력해 주세요 — 누가 · 언제 · 어디서 허락했는지");
+      return;
+    }
+    if (proxy && !ageConfirmed) {
+      setSaveError("만 14세 이상인지 확인하고 체크해 주세요 — 14세 미만은 대신 등록할 수 없어요");
       return;
     }
     setErrors(e);
@@ -280,7 +299,7 @@ export function ProfileEditor({
         region,
         bio: bio.trim(),
         openToOffers,
-        ...(USE_MOCK ? { discord: discord.trim(), email: email.trim() } : {}),
+        ...(USE_MOCK && !proxy ? { discord: discord.trim(), email: email.trim() } : {}),
         // 화면용 id 는 빼고 서버 필드 이름(teamHistory)으로 보냅니다
         teamHistory: filledHistory.map(({ id: _id, ...h }) => h),
         awards: filledAwards.map(({ id: _id, ...a }) => a),
@@ -289,7 +308,11 @@ export function ProfileEditor({
         avatarUrl,
         highlightThumbUrl,
       };
-      if (adminMemberId) {
+      if (managed) {
+        // 대신 등록: 같은 칸 + 연락처 · 허락 메모 (사진은 이 관리자가 방금 올린 파일)
+        const res = await saveManagedPlayer(token, patch, { contact, permissionNote, ageConfirmed }, managed.id);
+        setSavedId(res.player.playerId);
+      } else if (adminMemberId) {
         // 관리자 모드: 같은 칸을 관리자 주소로 (헤더 사진은 관리자 것이라 그대로)
         await saveMemberProfile(token, adminMemberId, { reason: reason.trim(), player: patch });
       } else {
@@ -299,7 +322,8 @@ export function ProfileEditor({
         if (s?.user) saveSession({ ...s, user: { ...s.user, avatarUrl: avatarUrl || undefined } });
       }
     } catch (err) {
-      setSaveError(err instanceof ApiError ? err.message : "저장하지 못했어요. 잠시 후 다시 시도해 주세요");
+      const code = proxy && err instanceof ApiError ? err.code ?? "" : "";
+      setSaveError(MANAGED_PLAYER_ERRORS[code] ?? (err instanceof ApiError ? err.message : "저장하지 못했어요. 잠시 후 다시 시도해 주세요"));
       return;
     } finally {
       setBusy(false);
@@ -308,6 +332,7 @@ export function ProfileEditor({
     // 공고에서 왔으면 저장 직후 그 공고로 돌려보냅니다 — 안내를 잠깐 보여준 뒤 이동
     if (returnTo) window.setTimeout(() => router.push(returnTo), 1200);
     if (admin) window.setTimeout(() => router.push("/admin/members"), 1200);
+    if (proxy) window.setTimeout(() => router.push("/admin/managed?tab=players"), 1200);
   }
 
   const previewTags = [
@@ -363,10 +388,12 @@ export function ProfileEditor({
         />
       <div className="relative mx-auto flex w-full max-w-[1280px] flex-wrap items-end gap-4 px-4 pb-7 pt-8 sm:px-6">
         <div>
-          <h1 className="text-[26px] font-extrabold tracking-tighter text-ink sm:text-[32px]">{admin ? "회원 프로필 수정" : "내 프로필"}</h1>
+          <h1 className="text-[26px] font-extrabold tracking-tighter text-ink sm:text-[32px]">{admin ? "회원 프로필 수정" : proxy ? (managed?.id ? "대신 등록한 선수 수정" : "선수 대신 등록") : "내 프로필"}</h1>
           <p className="mt-1.5 text-[15px] text-dim">
             {admin
               ? "관리자 모드 · 저장하면 처리 기록에 남고 회원에게 알림이 가요. 사진은 지우기만 할 수 있어요."
+              : proxy
+              ? "선수 본인에게 허락받은 경우만 · 만 14세 이상만. 저장하면 선수 찾기 · 검색에 일반 프로필처럼 보여요."
               : isNewProfile
               ? "게임·포지션·티어·지역을 채워 저장하면 선수 찾기에 노출되고 구단 제안을 받을 수 있어요."
               : "프로필이 곧 이력서입니다. 채운 항목이 많을수록 스카우트에게 더 자주 노출됩니다."}
@@ -1151,7 +1178,29 @@ export function ProfileEditor({
               }
             />
 
-            {!USE_MOCK && (
+            {proxy && (
+              // 대신 등록: 연결된 디스코드가 없어서 운영자가 연락처 1개를 넣어요 (로그인한 사람에게만 보임)
+              <div className="mt-4">
+                <label htmlFor="pe-contact" className="mb-1.5 block text-[15px] font-semibold text-ink">
+                  연락처
+                </label>
+                <input
+                  id="pe-contact"
+                  value={contact}
+                  maxLength={200}
+                  onChange={(e) => {
+                    setContact(e.target.value);
+                    touched();
+                  }}
+                  placeholder="예: 디스코드 haewol · https://open.kakao.com/o/..."
+                  className={`${inputBase} border-hair`}
+                />
+                <span className="mt-1.5 block text-[13px] text-dim">
+                  디스코드 아이디나 오픈채팅 링크 하나. 로그인한 사람에게만 보이고, https:// 로 시작하면 링크로 열려요.
+                </span>
+              </div>
+            )}
+            {!USE_MOCK && !proxy && (
               // 서버 모드: 디스코드는 계정에 연결된 아이디만 보여 줍니다 (프로필에서 직접 못 고침, 이메일 칸 없음)
               <div className="mt-4">
                 <div className="mb-1.5 block text-[15px] font-semibold text-ink">디스코드</div>
@@ -1165,7 +1214,7 @@ export function ProfileEditor({
                 </Link>
               </div>
             )}
-            {USE_MOCK && (
+            {USE_MOCK && !proxy && (
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               {([
                 { id: "pe-discord", label: "디스코드", value: discord, set: setDiscord, ph: "예: haewol#2041" },
@@ -1206,6 +1255,8 @@ export function ProfileEditor({
               <div className="text-[15px] font-bold text-accent">
                 {admin
                   ? "저장했어요 · 회원 관리로 돌아가는 중…"
+                  : proxy
+                  ? "저장했어요 · 대신 올리기로 돌아가는 중…"
                   : returnTo
                     ? returnsToPosting
                       ? "저장했어요 · 공고로 돌아가는 중…"
@@ -1214,7 +1265,7 @@ export function ProfileEditor({
               </div>
               <p className="mt-1.5 text-[13px] leading-relaxed text-accent">공개 프로필과 선수 찾기에 바로 반영돼요.</p>
               <Link
-                href={`/players/${player.playerId}`}
+                href={`/players/${savedId}`}
                 className="mt-3.5 inline-flex h-[38px] items-center rounded-control border border-accent px-3.5 text-[13px] font-semibold text-accent"
               >
                 공개 프로필 페이지로 이동 ↗
@@ -1245,6 +1296,45 @@ export function ProfileEditor({
                 className={`${inputBase} border-hair`}
               />
               <span className="mt-1.5 block text-[13px] text-dim">처리 기록과 회원 알림에 그대로 남아요.</span>
+            </section>
+          )}
+
+          {proxy && (
+            <section className="grid gap-4 rounded-card border border-hair bg-surface p-5 shadow-card sm:p-6 dark:shadow-card-dark">
+              <div>
+                <label htmlFor="pe-permission" className="mb-1.5 block text-[15px] font-semibold text-ink">
+                  허락 메모 <span className="text-danger">*</span>
+                </label>
+                <input
+                  id="pe-permission"
+                  value={permissionNote}
+                  maxLength={500}
+                  onChange={(e) => {
+                    setPermissionNote(e.target.value);
+                    setSaveError(null);
+                  }}
+                  placeholder="예: 2026-10-30 디스코드 DM 으로 본인 허락"
+                  className={`${inputBase} border-hair`}
+                />
+                <span className="mt-1.5 block text-[13px] text-dim">누가 · 언제 · 어디서 허락했는지. 관리자만 봐요.</span>
+              </div>
+              {!managed?.id && (
+                <label className="flex cursor-pointer items-start gap-2.5">
+                  <input
+                    type="checkbox"
+                    checked={ageConfirmed}
+                    onChange={(e) => {
+                      setAgeConfirmed(e.target.checked);
+                      setSaveError(null);
+                    }}
+                    className="mt-1 h-4 w-4 flex-none accent-[var(--accent-fill)]"
+                  />
+                  <span className="text-[15px] text-ink">
+                    만 14세 이상인 것을 확인했어요 <span className="text-danger">*</span>
+                    <span className="mt-0.5 block text-[13px] text-dim">14세 미만은 법정대리인 동의가 필요해서 대신 등록하지 않아요.</span>
+                  </span>
+                </label>
+              )}
             </section>
           )}
 
@@ -1367,7 +1457,7 @@ export function ProfileEditor({
           region={region}
           birthYear={birthYear}
           openToOffers={openToOffers}
-          discord={discord}
+          discord={proxy ? contact : discord}
           email={email}
           history={filledHistory}
           awards={filledAwards}
