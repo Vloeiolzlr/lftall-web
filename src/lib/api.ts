@@ -37,14 +37,18 @@ import {
   ManagedClanForm,
   ManagedExtra,
   ManagedOrg,
+  ManagedPlayer,
+  ManagedPlayerExtra,
   ManagedPosting,
   ManagedRecruit,
   ManagedRecruitExtra,
   mockManagedClanProfile,
   mockManagedClans,
   mockManagedOrgs,
+  mockManagedPlayers,
   mockManagedPosting,
   mockManagedRecruit,
+  PlayerHandedOver,
 } from "./admin-managed";
 
 /** 서버 주소 — 목업인지 판단 + 서버 화면에서 직접 부를 때. 브라우저 요청에는 안 붙여요(프록시가 넘겨줌) */
@@ -816,6 +820,69 @@ export async function handoverManagedClan(token: string | null, id: string, body
     return { clanId: "c1", moved: m?.recruits.length ?? 0, closed: 0 };
   }
   return request<ClanHandedOver>(`/api/admin/managed-clans/${id}/handover`, { method: "POST", token, body: JSON.stringify(body) });
+}
+
+/* ─────────── 대신 올리기 · 선수 (lftall-api #126) ─────────── */
+
+/** GET /api/admin/managed-players — 대신 등록한 선수 전부 (최근 만든 순, 숨김 포함) */
+export async function getManagedPlayers(token: string | null): Promise<ManagedPlayer[]> {
+  if (USE_MOCK) return structuredClone(mockManagedPlayers);
+  return request<ManagedPlayer[]>("/api/admin/managed-players", { token });
+}
+
+/** GET /api/admin/managed-players/{id} — 수정 화면 초기값. 회원 프로필이면 404 */
+export async function getManagedPlayer(token: string | null, id: string): Promise<ManagedPlayer> {
+  if (USE_MOCK) {
+    const m = mockManagedPlayers.find((x) => x.player.playerId === id);
+    if (!m) throw new ApiError(404, "찾을 수 없습니다", "NOT_FOUND");
+    return structuredClone(m);
+  }
+  return request<ManagedPlayer>(`/api/admin/managed-players/${id}`, { token });
+}
+
+/** 만들기 POST /api/admin/managed-players · 수정 PATCH /api/admin/managed-players/{id}
+ *  본문 = 내 프로필 저장과 같은 키 + contact · permissionNote (+ 만들 때 ageConfirmed). 사진은 이 관리자가 올린 파일만
+ *  에러: 400 UNDER_14 · 409 NICKNAME_TAKEN · 400 VALIDATION_FAILED (문구는 MANAGED_PLAYER_ERRORS) */
+export async function saveManagedPlayer(
+  token: string | null,
+  profile: Record<string, unknown>,
+  extra: ManagedPlayerExtra,
+  playerId?: string
+): Promise<ManagedPlayer> {
+  const body = {
+    ...profile,
+    contact: extra.contact.trim() || null,
+    permissionNote: extra.permissionNote.trim(),
+    ...(playerId ? {} : { ageConfirmed: extra.ageConfirmed }),
+  };
+  if (USE_MOCK) {
+    await new Promise((r) => setTimeout(r, 500));
+    const base = mockManagedPlayers[0].player;
+    return {
+      player: { ...base, ...(body as Partial<PlayerProfile>), playerId: playerId ?? `pl-m${Date.now()}`, contact: extra.contact.trim() || undefined },
+      permissionNote: extra.permissionNote.trim(),
+      createdAt: new Date().toISOString(),
+    };
+  }
+  return playerId
+    ? request<ManagedPlayer>(`/api/admin/managed-players/${playerId}`, { method: "PATCH", token, body: JSON.stringify(body) })
+    : request<ManagedPlayer>("/api/admin/managed-players", { method: "POST", token, body: JSON.stringify(body) });
+}
+
+/** DELETE /api/admin/managed-players/{id} — 완전 삭제 (되돌릴 수 없음, 본인이 요청했을 때) */
+export async function deleteManagedPlayer(token: string | null, id: string): Promise<void> {
+  if (USE_MOCK) return;
+  await request<void>(`/api/admin/managed-players/${id}`, { method: "DELETE", token });
+}
+
+/** POST /api/admin/managed-players/{id}/handover { email, memo } — 그 선수 계정에 이 프로필을 붙여요 (가입 때 생긴 빈 프로필은 지움)
+ *  에러: 404 ACCOUNT_NOT_FOUND · 409 NOT_PLAYER_ACCOUNT · ACCOUNT_NOT_ACTIVE · PROFILE_ALREADY_SAVED · NICKNAME_TAKEN (문구는 PLAYER_HANDOVER_ERRORS) */
+export async function handoverManagedPlayer(token: string | null, id: string, body: { email: string; memo: string }): Promise<PlayerHandedOver> {
+  if (USE_MOCK) {
+    await new Promise((r) => setTimeout(r, 400));
+    return { playerId: id };
+  }
+  return request<PlayerHandedOver>(`/api/admin/managed-players/${id}/handover`, { method: "POST", token, body: JSON.stringify(body) });
 }
 
 /* ─────────── 배너 관리 ─────────── */
