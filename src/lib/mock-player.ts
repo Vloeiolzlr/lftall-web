@@ -10,7 +10,6 @@ export const mockPlayer: PlayerProfile = {
   gameTitle: "오버워치 2",
   roles: ["PLAYER", "STAFF"],
   position: "탱커",
-  subPositions: "메인탱커 · 오프탱 겸용",
   currentTier: "그랜드마스터",
   tierDivision: "4",
   subTiers: [{ position: "딜러", tier: "마스터", division: "2" }],
