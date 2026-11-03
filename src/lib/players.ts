@@ -75,6 +75,17 @@ export function hasActivePlayerFilters(f: PlayerFilters) {
   );
 }
 
+/** 가능 포지션 "감시자 · 전략가" → ["감시자", "전략가"] (lftall-api #128). 쉼표 · 가운뎃점 모두 나눕니다 */
+export function splitSubPositions(s?: string | null): string[] {
+  return (s ?? "").split(/[·,]/).map((x) => x.trim()).filter(Boolean);
+}
+
+/** 화면 표시 — "감시자 (전략가 · 척후대 가능)". 가능 포지션이 없으면 주 포지션만 */
+export function positionWithSubs(position: string, subPositions?: string | null): string {
+  const subs = splitSubPositions(subPositions).filter((x) => x !== position);
+  return subs.length ? `${position} (${subs.join(" · ")} 가능)` : position;
+}
+
 /** skip 에 담긴 축만 제외하고 같은 조건을 적용합니다 — 탭 건수가 클릭 결과와 항상 일치하게 만드는 장치입니다. */
 export function matchesPlayerExcept(f: PlayerFilters, skip: (keyof PlayerFilters)[] = []) {
   const q = f.query.trim().toLowerCase();
@@ -82,7 +93,8 @@ export function matchesPlayerExcept(f: PlayerFilters, skip: (keyof PlayerFilters
   return (p: PlayerSummary) =>
     (!on("kind") || p.kind === f.kind) &&
     (!on("game") || f.game === "all" || p.gameTitle === f.game) &&
-    (!on("position") || f.position === "all" || p.position === f.position) &&
+    // 가능 포지션도 잡습니다 — 감시자 + 전략가 가능인 선수는 "전략가" 필터에도 나와요 (#103)
+    (!on("position") || f.position === "all" || p.position === f.position || splitSubPositions(p.subPositions).includes(f.position)) &&
     (!on("tier") || f.tier === "all" || p.tier === f.tier) &&
     (!on("region") || f.region === "all" || p.region === f.region) &&
     (!on("levels") || f.levels.length === 0 || f.levels.includes(p.level)) &&
