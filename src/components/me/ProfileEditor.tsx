@@ -9,7 +9,7 @@ import { ApiError, USE_MOCK, saveManagedPlayer, saveMemberProfile, saveMyProfile
 import { MANAGED_PLAYER_ERRORS } from "@/lib/admin-managed";
 import { CAREERS, GAMES, POSITIONS, REGIONS, STAFF_POSITIONS, TIERS, TIER_DIVS, hasTierDiv, tierText, ROLE_RANKED } from "@/lib/postings";
 import { findErrorAnchor, smoothScrollToEl } from "@/lib/scroll";
-import { firstYoutubeThumb } from "@/lib/players";
+import { firstYoutubeThumb, splitSubPositions } from "@/lib/players";
 import { Select } from "@/components/ui/Select";
 import { Toggle } from "@/components/ui/Toggle";
 import { ProfilePreviewModal } from "./ProfilePreviewModal";
@@ -74,6 +74,10 @@ export function ProfileEditor({
   const [level, setLevel] = useState<PostingLevel>(player.level);
   const [game, setGame] = useState<"all" | GameTitle>(player.gameTitle);
   const [position, setPosition] = useState(player.position);
+  // 가능 포지션 — 발로란트 · 롤만 (오버워치는 아래 "다른 포지션 티어"). 서버에는 " · " 로 이어서 보냅니다 (#103)
+  const [subPositions, setSubPositions] = useState<string[]>(() =>
+    splitSubPositions(player.subPositions).filter((p) => p !== player.position)
+  );
   const [tier, setTier] = useState(player.currentTier);
   const [tierDiv, setTierDiv] = useState(player.tierDivision ?? "all");
   // 다른 포지션 티어 { 포지션: { tier, div } } — "all" 은 안 함
@@ -189,6 +193,11 @@ export function ProfileEditor({
   const tiers = game === "all" ? [] : TIERS[game];
   const roleRanked = game !== "all" && ROLE_RANKED.includes(game);
 
+  function toggleSubPosition(p: string) {
+    setSubPositions((prev) => (prev.includes(p) ? prev.filter((x) => x !== p) : [...prev, p]));
+    touched();
+  }
+
   // 자유롭게 해제 가능 — 하나도 없으면 저장 단계에서 막습니다.
   function toggleRole(r: PostingKind) {
     setRoles((prev) => (prev.includes(r) ? prev.filter((x) => x !== r) : [...prev, r]));
@@ -289,6 +298,12 @@ export function ProfileEditor({
         position: isPlayerRole ? position : undefined,
         currentTier: isPlayerRole ? tier : undefined,
         tierDivision: isPlayerRole && tierDiv !== "all" ? tierDiv : undefined,
+        // 가능 포지션: 화면 순서대로 " · " 로 이어서, 다 끄면 null (오버워치는 안 씀 → null)
+        subPositions: isPlayerRole
+          ? !roleRanked && subPositions.length
+            ? positions.filter((p) => p !== position && subPositions.includes(p)).join(" · ")
+            : null
+          : undefined,
         subTiers: Object.entries(subTiers)
           .filter(([, v]) => v.tier !== "all")
           .map(([p, v]) => ({ position: p, tier: v.tier, division: v.div !== "all" ? v.div : undefined })),
@@ -601,6 +616,7 @@ export function ProfileEditor({
                 onChange={(v) => {
                   setGame(v as "all" | GameTitle);
                   setPosition("all");
+                  setSubPositions([]);
                   setTier("all");
                   setTierDiv("all");
                   setSubTiers({});
@@ -621,6 +637,8 @@ export function ProfileEditor({
                 onLockedClick={() => setWarnGame(true)}
                 onChange={(v) => {
                   setPosition(v);
+                  // 주 포지션이 된 건 가능 포지션에서 뺍니다
+                  setSubPositions((x) => x.filter((p) => p !== v));
                   setErrors((x) => ({ ...x, position: undefined }));
                   touched();
                 }}
@@ -680,6 +698,36 @@ export function ProfileEditor({
                 options={[{ value: "all", label: "지역 선택" }, ...REGIONS.map((r) => ({ value: r, label: r }))]}
               />
             </div>
+
+            {isPlayerRole && !roleRanked && position !== "all" && (
+              <div className="mt-5 border-t border-hair pt-4">
+                <div className="mb-2.5 flex flex-wrap items-baseline gap-2">
+                  <span className="text-[15px] font-semibold text-ink">가능 포지션</span>
+                  <span className="text-[13px] text-dim">선택 · 주 포지션 말고도 뛸 수 있는 포지션. 선수 찾기 · 맞는 공고에 같이 잡혀요</span>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {positions
+                    .filter((p) => p !== position)
+                    .map((p) => {
+                      const on = subPositions.includes(p);
+                      return (
+                        <button
+                          key={p}
+                          type="button"
+                          aria-pressed={on}
+                          onClick={() => toggleSubPosition(p)}
+                          className={`inline-flex h-10 items-center gap-1.5 rounded-control border px-3.5 text-[15px] font-semibold transition-[border-color,background-color,color] duration-200 ease-lfall ${
+                            on ? "border-accent-fill bg-accent-soft text-accent" : "border-hair bg-bg text-ink hover:border-accent-fill"
+                          }`}
+                        >
+                          {on && <span aria-hidden>✓</span>}
+                          {p}
+                        </button>
+                      );
+                    })}
+                </div>
+              </div>
+            )}
 
             {isPlayerRole && roleRanked && position !== "all" && (
               <div className="mt-5 border-t border-hair pt-4">
@@ -1446,6 +1494,7 @@ export function ProfileEditor({
           level={level}
           game={game}
           position={position}
+          subPositions={roleRanked ? [] : positions.filter((p) => p !== position && subPositions.includes(p))}
           tier={tierText(game, tier, tierDiv) || "all"}
           subTiers={
             roleRanked

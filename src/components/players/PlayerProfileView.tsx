@@ -7,7 +7,7 @@ import { players as playersApi } from "@/lib/api";
 import { readSession } from "@/lib/session";
 import { glow } from "@/lib/home";
 import { PageEntrance } from "@/components/PageEntrance";
-import { EMPTY_PLAYER_FILTERS, firstYoutubeThumb, playerQueryString } from "@/lib/players";
+import { EMPTY_PLAYER_FILTERS, firstYoutubeThumb, playerQueryString, positionWithSubs } from "@/lib/players";
 import { localDay } from "@/components/ui/DatePicker";
 import { Toggle } from "@/components/ui/Toggle";
 import { ReportButton } from "@/components/ReportButton";
@@ -112,7 +112,8 @@ export function PlayerProfileView({
     { label: "활동 지역", value: player.region },
     ...(isPlayer
       ? [
-          { label: "포지션", value: player.subPositions ?? player.position },
+          // 가능 포지션까지 — "감시자 (전략가 · 척후대 가능)" (#103)
+          { label: "포지션", value: positionWithSubs(player.position, player.subPositions) },
           { label: "현재 티어", value: tierText(player.gameTitle, player.currentTier, player.tierDivision) },
           ...(player.subTiers ?? []).map((x) => ({ label: `${x.position} 티어`, value: tierText(player.gameTitle, x.tier, x.division) })),
         ]
@@ -608,7 +609,7 @@ export function PlayerProfileView({
                           )}
                         </div>
                         <div className="mt-0.5 truncate text-[13px] text-dim">
-                          {p.kind === "STAFF" ? `${p.position} · ${p.career} 경력` : `${p.position} · ${p.tier}`}
+                          {p.kind === "STAFF" ? `${p.position} · ${p.career} 경력` : `${positionWithSubs(p.position, p.subPositions)} · ${p.tier}`}
                         </div>
                       </div>
                     </div>

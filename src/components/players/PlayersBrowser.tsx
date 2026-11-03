@@ -11,6 +11,7 @@ import {
   hasActivePlayerFilters,
   matchesPlayerExcept,
   playerSearchParams,
+  positionWithSubs,
 } from "@/lib/players";
 import { Select } from "@/components/ui/Select";
 import { glow } from "@/lib/home";
@@ -318,7 +319,7 @@ export function PlayersBrowser({
                     )}
                   </div>
                   <div className="mt-0.5 truncate text-[15px] text-dim">
-                    {p.kind === "STAFF" ? `${p.position} · ${p.career} 경력` : `${p.position} · ${p.tier}`}
+                    {p.kind === "STAFF" ? `${p.position} · ${p.career} 경력` : `${positionWithSubs(p.position, p.subPositions)} · ${p.tier}`}
                   </div>
                 </div>
               </div>

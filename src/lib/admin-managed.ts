@@ -376,6 +376,7 @@ export const mockManagedPlayers: ManagedPlayer[] = [
       gameTitle: "발로란트",
       roles: ["PLAYER"],
       position: "척후대",
+      subPositions: "감시자",
       currentTier: "초월자",
       tierDivision: "2",
       picks: "소바 · 페이드 · 게코",

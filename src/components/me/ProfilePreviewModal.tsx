@@ -19,6 +19,7 @@ export function ProfilePreviewModal({
   level,
   game,
   position,
+  subPositions = [],
   tier,
   subTiers = [],
   region,
@@ -42,6 +43,8 @@ export function ProfilePreviewModal({
   level: PostingLevel;
   game: string;
   position: string;
+  /** 가능 포지션 (발로란트 · 롤) — 태그에 "감시자 (전략가 가능)" 로 붙여요 */
+  subPositions?: string[];
   /** 단계까지 붙은 표시용 티어 (예: "그랜드마스터 4") */
   tier: string;
   /** 다른 포지션 티어 (오버워치) */
@@ -60,7 +63,10 @@ export function ProfilePreviewModal({
     { label: game === "all" ? "게임 미정" : game, tone: "soft" as const },
     ...(roles.includes("PLAYER")
       ? [
-          { label: position === "all" ? "포지션 미정" : position, tone: "plain" as const },
+          {
+            label: position === "all" ? "포지션 미정" : subPositions.length ? `${position} (${subPositions.join(" · ")} 가능)` : position,
+            tone: "plain" as const,
+          },
           { label: tier === "all" ? "티어 미정" : tier, tone: "plain" as const },
         ]
       : []),

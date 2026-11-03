@@ -65,7 +65,7 @@ export interface PlayerProfile {
   /** 선수로 뛰다 코치를 맡는 경우가 있어 중복 선택입니다 (기본 ["PLAYER"]) */
   roles?: PostingKind[];
   position: string;
-  /** 겸용 포지션 표기 (예: "메인탱커 · 오프탱 겸용") */
+  /** 가능 포지션 — 발로란트 · 롤만 (예: "전략가 · 척후대"). " · " 로 이어진 글자, 주 포지션은 빠져 있어요. 없으면 빠짐 (lftall-api #128) */
   subPositions?: string;
   /** 주 포지션 티어 이름 (예: "그랜드마스터") */
   currentTier: string;
@@ -195,6 +195,8 @@ export interface PlayerSummary {
   gameTitle: GameTitle;
   /** kind 가 STAFF 면 직무(감독·코치…) */
   position: string;
+  /** 가능 포지션 "전략가 · 척후대" — 선수 줄만, 없으면 빠짐 (lftall-api #128) */
+  subPositions?: string;
   /** kind 가 STAFF 면 경력 표기("경력 3년") */
   tier: string;
   region: string;
