@@ -5,6 +5,7 @@ import { CAREERS, GAMES, STAFF_POSITIONS } from "@/lib/postings";
 import { toIso } from "@/components/ui/DatePicker";
 import { toDrafts } from "@/lib/apply-questions";
 import { PostingForm, PostingFormValues } from "./PostingForm";
+import type { PreviewOrg } from "@/lib/posting-preview";
 
 /** 상세 응답의 sections[] 를 폼 블록으로 되돌립니다 */
 function toBlocks(sections: PostingSection[] | undefined): PostingFormValues["blocks"] | null {
@@ -64,6 +65,7 @@ export function PostingEditor({ posting, managed }: { posting: JobPosting | JobP
       postingId={posting.postingId}
       orgName={posting.org.name}
       orgGames={"gameTitles" in posting.org ? posting.org.gameTitles : undefined}
+      org={posting.org}
       initialStatus={posting.status === "CLOSED" ? "CLOSED" : "OPEN"}
       initial={toFormValues(posting)}
       managed={
@@ -76,13 +78,14 @@ export function PostingEditor({ posting, managed }: { posting: JobPosting | JobP
 }
 
 /** "복제해서 새 공고" — 내 공고 내용을 채운 등록 폼. 제목 뒤에 (복사), 마감일은 3주 뒤로 새로 잡습니다 */
-export function PostingCopyForm({ posting, orgName, orgGames }: { posting: JobPosting | JobPostingDetail; orgName: string; orgGames?: string[] }) {
+export function PostingCopyForm({ posting, orgName, orgGames, org }: { posting: JobPosting | JobPostingDetail; orgName: string; orgGames?: string[]; org?: PreviewOrg }) {
   const base = toFormValues(posting);
   return (
     <PostingForm
       mode="create"
       orgName={orgName}
       orgGames={orgGames}
+      org={org}
       initial={{
         ...base,
         title: `${base.title} (복사)`,

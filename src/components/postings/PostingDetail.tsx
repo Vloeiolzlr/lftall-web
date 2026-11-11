@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { cancelMyApplication, discordConnectUrl, getMyApplication, MyApplication, setPostingClosed } from "@/lib/api";
 import { readSession } from "@/lib/session";
 import { JobPosting, JobPostingDetail } from "@/lib/types";
-import { dayOf, ddayLabel, EMPTY_FILTERS, postingPositions, toQueryString } from "@/lib/postings";
+import { dayOf, ddayLabel, EMPTY_FILTERS, postingPositions, TIERS, toQueryString } from "@/lib/postings";
 import { glow } from "@/lib/home";
 import { PageEntrance } from "@/components/PageEntrance";
 import { Badge } from "@/components/ui/Badge";
@@ -53,11 +53,36 @@ const DEMO_VIEWS: { value: DemoView; label: string; note: string }[] = [
 
 const ddayTone = { urgent: "danger", closed: "neutral", neutral: "neutral" } as const;
 
+/** 지원자 시점 미리보기에서 고를 수 있는 보는 사람 */
+type PreviewView = "PLAYER" | "GUEST";
+const PREVIEW_VIEWS: { value: PreviewView; label: string; note: string }[] = [
+  { value: "PLAYER", label: "선수", note: "예시 선수로 보여요. 지원 창을 열어 봐도 실제로 보내지지 않아요." },
+  { value: "GUEST", label: "비로그인", note: "로그인하지 않은 사람에게 이렇게 보여요. 구단 연락처는 가려져요." },
+];
+
+/** 미리보기용 예시 선수 — 공고의 게임 · 첫 포지션 · 요구 티어에 맞춰 조건이 다 맞는 모습 */
+function previewApplicant(posting: JobPostingDetail): Applicant {
+  const tiers = (TIERS as Record<string, string[] | undefined>)[posting.gameTitle] ?? [];
+  return {
+    playerId: "preview",
+    nickname: "예시 선수",
+    gameTitle: posting.gameTitle,
+    position: postingPositions(posting)[0] ?? posting.position,
+    currentTier: posting.requiredTier ?? tiers[Math.floor(tiers.length / 2)] ?? "",
+    region: posting.region,
+    level: posting.level,
+    discord: "example_player",
+    email: "player@example.com",
+    discordLinked: true,
+  };
+}
+
 export function PostingDetail({
   posting,
   similar = [],
   isOwner: initialOwner = false,
   viewer,
+  previewOnly,
 }: {
   posting: JobPostingDetail;
   /** 같은 게임·포지션의 다른 구단 공고 (page.tsx 에서 pickSimilar 로 고름) */
@@ -66,11 +91,16 @@ export function PostingDetail({
   isOwner?: boolean;
   /** 서버 모드에서 판정한 보는 사람 — 있으면 데모 스위치를 숨기고 이 값으로 고정합니다 */
   viewer?: PostingViewer;
+  /** 작성 폼의 「지원자 화면 미리보기」 창 — 처음부터 미리보기로 열고, 띠의 닫기 버튼이 onClose 를 불러요 */
+  previewOnly?: { onClose: () => void };
 }) {
   // 데모 스위치 — 목업에서만 씁니다. 서버 모드는 viewer 로 고정
   const [demoView, setDemoView] = useState<DemoView>(viewer?.view ?? (initialOwner ? "ORG" : "PLAYER"));
-  const applicant = viewer?.applicant ?? DEMO_APPLICANT;
-  const ownerView = demoView === "ORG";
+  // 지원자 시점 미리보기 — 구단이 자기 공고를 선수 · 비로그인 화면으로 봐요 (서버로는 아무것도 보내지 않아요)
+  const [preview, setPreview] = useState<PreviewView | null>(previewOnly ? "PLAYER" : null);
+  const shownView: DemoView = preview ?? demoView;
+  const applicant = preview ? previewApplicant(posting) : viewer?.applicant ?? DEMO_APPLICANT;
+  const ownerView = shownView === "ORG";
   const [closed, setClosed] = useState(posting.status === "CLOSED");
   const [applyOpen, setApplyOpen] = useState(false);
   const [discordLinked, setDiscordLinked] = useState(viewer ? !!viewer.applicant?.discordLinked : true);
@@ -84,6 +114,8 @@ export function PostingDetail({
       .then((a) => a && setApplied(a))
       .catch(() => {});
   }, [demoView, posting.postingId]);
+  // 미리보기에선 "지원 완료" 를 보이지 않아요
+  const myApplied = preview ? null : applied;
   const say = (t: string) => {
     setToast(t);
     window.setTimeout(() => setToast((cur) => (cur === t ? null : cur)), 1800);
@@ -123,7 +155,7 @@ export function PostingDetail({
   return (
     <>
       {/* 데모용 뷰 스위치 — 목업에서만 보입니다 */}
-      {!viewer && (
+      {!viewer && !preview && (
       <div className="border-b border-hair bg-surface">
         <div className="mx-auto flex max-w-[1280px] flex-wrap items-center gap-3 px-4 py-2.5 sm:px-6">
           <span className="text-[13px] text-dim">데모 · 보는 사람</span>
@@ -176,6 +208,37 @@ export function PostingDetail({
           )}
         </div>
       </div>
+      )}
+
+      {/* 지원자 시점 미리보기 띠 — 선수 · 비로그인 전환, 돌아가기 */}
+      {preview && (
+        <div className="border-b border-accent-fill bg-accent-soft">
+          <div className="mx-auto flex max-w-[1280px] flex-wrap items-center gap-2.5 px-4 py-2.5 sm:px-6">
+            <span className="text-[13px] font-bold text-accent">지원자 시점 미리보기</span>
+            <div className="flex gap-1 rounded-control bg-bg p-1">
+              {PREVIEW_VIEWS.map((o) => (
+                <button
+                  key={o.value}
+                  type="button"
+                  onClick={() => setPreview(o.value)}
+                  className={`h-[30px] whitespace-nowrap rounded-control px-3 text-[13px] font-semibold transition-colors duration-200 ease-lfall ${
+                    preview === o.value ? "bg-accent-fill text-accent-fill-ink" : "text-dim"
+                  }`}
+                >
+                  {o.label}
+                </button>
+              ))}
+            </div>
+            <span className="text-[13px] text-ink">{PREVIEW_VIEWS.find((o) => o.value === preview)?.note}</span>
+            <button
+              type="button"
+              onClick={() => (previewOnly ? previewOnly.onClose() : setPreview(null))}
+              className="ml-auto inline-flex h-[30px] items-center rounded-control border border-accent-fill bg-bg px-3 text-[13px] font-bold text-accent"
+            >
+              {previewOnly ? "닫고 계속 쓰기" : "내 공고 화면으로"}
+            </button>
+          </div>
+        </div>
       )}
 
       {/* 상단 띠 · 사이드 카드가 들어올 때 차례로 등장합니다 */}
@@ -254,7 +317,7 @@ export function PostingDetail({
                 {dday.label}
               </Badge>
               <span className="tabular text-[13px] text-dim">{dayOf(posting.createdAt)} 등록</span>
-              {demoView === "PLAYER" && applied && (
+              {shownView === "PLAYER" && myApplied && (
                 <span
                   className="inline-flex items-center gap-1.5 rounded-badge bg-accent-soft px-2.5 py-1 text-[13px] font-bold text-accent"
                   style={{ animation: "lf-fade-a .3s cubic-bezier(0.4,0,0.2,1) both" }}
@@ -365,13 +428,13 @@ export function PostingDetail({
               <ApplyCard
                 postingId={posting.postingId}
                 postingTitle={posting.title}
-                viewer={demoView as Exclude<DemoView, "ORG">}
+                viewer={shownView as Exclude<DemoView, "ORG">}
                 closed={closed || dday.tone === "closed"}
-                missingFields={demoView === "PLAYER_INCOMPLETE" ? viewer?.missingFields ?? ["포지션", "현재 티어"] : []}
+                missingFields={shownView === "PLAYER_INCOMPLETE" ? viewer?.missingFields ?? ["포지션", "현재 티어"] : []}
                 discord={org.discord}
                 email={org.email}
                 onApply={() => setApplyOpen(true)}
-                applied={applied && { ...applied, appliedAt: dayOf(applied.appliedAt) }}
+                applied={myApplied && { ...myApplied, appliedAt: dayOf(myApplied.appliedAt) }}
                 orgName={org.name}
                 applicantContact={{ email: applicant.email, discord: applicant.discord, discordLinked }}
                 onCancel={async () => {
@@ -423,6 +486,16 @@ export function PostingDetail({
                   >
                     복제해서 새 공고
                   </Link>
+                  <Button
+                    variant="ghost"
+                    onClick={() => {
+                      setPreview("PLAYER");
+                      window.scrollTo({ top: 0, behavior: "smooth" });
+                    }}
+                    className="h-10 justify-start"
+                  >
+                    지원자 시점으로 보기
+                  </Button>
                 </div>
                 <p className="mt-3.5 text-[13px] leading-snug text-dim">
                   지원이 오면 사이트 알림과 디스코드 DM으로 알려드려요. 합격 · 불합격은 지원자 목록에서 정해요.
@@ -486,7 +559,7 @@ export function PostingDetail({
                 구단 페이지 보기
               </Link>
             </section>
-            {!ownerView && <ReportButton kind="공고" targetId={posting.postingId} targetLabel={posting.title} />}
+            {!ownerView && !preview && <ReportButton kind="공고" targetId={posting.postingId} targetLabel={posting.title} />}
           </aside>
         </div>
 
@@ -561,7 +634,7 @@ export function PostingDetail({
               onClick={() => document.getElementById("apply")?.scrollIntoView({ behavior: "smooth", block: "start" })}
               className="inline-flex h-11 flex-none items-center rounded-control bg-accent-fill px-5 text-[15px] font-bold text-accent-fill-ink"
             >
-              {demoView === "PLAYER" && applied ? "지원 내역 보기" : external && !(closed || dday.tone === "closed") ? "지원하러 가기" : closed || dday.tone === "closed" ? "마감 안내 보기" : "지원하기"}
+              {shownView === "PLAYER" && myApplied ? "지원 내역 보기" : external && !(closed || dday.tone === "closed") ? "지원하러 가기" : closed || dday.tone === "closed" ? "마감 안내 보기" : "지원하기"}
             </button>
           </div>
         </div>
@@ -570,7 +643,8 @@ export function PostingDetail({
       {applyOpen && (
         <ApplyDialog
           posting={posting}
-          applicant={{ ...applicant, discordLinked }}
+          applicant={{ ...applicant, discordLinked: preview ? true : discordLinked }}
+          preview={!!preview}
           onClose={() => setApplyOpen(false)}
           onApplied={(res) => {
             setApplyOpen(false);

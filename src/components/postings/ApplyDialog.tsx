@@ -23,6 +23,7 @@ export function ApplyDialog({
   onClose,
   onApplied,
   onLinkDiscord,
+  preview = false,
 }: {
   /** questions = 구단이 만든 지원서 질문 (없으면 메시지만) */
   posting: JobPosting & { org: { name: string }; questions?: ApplyQuestion[] };
@@ -31,10 +32,13 @@ export function ApplyDialog({
   /** 성공 시 — 3단계에서 카드가 "지원 완료"로 바뀝니다 */
   onApplied: (res: { applicationId: string; appliedAt: string; message: string }) => void;
   onLinkDiscord: () => void;
+  /** 구단의 지원자 시점 미리보기 — 입력 확인까지만 하고 서버로 보내지 않아요 */
+  preview?: boolean;
 }) {
   const [msg, setMsg] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [previewDone, setPreviewDone] = useState(false);
   const questions = posting.questions ?? [];
   const [answers, setAnswers] = useState<Record<string, AnswerDraft>>({});
   const [answerErr, setAnswerErr] = useState<Record<string, string>>({});
@@ -88,6 +92,11 @@ export function ApplyDialog({
         el?.scrollIntoView({ block: "center", behavior: "smooth" });
         return;
       }
+    }
+    // 미리보기는 여기서 멈춰요 — 지원은 서버로 가지 않아요
+    if (preview) {
+      setPreviewDone(true);
+      return;
     }
     setSending(true);
     setError(null);
@@ -245,6 +254,7 @@ export function ApplyDialog({
               }}
               errors={answerErr}
               onBusy={setUploading}
+              preview={preview}
             />
           )}
 
@@ -325,6 +335,12 @@ export function ApplyDialog({
             </label>
           )}
 
+          {previewDone && (
+            <p role="status" className="rounded-control bg-accent-soft px-3.5 py-2.5 text-[13px] font-semibold text-accent">
+              미리보기라 실제로 보내지 않았어요. 선수가 여기서 지원하기를 누르면 구단에 지원이 도착해요.
+            </p>
+          )}
+
           {error && (
             <p role="alert" className="rounded-control bg-danger-soft px-3.5 py-2.5 text-[13px] font-semibold text-danger">
               {error}
@@ -334,7 +350,7 @@ export function ApplyDialog({
 
         <div className="flex flex-wrap items-center gap-2.5 rounded-b-card border-t border-hair bg-surface px-4 py-4 sm:px-6">
           <span className="min-w-0 basis-full text-[13px] leading-normal text-dim sm:flex-1 sm:basis-auto">
-            지원하면 {posting.org.name}에 디스코드 DM으로 알림이 갑니다.
+            {preview ? "미리보기 · 지원하기를 눌러도 보내지지 않아요" : `지원하면 ${posting.org.name}에 디스코드 DM으로 알림이 갑니다.`}
           </span>
           <button
             type="button"
