@@ -68,6 +68,7 @@ export function ApplyQuestionsForm({
   onChange,
   errors,
   onBusy,
+  preview = false,
 }: {
   questions: ApplyQuestion[];
   value: Record<string, AnswerDraft>;
@@ -75,6 +76,8 @@ export function ApplyQuestionsForm({
   errors: Record<string, string>;
   /** 파일 올리는 중이면 true — 그동안 지원 버튼을 막아요 */
   onBusy: (busy: boolean) => void;
+  /** 구단의 지원자 시점 미리보기 — 사진을 서버에 올리지 않고 브라우저 안에서만 보여 줘요 */
+  preview?: boolean;
 }) {
   const [uploading, setUploading] = useState<string | null>(null);
   const [uploadError, setUploadError] = useState<Record<string, string>>({});
@@ -91,8 +94,9 @@ export function ApplyQuestionsForm({
     const added: { url: string; preview: string }[] = [];
     try {
       for (const f of picked) {
-        const url = await uploadFile(readSession()?.accessToken ?? null, f, "APPLY_FILE");
-        added.push({ url, preview: URL.createObjectURL(f) });
+        const local = URL.createObjectURL(f);
+        const url = preview ? local : await uploadFile(readSession()?.accessToken ?? null, f, "APPLY_FILE");
+        added.push({ url, preview: local });
       }
     } catch (e) {
       setUploadError((x) => ({ ...x, [q.id]: e instanceof ApiError ? e.message : "파일을 올리지 못했어요" }));
