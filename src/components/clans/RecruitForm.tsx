@@ -1,5 +1,8 @@
 "use client";
 
+import { isRichEmpty, richLength } from "@/lib/rich-text";
+import { RichText } from "@/components/RichText";
+import { RichTextEditor } from "@/components/RichTextEditor";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { DragEvent, useEffect, useRef, useState } from "react";
@@ -497,22 +500,24 @@ export function RecruitForm({
                 {imgError && <p className="mt-1.5 text-[13px] font-semibold text-danger">{imgError}</p>}
               </div>
 
-              <label className="block">
+              {/* 글 편집기 (#111) — 1000자는 보이는 글자. 툴바 버튼이 있어 label 대신 div */}
+              <div>
                 <span className="mb-1.5 flex items-baseline">
                   <span className={label}>클랜 소개</span>
-                  <span className="tabular ml-auto text-[13px] text-dim">{body.length} / 1000</span>
+                  <span className="tabular ml-auto text-[13px] text-dim">{richLength(body)} / 1000</span>
                 </span>
-                <textarea
+                <RichTextEditor
                   value={body}
-                  onChange={(e) => {
-                    setBody(e.target.value.slice(0, 1000));
+                  onChange={(html) => {
+                    setBody(html);
                     setDone(null);
                   }}
-                  rows={6}
+                  maxLength={1000}
+                  showCount={false}
+                  minHeight={160}
                   placeholder="어떤 클랜인지, 내전 분위기, 목표, 바라는 클랜원 등을 적어 주세요."
-                  className={`${field} block resize-y border-hair py-3 leading-[1.7]`}
                 />
-              </label>
+              </div>
 
               <div>
                 <span className={`${label} mb-2 block`}>마감</span>
@@ -661,9 +666,11 @@ export function RecruitForm({
                   </div>
                 ))}
               </dl>
-              <p className={`whitespace-pre-line text-[15px] leading-[1.7] [overflow-wrap:anywhere] ${body.trim() ? "text-ink" : "text-dim"}`}>
-                {body.trim() || "클랜 소개를 쓰면 여기에 보여요."}
-              </p>
+              {isRichEmpty(body) ? (
+                <p className="text-[15px] leading-[1.7] text-dim">클랜 소개를 쓰면 여기에 보여요.</p>
+              ) : (
+                <RichText text={body} className="text-[15px] leading-[1.7] text-ink" />
+              )}
               <span className="inline-flex h-11 items-center justify-self-start rounded-control bg-accent-fill px-5 text-[15px] font-extrabold text-accent-fill-ink">
                 {managed ? "가입하러 가기 ↗" : "가입 신청"}
               </span>

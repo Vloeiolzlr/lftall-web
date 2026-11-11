@@ -1,6 +1,7 @@
 "use client";
 
-import { isRichEmpty } from "@/lib/rich-text";
+import { RichTextEditor } from "@/components/RichTextEditor";
+import { isRichEmpty, richLength } from "@/lib/rich-text";
 import { RichText } from "@/components/RichText";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -387,14 +388,14 @@ export function OrgOnboardingForm({
     ? [
         { ok: nameOk, label: "구단명 입력" },
         { ok: basicsOk, label: "주 종목 · 활동 지역 선택" },
-        { ok: intro.trim().length >= 30, label: "구단 소개 30자 이상 (선택)" },
+        { ok: richLength(intro) >= 30, label: "구단 소개 30자 이상 (선택)" },
         { ok: links.some((l) => l.url.trim()), label: "팀 공개 채널 (X · 디스코드 등)" },
       ]
     : [
         { ok: nameOk, label: "구단명 입력" },
         { ok: basicsOk, label: "주 종목 · 활동 지역 선택" },
         { ok: contactOk, label: "문의 채널 1개 이상" },
-        { ok: intro.trim().length >= 30, label: "구단 소개 30자 이상 (선택)" },
+        { ok: richLength(intro) >= 30, label: "구단 소개 30자 이상 (선택)" },
         { ok: verified || pending || verify !== "LATER", label: isEdit ? "구단 인증" : "인증 신청 (선택)" },
       ];
 
@@ -573,19 +574,19 @@ export function OrgOnboardingForm({
                   <label htmlFor="oo-intro" className="text-[15px] font-semibold text-ink">
                     구단 소개
                   </label>
-                  <span className="tabular ml-auto text-[13px] text-dim">{intro.length} / 300</span>
+                  <span className="tabular ml-auto text-[13px] text-dim">{richLength(intro)} / 300</span>
                 </div>
-                <textarea
+                {/* 글 편집기 (#111) — 300자는 보이는 글자 */}
+                <RichTextEditor
                   id="oo-intro"
-                  rows={4}
                   value={intro}
-                  maxLength={300}
-                  onChange={(e) => {
-                    setIntro(e.target.value);
+                  onChange={(html) => {
+                    setIntro(html);
                     touched();
                   }}
+                  maxLength={300}
+                  showCount={false}
                   placeholder="어떤 팀인지, 어떤 리그에서 활동하는지 적어주세요."
-                  className="w-full resize-y rounded-control border border-hair bg-bg px-3 py-2.5 text-[15px] leading-[1.7] text-ink"
                 />
               </div>
 
