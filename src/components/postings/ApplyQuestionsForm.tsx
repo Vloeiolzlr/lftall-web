@@ -1,5 +1,6 @@
 "use client";
 
+import { RichText } from "@/components/RichText";
 import { useState } from "react";
 import { ApiError, ApplyAnswerInput, uploadFile } from "@/lib/api";
 import { PHONE_NUMBER } from "@/lib/apply-questions";
@@ -123,7 +124,7 @@ export function ApplyQuestionsForm({
                 {q.title}
                 {q.required && <span className="ml-1 text-danger">*</span>}
               </label>
-              {q.help && <p className="mt-0.5 text-[13px] leading-snug text-dim">{q.help}</p>}
+              {q.help && <RichText text={q.help} className="mt-0.5 text-[13px] leading-snug text-dim" />}
 
               <div className="mt-2.5">
                 {q.type === "SHORT" && (
