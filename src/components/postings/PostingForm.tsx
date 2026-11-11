@@ -16,6 +16,8 @@ import { Toggle } from "@/components/ui/Toggle";
 import { findErrorAnchor, smoothScrollToEl } from "@/lib/scroll";
 import { QuestionDraft, questionErrors, sameQuestions, toPayload } from "@/lib/apply-questions";
 import { QuestionsEditor } from "./QuestionsEditor";
+import { PostingDetail } from "./PostingDetail";
+import { PreviewOrg, toPreviewPosting } from "@/lib/posting-preview";
 
 type BlockKind = "text" | "list" | "image";
 
@@ -97,10 +99,13 @@ export function PostingForm({
   initialStatus = "OPEN",
   managed,
   orgGames,
+  org,
 }: {
   orgName?: string;
   /** 구단 종목 (#105) — 게임 목록을 이 종목들로만 보여줘요. 비었거나 없으면 전부 */
   orgGames?: string[];
+  /** 「지원자 화면 미리보기」 창에 쓸 구단 정보 (#113) — 로고 · 인증 배지 · 지역. 없으면 이름만 */
+  org?: PreviewOrg;
   mode?: "create" | "edit";
   /** 수정 모드의 초기값 — 저장 기준선이 되기도 합니다 */
   initial?: PostingFormValues;
@@ -154,6 +159,17 @@ export function PostingForm({
   const [deleted, setDeleted] = useState(false);
   const [busy, setBusy] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  // 지원자 화면 미리보기 창 (#113) — 지금 쓴 내용으로 공고 상세를 선수 시점에서 봐요
+  const [previewOpen, setPreviewOpen] = useState(false);
+  useEffect(() => {
+    if (!previewOpen) return;
+    // 창이 열린 동안 뒤 폼 스크롤을 막습니다
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [previewOpen]);
   const router = useRouter();
   const token = () => readSession()?.accessToken ?? null;
   const errText = (e: unknown) => (e instanceof ApiError ? e.message : "저장하지 못했어요. 잠시 후 다시 시도해 주세요");
@@ -1031,6 +1047,15 @@ export function PostingForm({
               임시 저장
             </button>
           )}
+          {!managed && (
+            <button
+              type="button"
+              onClick={() => setPreviewOpen(true)}
+              className="inline-flex h-[46px] items-center rounded-control border border-hair px-5 text-[15px] font-semibold text-ink transition-[border-color,background-color] duration-200 ease-lfall hover:border-accent-fill hover:bg-surface-2"
+            >
+              지원자 화면 미리보기
+            </button>
+          )}
           <Link href={managed ? backHref : isEdit ? "/me/org" : "/postings"} className="ml-auto text-[13px] font-semibold text-dim">
             {managed ? "대신 올리기로" : isEdit ? "구단 관리로" : "취소"}
           </Link>
@@ -1106,6 +1131,25 @@ export function PostingForm({
           </div>
         </div>
       </aside>
+
+      {/* 지원자 화면 미리보기 (#113) — 화면을 덮는 창. 안의 링크는 눌러도 이동하지 않아요 (쓰던 내용을 잃지 않게) */}
+      {previewOpen && (
+        <div
+          role="dialog"
+          aria-modal
+          aria-label="지원자 화면 미리보기"
+          className="fixed inset-0 z-[60] overflow-y-auto bg-bg"
+          onClickCapture={(e) => {
+            if ((e.target as HTMLElement).closest("a")) e.preventDefault();
+          }}
+        >
+          <PostingDetail
+            posting={toPreviewPosting(current, { orgName, org, postingId })}
+            viewer={{ view: "ORG" }}
+            previewOnly={{ onClose: () => setPreviewOpen(false) }}
+          />
+        </div>
+      )}
     </div>
   );
 }
