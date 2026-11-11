@@ -107,7 +107,8 @@ export function PostingDetail({
       label: posting.kind === "STAFF" ? "요구 경력" : "요구 티어",
       value: posting.requiredTier ?? "무관",
     },
-    { label: "고용형태", value: posting.employmentType },
+    // "기타" 는 직접 쓴 내용으로 (lftall-api #132)
+    { label: "고용형태", value: posting.employmentType === "기타" && posting.employmentDetail ? posting.employmentDetail : posting.employmentType },
     { label: "지역", value: posting.region },
     { label: "마감", value: posting.deadline ?? "상시모집" },
   ];
@@ -275,7 +276,7 @@ export function PostingDetail({
                 {specs.map((s) => (
                   <div key={s.label} className="flex items-baseline gap-3 border-b border-hair py-3">
                     <dt className="w-20 flex-none text-[13px] text-dim sm:w-24">{s.label}</dt>
-                    <dd className="m-0 text-[15px] font-semibold text-ink">{s.value}</dd>
+                    <dd className="m-0 min-w-0 whitespace-pre-line break-words text-[15px] font-semibold text-ink">{s.value}</dd>
                   </div>
                 ))}
               </dl>

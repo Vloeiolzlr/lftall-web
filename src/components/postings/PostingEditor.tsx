@@ -39,6 +39,7 @@ export function toFormValues(posting: JobPosting | JobPostingDetail): PostingFor
     tier: isStaff ? "all" : tierText.replace(/\s*이상$/, "") || "all",
     career,
     employmentType: posting.employmentType,
+    employmentDetail: posting.employmentDetail ?? "",
     region: posting.region,
     deadline: posting.deadline ?? "",
     always: !posting.deadline,
