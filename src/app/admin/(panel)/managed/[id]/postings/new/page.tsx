@@ -24,7 +24,7 @@ export default async function AdminManagedPostingNewPage({ params }: { params: P
       <p className="mb-6 mt-1.5 text-[15px] leading-relaxed text-dim">
         팀이 올린 원문 내용 그대로 옮겨 주세요. 공고에 &quot;운영자 등록&quot; 배지와 &quot;지원하러 가기&quot; 버튼이 붙어요.
       </p>
-      <PostingForm orgName={found.org.name} managed={{ orgId: id, extra: EMPTY_MANAGED_EXTRA }} />
+      <PostingForm orgName={found.org.name} orgGames={found.org.gameTitles ?? [found.org.gameTitle]} managed={{ orgId: id, extra: EMPTY_MANAGED_EXTRA }} />
     </main>
   );
 }

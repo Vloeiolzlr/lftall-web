@@ -80,7 +80,8 @@ export function ManagedClanForm({ initial = EMPTY_MANAGED_CLAN, clanId }: { init
         clanId
       );
       setSaved(true);
-      if (!clanId) setTimeout(() => router.push("/admin/managed?tab=clans"), 700);
+      // 만들기 · 수정 모두 저장 뒤 대신 올리기 클랜 탭으로 (#105)
+      setTimeout(() => router.push("/admin/managed?tab=clans"), clanId ? 1200 : 700);
     } catch (err) {
       const code = err instanceof ApiError ? err.code ?? "" : "";
       const msg = err instanceof ApiError ? err.message : "저장하지 못했어요. 잠시 후 다시 시도해 주세요";
@@ -204,7 +205,7 @@ export function ManagedClanForm({ initial = EMPTY_MANAGED_CLAN, clanId }: { init
       )}
       {saved && !saveError && (
         <section role="status" className="rounded-card border border-accent-fill bg-accent-soft px-5 py-4 text-[15px] font-extrabold text-accent">
-          {clanId ? "저장했어요 · 클랜 페이지에 바로 반영돼요" : "클랜을 만들었어요 · 대신 올리기로 이동해요"}
+          {clanId ? "저장했어요 · 대신 올리기로 돌아가는 중…" : "클랜을 만들었어요 · 대신 올리기로 이동해요"}
         </section>
       )}
 

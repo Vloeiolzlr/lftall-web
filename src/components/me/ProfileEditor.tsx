@@ -346,6 +346,8 @@ export function ProfileEditor({
     setSaved(true);
     // 공고에서 왔으면 저장 직후 그 공고로 돌려보냅니다 — 안내를 잠깐 보여준 뒤 이동
     if (returnTo) window.setTimeout(() => router.push(returnTo), 1200);
+    // 내 프로필 수정은 저장 뒤 내 공개 프로필로 (#105)
+    else if (!admin && !proxy) window.setTimeout(() => router.push("/players/me"), 1200);
     if (admin) window.setTimeout(() => router.push("/admin/members"), 1200);
     if (proxy) window.setTimeout(() => router.push("/admin/managed?tab=players"), 1200);
   }
@@ -1309,7 +1311,7 @@ export function ProfileEditor({
                     ? returnsToPosting
                       ? "저장했어요 · 공고로 돌아가는 중…"
                       : "저장했어요 · 돌아가는 중…"
-                    : "프로필을 저장했어요"}
+                    : "저장했어요 · 내 프로필로 돌아가는 중…"}
               </div>
               <p className="mt-1.5 text-[13px] leading-relaxed text-accent">공개 프로필과 선수 찾기에 바로 반영돼요.</p>
               <Link

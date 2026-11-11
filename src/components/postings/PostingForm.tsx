@@ -94,8 +94,11 @@ export function PostingForm({
   postingId,
   initialStatus = "OPEN",
   managed,
+  orgGames,
 }: {
   orgName?: string;
+  /** 구단 종목 (#105) — 게임 목록을 이 종목들로만 보여줘요. 비었거나 없으면 전부 */
+  orgGames?: string[];
   mode?: "create" | "edit";
   /** 수정 모드의 초기값 — 저장 기준선이 되기도 합니다 */
   initial?: PostingFormValues;
@@ -109,10 +112,16 @@ export function PostingForm({
   const [extra, setExtra] = useState<ManagedExtra>(() => managed?.extra ?? { externalApplyUrl: "", sourceUrl: "", permissionNote: "" });
   const [savedExtra, setSavedExtra] = useState<ManagedExtra>(extra);
   const backHref = managed ? "/admin/managed" : "/me/org";
+  // 게임 목록 = 구단 종목만 (#105). 수정 중인 공고 게임이 구단 종목에서 빠졌어도 그 게임은 남겨 둬요
+  const ownGames = GAMES.filter((g) => orgGames?.includes(g));
+  const gameOptions: GameTitle[] = ownGames.length > 0 ? ownGames : [...GAMES];
   const base: PostingFormValues = initial ?? {
     ...DEFAULTS,
+    // 종목이 하나뿐인 구단은 처음부터 그 게임으로
+    game: gameOptions.length === 1 ? gameOptions[0] : "all",
     deadline: toIso(new Date(Date.now() + 21 * 86400000)),
   };
+  if (base.game !== "all" && !gameOptions.includes(base.game)) gameOptions.push(base.game);
 
   const [title, setTitle] = useState(base.title);
   const [level, setLevel] = useState<PostingLevel>(base.level);
@@ -304,6 +313,13 @@ export function PostingForm({
       if (isEdit) setSavedExtra(extra);
       setReady(true);
       if (!isEdit) router.push(managed ? "/admin/managed" : `/postings/${id}`);
+      else {
+        // 수정은 "저장됐어요" 를 잠깐 보여 준 뒤 공고 상세(대신 올린 공고는 관리 목록)로 돌아가요 (#105)
+        window.setTimeout(() => {
+          router.push(managed ? "/admin/managed" : `/postings/${postingId}`);
+          router.refresh();
+        }, 1200);
+      }
     } catch (e) {
       setSaveError(errText(e));
     } finally {
@@ -537,7 +553,7 @@ export function PostingForm({
                   setErrors((x) => ({ ...x, game: undefined }));
                   touched();
                 }}
-                options={[{ value: "all", label: "게임 선택" }, ...GAMES.map((g) => ({ value: g, label: g }))]}
+                options={[{ value: "all", label: "게임 선택" }, ...gameOptions.map((g) => ({ value: g, label: g }))]}
               />
               <Select
                 tall
@@ -978,7 +994,7 @@ export function PostingForm({
             <div className="text-[15px] font-bold text-accent">
               {deleted ? "공고를 삭제했어요" : isEdit ? "변경사항을 저장했어요" : "공고를 등록했어요"}
             </div>
-            <p className="mt-1 text-[13px] text-accent">{deleted ? "구단 관리로 이동해요." : isEdit ? "공고 상세에 바로 반영돼요." : managed ? "대신 올리기로 이동해요." : "공고 상세로 이동해요."}</p>
+            <p className="mt-1 text-[13px] text-accent">{deleted ? "구단 관리로 이동해요." : isEdit ? (managed ? "대신 올리기로 돌아가요." : "공고 상세로 돌아가요.") : managed ? "대신 올리기로 이동해요." : "공고 상세로 이동해요."}</p>
           </section>
         )}
 

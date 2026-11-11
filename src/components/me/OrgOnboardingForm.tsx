@@ -353,6 +353,12 @@ export function OrgOnboardingForm({
       if (!isEdit) {
         router.push("/me/org");
         router.refresh();
+      } else {
+        // 수정은 "저장됐어요" 를 잠깐 보여 준 뒤 구단 관리로 돌아가요 (#105)
+        window.setTimeout(() => {
+          router.push("/me/org");
+          router.refresh();
+        }, 1200);
       }
     } catch (e) {
       if (e instanceof ApiError && e.code === "VERIFICATION_PENDING") setStatus("PENDING");
@@ -865,7 +871,7 @@ export function OrgOnboardingForm({
                 : sentVerify ? "구단을 등록하고 인증을 신청했어요" : "구단을 등록했어요"}
             </div>
             <p className="mt-1 text-[13px] text-accent">
-              {isEdit || managed ? "구단 페이지에 바로 반영돼요." : !sentVerify ? "구단 관리로 이동해요." : "심사 결과는 등록한 이메일로 알려드려요. 구단 관리로 이동해요."}
+              {managed ? "구단 페이지에 바로 반영돼요." : isEdit ? "구단 관리로 돌아가요." : !sentVerify ? "구단 관리로 이동해요." : "심사 결과는 등록한 이메일로 알려드려요. 구단 관리로 이동해요."}
             </p>
           </section>
         )}
