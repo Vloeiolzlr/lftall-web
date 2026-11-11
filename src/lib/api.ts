@@ -260,6 +260,8 @@ export interface PostingDto {
   positions?: string[];
   requiredTier?: string;
   employmentType: string;
+  /** 고용 형태 "기타" 의 직접 입력 내용 (lftall-api #132) */
+  employmentDetail?: string;
   level: PostingLevel;
   region: string;
   description: string;

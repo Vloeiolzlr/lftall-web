@@ -6,7 +6,7 @@ import { EmploymentType, JobPostingDetail } from "@/lib/types";
 // 구글은 근무 국가가 꼭 있어야 해서 지역이 "한국" 인 모집 중 공고만 내보냅니다 (아시아 · 북미 · 유럽은 나라를 알 수 없음).
 // 연락처(디스코드 · 이메일)는 넣지 않아요.
 
-const EMPLOYMENT: Record<EmploymentType, string> = { 정규: "FULL_TIME", 계약: "CONTRACTOR", 트라이아웃: "OTHER" };
+const EMPLOYMENT: Record<EmploymentType, string> = { 정규: "FULL_TIME", 계약: "CONTRACTOR", 트라이아웃: "OTHER", 기타: "OTHER" };
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
