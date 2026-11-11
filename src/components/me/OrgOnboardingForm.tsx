@@ -1,5 +1,7 @@
 "use client";
 
+import { isRichEmpty } from "@/lib/rich-text";
+import { RichText } from "@/components/RichText";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -957,9 +959,12 @@ export function OrgOnboardingForm({
                   </span>
                 )}
               </div>
-              <div className="mt-1.5 text-[13px] leading-relaxed text-dim">
-                {intro.trim() || "구단 소개가 여기에 표시됩니다."}
-              </div>
+              {/* 공개 프로필과 같이 서식 · 줄바꿈 그대로 (#111) */}
+              {isRichEmpty(intro) ? (
+                <div className="mt-1.5 text-[13px] leading-relaxed text-dim">구단 소개가 여기에 표시됩니다.</div>
+              ) : (
+                <RichText text={intro} className="mt-1.5 text-[13px] leading-relaxed text-dim" />
+              )}
             </div>
           </div>
           <div className="mt-3.5 flex flex-wrap gap-1.5">
