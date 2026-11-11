@@ -39,6 +39,7 @@ export function toFormValues(posting: JobPosting | JobPostingDetail): PostingFor
     tier: isStaff ? "all" : tierText.replace(/\s*이상$/, "") || "all",
     career,
     employmentType: posting.employmentType,
+    employmentDetail: posting.employmentDetail ?? "",
     region: posting.region,
     deadline: posting.deadline ?? "",
     always: !posting.deadline,
@@ -62,6 +63,7 @@ export function PostingEditor({ posting, managed }: { posting: JobPosting | JobP
       mode="edit"
       postingId={posting.postingId}
       orgName={posting.org.name}
+      orgGames={"gameTitles" in posting.org ? posting.org.gameTitles : undefined}
       initialStatus={posting.status === "CLOSED" ? "CLOSED" : "OPEN"}
       initial={toFormValues(posting)}
       managed={
@@ -74,12 +76,13 @@ export function PostingEditor({ posting, managed }: { posting: JobPosting | JobP
 }
 
 /** "복제해서 새 공고" — 내 공고 내용을 채운 등록 폼. 제목 뒤에 (복사), 마감일은 3주 뒤로 새로 잡습니다 */
-export function PostingCopyForm({ posting, orgName }: { posting: JobPosting | JobPostingDetail; orgName: string }) {
+export function PostingCopyForm({ posting, orgName, orgGames }: { posting: JobPosting | JobPostingDetail; orgName: string; orgGames?: string[] }) {
   const base = toFormValues(posting);
   return (
     <PostingForm
       mode="create"
       orgName={orgName}
+      orgGames={orgGames}
       initial={{
         ...base,
         title: `${base.title} (복사)`,

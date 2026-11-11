@@ -25,13 +25,13 @@ async function prepare(): Promise<{ notOrg: true } | { notOrg: false; initial?: 
   const org = await orgs.me("");
   // 활동 지역은 등록할 때 꼭 넣는 값 — 있으면 이미 등록을 마친 구단
   if (org.region !== "") redirect("/me/org");
-  const first = org.gameTitles[0] as GameTitle | undefined;
   return {
     notOrg: false,
     initial: {
       name: org.name,
       level: "PRO",
-      game: first && GAMES.includes(first) ? first : "all",
+      // 가입할 때 고른 종목 전부 (#105)
+      games: (org.gameTitles as GameTitle[]).filter((g) => GAMES.includes(g)),
       league: "TIER1",
       region: "all",
       founded: "",

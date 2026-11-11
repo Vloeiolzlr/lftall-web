@@ -62,7 +62,10 @@ export function toOrgFormValues(o: OrgProfile): OrgFormValues {
   return {
     name: o.name,
     level: o.level,
-    game: (GAMES.includes(o.gameTitle) ? o.gameTitle : "all") as "all" | GameTitle,
+    // 종목 전부 (#105) — 예전 응답은 gameTitle 하나만
+    games: ((o.gameTitles?.length ? o.gameTitles : [o.gameTitle]) as GameTitle[])
+      .filter((g) => GAMES.includes(g))
+      .sort((a, b) => GAMES.indexOf(a) - GAMES.indexOf(b)),
     // 예전 데이터(실제 리그 이름)는 프로 → 1부, 아마추어 → 아마추어로 맞춥니다
     league: (["TIER1", "TIER2", "AMATEUR"].includes(o.league) ? o.league : o.level === "PRO" ? "TIER1" : "AMATEUR") as OrgTier,
     region: o.region || "all",

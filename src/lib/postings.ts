@@ -39,7 +39,8 @@ export const CAREERS = ["무관", "1년 이상", "3년 이상", "프로팀 경�
 
 // 지역 — 구단 · 클랜과 같은 4개 권역 (실서비스 값: KR · ASIA · NA · EU)
 export const REGIONS = ["한국", "아시아", "북미", "유럽"];
-export const EMPLOYMENT_TYPES = ["정규", "계약", "트라이아웃"] as const;
+// "기타" 는 직접 입력 (employmentDetail) — 목록 필터 칩에도 같이 나옵니다 (#105)
+export const EMPLOYMENT_TYPES = ["정규", "계약", "트라이아웃", "기타"] as const;
 
 export const LEVELS: { value: "all" | PostingLevel; label: string; desc: string }[] = [
   { value: "all", label: "전체", desc: "프로·아마추어 공고 모두" },

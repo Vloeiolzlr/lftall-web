@@ -137,9 +137,12 @@ export function OrgProfileView({
                 <span className="inline-flex items-center rounded-badge border border-transparent bg-accent-fill px-2.5 py-1 text-[13px] font-semibold text-accent-fill-ink">
                   {orgTierLabel(org.league)}
                 </span>
-                <span className="inline-flex items-center rounded-badge border border-transparent bg-accent-soft px-2.5 py-1 text-[13px] font-semibold text-accent">
-                  {org.gameTitle}
-                </span>
+                {/* 종목 전부 같은 배지로 (#105) — 예전 응답은 gameTitle 하나 */}
+                {(org.gameTitles?.length ? org.gameTitles : [org.gameTitle]).map((g) => (
+                  <span key={g} className="inline-flex items-center rounded-badge border border-transparent bg-accent-soft px-2.5 py-1 text-[13px] font-semibold text-accent">
+                    {g}
+                  </span>
+                ))}
                 {[org.league, org.region].map((label) => (
                   <span key={label} className={plainTag}>
                     {label}

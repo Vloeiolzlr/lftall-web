@@ -38,7 +38,8 @@ const VERIFY_OPTIONS: { value: VerifyRoute; title: string; desc: string }[] = [
 export interface OrgFormValues {
   name: string;
   level: PostingLevel;
-  game: "all" | GameTitle;
+  /** 종목 여러 개 (#105) — 대표 종목 없이 모두 같게 보여요. 순서는 GAMES 순서. 빈 배열 = 아직 안 고름 */
+  games: GameTitle[];
   /** 소속 리그 — TIER1 · TIER2 · AMATEUR (level 은 여기서 정해집니다) */
   league: OrgTier;
   /** 활동 지역 — KR · ASIA · NA · EU */
@@ -57,7 +58,7 @@ export interface OrgFormValues {
 const DEFAULTS: OrgFormValues = {
   name: "",
   level: "PRO",
-  game: "all",
+  games: [],
   league: "TIER1",
   region: "all",
   founded: "",
@@ -73,7 +74,7 @@ const cloneLinks = (links: ChannelLink[]) => links.map((l) => ({ ...l }));
 
 /** 변경 여부 판정에 쓰는 스칼라 필드 */
 const SCALARS = [
-  "name", "level", "game", "league", "region", "founded",
+  "name", "level", "league", "region", "founded",
   "intro", "discord", "email", "verify", "verifyRef",
 ] as const;
 
@@ -113,7 +114,16 @@ export function OrgOnboardingForm({
   const [step, setStep] = useState(1);
   const [name, setName] = useState(base.name);
   const [level, setLevel] = useState<PostingLevel>(base.level);
-  const [game, setGame] = useState<"all" | GameTitle>(base.game);
+  const [games, setGames] = useState<GameTitle[]>(base.games);
+  // 로고가 없을 때 기본 아이콘처럼 하나만 필요한 곳은 첫 종목을 씀 (화면에 "대표" 라고 안 보여요)
+  const game: "all" | GameTitle = games[0] ?? "all";
+  const toggleGame = (g: GameTitle) => {
+    setGames((prev) =>
+      prev.includes(g) ? prev.filter((x) => x !== g) : [...prev, g].sort((a, b) => GAMES.indexOf(a) - GAMES.indexOf(b))
+    );
+    setErrors((x) => ({ ...x, game: undefined }));
+    touched();
+  };
   const [league, setLeague] = useState<OrgTier>(base.league);
   const [region, setRegion] = useState(base.region);
   const [founded, setFounded] = useState(base.founded);
@@ -142,12 +152,15 @@ export function OrgOnboardingForm({
   const router = useRouter();
 
   const current: OrgFormValues = {
-    name, level, game, league, region, founded,
+    name, level, games, league, region, founded,
     intro, discord, email, links, verify, verifyRef,
   };
+  // 서버는 gameTitles(여러 개)로 덮어써요. game 은 예전 서버 호환용 첫 종목
+  const gamePayload = { game: games[0], gameTitles: games };
 
   const dirty =
     SCALARS.some((k) => current[k] !== saved[k]) ||
+    games.join("\u0000") !== saved.games.join("\u0000") ||
     (logo?.url ?? "") !== (saved.logoUrl ?? "") ||
     links.length !== saved.links.length ||
     links.some((l, i) => l.kind !== saved.links[i].kind || l.url !== saved.links[i].url);
@@ -161,7 +174,7 @@ export function OrgOnboardingForm({
   function apply(values: OrgFormValues) {
     setName(values.name);
     setLevel(values.level);
-    setGame(values.game);
+    setGames(values.games);
     setLeague(values.league);
     setRegion(values.region);
     setFounded(values.founded);
@@ -191,7 +204,7 @@ export function OrgOnboardingForm({
     const e: Errors = {};
     if (target === 1) {
       if (!name.trim()) e.name = "구단명을 입력하세요";
-      if (game === "all") e.game = "주 종목을 선택하세요";
+      if (games.length === 0) e.game = "종목을 하나 이상 선택하세요";
       if (region === "all") e.region = "활동 지역을 선택하세요";
     }
     if (target === 2 && !managed && !discord.trim() && !email.trim()) {
@@ -265,7 +278,7 @@ export function OrgOnboardingForm({
         const token = readSession()?.accessToken ?? null;
         const logoUrl = logo?.file ? await uploadFile(token, logo.file, "ORG_LOGO") : logo ? logo.url : saved.logoUrl ? "" : undefined;
         // 연락처는 서버가 무시해요 (대신 만든 구단은 공개 채널만). 인증 신청 없음
-        await saveManagedOrg(token, { ...current, discord: "", email: "", links, logoUrl, verify: "LATER" }, isEdit ? orgId : undefined);
+        await saveManagedOrg(token, { ...current, ...gamePayload, discord: "", email: "", links, logoUrl, verify: "LATER" }, isEdit ? orgId : undefined);
         setSaved({ ...current, links: cloneLinks(links), logoUrl: logoUrl || undefined });
         setSubmitted(true);
         window.setTimeout(() => {
@@ -324,7 +337,7 @@ export function OrgOnboardingForm({
             ? ""
             : undefined;
       const verifyFileUrl = withVerify && verifyFile ? await uploadFile(token, verifyFile, "VERIFY_DOC") : undefined;
-      await saveOrg(token, { ...current, links, logoUrl, verifyFileUrl }, isEdit ? orgId : undefined);
+      await saveOrg(token, { ...current, ...gamePayload, links, logoUrl, verifyFileUrl }, isEdit ? orgId : undefined);
       if (withVerify && !verified) setStatus("PENDING");
       setSentVerify(withVerify);
       if (isEdit) {
@@ -340,6 +353,12 @@ export function OrgOnboardingForm({
       if (!isEdit) {
         router.push("/me/org");
         router.refresh();
+      } else {
+        // 수정은 "저장됐어요" 를 잠깐 보여 준 뒤 구단 관리로 돌아가요 (#105)
+        window.setTimeout(() => {
+          router.push("/me/org");
+          router.refresh();
+        }, 1200);
       }
     } catch (e) {
       if (e instanceof ApiError && e.code === "VERIFICATION_PENDING") setStatus("PENDING");
@@ -359,7 +378,7 @@ export function OrgOnboardingForm({
 
   const initials = (name.trim() || "LF").slice(0, 3).toUpperCase();
   const nameOk = name.trim() !== "";
-  const basicsOk = nameOk && game !== "all" && region !== "all";
+  const basicsOk = nameOk && games.length > 0 && region !== "all";
   const contactOk = discord.trim() !== "" || email.trim() !== "";
 
   const checklist = managed
@@ -379,7 +398,7 @@ export function OrgOnboardingForm({
 
   const previewTags = [
     { label: orgTierLabel(league), tone: "fill" as const },
-    { label: game === "all" ? "종목 미정" : game, tone: "soft" as const },
+    { label: games.length === 0 ? "종목 미정" : games.join(" · "), tone: "soft" as const },
     { label: region === "all" ? "지역 미정" : orgAreaLabel(region), tone: "plain" as const },
   ];
 
@@ -481,19 +500,37 @@ export function OrgOnboardingForm({
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2">
-                <Select
-                  id="oo-game"
-                  label="주 종목"
-                  value={game}
-                  dirty={game !== "all"}
-                  invalid={!!errors.game}
-                  onChange={(v) => {
-                    setGame(v as "all" | GameTitle);
-                    setErrors((x) => ({ ...x, game: undefined }));
-                    touched();
-                  }}
-                  options={[{ value: "all", label: "종목 선택" }, ...GAMES.map((g) => ({ value: g, label: g }))]}
-                />
+                <div id="oo-game" className="sm:col-span-2">
+                  <div className="mb-1.5 flex flex-wrap items-baseline gap-2">
+                    <span className="text-[15px] font-semibold text-ink">종목</span>
+                    <span className="text-[13px] text-dim">여러 개 고를 수 있어요</span>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {GAMES.map((g) => {
+                      const on = games.includes(g);
+                      return (
+                        <button
+                          key={g}
+                          type="button"
+                          aria-pressed={on}
+                          onClick={() => toggleGame(g)}
+                          className={`inline-flex h-10 items-center rounded-control border px-3.5 text-[15px] font-semibold transition-[border-color,background-color,color] duration-200 ease-lfall ${
+                            on
+                              ? "border-accent-fill bg-accent-soft text-accent"
+                              : `bg-bg text-ink hover:border-accent-fill ${errors.game ? "border-danger" : "border-hair"}`
+                          }`}
+                        >
+                          {g}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {errors.game && (
+                    <div data-err="game" className="mt-2 text-[13px] font-medium text-danger">
+                      {errors.game}
+                    </div>
+                  )}
+                </div>
                 <Select
                   id="oo-region"
                   label="활동 지역"
@@ -834,7 +871,7 @@ export function OrgOnboardingForm({
                 : sentVerify ? "구단을 등록하고 인증을 신청했어요" : "구단을 등록했어요"}
             </div>
             <p className="mt-1 text-[13px] text-accent">
-              {isEdit || managed ? "구단 페이지에 바로 반영돼요." : !sentVerify ? "구단 관리로 이동해요." : "심사 결과는 등록한 이메일로 알려드려요. 구단 관리로 이동해요."}
+              {managed ? "구단 페이지에 바로 반영돼요." : isEdit ? "구단 관리로 돌아가요." : !sentVerify ? "구단 관리로 이동해요." : "심사 결과는 등록한 이메일로 알려드려요. 구단 관리로 이동해요."}
             </p>
           </section>
         )}

@@ -30,7 +30,7 @@ interface Block {
   file?: File;
 }
 
-type Errors = Partial<Record<"title" | "game" | "position" | "region" | "contact" | "apply" | "source" | "note", string>>;
+type Errors = Partial<Record<"title" | "game" | "position" | "region" | "employmentDetail" | "contact" | "apply" | "source" | "note", string>>;
 
 let uid = 3;
 
@@ -45,6 +45,8 @@ export interface PostingFormValues {
   tier: string;
   career: string;
   employmentType: string;
+  /** 고용 형태 "기타" 일 때 직접 쓴 내용 (lftall-api #132, 200자) — 다른 고용 형태면 서버가 버려요 */
+  employmentDetail: string;
   region: string;
   deadline: string;
   always: boolean;
@@ -64,6 +66,7 @@ const DEFAULTS: PostingFormValues = {
   tier: "all",
   career: CAREERS[0],
   employmentType: "정규",
+  employmentDetail: "",
   region: "all",
   deadline: "",
   always: false,
@@ -81,7 +84,7 @@ const cloneBlocks = (blocks: Block[]) => blocks.map((b) => ({ ...b, items: [...b
 /** 폼에서 실제로 편집되는 스칼라 필드 — 변경 여부 판정에 씁니다 */
 const SCALARS = [
   "title", "level", "game", "kind", "tier", "career",
-  "employmentType", "region", "deadline", "always", "discord", "email",
+  "employmentType", "employmentDetail", "region", "deadline", "always", "discord", "email",
 ] as const;
 
 export function PostingForm({
@@ -91,8 +94,11 @@ export function PostingForm({
   postingId,
   initialStatus = "OPEN",
   managed,
+  orgGames,
 }: {
   orgName?: string;
+  /** 구단 종목 (#105) — 게임 목록을 이 종목들로만 보여줘요. 비었거나 없으면 전부 */
+  orgGames?: string[];
   mode?: "create" | "edit";
   /** 수정 모드의 초기값 — 저장 기준선이 되기도 합니다 */
   initial?: PostingFormValues;
@@ -106,10 +112,16 @@ export function PostingForm({
   const [extra, setExtra] = useState<ManagedExtra>(() => managed?.extra ?? { externalApplyUrl: "", sourceUrl: "", permissionNote: "" });
   const [savedExtra, setSavedExtra] = useState<ManagedExtra>(extra);
   const backHref = managed ? "/admin/managed" : "/me/org";
+  // 게임 목록 = 구단 종목만 (#105). 수정 중인 공고 게임이 구단 종목에서 빠졌어도 그 게임은 남겨 둬요
+  const ownGames = GAMES.filter((g) => orgGames?.includes(g));
+  const gameOptions: GameTitle[] = ownGames.length > 0 ? ownGames : [...GAMES];
   const base: PostingFormValues = initial ?? {
     ...DEFAULTS,
+    // 종목이 하나뿐인 구단은 처음부터 그 게임으로
+    game: gameOptions.length === 1 ? gameOptions[0] : "all",
     deadline: toIso(new Date(Date.now() + 21 * 86400000)),
   };
+  if (base.game !== "all" && !gameOptions.includes(base.game)) gameOptions.push(base.game);
 
   const [title, setTitle] = useState(base.title);
   const [level, setLevel] = useState<PostingLevel>(base.level);
@@ -119,6 +131,7 @@ export function PostingForm({
   const [tier, setTier] = useState(base.tier);
   const [career, setCareer] = useState(base.career);
   const [employmentType, setEmploymentType] = useState<string>(base.employmentType);
+  const [employmentDetail, setEmploymentDetail] = useState(base.employmentDetail ?? "");
   const [region, setRegion] = useState(base.region);
   const [deadline, setDeadline] = useState(base.deadline);
   const [always, setAlways] = useState(base.always);
@@ -145,7 +158,7 @@ export function PostingForm({
 
   const current: PostingFormValues = {
     title, level, game, kind, positions, tier, career,
-    employmentType, region, deadline, always, discord, email, blocks, questions,
+    employmentType, employmentDetail, region, deadline, always, discord, email, blocks, questions,
   };
   // 서버는 positions 를 쓰고, position 은 그 첫 번째 (예전 화면용)
   const payload = { ...current, position: positions[0] ?? "all" };
@@ -176,6 +189,7 @@ export function PostingForm({
     setTier(values.tier);
     setCareer(values.career);
     setEmploymentType(values.employmentType);
+    setEmploymentDetail(values.employmentDetail ?? "");
     setRegion(values.region);
     setDeadline(values.deadline);
     setAlways(values.always);
@@ -236,6 +250,7 @@ export function PostingForm({
     if (game === "all") e.game = "게임을 선택하세요";
     if (positions.length === 0) e.position = isStaff ? "직무를 하나 이상 선택하세요" : "포지션을 하나 이상 선택하세요";
     if (region === "all") e.region = "지역을 선택하세요";
+    if (employmentType === "기타" && !employmentDetail.trim()) e.employmentDetail = "고용 형태를 직접 적어 주세요";
     if (managed) {
       if (!isApplyUrl(extra.externalApplyUrl)) e.apply = "지원 링크를 https:// 주소나 mailto: 메일 주소로 넣어 주세요";
       if (extra.sourceUrl.trim() && !isWebUrl(extra.sourceUrl)) e.source = "원문 링크는 https:// 주소로 넣어 주세요";
@@ -298,6 +313,13 @@ export function PostingForm({
       if (isEdit) setSavedExtra(extra);
       setReady(true);
       if (!isEdit) router.push(managed ? "/admin/managed" : `/postings/${id}`);
+      else {
+        // 수정은 "저장됐어요" 를 잠깐 보여 준 뒤 공고 상세(대신 올린 공고는 관리 목록)로 돌아가요 (#105)
+        window.setTimeout(() => {
+          router.push(managed ? "/admin/managed" : `/postings/${postingId}`);
+          router.refresh();
+        }, 1200);
+      }
     } catch (e) {
       setSaveError(errText(e));
     } finally {
@@ -531,7 +553,7 @@ export function PostingForm({
                   setErrors((x) => ({ ...x, game: undefined }));
                   touched();
                 }}
-                options={[{ value: "all", label: "게임 선택" }, ...GAMES.map((g) => ({ value: g, label: g }))]}
+                options={[{ value: "all", label: "게임 선택" }, ...gameOptions.map((g) => ({ value: g, label: g }))]}
               />
               <Select
                 tall
@@ -635,9 +657,10 @@ export function PostingForm({
                 unsetValue=""
                 onChange={(v) => {
                   setEmploymentType(v);
+                  setErrors((x) => ({ ...x, employmentDetail: undefined }));
                   touched();
                 }}
-                options={EMPLOYMENT_TYPES.map((t) => ({ value: t, label: t }))}
+                options={EMPLOYMENT_TYPES.map((t) => ({ value: t, label: t === "기타" ? "기타 (직접 입력)" : t }))}
               />
               <Select
                 tall
@@ -654,6 +677,39 @@ export function PostingForm({
                 options={[{ value: "all", label: "지역 선택" }, ...REGIONS.map((r) => ({ value: r, label: r }))]}
               />
             </div>
+
+            {employmentType === "기타" && (
+              <div>
+                <label htmlFor="pf-employmentDetail" className="mb-1.5 block text-[15px] font-semibold text-ink">
+                  고용 형태 직접 입력
+                </label>
+                <textarea
+                  id="pf-employmentDetail"
+                  value={employmentDetail}
+                  maxLength={200}
+                  rows={2}
+                  onChange={(e) => {
+                    setEmploymentDetail(e.target.value);
+                    setErrors((x) => ({ ...x, employmentDetail: undefined }));
+                    touched();
+                  }}
+                  placeholder="예: 트라이아웃 후 정규 계약, 3개월 계약 후 연장 협의"
+                  className={`w-full resize-y rounded-control border bg-bg px-3 py-2.5 text-[15px] leading-relaxed text-ink transition-[border-color] duration-200 ease-lfall hover:border-accent-fill ${
+                    errors.employmentDetail ? "border-danger" : "border-hair"
+                  }`}
+                />
+                <div className="mt-1.5 flex gap-2.5">
+                  {errors.employmentDetail ? (
+                    <span data-err="employmentDetail" className="text-[13px] font-medium text-danger">
+                      {errors.employmentDetail}
+                    </span>
+                  ) : (
+                    <span className="text-[13px] text-dim">카드에는 &quot;기타&quot; 로, 공고 상세에는 이 내용으로 보여요</span>
+                  )}
+                  <span className="tabular ml-auto text-[13px] text-dim">{employmentDetail.length} / 200</span>
+                </div>
+              </div>
+            )}
 
             {warnGame && (
               <div className="flex items-center gap-2 rounded-control border border-danger bg-danger-soft px-3 py-2.5">
@@ -938,7 +994,7 @@ export function PostingForm({
             <div className="text-[15px] font-bold text-accent">
               {deleted ? "공고를 삭제했어요" : isEdit ? "변경사항을 저장했어요" : "공고를 등록했어요"}
             </div>
-            <p className="mt-1 text-[13px] text-accent">{deleted ? "구단 관리로 이동해요." : isEdit ? "공고 상세에 바로 반영돼요." : managed ? "대신 올리기로 이동해요." : "공고 상세로 이동해요."}</p>
+            <p className="mt-1 text-[13px] text-accent">{deleted ? "구단 관리로 이동해요." : isEdit ? (managed ? "대신 올리기로 돌아가요." : "공고 상세로 돌아가요.") : managed ? "대신 올리기로 이동해요." : "공고 상세로 이동해요."}</p>
           </section>
         )}
 

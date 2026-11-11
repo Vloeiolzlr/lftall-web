@@ -12,7 +12,7 @@ export const metadata = { title: "공고 등록 · LFTALL" };
 
 // ORG 권한 전용 화면입니다. 로그인 쿠키가 없으면 middleware.ts 가 먼저 /login 으로 보냅니다.
 // 서버 모드: 쿠키가 만료됐으면 로그인으로, 구단 계정이 아니면 구단 계정 만들기로 보냅니다.
-async function myOrg(): Promise<{ orgId: string; name: string }> {
+async function myOrg(): Promise<{ orgId: string; name: string; gameTitles: string[] }> {
   if (USE_MOCK) return mockOrg;
   const who = await auth.me().catch((e: unknown) => {
     if (e instanceof ApiError && e.status === 401) redirect("/login?next=/postings/new");
@@ -59,7 +59,11 @@ export default async function NewPostingPage({
       </FormTitleBand>
 
       <main className="mx-auto w-full max-w-[1280px] px-4 pb-24 pt-7 sm:px-6">
-        {source ? <PostingCopyForm posting={source} orgName={orgName} /> : <PostingForm orgName={orgName} />}
+        {source ? (
+          <PostingCopyForm posting={source} orgName={orgName} orgGames={org.gameTitles} />
+        ) : (
+          <PostingForm orgName={orgName} orgGames={org.gameTitles} />
+        )}
       </main>
     </>
   );

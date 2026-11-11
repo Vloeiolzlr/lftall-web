@@ -7,7 +7,7 @@ export type GameTitle = "오버워치 2" | "발로란트" | "리그 오브 레�
 export type PostingLevel = "PRO" | "AMATEUR";
 /** 인게임 선수 공고와 스태프(감독·코치·분석가·매니저) 공고를 구분합니다. */
 export type PostingKind = "PLAYER" | "STAFF";
-export type EmploymentType = "정규" | "계약" | "트라이아웃";
+export type EmploymentType = "정규" | "계약" | "트라이아웃" | "기타";
 export type PostingStatus = "OPEN" | "CLOSED";
 
 export interface Organization {
@@ -119,6 +119,8 @@ export interface JobPosting {
   /** 선수는 요구 티어, 스태프는 요구 경력 */
   requiredTier?: string;
   employmentType: EmploymentType;
+  /** 고용 형태가 "기타" 일 때 직접 쓴 내용 (lftall-api #132, 200자). 카드 · 배지는 "기타" 만, 상세에서 보여줍니다 */
+  employmentDetail?: string;
   level: PostingLevel;
   region: string;
   description: string;
@@ -217,6 +219,8 @@ export interface OrgProfile {
   verified: boolean;
   level: PostingLevel;
   gameTitle: GameTitle;
+  /** 종목 전부 (#105, lftall-api 추가 예정) — 없으면 [gameTitle] 로 취급합니다 */
+  gameTitles?: string[];
   /** 활동 지역 — KR · ASIA · NA · EU */
   region: string;
   founded: string;
