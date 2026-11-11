@@ -370,7 +370,7 @@ export function MembersBoard({ initial, initialFilter = "ALL" }: { initial: Memb
       </div>
 
       <div className={`grid items-start gap-4 ${wide ? "grid-cols-[300px_minmax(0,1fr)]" : "grid-cols-1"}`}>
-        <div className={`gap-2 ${wide ? "sticky top-[88px] grid pb-0.5" : "flex overflow-x-auto overflow-y-hidden pb-3 [scrollbar-width:thin]"}`}>
+        <div className={`gap-2 ${wide ? "sticky top-[88px] grid grid-cols-1 pb-0.5" : "flex overflow-x-auto overflow-y-hidden pb-3 [scrollbar-width:thin]"}`}>
           {list.map((m) => {
             const on = sel?.memberId === m.memberId;
             const s2 = statusOf(m);
