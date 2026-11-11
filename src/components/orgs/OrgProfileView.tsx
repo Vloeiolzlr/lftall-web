@@ -10,6 +10,7 @@ import { PageEntrance } from "@/components/PageEntrance";
 import { EntityAvatar } from "@/components/EntityAvatar";
 import { ReportButton } from "@/components/ReportButton";
 import { LinkText } from "@/components/LinkText";
+import { RichText } from "@/components/RichText";
 
 /** 보는 사람 — 비로그인 · 로그인한 다른 사람 · 구단 본인 */
 export type OrgViewer = "GUEST" | "MEMBER" | "OWNER";
@@ -278,9 +279,10 @@ export function OrgProfileView({
             <section className="rounded-card border border-hair bg-surface p-5 shadow-card dark:shadow-card-dark sm:p-6">
               <h2 className="mb-3.5 text-[17px] font-bold tracking-tight text-ink">구단 소개</h2>
               {org.intro?.trim() && (
-                <p className="mb-[18px] whitespace-pre-line text-[15px] leading-[1.75] text-dim last:mb-0 [overflow-wrap:anywhere] [text-wrap:pretty]">
-                  <LinkText text={org.intro.trim()} />
-                </p>
+                <RichText
+                  text={org.intro}
+                  className="mb-[18px] text-[15px] leading-[1.75] text-dim last:mb-0 [text-wrap:pretty]"
+                />
               )}
               {org.sections.map((sec) => (
                 <div key={sec.heading} className="mb-[18px] last:mb-0">

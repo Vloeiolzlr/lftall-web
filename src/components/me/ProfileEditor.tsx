@@ -1,5 +1,7 @@
 "use client";
 
+import { richLength } from "@/lib/rich-text";
+import { RichTextEditor } from "@/components/RichTextEditor";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -223,7 +225,7 @@ export function ProfileEditor({
         (!isStaffRole || staffPosition !== "all"),
       label: isStaffRole && !isPlayerRole ? "게임 · 스태프 직무" : "게임 · 포지션 · 티어",
     },
-    { ok: bio.trim().length >= 30, label: "자기소개 30자 이상" },
+    { ok: richLength(bio) >= 30, label: "자기소개 30자 이상" },
     { ok: filledHistory.length > 0, label: `소속 이력 (${filledHistory.length}팀)` },
     { ok: filledAwards.length > 0, label: `주요 성적 (${filledAwards.length}건)` },
     { ok: filledLinks.length > 0, label: "하이라이트 링크" },
@@ -876,19 +878,19 @@ export function ProfileEditor({
                 <label htmlFor="pe-bio" className="text-[15px] font-semibold text-ink">
                   자기소개
                 </label>
-                <span className="tabular ml-auto text-[13px] text-dim">{bio.length} / 300</span>
+                <span className="tabular ml-auto text-[13px] text-dim">{richLength(bio)} / 300</span>
               </div>
-              <textarea
+              {/* 글 편집기 (#111) — 300자는 보이는 글자 */}
+              <RichTextEditor
                 id="pe-bio"
-                rows={4}
                 value={bio}
-                maxLength={300}
-                onChange={(e) => {
-                  setBio(e.target.value);
+                onChange={(html) => {
+                  setBio(html);
                   touched();
                 }}
+                maxLength={300}
+                showCount={false}
                 placeholder="플레이 스타일, 강점, 팀에서 맡던 역할을 적어주세요."
-                className="w-full resize-y rounded-control border border-hair bg-bg px-3 py-2.5 text-[15px] leading-[1.7] text-ink"
               />
             </div>
           </section>

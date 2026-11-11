@@ -1,5 +1,6 @@
 "use client";
 
+import { RichTextEditor } from "@/components/RichTextEditor";
 import { Select } from "@/components/ui/Select";
 import {
   MAX_FILES,
@@ -95,13 +96,17 @@ export function QuestionsEditor({
                 />
               </div>
 
-              <input
-                value={q.help ?? ""}
-                maxLength={300}
-                onChange={(e) => patch(q.key, { help: e.target.value })}
-                placeholder="설명 (선택) — 예: 현재 · 시즌 최고 티어 캡처"
-                className="mb-3 h-[38px] w-full rounded-control border border-hair bg-surface px-2.5 text-[13px] text-ink"
-              />
+              {/* 질문 설명도 여러 줄 · 서식 (#111). 소제목은 짧은 칸이라 뺌 */}
+              <div className="mb-3">
+                <RichTextEditor
+                  value={q.help ?? ""}
+                  onChange={(html) => patch(q.key, { help: html })}
+                  maxLength={300}
+                  placeholder="설명 (선택) — 예: 현재 · 시즌 최고 티어 캡처"
+                  minHeight={64}
+                  headings={false}
+                />
+              </div>
 
               {choice && (
                 <div className="mb-3 grid grid-cols-1 gap-2">

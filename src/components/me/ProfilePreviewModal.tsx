@@ -1,5 +1,7 @@
 "use client";
 
+import { isRichEmpty } from "@/lib/rich-text";
+import { RichText } from "@/components/RichText";
 import { AwardRow, HistoryRow, LinkRow } from "./ProfileEditor";
 import { PostingKind, PostingLevel } from "@/lib/types";
 import { EntityAvatar } from "@/components/EntityAvatar";
@@ -151,9 +153,12 @@ export function ProfilePreviewModal({
               >
                 {nickname.trim() || "닉네임"}
               </h2>
-              <p className="mt-2 text-[15px] leading-[1.7] text-dim">
-                {bio.trim() || "자기소개를 채우면 이 자리에 표시됩니다."}
-              </p>
+              {/* 공개 프로필과 같이 서식 그대로 (#111) */}
+              {isRichEmpty(bio) ? (
+                <p className="mt-2 text-[15px] leading-[1.7] text-dim">자기소개를 채우면 이 자리에 표시됩니다.</p>
+              ) : (
+                <RichText text={bio} className="mt-2 text-[15px] leading-[1.7] text-dim" />
+              )}
               <div className="mt-3.5 flex flex-wrap gap-2">
                 {facts.map((q) => (
                   <span

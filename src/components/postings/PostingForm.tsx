@@ -1,5 +1,7 @@
 "use client";
 
+import { isRichEmpty } from "@/lib/rich-text";
+import { RichTextEditor } from "@/components/RichTextEditor";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -361,7 +363,7 @@ export function PostingForm({
 
   const filledBlocks = blocks.filter((b) => {
     if (!b.heading.trim()) return false;
-    if (b.kind === "text") return !!b.body.trim();
+    if (b.kind === "text") return !isRichEmpty(b.body);
     if (b.kind === "image") return !!b.imageUrl;
     return b.items.some((i) => i.trim());
   }).length;
@@ -797,12 +799,12 @@ export function PostingForm({
                 </div>
 
                 {b.kind === "text" && (
-                  <textarea
-                    rows={4}
+                  // 글 편집기 — 줄바꿈 · 굵게 · 목록 · 색 · 링크 (#111). 5000자는 보이는 글자
+                  <RichTextEditor
                     value={b.body}
-                    onChange={(e) => patchBlock(b.id, { body: e.target.value })}
+                    onChange={(html) => patchBlock(b.id, { body: html })}
+                    maxLength={5000}
                     placeholder="문단으로 설명을 적어주세요."
-                    className="w-full resize-y rounded-control border border-hair bg-surface px-3 py-2.5 text-[15px] leading-[1.7] text-ink"
                   />
                 )}
 

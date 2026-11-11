@@ -13,7 +13,7 @@ import { Toggle } from "@/components/ui/Toggle";
 import { ReportButton } from "@/components/ReportButton";
 import { EntityAvatar } from "@/components/EntityAvatar";
 import { ROLE_RANKED, tierText } from "@/lib/postings";
-import { LinkText } from "@/components/LinkText";
+import { RichText } from "@/components/RichText";
 import { isContactLink } from "@/lib/admin-managed";
 
 export interface PlayerMatch {
@@ -250,9 +250,9 @@ export function PlayerProfileView({
 
               <h1 data-enter="3" className="text-[26px] font-extrabold leading-[1.2] tracking-tighter text-ink sm:text-[32px]">{player.nickname}</h1>
               {player.bio && (
-                <p data-enter="4" className="mt-2 max-w-[640px] text-[15px] leading-[1.7] text-dim [text-wrap:pretty]">
-                  <LinkText text={player.bio} />
-                </p>
+                <div data-enter="4" className="mt-2 max-w-[640px]">
+                  <RichText text={player.bio} className="text-[15px] leading-[1.7] text-dim [text-wrap:pretty]" />
+                </div>
               )}
 
               <div data-enter-group="5" className="mt-4 flex flex-wrap gap-2">

@@ -16,6 +16,7 @@ import { mockPlayer } from "@/lib/mock-player";
 import { ReportButton } from "@/components/ReportButton";
 import { EntityAvatar } from "@/components/EntityAvatar";
 import { LinkText } from "@/components/LinkText";
+import { RichText } from "@/components/RichText";
 
 // 지원하는 선수 — 실서비스: GET /api/me/profile + GET /api/me/settings(디스코드 연결 여부)
 const DEMO_APPLICANT: Applicant = {
@@ -306,9 +307,8 @@ export function PostingDetail({
                         ))}
                       </ul>
                     ) : (
-                      <p className="m-0 text-[15px] leading-[1.75] text-dim">
-                        <LinkText text={b.body ?? ""} />
-                      </p>
+                      // 편집기 글은 서식 그대로, 예전 평문은 줄바꿈 살림 (#111)
+                      <RichText text={b.body} className="text-[15px] leading-[1.75] text-dim" />
                     )}
                   </div>
                 ))}

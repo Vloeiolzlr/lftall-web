@@ -9,6 +9,11 @@
     "lint": "next lint"
   },
   "dependencies": {
+    "@tiptap/extensions": "3.33.1",
+    "@tiptap/pm": "3.33.1",
+    "@tiptap/react": "3.33.1",
+    "@tiptap/starter-kit": "3.33.1",
+    "html-react-parser": "6.1.9",
     "next": "14.2.5",
     "qrcode": "^1.5.4",
     "react": "18.3.1",
