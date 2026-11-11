@@ -185,7 +185,7 @@ export default async function HomePage() {
             </div>
 
             <div className="rounded-card border border-hair bg-bg p-6 shadow-card dark:shadow-card-dark">
-              <span className="inline-flex items-center rounded-badge border border-hair bg-surface-2 px-2.5 py-1 text-[13px] font-semibold text-dim">
+              <span className="inline-flex items-center rounded-badge bg-accent-fill px-2.5 py-1 text-[13px] font-semibold text-accent-fill-ink">
                 구단
               </span>
               <h3 className="mt-3.5 text-[17px] font-bold tracking-tight text-ink">필요한 포지션만 정확히 모읍니다</h3>
