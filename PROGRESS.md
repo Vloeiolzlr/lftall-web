@@ -125,6 +125,7 @@
 - [x] 선수 대신 등록 (#101, 서버 lftall-api #126) — 대신 올리기 「선수」 탭(`?tab=players`, `ManagedPlayerBoard`): 대신 등록한 선수 목록(게임 · 포지션 · 티어 · 연락처 · 허락 메모) · 완전 삭제(복구 없음 확인 창) · 선수 계정 이메일로 넘겨주기(에러 5종 문구 `PLAYER_HANDOVER_ERRORS`, playerId 그대로). 등록 · 수정(`/admin/managed/players/new` · `/[id]/edit`)은 내 프로필 화면 `ProfileEditor` 를 대신 등록 모드(`managed`)로: 디스코드 대신 연락처 칸(200자), 허락 메모 필수, 만들 때 만 14세 이상 확인 체크, 사진은 관리자가 올림, `UNDER_14` · `NICKNAME_TAKEN` 문구(`MANAGED_PLAYER_ERRORS`). 선수 상세: 대신 등록이면 디스코드 자리에 연락처(https 면 「연락하러 가기」 새 창, 로그인한 사람만), 본인 화면 없음, 배지 없음. 개인정보처리방침 수집 항목 · 공개 범위 · 보관 기간 · 이용자 권리에 대신 등록, 시행일 `LEGAL_EFFECTIVE` 2026년 11월 7일(지원서 질문 변경도 같이 공지). 처리 기록 바로가기 대신 올리기는 대상으로 탭 고름(선수 · 클랜). 타입 `PlayerProfile.managed?` · `contact?`, `PlayerSummary.managed?`, `ManagedPlayer`. 목업 pl-601 (Saebyeok)
 - [x] 선수 가능 포지션 여러 개 (#103, 서버 lftall-api #128) — 발로란트 · 롤은 주 포지션 하나 + 「가능 포지션」 버튼 여러 개(`ProfileEditor`, 주 포지션 빼고 · 게임 바꾸면 비움 · 주 포지션으로 고르면 빠짐), 저장은 `subPositions: "전략가 · 척후대"`(목록 순서, 다 끄면 `null`, 오버워치는 늘 `null` — 오버워치는 그대로 「다른 포지션 티어」). 관리자 대신 등록 · 회원 프로필 수정도 같은 화면이라 같이. 선수 찾기 포지션 필터는 주 · 가능 포지션 중 하나면 나옴(`matchesPlayerExcept`), 표시는 「감시자 (전략가 · 척후대 가능)」(`positionWithSubs` · `splitSubPositions` in `lib/players.ts`): 선수 카드 · 상세 포지션 줄 · 비슷한 선수 · 미리보기 태그. 맞는 공고는 서버가 가능 포지션까지 봄. 타입 `PlayerSummary.subPositions?`. 목업 Cheon(감시자 + 전략가 · 척후대) · Yeoul(미드 + 탑) · Saebyeok(척후대 + 감시자), 오버워치 목업의 옛 겸용 글자 지움
 
+- [x] 고용 형태 '기타' 직접 입력 · 구단 여러 종목 (#105, 서버 lftall-api #132 · 구단 프로필 gameTitles) — 공고 폼 고용형태 「기타 (직접 입력)」 고르면 200자 입력칸(비면 막음), 카드 · 배지는 「기타」, 상세 고용형태 줄은 직접 쓴 내용(`employmentDetail`), 공고 목록 필터 「기타」 칩. 구단 폼 종목은 칩 여러 개(대표 종목 개념 없음, `GAMES` 순서), 저장은 `gameTitles`(+ 예전 호환 `game` = 첫 종목), 구단 프로필은 종목 전부 같은 배지, 로고 없을 때 기본 아이콘만 첫 종목. 타입 `JobPosting.employmentDetail?` · `OrgProfile.gameTitles?` (없으면 [gameTitle])
 ## 진행 중
 - (없음)
 
@@ -136,6 +137,6 @@
 - (없음)
 
 ## 마지막 작업
-- 날짜: 2026-11-03
-- 한 일: #103 선수 가능 포지션 여러 개 — 프로필 수정 체크(관리자 화면 포함) · 선수 찾기 필터 · 카드 · 상세 표시, PROGRESS
-- 남은 것: 머지 → Vercel 자동 배포 뒤 실서비스에서 발로란트 선수로 저장 · 필터 확인. (#101 때 남은 것: 서비스 공지에 개인정보처리방침 변경 안내(11월 7일 시행) — 올렸으면 지우기)
+- 날짜: 2026-11-11
+- 한 일: #105 고용 형태 '기타' 직접 입력(폼 · 상세 · 필터 칩) · 구단 여러 종목(폼 칩 · 프로필 배지), PROGRESS
+- 남은 것: 서버 OrgProfile.gameTitles 배포 → 머지 → Vercel 배포 뒤 실서비스에서 기타 공고 · 두 종목 구단 확인
