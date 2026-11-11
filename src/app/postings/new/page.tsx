@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { FormTitleBand, GLASS_BG } from "@/components/FormTitleBand";
 import { PostingForm } from "@/components/postings/PostingForm";
 import { PostingCopyForm } from "@/components/postings/PostingEditor";
-import { ApiError, auth, orgs, postings as postingsApi, USE_MOCK } from "@/lib/api";
+import { ApiError, auth, orgs, OrgSummary, postings as postingsApi, USE_MOCK } from "@/lib/api";
 import { mockPostings } from "@/lib/mock-data";
 import { mockOrg } from "@/lib/mock-org";
 import { mockPostingDetail } from "@/lib/mock-posting-detail";
@@ -12,7 +12,7 @@ export const metadata = { title: "공고 등록 · LFTALL" };
 
 // ORG 권한 전용 화면입니다. 로그인 쿠키가 없으면 middleware.ts 가 먼저 /login 으로 보냅니다.
 // 서버 모드: 쿠키가 만료됐으면 로그인으로, 구단 계정이 아니면 구단 계정 만들기로 보냅니다.
-async function myOrg(): Promise<{ orgId: string; name: string; gameTitles: string[] }> {
+async function myOrg(): Promise<OrgSummary> {
   if (USE_MOCK) return mockOrg;
   const who = await auth.me().catch((e: unknown) => {
     if (e instanceof ApiError && e.status === 401) redirect("/login?next=/postings/new");
@@ -60,9 +60,9 @@ export default async function NewPostingPage({
 
       <main className="mx-auto w-full max-w-[1280px] px-4 pb-24 pt-7 sm:px-6">
         {source ? (
-          <PostingCopyForm posting={source} orgName={orgName} orgGames={org.gameTitles} />
+          <PostingCopyForm posting={source} orgName={orgName} orgGames={org.gameTitles} org={org} />
         ) : (
-          <PostingForm orgName={orgName} orgGames={org.gameTitles} />
+          <PostingForm orgName={orgName} orgGames={org.gameTitles} org={org} />
         )}
       </main>
     </>
