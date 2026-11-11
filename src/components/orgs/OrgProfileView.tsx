@@ -130,9 +130,6 @@ export function OrgProfileView({
                   </span>
                 )}
               </div>
-              <p data-enter="2.5" className="mt-2.5 max-w-[640px] text-[15px] leading-[1.7] text-dim [text-wrap:pretty]">
-                <LinkText text={org.intro} />
-              </p>
               <div data-enter-group="3.5" className="mt-3.5 flex flex-wrap gap-1.5">
                 <span className="inline-flex items-center rounded-badge border border-transparent bg-accent-fill px-2.5 py-1 text-[13px] font-semibold text-accent-fill-ink">
                   {orgTierLabel(org.league)}
@@ -276,8 +273,15 @@ export function OrgProfileView({
               )}
             </section>
 
+            {/* 구단 소개 = 등록 폼의 intro. sections 는 입력 화면이 없어 보통 비어 있음 — 둘 다 없으면 카드 숨김 */}
+            {(org.intro?.trim() || org.sections.length > 0) && (
             <section className="rounded-card border border-hair bg-surface p-5 shadow-card dark:shadow-card-dark sm:p-6">
               <h2 className="mb-3.5 text-[17px] font-bold tracking-tight text-ink">구단 소개</h2>
+              {org.intro?.trim() && (
+                <p className="mb-[18px] whitespace-pre-line text-[15px] leading-[1.75] text-dim last:mb-0 [overflow-wrap:anywhere] [text-wrap:pretty]">
+                  <LinkText text={org.intro.trim()} />
+                </p>
+              )}
               {org.sections.map((sec) => (
                 <div key={sec.heading} className="mb-[18px] last:mb-0">
                   <h3 className="mb-2 text-[15px] font-bold text-ink">{sec.heading}</h3>
@@ -298,6 +302,7 @@ export function OrgProfileView({
                 </div>
               ))}
             </section>
+            )}
           </div>
 
           <aside data-enter-rise="6" className="grid min-w-0 gap-4 lg:sticky lg:top-[88px]">
