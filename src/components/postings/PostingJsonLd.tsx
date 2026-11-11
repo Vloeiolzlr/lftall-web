@@ -1,4 +1,5 @@
 import { SITE_URL } from "@/lib/site";
+import { toPlainText } from "@/lib/rich-text";
 import { EmploymentType, JobPostingDetail } from "@/lib/types";
 
 // 구글 채용 검색용 구조화 데이터 (schema.org JobPosting, 8-7 SEO #54)
@@ -17,7 +18,9 @@ function toHtml(p: JobPostingDetail): string {
     .map((s) => {
       const head = s.heading ? `<h3>${esc(s.heading)}</h3>` : "";
       if (s.items?.length) return `${head}<ul>${s.items.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>`;
-      return s.body ? `${head}<p>${esc(s.body)}</p>` : head;
+      // 편집기 글은 태그를 빼고 줄마다 문단으로 (#111)
+      const lines = toPlainText(s.body).split("\n").filter((l) => l.trim());
+      return lines.length ? `${head}${lines.map((l) => `<p>${esc(l)}</p>`).join("")}` : head;
     })
     .filter(Boolean);
   return blocks.length ? blocks.join("") : `<p>${esc(p.description || p.title)}</p>`;

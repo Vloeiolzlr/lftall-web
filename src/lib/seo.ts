@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { toPlainText } from "./rich-text";
 import { SITE_NAME } from "./site";
 
 // 상세 화면 검색 · 공유 미리보기 메타 (8-7 SEO, #54)
@@ -8,9 +9,9 @@ import { SITE_NAME } from "./site";
 /** src/app/opengraph-image.png 가 나가는 주소 */
 const DEFAULT_IMAGE = { url: "/opengraph-image.png", width: 1200, height: 630, alt: SITE_NAME };
 
-/** 줄바꿈 · 연속 공백을 정리하고 max 글자에서 자릅니다 */
+/** 편집기 글은 태그를 빼고(#111), 줄바꿈 · 연속 공백을 정리하고 max 글자에서 자릅니다 */
 export function snippet(text: string | undefined | null, max = 120): string {
-  const t = (text ?? "").replace(/\s+/g, " ").trim();
+  const t = toPlainText(text).replace(/\s+/g, " ").trim();
   return t.length > max ? `${t.slice(0, max - 1)}…` : t;
 }
 
