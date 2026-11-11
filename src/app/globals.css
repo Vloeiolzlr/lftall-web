@@ -122,3 +122,29 @@ html[data-intro="1"] body { overflow: hidden; }
 @keyframes lfm-open-l2 { 0%, 60% { transform: translateX(105%) } 92%, 100% { transform: none } }
 @keyframes lfm-open-r2 { 0%, 60% { transform: translateX(-105%) } 92%, 100% { transform: none } }
 @keyframes lfm-hint { 0%, 70% { opacity: 0 } 100% { opacity: 1 } }
+
+/* ── 글 편집기 글 (#111) — components/RichText · RichTextEditor ──────────
+   서버(#136)가 남기는 태그만: p · br · strong · em · u · s · h3 · ul · ol · li · a · span[data-color] */
+.rich-text { overflow-wrap: anywhere; }
+.rich-text p { margin: 0; }
+.rich-text p + p, .rich-text p + ul, .rich-text p + ol, .rich-text ul + p, .rich-text ol + p { margin-top: .4em; }
+.rich-text h3 { margin: .9em 0 .25em; font-size: 1.05em; font-weight: 700; color: var(--text); }
+.rich-text h3:first-child { margin-top: 0; }
+.rich-text ul { list-style: disc; padding-left: 1.25em; }
+.rich-text ol { list-style: decimal; padding-left: 1.45em; }
+.rich-text li + li { margin-top: .15em; }
+.rich-text li p { margin: 0; }
+.rich-text strong { font-weight: 700; color: var(--text); }
+.rich-text u { text-decoration: underline; text-underline-offset: 2px; }
+.rich-text s { text-decoration: line-through; }
+.rich-text a { font-weight: 600; color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+/* 글자색 — lib/rich-text.ts 의 RICH_COLORS 와 같은 값 */
+.rich-text [data-color="red"] { color: #ef4444; }
+.rich-text [data-color="orange"] { color: #f97316; }
+.rich-text [data-color="green"] { color: #22c55e; }
+.rich-text [data-color="blue"] { color: #3b82f6; }
+.rich-text [data-color="purple"] { color: #a855f7; }
+/* 편집 칸: 빈 칸 안내 글 (Tiptap Placeholder) */
+.rich-editor p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder); float: left; height: 0; pointer-events: none; color: var(--text-dim);
+}
