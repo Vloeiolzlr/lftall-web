@@ -219,6 +219,8 @@ export interface OrgProfile {
   verified: boolean;
   level: PostingLevel;
   gameTitle: GameTitle;
+  /** 종목 전부 (#105, lftall-api 추가 예정) — 없으면 [gameTitle] 로 취급합니다 */
+  gameTitles?: string[];
   /** 활동 지역 — KR · ASIA · NA · EU */
   region: string;
   founded: string;
