@@ -11,6 +11,7 @@ import { EntityAvatar } from "@/components/EntityAvatar";
 import { ReportButton } from "@/components/ReportButton";
 import { LinkText } from "@/components/LinkText";
 import { RichText } from "@/components/RichText";
+import { CONTACT_EMAIL } from "@/lib/site";
 
 /** 보는 사람 — 비로그인 · 로그인한 다른 사람 · 구단 본인 */
 export type OrgViewer = "GUEST" | "MEMBER" | "OWNER";
@@ -327,7 +328,10 @@ export function OrgProfileView({
               <section className="rounded-card border border-hair bg-surface p-5 shadow-card dark:shadow-card-dark">
                 <h2 className="text-[17px] font-bold text-ink">아직 가입하지 않은 팀</h2>
                 <p className="mt-2 text-[13px] leading-relaxed text-dim [text-wrap:pretty]">
-                  운영자가 팀의 허락을 받아 구단 정보와 공고를 대신 올렸어요. 지원은 각 공고의 &quot;지원하러 가기&quot;로, 문의는 아래 채널로 해 주세요.
+                  운영자가 팀의 허락을 받아 구단 정보와 공고를 대신 올렸어요. 지원은 각 공고의 &quot;지원하러 가기&quot;로 해 주세요.{" "}
+                  {org.links.length > 0
+                    ? "문의는 아래 채널로 해 주세요."
+                    : `문의는 ${CONTACT_EMAIL} 으로 보내 주시면 팀에 전해 드려요.`}
                 </p>
               </section>
             ) : guest ? (
