@@ -89,22 +89,32 @@ export function PlayerProfileView({
         ? "주요 챔피언"
         : "주요 영웅";
 
+  const roles = player.roles ?? ["PLAYER"];
+  const isPlayer = roles.includes("PLAYER");
+  const isStaff = roles.includes("STAFF");
+
+  // 상단 칩 — 미리보기(ProfilePreviewModal)와 같은 규칙: 티어 · 주요 영웅은 선수만, 스태프는 직무 · 경력
+  // (스태프만 고른 프로필은 서버가 포지션 · 티어를 빼고 내려줘서 "undefined 티어" 가 보였어요)
   const quickFacts = [
-    { label: ROLE_RANKED.includes(player.gameTitle) ? `${player.position} 티어` : "현재 티어", value: tierText(player.gameTitle, player.currentTier, player.tierDivision) },
-    // 다른 포지션 티어 (오버워치 · 선택 입력)
-    ...(player.subTiers ?? []).map((x) => ({ label: `${x.position} 티어`, value: tierText(player.gameTitle, x.tier, x.division) })),
+    ...(isPlayer
+      ? [
+          { label: ROLE_RANKED.includes(player.gameTitle) && player.position ? `${player.position} 티어` : "현재 티어", value: player.currentTier ? tierText(player.gameTitle, player.currentTier, player.tierDivision) : "미정" },
+          // 다른 포지션 티어 (오버워치 · 선택 입력)
+          ...(player.subTiers ?? []).map((x) => ({ label: `${x.position} 티어`, value: tierText(player.gameTitle, x.tier, x.division) })),
+        ]
+      : []),
     // 비워두면 노출하지 않습니다
-    ...(player.picks?.trim() ? [{ label: picksLabel, value: player.picks }] : []),
+    ...(isPlayer && player.picks?.trim() ? [{ label: picksLabel, value: player.picks }] : []),
+    ...(isStaff && player.staffNote?.trim() ? [{ label: "주요 업무", value: player.staffNote }] : []),
+    ...(isStaff
+      ? [{ label: "스태프", value: [player.staffPosition ?? "직무 미정", player.staffCareer].filter(Boolean).join(" · ") }]
+      : []),
     { label: "지역", value: player.region },
     { label: "나이", value: age },
   ];
 
   // 썸네일을 안 올렸으면 첫 유튜브 영상 썸네일
   const highlightThumb = player.highlightThumbUrl || firstYoutubeThumb(player.links);
-
-  const roles = player.roles ?? ["PLAYER"];
-  const isPlayer = roles.includes("PLAYER");
-  const isStaff = roles.includes("STAFF");
 
   // 역할별로 필요한 줄만 — 스태프는 티어가 아니라 경력으로 평가됩니다.
   const specs = [
