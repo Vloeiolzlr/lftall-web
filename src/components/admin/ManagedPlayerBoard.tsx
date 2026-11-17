@@ -28,6 +28,9 @@ export function ManagedPlayerBoard({ initial }: { initial: ManagedPlayer[] }) {
   const [handover, setHandover] = useState<ManagedPlayer | null>(null);
   const [email, setEmail] = useState("");
   const [memo, setMemo] = useState("");
+  // 선수가 이미 저장했다는 409 를 받은 뒤에만 덮어쓰기 체크를 보여 줌 (#138)
+  const [savedClash, setSavedClash] = useState(false);
+  const [overwrite, setOverwrite] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [remove, setRemove] = useState<ManagedPlayer | null>(null);
   const [busy, setBusy] = useState(false);
@@ -44,6 +47,8 @@ export function ManagedPlayerBoard({ initial }: { initial: ManagedPlayer[] }) {
     setHandover(m);
     setEmail("");
     setMemo("");
+    setSavedClash(false);
+    setOverwrite(false);
     setError(null);
   };
 
@@ -67,12 +72,17 @@ export function ManagedPlayerBoard({ initial }: { initial: ManagedPlayer[] }) {
     setBusy(true);
     setError(null);
     try {
-      await handoverManagedPlayer(null, handover.player.playerId, { email: email.trim(), memo: memo.trim() });
+      await handoverManagedPlayer(null, handover.player.playerId, {
+        email: email.trim(),
+        memo: memo.trim(),
+        ...(overwrite ? { overwrite: true } : {}),
+      });
       setItems((prev) => prev.filter((x) => x.player.playerId !== handover.player.playerId));
       setHandover(null);
-      say(`${handover.player.nickname} 프로필을 ${email.trim()} 계정에 넘겨줬어요`);
+      say(`${handover.player.nickname} 프로필을 ${email.trim()} 계정에 넘겨줬어요${overwrite ? " (기존 프로필 덮어씀)" : ""}`);
     } catch (e) {
       const code = e instanceof ApiError ? e.code ?? "" : "";
+      if (code === "PROFILE_ALREADY_SAVED") setSavedClash(true);
       setError(PLAYER_HANDOVER_ERRORS[code] ?? (e instanceof ApiError ? e.message : "넘겨주지 못했어요. 잠시 후 다시 시도해 주세요."));
     } finally {
       setBusy(false);
@@ -172,8 +182,8 @@ export function ManagedPlayerBoard({ initial }: { initial: ManagedPlayer[] }) {
           <h2 className={h3}>{handover.player.nickname} 넘겨주기</h2>
           <p className="mt-3 text-[15px] leading-[1.65] text-dim [text-wrap:pretty]">
             선수가 <strong className="text-ink">선수 계정으로 가입</strong>했는지 먼저 확인하세요. 넘겨주면 이 프로필이 그 계정 것이 되고 (주소 그대로), 선수가 내
-            프로필에서 직접 고칠 수 있어요. 운영자가 넣은 연락처 · 허락 메모는 지워지고 디스코드는 그 계정에 연결된 것을 써요. 선수가 이미 자기 프로필을 저장했으면 넘겨줄
-            수 없어요.
+            프로필에서 직접 고칠 수 있어요. 운영자가 넣은 연락처 · 허락 메모는 지워지고 디스코드는 그 계정에 연결된 것을 써요. 선수가 이미 자기 프로필을 저장했으면 본인
+            동의를 받고 덮어쓰기로만 넘겨줄 수 있어요.
           </p>
           <label className="mt-4 block">
             <span className="mb-1.5 block text-[13px] font-semibold text-dim">넘겨받을 선수 계정 이메일</span>
@@ -184,6 +194,8 @@ export function ManagedPlayerBoard({ initial }: { initial: ManagedPlayer[] }) {
               maxLength={254}
               onChange={(e) => {
                 setEmail(e.target.value);
+                setSavedClash(false);
+                setOverwrite(false);
                 setError(null);
               }}
               placeholder="player@example.com"
@@ -199,10 +211,31 @@ export function ManagedPlayerBoard({ initial }: { initial: ManagedPlayer[] }) {
               {error}
             </p>
           )}
-          <div className="mt-5 flex flex-wrap gap-2.5">
-            <button type="button" disabled={!emailOk || busy} onClick={() => void onHandover()} className={primary} style={primaryShadow}>
-              {busy ? "처리 중…" : "넘겨주기"}
+          {savedClash && (
+            <button type="button" role="checkbox" aria-checked={overwrite} onClick={() => setOverwrite((v) => !v)} className="mt-3 flex w-full items-start gap-2.5 text-left">
+              <span
+                className={`mt-0.5 flex h-5 w-5 flex-none items-center justify-center rounded-md border text-[13px] font-extrabold text-white transition-[background-color] duration-200 ease-lfall ${
+                  overwrite ? "border-danger bg-danger" : "border-hair bg-bg"
+                }`}
+              >
+                {overwrite ? "✓" : ""}
+              </span>
+              <span className="text-[15px] leading-[1.55] text-ink">
+                선수의 기존 프로필을 <strong>지우고 덮어쓰기</strong>
+                <span className="block text-[13px] text-dim">선수 본인이 동의했을 때만. 기존 프로필 내용 · 주소는 되돌릴 수 없어요.</span>
+              </span>
             </button>
+          )}
+          <div className="mt-5 flex flex-wrap gap-2.5">
+            {overwrite ? (
+              <button type="button" disabled={!emailOk || busy} onClick={() => void onHandover()} className={dangerBtn}>
+                {busy ? "처리 중…" : "덮어써서 넘겨주기"}
+              </button>
+            ) : (
+              <button type="button" disabled={!emailOk || busy} onClick={() => void onHandover()} className={primary} style={primaryShadow}>
+                {busy ? "처리 중…" : "넘겨주기"}
+              </button>
+            )}
             <button type="button" onClick={() => setHandover(null)} className={ghost}>
               취소
             </button>

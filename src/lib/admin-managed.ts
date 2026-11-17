@@ -185,7 +185,8 @@ export const PLAYER_HANDOVER_ERRORS: Record<string, string> = {
   ACCOUNT_NOT_FOUND: "그 이메일로 가입한 회원이 없어요.",
   NOT_PLAYER_ACCOUNT: "선수 계정에만 넘겨줄 수 있어요. 구단 계정이에요.",
   ACCOUNT_NOT_ACTIVE: "정지 · 탈퇴 대기 중인 계정이라 넘겨줄 수 없어요.",
-  PROFILE_ALREADY_SAVED: "그 선수가 이미 자기 프로필을 저장했어요. 덮어쓰지 않으려면 대신 등록한 프로필을 삭제해 주세요.",
+  PROFILE_ALREADY_SAVED: "그 선수가 이미 자기 프로필을 저장했어요. 선수 본인이 동의했으면 아래 '덮어쓰기'를 켜고 다시 넘겨주세요.",
+  PROFILE_HIDDEN: "그 선수의 프로필이 신고로 숨겨져 있어서 덮어쓸 수 없어요.",
   NICKNAME_TAKEN: "다른 회원이 이 닉네임을 쓰고 있어요. 대신 등록한 프로필의 닉네임을 바꾼 뒤 다시 넘겨주세요.",
 };
 

@@ -877,9 +877,14 @@ export async function deleteManagedPlayer(token: string | null, id: string): Pro
   await request<void>(`/api/admin/managed-players/${id}`, { method: "DELETE", token });
 }
 
-/** POST /api/admin/managed-players/{id}/handover { email, memo } — 그 선수 계정에 이 프로필을 붙여요 (가입 때 생긴 빈 프로필은 지움)
- *  에러: 404 ACCOUNT_NOT_FOUND · 409 NOT_PLAYER_ACCOUNT · ACCOUNT_NOT_ACTIVE · PROFILE_ALREADY_SAVED · NICKNAME_TAKEN (문구는 PLAYER_HANDOVER_ERRORS) */
-export async function handoverManagedPlayer(token: string | null, id: string, body: { email: string; memo: string }): Promise<PlayerHandedOver> {
+/** POST /api/admin/managed-players/{id}/handover { email, memo, overwrite? } — 그 선수 계정에 이 프로필을 붙여요 (가입 때 생긴 빈 프로필은 지움).
+ *  overwrite = 선수가 이미 저장한 프로필을 지우고 덮어쓰기 (lftall-api #138, 되돌릴 수 없음)
+ *  에러: 404 ACCOUNT_NOT_FOUND · 409 NOT_PLAYER_ACCOUNT · ACCOUNT_NOT_ACTIVE · PROFILE_ALREADY_SAVED · PROFILE_HIDDEN · NICKNAME_TAKEN (문구는 PLAYER_HANDOVER_ERRORS) */
+export async function handoverManagedPlayer(
+  token: string | null,
+  id: string,
+  body: { email: string; memo: string; overwrite?: boolean },
+): Promise<PlayerHandedOver> {
   if (USE_MOCK) {
     await new Promise((r) => setTimeout(r, 400));
     return { playerId: id };
