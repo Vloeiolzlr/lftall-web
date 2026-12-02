@@ -28,16 +28,16 @@ const OAUTH_ERRORS: Record<string, string> = {
 };
 
 // 서버가 받는 게임만 (lftall-api Codes.Game · types.ts GameTitle) — 다른 게임은 가입이 400 으로 막혀요
-const GAMES = ["오버워치 2", "발로란트", "리그 오브 레전드"];
+export const GAMES = ["오버워치 2", "발로란트", "리그 오브 레전드"];
 
 type Mode = "login" | "signup";
-type Role = "PLAYER" | "ORG" | "HOST";
+export type Role = "PLAYER" | "ORG" | "HOST";
 type Errors = Partial<Record<"email" | "pw" | "pw2" | "nickname" | "hostName" | "agree" | "code", string>>;
 
-/** 역할 이름 — 확인 창 · 소셜 안내에 씀 */
-const ROLE_NAME: Record<Role, string> = { PLAYER: "선수", ORG: "구단", HOST: "주최자" };
+/** 역할 이름 — 확인 창에 씀 */
+export const ROLE_NAME: Record<Role, string> = { PLAYER: "선수", ORG: "구단", HOST: "주최자" };
 /** 역할마다 할 수 있는 것 — 가입 전 확인 창 (역할은 나중에 직접 못 바꿔요, #121) */
-const ROLE_CAN: Record<Role, string> = {
+export const ROLE_CAN: Record<Role, string> = {
   PLAYER: "선수 프로필을 만들고 공고에 지원하고 클랜을 만들거나 가입해요.",
   ORG: "구단 정보를 등록하고 공고를 올려 선수를 찾아요. 공고 지원 · 클랜은 할 수 없어요.",
   HOST: "대회 정보를 올려요. 선수 프로필 · 공고 지원 · 클랜 · 공고 올리기는 할 수 없어요.",
@@ -54,8 +54,8 @@ export function AuthForm({ mode: initialMode = "login" }: { mode?: Mode }) {
   const [pw2, setPw2] = useState("");
   const [nickname, setNickname] = useState("");
   const [hostName, setHostName] = useState("");
-  // 가입 전 역할 확인 창 — email: 이메일 가입, google · discord: 소셜 가입 (#121)
-  const [confirmRole, setConfirmRole] = useState<"email" | "google" | "discord" | null>(null);
+  // 이메일 가입 전 역할 확인 창 (#121) — 소셜은 /signup/social 에서 고름 (lftall-api #154)
+  const [confirmRole, setConfirmRole] = useState<"email" | null>(null);
   const [mainGame, setMainGame] = useState(GAMES[0]);
   const [remember, setRemember] = useState(true);
   const [agree, setAgree] = useState(false);
@@ -84,16 +84,11 @@ export function AuthForm({ mode: initialMode = "login" }: { mode?: Mode }) {
     if (oauthError) setServerError(OAUTH_ERRORS[oauthError] ?? OAUTH_ERRORS.OAUTH_FAILED);
   }, [oauthError]);
 
-  // 소셜 로그인은 처음이면 선수로 가입돼요. 가입 화면에서 주최자를 골랐으면 주최자로 (?role=HOST, #121) — 구단 가입 화면에서는 막습니다
-  const socialOff = USE_MOCK || (mode === "signup" && role === "ORG");
+  // 소셜로 처음 오면 서버가 /signup/social 로 보내서 회원 종류 · 이름 · 약관을 고른 뒤 가입해요 (lftall-api #154).
+  // 가입 화면에서 고른 역할은 그 화면의 처음 선택값으로 넘깁니다 (확인 창은 그 화면이 대신함)
+  const socialOff = USE_MOCK;
   function startOAuth(provider: "google" | "discord") {
-    // 가입 화면에서는 역할 확인 창을 먼저
-    if (mode === "signup" && confirmRole !== provider) {
-      setConfirmRole(provider);
-      return;
-    }
-    setConfirmRole(null);
-    const base = auth.oauthUrl(provider, mode === "signup" && role === "HOST" ? "HOST" : undefined);
+    const base = auth.oauthUrl(provider, mode === "signup" ? role : undefined);
     const url = base + (nextPath ? `${base.includes("?") ? "&" : "?"}next=${encodeURIComponent(nextPath)}` : "");
     // 페이지 이동(구글 · 디스코드 화면) 이라 router 가 아니라 주소를 바꿉니다
     window.location.assign(url);
@@ -603,21 +598,9 @@ export function AuthForm({ mode: initialMode = "login" }: { mode?: Mode }) {
             <p className="mt-2.5 text-[13px] leading-relaxed text-dim">
               {USE_MOCK ? (
                 "목업 모드에서는 소셜 로그인을 쓸 수 없어요."
-              ) : isSignup && role === "ORG" ? (
-                "구단 계정은 이메일로 가입해 주세요."
               ) : (
-                // 소셜로 처음 들어오면 바로 가입돼서, 서버가 그때를 약관 동의 시각으로 남깁니다 (lftall-api #69)
-                <>
-                  처음이면 {isSignup ? ROLE_NAME[role] : "선수"} 계정으로 가입돼요. 계속하면{" "}
-                  <a href="/terms" target="_blank" rel="noopener noreferrer" className="font-semibold text-accent underline underline-offset-2">
-                    이용약관
-                  </a>{" "}
-                  ·{" "}
-                  <a href="/privacy" target="_blank" rel="noopener noreferrer" className="font-semibold text-accent underline underline-offset-2">
-                    개인정보처리방침
-                  </a>
-                  에 동의하며 만 14세 이상입니다.
-                </>
+                // 처음이면 고르는 화면에서 약관에 동의하고 가입해요 (그때가 약관 동의 시각, lftall-api #154)
+                "처음이면 회원 종류를 고르고 약관에 동의하는 화면으로 이어져요."
               )}
             </p>
           </div>
@@ -635,7 +618,7 @@ export function AuthForm({ mode: initialMode = "login" }: { mode?: Mode }) {
         </button>
       </p>
 
-      {/* 가입 전 역할 확인 (#121) — 소셜은 이미 가입한 계정이면 그냥 로그인돼요 */}
+      {/* 이메일 가입 전 역할 확인 (#121) */}
       {confirmRole && (
         <Dialog onClose={() => setConfirmRole(null)} maxWidth={460} label="역할 확인">
           <h2 className="text-[20px] font-extrabold tracking-tight text-ink">{ROLE_NAME[role]} 계정으로 가입할까요?</h2>
@@ -643,12 +626,9 @@ export function AuthForm({ mode: initialMode = "login" }: { mode?: Mode }) {
           <p className="mt-2 text-[15px] font-semibold leading-relaxed text-ink">
             가입한 뒤에는 역할을 직접 바꿀 수 없어요. 잘못 골랐다면 contact@lftall.com 으로 알려 주세요.
           </p>
-          {confirmRole !== "email" && (
-            <p className="mt-2 text-[13px] leading-relaxed text-dim">이미 가입한 계정이면 원래 역할로 로그인돼요.</p>
-          )}
           <div className="mt-5 flex flex-wrap gap-2.5">
             <Button
-              onClick={() => (confirmRole === "email" ? void submit() : startOAuth(confirmRole))}
+              onClick={() => void submit()}
               disabled={pending || sending}
             >
               {ROLE_NAME[role]}로 가입
@@ -714,7 +694,8 @@ function CodeField({
   );
 }
 
-function RoleOption({
+/** 역할 고르는 칸 — 소셜 첫 가입 화면(SocialSignupForm)에서도 씀 */
+export function RoleOption({
   active,
   onClick,
   title,

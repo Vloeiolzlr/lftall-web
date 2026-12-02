@@ -157,6 +157,25 @@ export interface SignupBody {
   emailCode?: string;
 }
 
+/** GET /api/auth/oauth/signup — 소셜 첫 가입 고르는 화면 미리 채우기 (lftall-api #154). role = 가입 화면에서 미리 고른 값 */
+export interface OAuthSignupInfo {
+  provider: "GOOGLE" | "DISCORD";
+  email: string;
+  name?: string;
+  role?: "PLAYER" | "ORG" | "HOST";
+}
+
+/** POST /api/auth/oauth/signup — SignupBody 에서 이메일 · 비밀번호 · 코드를 뺀 칸. 이름을 비우면 소셜 이름 */
+export interface OAuthSignupBody {
+  role: "PLAYER" | "ORG" | "HOST";
+  nickname?: string;
+  mainGameTitle?: string;
+  orgName?: string;
+  gameTitles?: string[];
+  hostName?: string;
+  agreedToTerms: boolean;
+}
+
 /** GET /api/auth/me — 쿠키 세션으로 지금 로그인한 사람 (토큰은 안 내려옴) */
 export interface AuthMe {
   role: UserRole;
@@ -196,10 +215,20 @@ export const auth = {
     if (USE_MOCK) return;
     await request<void>("/api/auth/password/reset", { method: "POST", body: JSON.stringify({ token, password }) });
   },
-  /** Google · Discord 로그인 시작 주소 — 끝나면 서버가 로그인 쿠키를 심고 화면으로 돌려보냅니다 */
-  /** 소셜 로그인 · 가입 시작. role = 처음 가입할 때만 쓰는 회원 종류 (PLAYER · HOST, 이미 가입한 회원은 서버가 무시 — lftall-api #142) */
-  oauthUrl: (provider: "google" | "discord", role?: "PLAYER" | "HOST") =>
-    apiNavUrl(`/oauth2/authorization/${provider}`) + (role === "HOST" ? "?role=HOST" : ""),
+  /** 소셜 로그인 · 가입 시작 — 이미 가입했으면 서버가 로그인 쿠키를 심고 돌려보내고, 처음이면 /signup/social 로 보냅니다 (lftall-api #154).
+   *  role = 고르는 화면의 처음 선택값 (가입 화면에서 고른 역할, 이미 가입한 회원은 서버가 무시) */
+  oauthUrl: (provider: "google" | "discord", role?: "PLAYER" | "ORG" | "HOST") =>
+    apiNavUrl(`/oauth2/authorization/${provider}`) + (role ? `?role=${role}` : ""),
+  /** 소셜 첫 가입 대기 (쿠키) → 404 OAUTH_SIGNUP_EXPIRED 면 30분이 지났거나 없음 */
+  oauthSignupInfo: async (): Promise<OAuthSignupInfo> => {
+    if (USE_MOCK) return { provider: "GOOGLE", email: "new@gmail.com", name: "새 회원" };
+    return request<OAuthSignupInfo>("/api/auth/oauth/signup");
+  },
+  /** 소셜 첫 가입 마치기 → 201 AuthTokens (로그인 쿠키). 400 TERMS_REQUIRED · 404 OAUTH_SIGNUP_EXPIRED · 409 EMAIL_TAKEN · NICKNAME_TAKEN */
+  oauthSignup: async (body: OAuthSignupBody): Promise<AuthTokens> => {
+    if (USE_MOCK) return { accessToken: "mock", role: body.role, user: { displayName: "새 회원", email: "new@gmail.com", provider: "google" } };
+    return request<AuthTokens>("/api/auth/oauth/signup", { method: "POST", body: JSON.stringify(body) });
+  },
 };
 
 /* ─────────── 관리자 로그인 · 초대 수락 ─────────── */

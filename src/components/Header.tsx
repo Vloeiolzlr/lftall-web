@@ -183,8 +183,10 @@ function DropMenu({ label, items, pathname, dot }: { label: string; items: MenuI
 export function Header() {
   const pathname = usePathname() ?? "/";
   const { user, ready } = useSessionUser();
-  // 로그인 후 지금 보던 화면으로 돌아오게 — 로그인·가입 화면 자체는 넘기지 않습니다
-  const next = pathname.startsWith("/login") || pathname.startsWith("/signup") ? "" : `?next=${encodeURIComponent(pathname)}`;
+  // 로그인 후 지금 보던 화면으로 돌아오게 — 로그인·가입 화면 자체와 홈(/)은 넘기지 않습니다
+  // (홈에서 로그인하면 역할별 첫 화면으로: 구단 → 구단 관리, 주최자 → 대회 등, #127)
+  const next =
+    pathname === "/" || pathname.startsWith("/login") || pathname.startsWith("/signup") ? "" : `?next=${encodeURIComponent(pathname)}`;
   // 답을 기다리는 받은 신청 수 — 신청함에서 처리하면 바로 줄어요
   const pending = useCount("inbox");
   const n = user ? pending : 0;
