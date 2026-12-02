@@ -65,7 +65,7 @@ export interface AdminDashboard {
   /** 한국 날짜 "2026-10-05" — 화면에서 "2026.10.05 (월)" 로 */
   today: string;
   /** flag 는 0 이면 없음 */
-  todos: { key: "verify" | "reports" | "members"; label: string; value: number; flag?: string; note: string; cta: string }[];
+  todos: { key: "verify" | "reports" | "members" | "tournaments"; label: string; value: number; flag?: string; note: string; cta: string }[];
   /** 최근 30일 일별 값 — 마지막이 오늘 */
   series: Record<Metric, number[]>;
   activePostings: { value: number; deltaPct: number };

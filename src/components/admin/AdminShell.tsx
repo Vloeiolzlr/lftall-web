@@ -16,7 +16,7 @@ import { Input } from "@/components/ui/Input";
 const COUNTS_EVERY = 30_000;
 
 /** 사이드바 건수 — 처리 화면이 알린 값을 바로 씁니다 (연동 안 된 메뉴는 정의값) */
-const LIVE: Record<string, CountKey> = { verify: "admin:verify", clans: "admin:clans", disputes: "admin:disputes", reports: "admin:reports" };
+const LIVE: Record<string, CountKey> = { verify: "admin:verify", clans: "admin:clans", disputes: "admin:disputes", reports: "admin:reports", tournaments: "admin:tournaments" };
 function NavCount({ slug, fallback, urgent }: { slug: string; fallback?: number; urgent?: boolean }) {
   const live = useCount(LIVE[slug] ?? "admin:verify");
   const n = LIVE[slug] ? live : fallback ?? 0;
@@ -52,7 +52,7 @@ export function AdminShell({ me: initialMe, children }: { me: AdminMe; children:
   useEffect(() => {
     const load = () =>
       getAdminCounts(null)
-        .then((c) => setCounts({ "admin:verify": c.verify, "admin:clans": c.clans, "admin:disputes": c.disputes, "admin:reports": c.reports }))
+        .then((c) => setCounts({ "admin:verify": c.verify, "admin:clans": c.clans, "admin:disputes": c.disputes, "admin:reports": c.reports, "admin:tournaments": c.tournaments }))
         .catch(() => {});
     load();
     const t = setInterval(load, COUNTS_EVERY);
