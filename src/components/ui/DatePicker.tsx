@@ -32,6 +32,7 @@ export function DatePicker({
   max,
   yearPicker = false,
   startAt,
+  white = false,
 }: {
   value: string;
   onChange: (iso: string) => void;
@@ -44,6 +45,8 @@ export function DatePicker({
   min?: string;
   /** 이 날 이후는 고를 수 없어요 (예: 생년월일은 오늘) */
   max?: string;
+  /** 흰 바탕 폼(카드 없이 페이지 위)에 놓일 때 — 칸 배경을 다른 입력칸과 같은 흰색으로 */
+  white?: boolean;
   /** 달력 위 "2026년" 을 누르면 연도 목록 — 생년월일처럼 먼 날짜를 고를 때. "오늘" 버튼은 숨김 */
   yearPicker?: boolean;
   /** 값이 없을 때 처음 펼칠 달 (예: 생년월일은 "2005-01-01") — 기본 오늘 */
@@ -102,7 +105,7 @@ export function DatePicker({
           setYears(false);
           setOpen((o) => !o);
         }}
-        className={`flex h-11 w-full items-center gap-2 rounded-control border bg-surface px-3 text-left text-[15px] transition-[border-color,box-shadow] duration-200 ease-lfall disabled:cursor-not-allowed disabled:opacity-45 ${
+        className={`flex h-11 w-full items-center gap-2 rounded-control border ${white ? "bg-bg" : "bg-surface"} px-3 text-left text-[15px] transition-[border-color,box-shadow] duration-200 ease-lfall disabled:cursor-not-allowed disabled:opacity-45 ${
           open ? "border-accent-fill shadow-[0_0_0_3px_var(--accent-soft)]" : "border-hair hover:border-accent-fill"
         }`}
       >
