@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { USE_MOCK, getClanList, getPublicNotices, getRecruits, orgs, players, postings } from "@/lib/api";
+import { USE_MOCK, getClanList, getPublicNotices, getRecruits, orgs, players, postings, tournaments } from "@/lib/api";
 import { GAME_PAGES } from "@/lib/game-pages";
 import { EMPTY_ORG_FILTERS } from "@/lib/orgs";
 import { EMPTY_FILTERS } from "@/lib/postings";
@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 
 // 게임별 소개 페이지 /games/{slug} 도 고정 화면으로 (8-11 #83)
 const STATIC_PATHS = [
-  "", "/postings", "/players", "/orgs", "/clans", "/clans/ranking", "/clans/recruit", "/notices", "/about", "/terms", "/privacy",
+  "", "/postings", "/players", "/orgs", "/clans", "/clans/ranking", "/clans/recruit", "/tournaments", "/notices", "/about", "/terms", "/privacy",
   ...GAME_PAGES.map((p) => `/games/${p.slug}`),
 ];
 const PAGE_SIZE = 50; // 서버 MAX_PAGE_SIZE
@@ -42,7 +42,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // 목업 모드는 가짜 주소라 고정 화면만
   if (USE_MOCK) return fixed;
 
-  const [playerRows, playerPostings, staffPostings, orgRows, clans, recruits, notices] = await Promise.all([
+  const [playerRows, playerPostings, staffPostings, orgRows, clans, recruits, notices, tournamentRows] = await Promise.all([
     // 선수 목록은 서버가 이미 "필수 항목을 채운 사람"만 줘요 — 덜 채운 프로필은 자연히 빠짐
     safe(() => players.list()),
     safe(() => allPages((page) => postings.list({ ...EMPTY_FILTERS, kind: "PLAYER" }, page, PAGE_SIZE))),
@@ -51,6 +51,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     safe(() => getClanList()),
     safe(() => getRecruits()),
     safe(() => getPublicNotices()),
+    // 대회 글은 서버가 승인 · 안 숨긴 것만 줘요 (#122)
+    safe(() => allPages((page) => tournaments.list({ page, size: PAGE_SIZE }))),
   ]);
 
   const urls = [
@@ -60,6 +62,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...clans.map((c) => `/clans/${c.clanId}`),
     ...recruits.map((r) => `/clans/recruit/${r.recruitId}`),
     ...notices.map((n) => `/notices/${n.noticeId}`),
+    ...tournamentRows.map((t) => `/tournaments/${t.id}`),
   ];
   return [...fixed, ...urls.map((p) => ({ url: `${SITE_URL}${p}` }))];
 }
