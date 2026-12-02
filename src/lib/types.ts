@@ -1,7 +1,9 @@
 // 기획서(드래프트보드 스펙 v0.1) 데이터 모델 + 프로/아마추어 카테고리(level).
 export type OrgRole = "ORG";
 export type PlayerRole = "PLAYER";
-export type UserRole = OrgRole | PlayerRole | "ADMIN";
+/** 대회 주최자 (lftall-api #142) — 선수 프로필 · 구단 없이 대회 게시판에 "주최자 등록" 글을 올림 */
+export type HostRole = "HOST";
+export type UserRole = OrgRole | PlayerRole | HostRole | "ADMIN";
 
 export type GameTitle = "오버워치 2" | "발로란트" | "리그 오브 레전드";
 export type PostingLevel = "PRO" | "AMATEUR";
