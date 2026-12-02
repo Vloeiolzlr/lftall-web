@@ -365,20 +365,20 @@ export function AuthForm({ mode: initialMode = "login" }: { mode?: Mode }) {
               <RoleOption
                 active={role === "PLAYER"}
                 onClick={() => setRole("PLAYER")}
-                title="선수 · PLAYER"
+                title="선수"
                 desc="프로필 · 공고 지원 · 클랜 만들기·가입"
               />
               <RoleOption
                 active={role === "ORG"}
                 onClick={() => setRole("ORG")}
-                title="구단 · ORG"
+                title="구단"
                 desc="공고 등록 · 선수 영입"
               />
               <RoleOption
                 active={role === "HOST"}
                 onClick={() => setRole("HOST")}
-                title="주최자 · HOST"
-                desc="대회 정보 올리기 (선수 · 구단 기능 없음)"
+                title="주최자"
+                desc="대회 정보 올리기"
               />
             </div>
           </div>
@@ -729,12 +729,13 @@ function RoleOption({
     <button
       type="button"
       onClick={onClick}
-      className={`rounded-control border p-3.5 text-left transition-[border-color,background-color] duration-200 ease-lfall ${
+      // 3칸이 좁아도 제목 한 줄 · 위쪽 맞춤 (#121)
+      className={`flex h-full flex-col justify-start rounded-control border p-3.5 text-left transition-[border-color,background-color] duration-200 ease-lfall ${
         active ? "border-accent-fill bg-accent-soft" : "border-hair bg-bg hover:border-accent-fill"
       }`}
     >
-      <p className={`text-[16px] font-bold ${active ? "text-accent" : "text-ink"}`}>{title}</p>
-      <p className="mt-1 text-[15px] leading-snug text-dim">{desc}</p>
+      <p className={`whitespace-nowrap text-[16px] font-bold ${active ? "text-accent" : "text-ink"}`}>{title}</p>
+      <p className="mt-1 text-[13px] leading-snug text-dim [word-break:keep-all]">{desc}</p>
     </button>
   );
 }
