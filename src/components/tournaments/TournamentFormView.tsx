@@ -5,8 +5,11 @@ import { useEffect, useState } from "react";
 import { ApiError, tournaments, uploadFile, USE_MOCK } from "@/lib/api";
 import { readSession } from "@/lib/session";
 import { richLength } from "@/lib/rich-text";
-import { GAME_LABEL, imagesOf, TournamentDetail, TournamentForm, TournamentGame, TOURNAMENT_ERRORS, TOURNAMENT_GAMES, TOURNAMENT_IMAGES_MAX, TOURNAMENT_MAX } from "@/lib/tournaments";
+import { BADGE_LABEL, GAME_LABEL, GAME_OF, gameNameOf, imagesOf, TournamentBadge, TournamentDetail, TournamentForm, TournamentGame, TOURNAMENT_ERRORS, TOURNAMENT_GAMES, TOURNAMENT_IMAGES_MAX, TOURNAMENT_MAX } from "@/lib/tournaments";
 import { RichTextEditor } from "@/components/RichTextEditor";
+import { EntityAvatar } from "@/components/EntityAvatar";
+import { FormTitleBand, GLASS_BG } from "@/components/FormTitleBand";
+import { BadgeTag, DeadlineTag, periodOf, shortDate } from "./TournamentList";
 import { DateTimeField, timeValid } from "@/components/ui/DateTimeField";
 
 // 대회 올리기 · 수정 (#122, 서버 lftall-api #146). 시간은 보는 사람 시간대로 고르고 서버에는 UTC ISO 로 보내요
@@ -95,8 +98,12 @@ export function TournamentFormView({ initial, tip }: { initial?: TournamentDetai
   const [images, setImages] = useState<string[]>(() => (initial ? imagesOf(initial) : []));
   const [done, setDone] = useState<{ id: string } | null>(null);
   // 주최자는 처음 올릴 때 주최 이름을 계정 이름으로 채워 둬요 (첫 그림은 서버와 같게 빈 값)
+  // 배지 미리보기 — 주최자는 「주최자 등록」, 그 밖은 「회원 등록」 (수정은 원래 배지). 세션은 화면이 뜬 뒤 읽어요
+  const [role, setRole] = useState<string | null>(null);
+  const badge: TournamentBadge = initial?.badge ?? (role === "HOST" ? "HOST" : "REPORT");
   useEffect(() => {
     const s = readSession();
+    setRole(s?.role ?? null);
     if (!editing && s?.role === "HOST" && s.user?.displayName) setV((x) => (x.hostName ? x : { ...x, hostName: s.user!.displayName }));
   }, [editing]);
 
@@ -247,193 +254,301 @@ export function TournamentFormView({ initial, tip }: { initial?: TournamentDetai
     </span>
   );
 
+  const previewImage = imagesOf({ images })[0];
+  const previewEnds = toIso(v.signupEndsAt);
+  const previewPeriod = periodOf({ startsAt: toIso(v.startsAt), endsAt: toIso(v.endsAt) });
+  const previewPrize = v.prize.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+  const checklist = [
+    { label: "대회 이름", ok: !!v.title.trim() },
+    { label: "게임", ok: !!v.game && (v.game !== "ETC" || !!v.gameName.trim()) },
+    { label: "주최", ok: !!v.hostName.trim() },
+    { label: "원문 링크 (https)", ok: isHttps(v.sourceUrl) },
+    { label: "신청 마감", ok: !!v.signupEndsAt },
+    { label: "상금 · 참가 조건 (선택)", ok: richLength(v.prize) > 0 || richLength(v.conditions) > 0 },
+    { label: "이미지 (선택)", ok: images.length > 0 },
+  ];
+
   return (
-    <main className="mx-auto grid w-full max-w-[720px] content-start gap-6 px-4 pb-28 pt-6 sm:px-6">
-      <div>
-        <nav aria-label="경로" className="text-[13px] text-dim">
+    <>
+      <FormTitleBand>
+        <nav aria-label="경로" className="mb-2 text-[13px] text-dim">
           <Link href="/tournaments" className="hover:text-ink">
             대회
           </Link>{" "}
           › {editing ? "수정" : "올리기"}
         </nav>
-        <h1 className="mt-2 text-[26px] font-extrabold tracking-[-0.03em] text-ink sm:text-[32px]">{editing ? "대회 글 수정" : "대회 올리기"}</h1>
-        <p className="mt-1.5 text-[15px] leading-relaxed text-dim">
-          운영팀이 원문 링크를 열어 확인한 뒤 공개해요. 참가 신청은 사이트 안에서 받지 않고 원문 · 신청 링크로 보내요.
-        </p>
-      </div>
-
-      {tip && !editing && (
-        <div className="rounded-control border border-accent-fill bg-accent-soft px-3.5 py-3 text-[15px] text-ink">
-          <p className="font-bold">회원이 공유한 대회로 쓰는 글이에요</p>
-          <p className="mt-1 text-[13px] leading-relaxed text-dim">원문을 보고 나머지 칸을 채워 주세요. 올리면 공유한 회원에게 알림이 가요.</p>
-          {tip.memo && <p className="mt-1.5 text-[13px] text-ink [overflow-wrap:anywhere]">남긴 말: {tip.memo}</p>}
-        </div>
-      )}
-
-      {editing && initial.status === "REJECTED" && (
-        <p className="rounded-control border border-danger bg-danger-soft px-3.5 py-3 text-[15px] text-danger">
-          반려 사유: {initial.rejectReason ?? "-"} · 고쳐서 저장하면 다시 승인 대기가 돼요.
-        </p>
-      )}
-
-      <div data-f="title">
-        <label htmlFor="t-title" className={label}>
-          <span>대회 이름</span>
-          {count("title", TOURNAMENT_MAX.title)}
-        </label>
-        {text("title", TOURNAMENT_MAX.title, "예) 윈터 오버워치 2 아마추어 컵")}
-      </div>
-
-      <div data-f="game gameName">
-        <span className={label}>게임</span>
-        <div className="flex flex-wrap gap-1.5">
-          {TOURNAMENT_GAMES.map((g) => (
-            <button
-              key={g}
-              type="button"
-              aria-pressed={v.game === g}
-              onClick={() => set("game", g)}
-              className={`inline-flex h-10 items-center rounded-control border px-3.5 text-[15px] font-semibold transition-[border-color,background-color,color] duration-200 ease-lfall hover:border-accent-fill ${
-                v.game === g ? "border-accent-fill bg-accent-soft text-accent" : "border-hair bg-bg text-ink"
-              }`}
-            >
-              {GAME_LABEL[g]}
-            </button>
-          ))}
-        </div>
-        {errors.game && <p className={err}>{errors.game}</p>}
-        {v.game === "ETC" && <div className="mt-2.5">{text("gameName", TOURNAMENT_MAX.gameName, "게임 이름 (예: 배틀그라운드)")}</div>}
-      </div>
-
-      <div data-f="hostName">
-        <label htmlFor="t-hostName" className={label}>
-          <span>주최</span>
-          {count("hostName", TOURNAMENT_MAX.hostName)}
-        </label>
-        {text("hostName", TOURNAMENT_MAX.hostName, "대회를 여는 팀 · 단체 · 개인")}
-      </div>
-
-      <div data-f="sourceUrl">
-        <label htmlFor="t-sourceUrl" className={label}>
-          원문 링크 (필수)
-        </label>
-        {text("sourceUrl", TOURNAMENT_MAX.url, "https:// 공식 공지 · 홈페이지 · SNS 글 주소", "url")}
-        <p className={hint}>운영팀이 이 링크를 열어 대회가 진짜인지 확인해요.</p>
-      </div>
-
-      <div data-f="signupUrl">
-        <label htmlFor="t-signupUrl" className={label}>
-          참가 신청 링크 (선택)
-        </label>
-        {text("signupUrl", TOURNAMENT_MAX.url, "https:// 구글 폼 · 신청 페이지 (없으면 원문으로 보내요)", "url")}
-        {linksChanged && initial?.status === "APPROVED" && (
-          <p className="mt-1.5 text-[13px] font-semibold text-danger">링크를 바꾸면 운영팀이 다시 확인할 때까지 목록에서 빠져요.</p>
-        )}
-      </div>
-
-      <div data-f="signupEndsAt">
-        <span className={label}>신청 마감 (필수)</span>
-        <DateTimeField value={v.signupEndsAt} onChange={(x) => set("signupEndsAt", x)} placeholder="날짜 고르기" white defaultTime="23:59" />
-        {errors.signupEndsAt && <p className={err}>{errors.signupEndsAt}</p>}
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div data-f="startsAt">
-          <span className={label}>대회 시작 (선택)</span>
-          <DateTimeField value={v.startsAt} onChange={(x) => set("startsAt", x)} placeholder="날짜 고르기" white defaultTime="19:00" />
-          {errors.startsAt && <p className={err}>{errors.startsAt}</p>}
-        </div>
-        <div data-f="endsAt">
-          <span className={label}>대회 종료 (선택)</span>
-          <DateTimeField value={v.endsAt} onChange={(x) => set("endsAt", x)} placeholder="날짜 고르기" white defaultTime="23:00" />
-          {errors.endsAt && <p className={err}>{errors.endsAt}</p>}
-        </div>
-      </div>
-
-      <div data-f="prize">
-        <span className={label}>상금 · 보상 (선택)</span>
-        <RichTextEditor value={v.prize} onChange={(html) => set("prize", html)} maxLength={TOURNAMENT_MAX.prize} placeholder="예) 총상금 100만 원 · 우승 60만 원 · 기념품" minHeight={96} headings={false} showCount />
-        {errors.prize && <p className={err}>{errors.prize}</p>}
-      </div>
-
-      <div data-f="conditions">
-        <span className={label}>참가 조건 (선택)</span>
-        <RichTextEditor value={v.conditions} onChange={(html) => set("conditions", html)} maxLength={TOURNAMENT_MAX.conditions} placeholder="예) 다이아몬드 이하 5인 팀 · 예비 1명까지" minHeight={96} headings={false} showCount />
-        {errors.conditions && <p className={err}>{errors.conditions}</p>}
-      </div>
-
-      <div data-f="body">
-        <span className={label}>소개 (선택)</span>
-        <RichTextEditor value={v.body} onChange={(html) => set("body", html)} maxLength={TOURNAMENT_MAX.body} placeholder="대회 방식 · 일정 · 진행 방법 등" minHeight={200} showCount />
-        {errors.body && <p className={err}>{errors.body}</p>}
-      </div>
-
-      <div data-f="images">
-        <span className={label}>
-          <span>이미지 (선택 · {TOURNAMENT_IMAGES_MAX}장까지)</span>
-          <span className="tabular text-[13px] font-normal text-dim">
-            {images.length}/{TOURNAMENT_IMAGES_MAX}
+        <div className="flex flex-wrap items-end gap-4">
+          <div>
+            <h1 className="text-[26px] font-extrabold tracking-tighter text-ink sm:text-[32px]">{editing ? "대회 글 수정" : "대회 올리기"}</h1>
+            <p className="mt-1.5 text-[15px] text-dim">운영팀이 원문 링크를 열어 확인한 뒤 공개해요. 참가 신청은 원문 · 신청 링크로 보내요.</p>
+          </div>
+          <span className="ml-auto inline-flex items-center gap-1.5 rounded-control border border-hair px-3 py-2 text-[13px] text-dim" style={GLASS_BG}>
+            배지 · <strong className="text-ink">{BADGE_LABEL[badge]}</strong>
           </span>
-        </span>
-        {images.length > 0 && (
-          <ol className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            {images.map((url, i) => (
-              <li key={url} className="grid content-start gap-2">
-                <div className="relative overflow-hidden rounded-control border border-hair bg-surface">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={url} alt={`이미지 ${i + 1}`} className="aspect-[4/5] w-full object-contain" />
-                  <span className="absolute left-1.5 top-1.5 rounded-badge bg-bg/90 px-1.5 py-0.5 text-[12px] font-bold text-ink">{i === 0 ? "대표" : i + 1}</span>
-                </div>
-                <div className="flex gap-1">
-                  <button type="button" aria-label={`${i + 1}번째 이미지를 앞으로`} disabled={i === 0} onClick={() => moveImage(i, -1)} className="inline-flex h-8 flex-1 items-center justify-center rounded-control border border-hair text-[13px] font-bold text-ink hover:border-accent-fill disabled:opacity-35 disabled:hover:border-hair">
-                    ←
-                  </button>
-                  <button type="button" aria-label={`${i + 1}번째 이미지를 뒤로`} disabled={i === images.length - 1} onClick={() => moveImage(i, 1)} className="inline-flex h-8 flex-1 items-center justify-center rounded-control border border-hair text-[13px] font-bold text-ink hover:border-accent-fill disabled:opacity-35 disabled:hover:border-hair">
-                    →
-                  </button>
-                  <button type="button" onClick={() => setImages((x) => x.filter((_, k) => k !== i))} className="inline-flex h-8 items-center rounded-control border border-hair px-2.5 text-[13px] font-bold text-dim hover:border-danger hover:text-danger">
-                    빼기
-                  </button>
-                </div>
-              </li>
-            ))}
-          </ol>
-        )}
-        {images.length < TOURNAMENT_IMAGES_MAX && (
-          <label className={`${images.length ? "mt-3 " : ""}inline-flex h-10 cursor-pointer items-center rounded-control border border-hair bg-bg px-3.5 text-[15px] font-semibold text-ink hover:border-accent-fill ${uploading ? "pointer-events-none opacity-60" : ""}`}>
-            {uploading ? "올리는 중…" : images.length ? "이미지 더 넣기" : "이미지 고르기"}
-            <input
-              type="file"
-              multiple
-              accept={IMAGE_TYPES.join(",")}
-              disabled={uploading}
-              className="sr-only"
-              onChange={(e) => {
-                void pickImages(Array.from(e.target.files ?? []));
-                e.target.value = "";
-              }}
-            />
-          </label>
-        )}
-        <p className={hint}>포스터 · 대진표 · 일정표 등. 첫 장이 목록 대표 이미지예요. ← → 로 순서를 바꿀 수 있어요. PNG · JPG · WEBP, 장마다 10MB 까지</p>
-        {errors.images && <p className={err}>{errors.images}</p>}
-      </div>
+        </div>
+      </FormTitleBand>
 
-      {serverError && <div className="rounded-control border border-danger bg-danger-soft px-3.5 py-3 text-[15px] font-semibold text-danger">{serverError}</div>}
+      <main className="mx-auto w-full max-w-[1280px] px-4 pb-24 pt-7 sm:px-6">
+        <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,356px)]">
+          <div className="grid min-w-0 grid-cols-1 gap-5">
+            {tip && !editing && (
+              <section className="rounded-card border border-accent-fill bg-accent-soft px-5 py-4">
+                <p className="text-[15px] font-bold text-ink">회원이 공유한 대회로 쓰는 글이에요</p>
+                <p className="mt-1 text-[13px] leading-relaxed text-dim">원문을 보고 나머지 칸을 채워 주세요. 올리면 공유한 회원에게 알림이 가요.</p>
+                {tip.memo && <p className="mt-1.5 text-[13px] text-ink [overflow-wrap:anywhere]">남긴 말: {tip.memo}</p>}
+              </section>
+            )}
 
-      <div className="flex flex-wrap gap-2.5">
-        <button
-          type="button"
-          disabled={busy || uploading}
-          onClick={submit}
-          className="inline-flex h-11 items-center rounded-control bg-accent-fill px-6 text-[15px] font-extrabold text-accent-fill-ink transition-[filter] duration-200 ease-lfall hover:brightness-95 disabled:opacity-60"
-        >
-          {busy ? "저장 중…" : editing ? "저장" : "올리기"}
-        </button>
-        <Link href={editing ? `/tournaments/${initial.id}` : "/tournaments"} className="inline-flex h-11 items-center rounded-control border border-hair bg-bg px-5 text-[15px] font-bold text-ink">
-          취소
-        </Link>
-      </div>
-    </main>
+            {editing && initial.status === "REJECTED" && (
+              <section className="rounded-card border border-danger bg-danger-soft px-5 py-4 text-[15px] text-danger">
+                반려 사유: {initial.rejectReason ?? "-"} · 고쳐서 저장하면 다시 승인 대기가 돼요.
+              </section>
+            )}
+
+            <section className="rounded-card border border-hair bg-surface p-5 shadow-card sm:p-6 dark:shadow-card-dark">
+              <h2 className="text-[17px] font-bold tracking-tight text-ink mb-[18px]">기본 정보</h2>
+              <div className="grid gap-5">
+              <div data-f="title">
+                <label htmlFor="t-title" className={label}>
+                  <span>대회 이름</span>
+                  {count("title", TOURNAMENT_MAX.title)}
+                </label>
+                {text("title", TOURNAMENT_MAX.title, "예) 윈터 오버워치 2 아마추어 컵")}
+              </div>
+              <div data-f="game gameName">
+                <span className={label}>게임</span>
+                <div className="flex flex-wrap gap-1.5">
+                  {TOURNAMENT_GAMES.map((g) => (
+                    <button
+                      key={g}
+                      type="button"
+                      aria-pressed={v.game === g}
+                      onClick={() => set("game", g)}
+                      className={`inline-flex h-10 items-center rounded-control border px-3.5 text-[15px] font-semibold transition-[border-color,background-color,color] duration-200 ease-lfall hover:border-accent-fill ${
+                        v.game === g ? "border-accent-fill bg-accent-soft text-accent" : "border-hair bg-bg text-ink"
+                      }`}
+                    >
+                      {GAME_LABEL[g]}
+                    </button>
+                  ))}
+                </div>
+                {errors.game && <p className={err}>{errors.game}</p>}
+                {v.game === "ETC" && <div className="mt-2.5">{text("gameName", TOURNAMENT_MAX.gameName, "게임 이름 (예: 배틀그라운드)")}</div>}
+              </div>
+              <div data-f="hostName">
+                <label htmlFor="t-hostName" className={label}>
+                  <span>주최</span>
+                  {count("hostName", TOURNAMENT_MAX.hostName)}
+                </label>
+                {text("hostName", TOURNAMENT_MAX.hostName, "대회를 여는 팀 · 단체 · 개인")}
+              </div>
+              </div>
+            </section>
+            <section className="rounded-card border border-hair bg-surface p-5 shadow-card sm:p-6 dark:shadow-card-dark">
+              <h2 className="mb-[18px] text-[17px] font-bold tracking-tight text-ink">링크</h2>
+              <div className="grid gap-5">
+              <div data-f="sourceUrl">
+                <label htmlFor="t-sourceUrl" className={label}>
+                  원문 링크 (필수)
+                </label>
+                {text("sourceUrl", TOURNAMENT_MAX.url, "https:// 공식 공지 · 홈페이지 · SNS 글 주소", "url")}
+                <p className={hint}>운영팀이 이 링크를 열어 대회가 진짜인지 확인해요.</p>
+              </div>
+              <div data-f="signupUrl">
+                <label htmlFor="t-signupUrl" className={label}>
+                  참가 신청 링크 (선택)
+                </label>
+                {text("signupUrl", TOURNAMENT_MAX.url, "https:// 구글 폼 · 신청 페이지 (없으면 원문으로 보내요)", "url")}
+                {linksChanged && initial?.status === "APPROVED" && (
+                  <p className="mt-1.5 text-[13px] font-semibold text-danger">링크를 바꾸면 운영팀이 다시 확인할 때까지 목록에서 빠져요.</p>
+                )}
+              </div>
+              </div>
+            </section>
+            <section className="rounded-card border border-hair bg-surface p-5 shadow-card sm:p-6 dark:shadow-card-dark">
+              <h2 className="text-[17px] font-bold tracking-tight text-ink">일정</h2>
+                <p className="mb-[18px] mt-1 text-[13px] text-dim">시간은 지금 보고 있는 기기의 시간대 기준이에요.</p>
+              <div className="grid gap-5">
+              <div data-f="signupEndsAt" className="sm:max-w-[calc(50%-8px)]">
+                <span className={label}>신청 마감 (필수)</span>
+                <DateTimeField value={v.signupEndsAt} onChange={(x) => set("signupEndsAt", x)} placeholder="날짜 고르기" white defaultTime="23:59" />
+                {errors.signupEndsAt && <p className={err}>{errors.signupEndsAt}</p>}
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div data-f="startsAt">
+                  <span className={label}>대회 시작 (선택)</span>
+                  <DateTimeField value={v.startsAt} onChange={(x) => set("startsAt", x)} placeholder="날짜 고르기" white defaultTime="19:00" />
+                  {errors.startsAt && <p className={err}>{errors.startsAt}</p>}
+                </div>
+                <div data-f="endsAt">
+                  <span className={label}>대회 종료 (선택)</span>
+                  <DateTimeField value={v.endsAt} onChange={(x) => set("endsAt", x)} placeholder="날짜 고르기" white defaultTime="23:00" />
+                  {errors.endsAt && <p className={err}>{errors.endsAt}</p>}
+                </div>
+              </div>
+              </div>
+            </section>
+            <section className="rounded-card border border-hair bg-surface p-5 shadow-card sm:p-6 dark:shadow-card-dark">
+              <h2 className="text-[17px] font-bold tracking-tight text-ink mb-[18px]">상금 · 참가 조건</h2>
+              <div className="grid gap-5">
+              <div data-f="prize">
+                <span className={label}>상금 · 보상 (선택)</span>
+                <RichTextEditor value={v.prize} onChange={(html) => set("prize", html)} maxLength={TOURNAMENT_MAX.prize} placeholder="예) 총상금 100만 원 · 우승 60만 원 · 기념품" minHeight={96} headings={false} showCount />
+                {errors.prize && <p className={err}>{errors.prize}</p>}
+              </div>
+
+              <div data-f="conditions">
+                <span className={label}>참가 조건 (선택)</span>
+                <RichTextEditor value={v.conditions} onChange={(html) => set("conditions", html)} maxLength={TOURNAMENT_MAX.conditions} placeholder="예) 다이아몬드 이하 5인 팀 · 예비 1명까지" minHeight={96} headings={false} showCount />
+                {errors.conditions && <p className={err}>{errors.conditions}</p>}
+              </div>
+              </div>
+            </section>
+            <section className="rounded-card border border-hair bg-surface p-5 shadow-card sm:p-6 dark:shadow-card-dark">
+              <h2 className="text-[17px] font-bold tracking-tight text-ink mb-[18px]">소개 · 이미지</h2>
+              <div className="grid gap-5">
+              <div data-f="body">
+                <span className={label}>소개 (선택)</span>
+                <RichTextEditor value={v.body} onChange={(html) => set("body", html)} maxLength={TOURNAMENT_MAX.body} placeholder="대회 방식 · 일정 · 진행 방법 등" minHeight={200} showCount />
+                {errors.body && <p className={err}>{errors.body}</p>}
+              </div>
+              <div data-f="images">
+                <span className={label}>
+                  <span>이미지 (선택 · {TOURNAMENT_IMAGES_MAX}장까지)</span>
+                  <span className="tabular text-[13px] font-normal text-dim">
+                    {images.length}/{TOURNAMENT_IMAGES_MAX}
+                  </span>
+                </span>
+                {images.length > 0 && (
+                  <ol className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                    {images.map((url, i) => (
+                      <li key={url} className="grid content-start gap-2">
+                        <div className="relative overflow-hidden rounded-control border border-hair bg-surface">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={url} alt={`이미지 ${i + 1}`} className="aspect-[4/5] w-full object-contain" />
+                          <span className="absolute left-1.5 top-1.5 rounded-badge bg-bg/90 px-1.5 py-0.5 text-[12px] font-bold text-ink">{i === 0 ? "대표" : i + 1}</span>
+                        </div>
+                        <div className="flex gap-1">
+                          <button type="button" aria-label={`${i + 1}번째 이미지를 앞으로`} disabled={i === 0} onClick={() => moveImage(i, -1)} className="inline-flex h-8 flex-1 items-center justify-center rounded-control border border-hair text-[13px] font-bold text-ink hover:border-accent-fill disabled:opacity-35 disabled:hover:border-hair">
+                            ←
+                          </button>
+                          <button type="button" aria-label={`${i + 1}번째 이미지를 뒤로`} disabled={i === images.length - 1} onClick={() => moveImage(i, 1)} className="inline-flex h-8 flex-1 items-center justify-center rounded-control border border-hair text-[13px] font-bold text-ink hover:border-accent-fill disabled:opacity-35 disabled:hover:border-hair">
+                            →
+                          </button>
+                          <button type="button" onClick={() => setImages((x) => x.filter((_, k) => k !== i))} className="inline-flex h-8 items-center rounded-control border border-hair px-2.5 text-[13px] font-bold text-dim hover:border-danger hover:text-danger">
+                            빼기
+                          </button>
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+                {images.length < TOURNAMENT_IMAGES_MAX && (
+                  <label className={`${images.length ? "mt-3 " : ""}inline-flex h-10 cursor-pointer items-center rounded-control border border-hair bg-bg px-3.5 text-[15px] font-semibold text-ink hover:border-accent-fill ${uploading ? "pointer-events-none opacity-60" : ""}`}>
+                    {uploading ? "올리는 중…" : images.length ? "이미지 더 넣기" : "이미지 고르기"}
+                    <input
+                      type="file"
+                      multiple
+                      accept={IMAGE_TYPES.join(",")}
+                      disabled={uploading}
+                      className="sr-only"
+                      onChange={(e) => {
+                        void pickImages(Array.from(e.target.files ?? []));
+                        e.target.value = "";
+                      }}
+                    />
+                  </label>
+                )}
+                <p className={hint}>포스터 · 대진표 · 일정표 등. 첫 장이 목록 대표 이미지예요. ← → 로 순서를 바꿀 수 있어요. PNG · JPG · WEBP, 장마다 10MB 까지</p>
+                {errors.images && <p className={err}>{errors.images}</p>}
+              </div>
+              </div>
+            </section>
+            {serverError && (
+              <section role="alert" className="rounded-card border border-danger bg-danger-soft px-5 py-4 text-[15px] font-semibold text-danger">
+                {serverError}
+              </section>
+            )}
+
+            {/* 1024 미만: 올리기 · 저장 버튼을 화면 아래에 붙여 둬요 (폼 끝에 오면 제자리) — 공고 등록과 같은 모양 */}
+            <div className="flex flex-wrap items-center gap-2.5 max-lg:sticky max-lg:bottom-0 max-lg:z-10 max-lg:border-t max-lg:border-hair max-lg:bg-bg max-lg:py-3 max-sm:-mx-4 max-sm:px-4 sm:max-lg:-mx-6 sm:max-lg:px-6">
+              <button
+                type="button"
+                disabled={busy || uploading}
+                aria-busy={busy}
+                onClick={submit}
+                className="inline-flex h-[46px] items-center rounded-control border border-transparent bg-accent-fill px-5 text-[15px] font-bold text-accent-fill-ink transition-[filter] duration-200 ease-lfall hover:brightness-95 disabled:opacity-60"
+              >
+                {busy ? "저장 중…" : editing ? "변경사항 저장" : "대회 올리기"}
+              </button>
+              <Link href={editing ? `/tournaments/${initial.id}` : "/tournaments"} className="ml-auto text-[13px] font-semibold text-dim hover:text-ink">
+                취소
+              </Link>
+            </div>
+          </div>
+
+          <aside className="grid min-w-0 grid-cols-1 gap-3 lg:sticky lg:top-[88px]">
+            <div className="flex items-baseline gap-2">
+              <h2 className="text-[17px] font-bold text-ink">미리보기</h2>
+              <span className="text-[13px] text-dim">목록에 이렇게 보여요</span>
+            </div>
+
+            <div className="rounded-card border border-hair bg-surface p-4 shadow-card dark:shadow-card-dark">
+              <div className="flex items-center gap-3">
+                <EntityAvatar
+                  src={previewImage}
+                  game={v.game && v.game !== "ETC" ? GAME_OF[v.game] : undefined}
+                  fallback={(v.game === "ETC" ? v.gameName || "기타" : v.game ? GAME_LABEL[v.game] : "대회").slice(0, 2)}
+                  className="flex h-14 w-14 flex-none items-center justify-center overflow-hidden rounded-control border border-hair bg-bg text-[13px] font-black text-accent"
+                />
+                <div className="min-w-0 flex-1">
+                  <div className="flex min-w-0 items-center gap-1.5 text-[13px]">
+                    <BadgeTag badge={badge} />
+                    <span className="min-w-0 truncate font-bold text-ink">{v.game ? gameNameOf({ game: v.game, gameName: v.gameName }) : "게임"}</span>
+                    <span className="min-w-0 truncate text-dim">· {v.hostName.trim() || "주최"}</span>
+                  </div>
+                  <div className={`mt-[3px] truncate text-[17px] font-extrabold tracking-[-0.01em] ${v.title.trim() ? "text-ink" : "text-dim"}`}>{v.title.trim() || "대회 이름이 여기에 보여요"}</div>
+                  <div className="tabular mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[13px] text-dim">
+                    <span>신청 마감 {previewEnds ? shortDate(previewEnds, true) : "-"}</span>
+                    {previewPeriod && <span>대회 {previewPeriod}</span>}
+                    {previewPrize && <span className="min-w-0 truncate">{previewPrize}</span>}
+                  </div>
+                </div>
+                {previewEnds && (
+                  <div className="flex-none">
+                    <DeadlineTag t={{ signupEndsAt: previewEnds, closed: false, canceled: false }} />
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="rounded-card border border-hair bg-surface p-4 shadow-card dark:shadow-card-dark">
+              <div className="mb-2.5 text-[15px] font-bold text-ink">작성 체크리스트</div>
+              <div className="grid gap-2">
+                {checklist.map((c) => (
+                  <div key={c.label} className="flex items-center gap-2">
+                    <span
+                      className={`flex h-[18px] w-[18px] flex-none items-center justify-center rounded-badge text-[13px] font-bold ${
+                        c.ok ? "bg-accent-fill text-accent-fill-ink" : "border border-hair bg-surface-2 text-dim"
+                      }`}
+                    >
+                      {c.ok ? "✓" : "·"}
+                    </span>
+                    <span className={`text-[13px] ${c.ok ? "text-ink" : "text-dim"}`}>{c.label}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="rounded-card border border-hair bg-surface p-4 text-[13px] leading-relaxed text-dim shadow-card dark:shadow-card-dark">
+              <div className="mb-1.5 text-[15px] font-bold text-ink">올린 뒤에는</div>
+              <p>{role === "ADMIN" ? "관리자 글은 바로 공개돼요." : editing ? "링크를 바꾸면 운영팀이 다시 확인해요. 나머지는 바로 반영돼요." : "운영팀이 원문을 확인한 뒤 공개해요. 결과는 알림으로 알려 드려요."}</p>
+              <p className="mt-1">글은 지울 수 없어요. 대회가 취소되면 글 화면에서 「대회 취소」로 표시해 주세요.</p>
+            </div>
+          </aside>
+        </div>
+      </main>
+    </>
   );
 }
