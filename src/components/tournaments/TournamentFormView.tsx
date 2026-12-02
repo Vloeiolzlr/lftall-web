@@ -81,9 +81,12 @@ const label = "mb-1.5 flex items-baseline justify-between gap-2 text-[15px] font
 const hint = "mt-1.5 text-[13px] leading-relaxed text-dim";
 const err = "mt-1.5 text-[13px] font-semibold text-danger";
 
-export function TournamentFormView({ initial }: { initial?: TournamentDetail }) {
+/** 관리자가 「공유된 대회」로 글을 쓸 때 (#125) — 원문 · 게임을 채우고 올릴 때 tipId 를 함께 보내요 */
+export type TipPrefill = { id: string; sourceUrl: string; game?: TournamentGame; memo?: string };
+
+export function TournamentFormView({ initial, tip }: { initial?: TournamentDetail; tip?: TipPrefill }) {
   const editing = !!initial;
-  const [v, setV] = useState<Values>(() => valuesOf(initial));
+  const [v, setV] = useState<Values>(() => (tip && !initial ? { ...valuesOf(), sourceUrl: tip.sourceUrl, game: tip.game ?? "" } : valuesOf(initial)));
   const [errors, setErrors] = useState<Errors>({});
   const [serverError, setServerError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -178,6 +181,7 @@ export function TournamentFormView({ initial }: { initial?: TournamentDetail }) 
       conditions: richLength(v.conditions) ? v.conditions : undefined,
       body: v.body || undefined,
       images,
+      tipId: tip && !editing ? tip.id : undefined,
     };
     setBusy(true);
     try {
@@ -257,6 +261,14 @@ export function TournamentFormView({ initial }: { initial?: TournamentDetail }) 
           운영팀이 원문 링크를 열어 확인한 뒤 공개해요. 참가 신청은 사이트 안에서 받지 않고 원문 · 신청 링크로 보내요.
         </p>
       </div>
+
+      {tip && !editing && (
+        <div className="rounded-control border border-accent-fill bg-accent-soft px-3.5 py-3 text-[15px] text-ink">
+          <p className="font-bold">회원이 공유한 대회로 쓰는 글이에요</p>
+          <p className="mt-1 text-[13px] leading-relaxed text-dim">원문을 보고 나머지 칸을 채워 주세요. 올리면 공유한 회원에게 알림이 가요.</p>
+          {tip.memo && <p className="mt-1.5 text-[13px] text-ink [overflow-wrap:anywhere]">남긴 말: {tip.memo}</p>}
+        </div>
+      )}
 
       {editing && initial.status === "REJECTED" && (
         <p className="rounded-control border border-danger bg-danger-soft px-3.5 py-3 text-[15px] text-danger">

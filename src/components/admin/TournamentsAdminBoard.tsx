@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { ReactNode, useState } from "react";
 import { adminTournaments, ApiError, getAdminCounts, USE_MOCK } from "@/lib/api";
 import { adminTime } from "@/lib/admin";
 import { ADMIN_TOURNAMENT_ERRORS, ADMIN_TOURNAMENT_TABS, AdminTournament, AdminTournamentTab, ROLE_NAME, TOURNAMENT_REASON_MAX } from "@/lib/admin-tournaments";
@@ -26,8 +26,31 @@ const field =
   "w-full rounded-control border border-hair bg-surface px-3 py-2.5 text-[15px] leading-relaxed text-ink outline-none transition-[border-color,box-shadow] duration-200 ease-lfall placeholder:text-dim focus:border-accent-fill focus:shadow-[0_0_0_3px_var(--accent-soft)]";
 const EXT = { target: "_blank", rel: "noopener noreferrer nofollow" } as const;
 
-export function TournamentsAdminBoard({ tab, initial }: { tab: AdminTournamentTab; initial: AdminTournament[] }) {
+/** 대회 관리 탭 줄 — 글 상태 5개 + 「공유된 대회」(TIPS, #125) */
+export function TournamentAdminTabs({ current, right }: { current: AdminTournamentTab | "TIPS"; right?: ReactNode }) {
   const router = useRouter();
+  const tabs: [AdminTournamentTab | "TIPS", string][] = [...ADMIN_TOURNAMENT_TABS, ["TIPS", "공유된 대회"]];
+  return (
+    <div className="flex flex-wrap items-center gap-1.5">
+      {tabs.map(([v, label]) => (
+        <button
+          key={v}
+          type="button"
+          aria-pressed={current === v}
+          onClick={() => current !== v && router.replace(`/admin/tournaments?status=${v}`, { scroll: false })}
+          className={`inline-flex h-9 items-center rounded-control border px-3 text-[15px] font-semibold transition-[border-color,background-color,color] duration-200 ease-lfall ${
+            current === v ? "border-accent-fill bg-accent-soft text-accent" : "border-hair bg-bg text-ink hover:border-accent-fill"
+          }`}
+        >
+          {label}
+        </button>
+      ))}
+      {right}
+    </div>
+  );
+}
+
+export function TournamentsAdminBoard({ tab, initial }: { tab: AdminTournamentTab; initial: AdminTournament[] }) {
   const { isSuper } = useAdmin();
   const [items, setItems] = useState(initial);
   const [openId, setOpenId] = useState<string | null>(initial[0]?.id ?? null);
@@ -99,22 +122,7 @@ export function TournamentsAdminBoard({ tab, initial }: { tab: AdminTournamentTa
 
   return (
     <div className="grid gap-4">
-      <div className="flex flex-wrap items-center gap-1.5">
-        {ADMIN_TOURNAMENT_TABS.map(([v, label]) => (
-          <button
-            key={v}
-            type="button"
-            aria-pressed={tab === v}
-            onClick={() => tab !== v && router.replace(`/admin/tournaments?status=${v}`, { scroll: false })}
-            className={`inline-flex h-9 items-center rounded-control border px-3 text-[15px] font-semibold transition-[border-color,background-color,color] duration-200 ease-lfall ${
-              tab === v ? "border-accent-fill bg-accent-soft text-accent" : "border-hair bg-bg text-ink hover:border-accent-fill"
-            }`}
-          >
-            {label}
-          </button>
-        ))}
-        <span className="tabular ml-auto text-[13px] text-dim">{items.length}건</span>
-      </div>
+      <TournamentAdminTabs current={tab} right={<span className="tabular ml-auto text-[13px] text-dim">{items.length}건</span>} />
       <p className="text-[13px] text-dim">
         {tab === "PENDING"
           ? "오래된 글부터 보여요. 원문 링크를 열어 실제 대회인지 확인한 뒤 승인해 주세요."
