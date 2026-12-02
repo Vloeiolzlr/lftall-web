@@ -21,8 +21,8 @@ import { AdminAccount, mockAdminAccounts } from "./admin-admins";
 import { AUDIT_KINDS, AuditEntry, AuditKind, AuditRange, inRange, mockAudit } from "./admin-audit";
 import { isNewNotice, mockPublicNotices, Notice } from "./notices";
 import { shrinkForUpload, UPLOAD_LIMIT_BYTES } from "./shrink-image";
-import { AdminTournament, AdminTournamentTab, mockAdminTournaments, tabOf } from "./admin-tournaments";
-import { mockMyTournaments, mockTournamentDetails, mockTournamentList, MyTournament, TournamentCard, TournamentDetail, TournamentFilter, TournamentForm } from "./tournaments";
+import { AdminTip, AdminTournament, AdminTournamentTab, mockAdminTips, mockAdminTournaments, tabOf } from "./admin-tournaments";
+import { mockMyTips, mockMyTournaments, mockTournamentDetails, mockTournamentList, MyTip, MyTournament, TipForm, TipStatus, TournamentCard, TournamentDetail, TournamentFilter, TournamentForm } from "./tournaments";
 import { BoardForm, BoardGameData, BoardPost, BoardPosition, BoardViewer, mockBoardPosts, mockBoardViewers, mockValBoardPosts, mockValBoardViewers, OW_BOARD, publicBoards, ServerBoardGameData, ServerBoardPost, ServerBoardViewer, toBoardGame, toBoardPost, toBoardViewer, VAL_BOARD, withOtherBoards } from "./clan-board";
 import { ClanWarData, mockClanWar, ServerClanWarData, toClanWar } from "./clan-war";
 import { ListClan, mockClanList } from "./clan-list";
@@ -1842,6 +1842,16 @@ export const tournaments = {
     if (USE_MOCK) return;
     await request<void>(`/api/tournaments/${id}/cancel`, { method: "POST", token });
   },
+  /** POST /api/tournaments/tips → 201 { id } — 대회 공유하기 (#150). 로그인한 회원 누구나, 원문 https, 메모 200자, 24시간 10건 넘으면 429 TOO_MANY_TIPS */
+  share: async (token: string | null, form: TipForm): Promise<{ id: string }> => {
+    if (USE_MOCK) return { id: "tp-new" };
+    return request<{ id: string }>("/api/tournaments/tips", { method: "POST", token, body: JSON.stringify(form) });
+  },
+  /** GET /api/tournaments/tips/me — 내가 공유한 대회 (최근 순) */
+  myShares: async (token: string | null): Promise<MyTip[]> => {
+    if (USE_MOCK) return mockMyTips;
+    return request<MyTip[]>("/api/tournaments/tips/me", { token });
+  },
 };
 
 /* ─────────── 관리자 대회 관리 (lftall-api #146) — 비관리자는 404, 모든 처리는 처리 기록에 ─────────── */
@@ -1876,5 +1886,15 @@ export const adminTournaments = {
   remove: async (token: string | null, id: string, reason: string): Promise<void> => {
     if (USE_MOCK) return;
     await request<void>(`/api/admin/tournaments/${id}`, { method: "DELETE", token, body: JSON.stringify({ reason }) });
+  },
+  /** GET /api/admin/tournament-tips?status= — 공유된 대회 (#150, 최대 200). 글로 올리려면 tournaments.create 에 tipId */
+  tips: async (token: string | null, status: TipStatus): Promise<AdminTip[]> => {
+    if (USE_MOCK) return mockAdminTips.filter((t) => t.status === status);
+    return request<AdminTip[]>(`/api/admin/tournament-tips?status=${status}`, { token });
+  },
+  /** POST /api/admin/tournament-tips/{id}/close { reason } → 204 — 사유는 공유한 회원에게 (409 TIP_NOT_OPEN) */
+  closeTip: async (token: string | null, id: string, reason: string): Promise<void> => {
+    if (USE_MOCK) return;
+    await request<void>(`/api/admin/tournament-tips/${id}/close`, { method: "POST", token, body: JSON.stringify({ reason }) });
   },
 };

@@ -6,6 +6,7 @@ import { useState } from "react";
 import { tournaments } from "@/lib/api";
 import { BADGE_LABEL, GAME_LABEL, GAME_OF, gameNameOf, TournamentBadge, TournamentCard, TournamentFilter, TournamentGame, TOURNAMENT_GAMES } from "@/lib/tournaments";
 import { EntityAvatar } from "@/components/EntityAvatar";
+import { ShareTournamentButton } from "./ShareTournamentButton";
 
 const EASE = "cubic-bezier(0.4,0,0.2,1)";
 const chipCls = (on: boolean) =>
@@ -114,12 +115,15 @@ export function TournamentList({
           <h1 className="text-[26px] font-extrabold tracking-[-0.03em] text-ink sm:text-[32px]">대회</h1>
           <p className="mt-1 text-[15px] text-dim">참가 신청은 각 대회의 원문 · 신청 링크에서 해요. 운영팀이 원문을 확인한 글만 보여요.</p>
         </div>
-        <Link
-          href="/tournaments/new"
-          className="inline-flex h-10 items-center rounded-control border border-accent-fill bg-accent-soft px-3.5 text-[15px] font-bold text-accent transition-[filter] duration-200 ease-lfall hover:brightness-[.97]"
-        >
-          + 대회 올리기
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <ShareTournamentButton />
+          <Link
+            href="/tournaments/new"
+            className="inline-flex h-10 items-center rounded-control border border-accent-fill bg-accent-soft px-3.5 text-[15px] font-bold text-accent transition-[filter] duration-200 ease-lfall hover:brightness-[.97]"
+          >
+            + 대회 올리기
+          </Link>
+        </div>
       </div>
 
       <div className="grid gap-2.5">
@@ -208,7 +212,7 @@ export function TournamentList({
       ) : (
         <div className="rounded-card border border-dashed border-hair px-4 py-10 text-center">
           <div className="text-[17px] font-extrabold text-ink">조건에 맞는 대회가 없어요</div>
-          <p className="mt-1.5 text-[15px] text-dim">필터를 바꾸거나, 알고 있는 대회를 올려 주세요.</p>
+          <p className="mt-1.5 text-[15px] text-dim">필터를 바꾸거나, 알고 있는 대회를 올리거나 링크로 공유해 주세요.</p>
         </div>
       )}
     </main>

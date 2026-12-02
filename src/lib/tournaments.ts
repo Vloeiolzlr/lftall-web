@@ -4,7 +4,7 @@ import type { GameTitle } from "./types";
 
 /** 게임 코드 — ETC 면 gameName 에 게임 이름 (30자) */
 export type TournamentGame = "OW2" | "VAL" | "LOL" | "ETC";
-/** HOST = 주최자가 올림 「주최자 등록」, REPORT = 그 밖의 회원 · 관리자 「제보」 */
+/** HOST = 주최자가 올림 「주최자 등록」, REPORT = 그 밖의 회원 · 관리자 「회원 등록」 */
 export type TournamentBadge = "HOST" | "REPORT";
 export type TournamentStatus = "PENDING" | "APPROVED" | "REJECTED";
 
@@ -79,6 +79,31 @@ export interface TournamentForm {
   body?: string;
   /** 이미지 0~3장 순서대로 (TOURNAMENT_POSTER 로 올린 주소) */
   images: string[];
+  /** 관리자가 「공유된 대회」로 글을 쓸 때만 — 그 공유는 「올림」이 되고 공유한 회원에게 알림 (#150) */
+  tipId?: string;
+}
+
+/** 대회 공유 상태 — OPEN 확인 전 · USED 글로 올라감 · CLOSED 관리자가 닫음 (사유 있음) */
+export type TipStatus = "OPEN" | "USED" | "CLOSED";
+
+/** 대회 공유하기 — POST /api/tournaments/tips (원문 링크만, 게임 · 메모는 선택) */
+export interface TipForm {
+  sourceUrl: string;
+  game?: TournamentGame;
+  memo?: string;
+}
+
+/** 내가 공유한 대회 한 줄 — GET /api/tournaments/tips/me */
+export interface MyTip {
+  id: string;
+  sourceUrl: string;
+  game?: TournamentGame;
+  memo?: string;
+  status: TipStatus;
+  /** 올라간 글 (USED, 글이 지워지면 없음) */
+  tournamentId?: string;
+  closeReason?: string;
+  createdAt: string;
 }
 
 /** 목록 필터 */
@@ -103,7 +128,11 @@ export const TOURNAMENT_DAILY_MAX = 10;
 export const TOURNAMENT_GAMES: TournamentGame[] = ["OW2", "VAL", "LOL", "ETC"];
 export const GAME_OF: Record<Exclude<TournamentGame, "ETC">, GameTitle> = { OW2: "오버워치 2", VAL: "발로란트", LOL: "리그 오브 레전드" };
 export const GAME_LABEL: Record<TournamentGame, string> = { ...GAME_OF, ETC: "기타" };
-export const BADGE_LABEL: Record<TournamentBadge, string> = { HOST: "주최자 등록", REPORT: "제보" };
+export const BADGE_LABEL: Record<TournamentBadge, string> = { HOST: "주최자 등록", REPORT: "회원 등록" };
+export const TIP_STATUS_LABEL: Record<TipStatus, string> = { OPEN: "확인 중", USED: "올라감", CLOSED: "올리지 않음" };
+/** 공유 메모 글자 수 · 24시간 공유 수 (서버와 같음) */
+export const TIP_MEMO_MAX = 200;
+export const TIP_DAILY_MAX = 10;
 export const STATUS_LABEL: Record<TournamentStatus, string> = { PENDING: "승인 대기", APPROVED: "공개", REJECTED: "반려" };
 
 /** 카드 · 상세에 보일 게임 이름 — 기타면 직접 쓴 이름 */
@@ -123,6 +152,9 @@ export function stateOf(t: { status?: TournamentStatus; hidden?: boolean; cancel
 export const TOURNAMENT_ERRORS: Record<string, string> = {
   TOO_MANY_TOURNAMENTS: `대회 글은 24시간에 ${TOURNAMENT_DAILY_MAX}개까지 올릴 수 있어요. 내일 다시 올려 주세요.`,
   NOT_FOUND: "대회 글을 찾을 수 없어요.",
+  TOO_MANY_TIPS: `대회 공유는 24시간에 ${TIP_DAILY_MAX}건까지 할 수 있어요. 내일 다시 공유해 주세요.`,
+  TIP_NOT_OPEN: "이미 처리한 대회 공유예요. 목록을 다시 불러왔어요.",
+  DUPLICATE_SOURCE: "같은 원문 링크로 이미 공개된 대회 글이 있어요.",
 };
 
 // ─────────── 목업 ───────────
@@ -169,6 +201,13 @@ export const mockMyTournaments: MyTournament[] = [
     id: "t6", badge: "HOST", title: "연말 발로란트 이벤트전", game: "VAL", signupEndsAt: iso(7), status: "REJECTED",
     rejectReason: "원문 링크가 열리지 않아요. 공식 공지 주소로 고쳐 주세요.", hidden: false, closed: false, canceled: false, createdAt: iso(-1),
   },
+];
+
+/** 목업 내가 공유한 대회 — 확인 중 1 · 올라감 1 · 올리지 않음 1 */
+export const mockMyTips: MyTip[] = [
+  { id: "tp1", sourceUrl: "https://example.com/ow-winter-open", game: "OW2", memo: "디스코드에서 봤어요", status: "OPEN", createdAt: iso(-0.1) },
+  { id: "tp2", sourceUrl: "https://example.com/univ-val", game: "VAL", status: "USED", tournamentId: "t2", createdAt: iso(-2) },
+  { id: "tp3", sourceUrl: "https://example.com/old-cup", status: "CLOSED", closeReason: "이미 끝난 대회예요.", createdAt: iso(-3) },
 ];
 
 /** 목업 목록 — 서버와 같은 순서: 모집 중은 신청 마감 가까운 순, 마감은 뒤에서 최근 마감 순 */
