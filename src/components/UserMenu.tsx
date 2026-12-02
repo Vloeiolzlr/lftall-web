@@ -32,6 +32,7 @@ export function UserMenu({ user }: { user: SessionUser }) {
   const wrap = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
   const isOrg = user.role === "ORG";
+  const isHost = user.role === "HOST";
   const [fresh, setFresh] = useState(() => (USE_MOCK && isOrg ? mockApplicantCount() : 0));
   const [notices, setNotices] = useState(() => (USE_MOCK ? mockNoticeCount() : 0));
   const noticeBadge = notices ? `새 글 ${notices}` : undefined;
@@ -83,6 +84,12 @@ export function UserMenu({ user }: { user: SessionUser }) {
         { href: "/me/org", label: "구단 관리", badge: fresh ? `새 지원 ${fresh}` : undefined },
         { href: "/postings/new", label: "공고 등록" },
         { href: "/me/org/edit", label: "구단 정보 수정" },
+        { href: "/notices", label: "공지사항", badge: noticeBadge },
+        { href: "/me/settings", label: "설정" },
+      ]
+    : isHost
+    ? [
+        // 주최자 (#142) — 선수 프로필 · 구단이 없어요. 대회 글 메뉴는 대회 게시판(#122)에서 추가
         { href: "/notices", label: "공지사항", badge: noticeBadge },
         { href: "/me/settings", label: "설정" },
       ]
@@ -141,7 +148,7 @@ export function UserMenu({ user }: { user: SessionUser }) {
               <div className="flex items-center gap-1.5">
                 <span className="truncate text-[15px] font-bold text-ink">{user.name}</span>
                 <span className="flex-none rounded-badge bg-accent-soft px-1.5 py-px text-[13px] font-bold text-accent">
-                  {isOrg ? "구단" : "선수"}
+                  {isOrg ? "구단" : isHost ? "주최자" : "선수"}
                 </span>
               </div>
               {user.email && <div className="tabular mt-0.5 truncate text-[13px] text-dim">{user.email}</div>}
