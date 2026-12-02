@@ -6,7 +6,7 @@ import { useState } from "react";
 import { adminTournaments, ApiError, getAdminCounts, USE_MOCK } from "@/lib/api";
 import { adminTime } from "@/lib/admin";
 import { ADMIN_TOURNAMENT_ERRORS, ADMIN_TOURNAMENT_TABS, AdminTournament, AdminTournamentTab, ROLE_NAME, TOURNAMENT_REASON_MAX } from "@/lib/admin-tournaments";
-import { BADGE_LABEL, gameNameOf } from "@/lib/tournaments";
+import { BADGE_LABEL, gameNameOf, imagesOf } from "@/lib/tournaments";
 import { setCount } from "@/lib/counts";
 import { RichText } from "@/components/RichText";
 import { Dialog, Toast } from "@/components/ui/Dialog";
@@ -180,13 +180,17 @@ export function TournamentsAdminBoard({ tab, initial }: { tab: AdminTournamentTa
                       {t.prize && (
                         <>
                           <dt className="text-[13px] text-dim">상금</dt>
-                          <dd>{t.prize}</dd>
+                          <dd>
+                            <RichText text={t.prize} className="leading-relaxed" />
+                          </dd>
                         </>
                       )}
                       {t.conditions && (
                         <>
                           <dt className="text-[13px] text-dim">참가 조건</dt>
-                          <dd>{t.conditions}</dd>
+                          <dd>
+                            <RichText text={t.conditions} className="leading-relaxed" />
+                          </dd>
                         </>
                       )}
                       <dt className="text-[13px] text-dim">등록자</dt>
@@ -206,9 +210,15 @@ export function TournamentsAdminBoard({ tab, initial }: { tab: AdminTournamentTa
                         </>
                       )}
                     </dl>
-                    {t.posterUrl && (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={t.posterUrl} alt="포스터" className="max-h-[320px] max-w-full rounded-control border border-hair object-contain" />
+                    {imagesOf(t).length > 0 && (
+                      <div className="flex flex-wrap gap-2">
+                        {imagesOf(t).map((url, i) => (
+                          <a key={url} href={url} target="_blank" rel="noopener noreferrer" title="새 창에서 크게 보기">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src={url} alt={`이미지 ${i + 1}`} className="max-h-[240px] max-w-[200px] rounded-control border border-hair object-contain" />
+                          </a>
+                        ))}
+                      </div>
                     )}
                     {t.body && <RichText text={t.body} className="rounded-control border border-hair bg-surface p-3.5 text-[15px] leading-relaxed text-ink" />}
 

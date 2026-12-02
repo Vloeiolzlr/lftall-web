@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { ApiError, tournaments, USE_MOCK } from "@/lib/api";
 import { readSession } from "@/lib/session";
-import { gameNameOf, stateOf, TournamentDetail, TOURNAMENT_ERRORS } from "@/lib/tournaments";
+import { gameNameOf, imagesOf, stateOf, TournamentDetail, TOURNAMENT_ERRORS } from "@/lib/tournaments";
 import { RichText } from "@/components/RichText";
 import { Dialog, Toast } from "@/components/ui/Dialog";
 import { BadgeTag, DeadlineTag, periodOf, shortDate } from "./TournamentList";
@@ -44,13 +44,15 @@ export function TournamentDetailView({ initial }: { initial: TournamentDetail })
     }
   };
 
-  const rows: [string, string | null | undefined][] = [
+  // 상금 · 참가 조건은 편집기 서식 (#148) — 예전 평문도 RichText 가 줄바꿈 살려 그려요
+  const rich = (v?: string) => (v?.trim() ? <RichText text={v} className="font-medium leading-relaxed" /> : null);
+  const rows: [string, ReactNode][] = [
     ["게임", gameNameOf(t)],
     ["주최", t.hostName],
     ["신청 마감", shortDate(t.signupEndsAt, true)],
     ["대회 일정", period],
-    ["상금 · 보상", t.prize],
-    ["참가 조건", t.conditions],
+    ["상금 · 보상", rich(t.prize)],
+    ["참가 조건", rich(t.conditions)],
   ];
 
   return (
@@ -102,10 +104,17 @@ export function TournamentDetailView({ initial }: { initial: TournamentDetail })
           </div>
           <h1 className="mt-3 text-[24px] font-extrabold tracking-[-0.03em] text-ink [overflow-wrap:anywhere] sm:text-[32px]">{t.title}</h1>
 
-          {t.posterUrl && (
+          {/* 이미지 0~3장 — 올린 순서대로 (#148) */}
+          {imagesOf(t).map((url, i) => (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={t.posterUrl} alt={`${t.title} 포스터`} className="mt-5 max-h-[720px] w-full rounded-card border border-hair bg-surface object-contain" />
-          )}
+            <img
+              key={url}
+              src={url}
+              alt={`${t.title} 이미지 ${i + 1}`}
+              loading={i === 0 ? "eager" : "lazy"}
+              className={`${i === 0 ? "mt-5" : "mt-3"} max-h-[720px] w-full rounded-card border border-hair bg-surface object-contain`}
+            />
+          ))}
 
           {t.body ? (
             <RichText text={t.body} className="mt-6 text-[15px] leading-[1.75] text-ink" />
