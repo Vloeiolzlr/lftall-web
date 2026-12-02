@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ApiError, getMembers, suspendMember, unsuspendMember, USE_MOCK, warnMember, withdrawMember } from "@/lib/api";
+import { ApiError, changeMemberRole, getMembers, suspendMember, unsuspendMember, USE_MOCK, warnMember, withdrawMember } from "@/lib/api";
 import { adminTime } from "@/lib/admin";
 import {
   alertsOf,
@@ -16,6 +16,8 @@ import {
   MEMBER_LIMIT,
   MemberHistory,
   MemberRole,
+  ROLE_LABEL,
+  ROLE_REASON_MAX,
   SUSPEND_LENGTHS,
   SuspendLen,
   suspendUntil,
@@ -25,12 +27,13 @@ import {
 import { Dialog, Toast } from "@/components/ui/Dialog";
 import { useAdmin } from "./AdminShell";
 
-type ModalKind = "suspend" | "warn" | "unsuspend" | "withdraw" | null;
+type ModalKind = "suspend" | "warn" | "unsuspend" | "withdraw" | "role" | null;
 
 const ROLES: ["ALL" | MemberRole, string][] = [
   ["ALL", "전체"],
   ["PLAYER", "선수"],
   ["ORG", "구단"],
+  ["HOST", "주최자"],
 ];
 const FILTERS: [MemberFilter, string][] = [
   ["ALL", "전체"],
@@ -96,6 +99,10 @@ export function MembersBoard({ initial, initialFilter = "ALL" }: { initial: Memb
   const [confirm, setConfirm] = useState("");
   const [reasonError, setReasonError] = useState(false);
   const [busy, setBusy] = useState(false);
+  // 역할 변경 (#144) — 바꿀 역할 · 사유 · 서버가 막은 이유(활동 있음)
+  const [newRole, setNewRole] = useState<MemberRole | null>(null);
+  const [roleReason, setRoleReason] = useState("");
+  const [roleError, setRoleError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const toastT = useRef<ReturnType<typeof setTimeout>>();
 
@@ -161,6 +168,9 @@ export function MembersBoard({ initial, initialFilter = "ALL" }: { initial: Memb
     setMemo("");
     setConfirm("");
     setReasonError(false);
+    setNewRole(null);
+    setRoleReason("");
+    setRoleError(null);
     setModal(k);
   };
   const message = msg ?? (sel && (modal === "warn" || modal === "suspend") ? memberMessage(modal, sel.name, reason, days) : "");
@@ -252,6 +262,38 @@ export function MembersBoard({ initial, initialFilter = "ALL" }: { initial: Memb
       );
     });
 
+  // 역할 변경 — 활동이 있으면 서버가 409 ROLE_HAS_ACTIVITY 로 막고 무엇이 있는지 알려 줘요. 창은 열어 둔 채 이유를 보여 줌
+  const onRole = async () => {
+    if (!sel || !newRole || busy) return;
+    if (!roleReason.trim()) return setRoleError("사유를 적어 주세요.");
+    setBusy(true);
+    setRoleError(null);
+    try {
+      await changeMemberRole(null, sel.memberId, { role: newRole, reason: roleReason.trim() });
+      const from = ROLE_LABEL[sel.role];
+      await settle(
+        sel.memberId,
+        { role: newRole, profileId: undefined, verified: undefined },
+        { action: "역할 변경", tone: "neutral", note: `${from} → ${ROLE_LABEL[newRole]} · ${roleReason.trim()}` },
+        `${sel.name} 역할을 ${ROLE_LABEL[newRole]}(으)로 바꿨습니다. 다시 로그인해야 해요`
+      );
+    } catch (e) {
+      const code = e instanceof ApiError ? e.code ?? "" : "";
+      if (code === "ROLE_HAS_ACTIVITY" || code === "SAME_ROLE" || code === "VALIDATION_FAILED") {
+        setRoleError(e instanceof ApiError ? e.message : "바꿀 수 없어요.");
+      } else {
+        setModal(null);
+        say(MEMBER_ERRORS[code] ?? (e instanceof ApiError ? e.message : "처리하지 못했습니다. 잠시 후 다시 시도해 주세요"));
+        if (!USE_MOCK && e instanceof ApiError && (e.status === 409 || e.status === 404)) {
+          await reload().then(setItems, () => {});
+          setTick((t) => t + 1);
+        }
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const roleIdx = ROLES.findIndex((r) => r[0] === role);
   const st = sel ? statusOf(sel) : null;
   const isOrg = sel?.role === "ORG";
@@ -314,10 +356,10 @@ export function MembersBoard({ initial, initialFilter = "ALL" }: { initial: Memb
               className={`${field} h-10 !bg-bg pl-[34px]`}
             />
           </label>
-          <div className="relative grid grid-cols-[repeat(3,minmax(64px,1fr))] rounded-control border border-hair bg-bg p-1">
+          <div className="relative grid grid-cols-[repeat(4,minmax(64px,1fr))] rounded-control border border-hair bg-bg p-1">
             <span
               aria-hidden
-              className="absolute bottom-1 left-1 top-1 w-[calc((100%-8px)/3)] rounded-control bg-accent-soft transition-transform duration-[280ms] ease-lfall"
+              className="absolute bottom-1 left-1 top-1 w-[calc((100%-8px)/4)] rounded-control bg-accent-soft transition-transform duration-[280ms] ease-lfall"
               style={{ transform: `translateX(${roleIdx * 100}%)` }}
             />
             {ROLES.map(([v, label]) => (
@@ -395,7 +437,7 @@ export function MembersBoard({ initial, initialFilter = "ALL" }: { initial: Memb
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center gap-1.5">
                     <span className="min-w-0 truncate text-[15px] font-bold text-ink">{m.name}</span>
-                    <span className="flex-none rounded-badge border border-hair px-1.5 text-[13px] font-semibold text-dim">{org ? "구단" : "선수"}</span>
+                    <span className="flex-none rounded-badge border border-hair px-1.5 text-[13px] font-semibold text-dim">{ROLE_LABEL[m.role]}</span>
                   </span>
                   <span className="tabular mt-0.5 block truncate text-[13px] text-dim">{m.email}</span>
                 </span>
@@ -424,12 +466,12 @@ export function MembersBoard({ initial, initialFilter = "ALL" }: { initial: Memb
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <h2 className="min-w-0 text-[22px] font-extrabold tracking-[-0.03em] text-ink [overflow-wrap:anywhere] sm:text-[26px]">{sel.name}</h2>
-                  <span className="rounded-badge bg-accent-soft px-[9px] py-[3px] text-[13px] font-bold text-accent">{isOrg ? "구단" : "선수"}</span>
+                  <span className="rounded-badge bg-accent-soft px-[9px] py-[3px] text-[13px] font-bold text-accent">{ROLE_LABEL[sel.role]}</span>
                   <span className={`rounded-badge px-[9px] py-[3px] text-[13px] font-bold ${st[1]}`}>{st[0]}</span>
                 </div>
                 <div className="tabular mt-1.5 text-[15px] text-dim [overflow-wrap:anywhere]">{sel.email}</div>
               </div>
-              {sel.profileId && (
+              {sel.profileId && sel.role !== "HOST" && (
               <Link
                 href={isOrg ? `/orgs/${sel.profileId}` : `/players/${sel.profileId}`}
                 target="_blank"
@@ -438,7 +480,8 @@ export function MembersBoard({ initial, initialFilter = "ALL" }: { initial: Memb
                 {isOrg ? "구단 페이지" : "공개 프로필"} ↗
               </Link>
               )}
-              {sel.status !== "WITHDRAWING" && (
+              {/* 주최자는 선수 · 구단 프로필이 없어요 */}
+              {sel.status !== "WITHDRAWING" && sel.role !== "HOST" && (
               <Link
                 href={`/admin/members/${sel.memberId}/profile`}
                 className="inline-flex h-9 flex-none items-center justify-center rounded-control border border-hair px-3 text-[13px] font-bold text-ink transition-[border-color] duration-200 ease-lfall hover:border-accent-fill max-sm:w-full"
@@ -557,6 +600,12 @@ export function MembersBoard({ initial, initialFilter = "ALL" }: { initial: Memb
                   탈퇴 처리
                 </button>
               )}
+              {/* 잘못 가입한 회원 역할 바꾸기 (#144) — 운영자 · 최고관리자 */}
+              {sel.status !== "WITHDRAWING" && (
+                <button type="button" onClick={() => open("role")} className="inline-flex h-9 items-center px-1 text-[13px] font-bold text-dim transition-colors duration-200 ease-lfall hover:text-ink">
+                  역할 변경
+                </button>
+              )}
               <span className="flex-1" />
               {sel.status === "ACTIVE" && (
                 <div className="flex flex-wrap gap-2.5">
@@ -654,6 +703,63 @@ export function MembersBoard({ initial, initialFilter = "ALL" }: { initial: Memb
           <div className="mt-5 flex flex-wrap gap-2.5">
             <button type="button" disabled={confirm !== sel.name || busy} onClick={onWithdraw} className={dangerBtn}>
               {busy ? "처리 중…" : "탈퇴 처리"}
+            </button>
+            {Cancel}
+          </div>
+        </Dialog>
+      )}
+
+      {modal === "role" && sel && (
+        <Dialog onClose={() => setModal(null)} label="역할 변경">
+          <h2 className={h3}>{sel.name} 역할 변경</h2>
+          <p className="mt-2 text-[15px] leading-relaxed text-dim">
+            지금 <strong className="text-ink">{ROLE_LABEL[sel.role]}</strong>. 그 역할로 쌓인 활동(프로필 저장 · 지원 · 클랜 · 공고 · 대회 글 등)이 없을 때만 바꿀 수 있어요.
+          </p>
+          <span className="mb-1.5 mt-4 block text-[13px] font-semibold text-dim">바꿀 역할</span>
+          <div className="flex flex-wrap gap-1.5">
+            {(Object.keys(ROLE_LABEL) as MemberRole[])
+              .filter((r) => r !== sel.role)
+              .map((r) => (
+                <button
+                  key={r}
+                  type="button"
+                  aria-pressed={newRole === r}
+                  onClick={() => {
+                    setNewRole(r);
+                    setRoleError(null);
+                  }}
+                  className={`${pill(newRole === r)} px-3.5`}
+                >
+                  {ROLE_LABEL[r]}
+                </button>
+              ))}
+          </div>
+          <label className="mt-4 block">
+            <span className="mb-1.5 flex items-baseline justify-between text-[13px] font-semibold text-dim">
+              <span>사유 (회원 알림 · 처리 기록에 남아요)</span>
+              <span className="tabular">
+                {roleReason.length}/{ROLE_REASON_MAX}
+              </span>
+            </span>
+            <textarea
+              value={roleReason}
+              maxLength={ROLE_REASON_MAX}
+              rows={3}
+              onChange={(e) => {
+                setRoleReason(e.target.value);
+                setRoleError(null);
+              }}
+              placeholder="예) 주최자로 가입하려다 선수로 잘못 가입 (문의 메일 12/02)"
+              className={`${field} resize-y py-2.5 leading-relaxed`}
+            />
+          </label>
+          <p className="mt-2 text-[13px] leading-relaxed text-dim">
+            바꾸면 그 회원은 로그아웃되고 다시 로그인하면 새 역할로 들어가요. 예전 빈 프로필 · 구단 정보는 지워져요.
+          </p>
+          {roleError && <p className="mt-2 text-[13px] font-semibold text-danger">{roleError}</p>}
+          <div className="mt-5 flex flex-wrap gap-2.5">
+            <button type="button" disabled={!newRole || busy} onClick={onRole} className={`${primary} disabled:cursor-not-allowed disabled:opacity-45`} style={primaryShadow}>
+              {busy ? "처리 중…" : newRole ? `${ROLE_LABEL[newRole]}(으)로 바꾸기` : "역할을 고르세요"}
             </button>
             {Cancel}
           </div>

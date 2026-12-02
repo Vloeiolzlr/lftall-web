@@ -5,7 +5,12 @@ import type { OrgProfile, PlayerProfile } from "./types";
 // 실서비스: GET /api/admin/members?q=&role=&status= (최근 가입순 최대 MEMBER_LIMIT 명)
 // 시각은 모두 ISO UTC → 화면에서 adminTime() · ymd() 로 (lftall-api #45)
 
-export type MemberRole = "PLAYER" | "ORG";
+/** HOST = 대회 주최자 (lftall-api #142) */
+export type MemberRole = "PLAYER" | "ORG" | "HOST";
+/** 회원 종류 이름 */
+export const ROLE_LABEL: Record<MemberRole, string> = { PLAYER: "선수", ORG: "구단", HOST: "주최자" };
+/** 역할 변경 사유 최대 글자 수 (서버 200자, lftall-api #144) */
+export const ROLE_REASON_MAX = 200;
 export type MemberStatus = "ACTIVE" | "SUSPENDED" | "WITHDRAWING";
 export type MemberFilter = "ALL" | MemberStatus | "EXPIRING";
 export type SuspendLen = "3" | "7" | "30" | "PERM";
@@ -13,7 +18,8 @@ export type HistTone = "warn" | "suspend" | "release" | "neutral";
 
 /** GET · PATCH /api/admin/members/{memberId}/profile (lftall-api #100) — 회원이 보는 모양 그대로. kind 에 맞는 쪽만 옵니다 */
 export interface MemberProfile {
-  kind: MemberRole;
+  /** 주최자는 프로필이 없어요 (서버 404) */
+  kind: Exclude<MemberRole, "HOST">;
   player?: PlayerProfile;
   org?: OrgProfile;
 }

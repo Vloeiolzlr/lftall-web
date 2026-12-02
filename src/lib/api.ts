@@ -622,6 +622,13 @@ export async function unsuspendMember(token: string | null, id: string, memo: st
   await request<void>(`/api/admin/members/${id}/unsuspend`, { method: "POST", token, body: JSON.stringify({ memo }) });
 }
 
+/** POST /api/admin/members/{id}/role { role, reason } → 204 (lftall-api #144). 그 역할로 쌓인 활동이 있으면 409 ROLE_HAS_ACTIVITY (message 에 무엇이 있는지), 같은 역할 400 SAME_ROLE.
+ *  바뀌면 그 회원 세션이 모두 끊겨서 다시 로그인해야 해요 */
+export async function changeMemberRole(token: string | null, id: string, body: { role: MemberRole; reason: string }): Promise<void> {
+  if (USE_MOCK) return;
+  await request<void>(`/api/admin/members/${id}/role`, { method: "POST", token, body: JSON.stringify(body) });
+}
+
 /** GET /api/admin/members/{id}/profile — 관리자 프로필 수정 화면 초기값 (lftall-api #100). 목업은 회원 역할에 맞는 목업 프로필 */
 export async function getMemberProfile(token: string | null, id: string): Promise<MemberProfile> {
   if (USE_MOCK) {
