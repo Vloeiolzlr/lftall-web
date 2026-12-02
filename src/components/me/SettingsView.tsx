@@ -73,8 +73,9 @@ export function SettingsView() {
 
   useEffect(() => {
     const s = readSession();
-    // 목업 확인용: ?role=ORG · ?login=DISCORD
-    const role = (sp.get("role") === "ORG" ? "ORG" : s?.role === "ORG" ? "ORG" : "PLAYER") as "PLAYER" | "ORG";
+    // 목업 확인용: ?role=ORG · ?role=HOST · ?login=DISCORD
+    const pick = sp.get("role") ?? s?.role;
+    const role: "PLAYER" | "ORG" | "HOST" = pick === "ORG" ? "ORG" : pick === "HOST" ? "HOST" : "PLAYER";
     const load = USE_MOCK
       ? Promise.resolve(mockSettings(role, sp.get("login") === "DISCORD" ? "DISCORD" : "GOOGLE"))
       : getMySettings(s?.accessToken ?? null, role);
@@ -121,6 +122,7 @@ export function SettingsView() {
   }
 
   const isOrg = data.role === "ORG";
+  const isHost = data.role === "HOST";
   const connected = data.discord.connected;
   const defs = ALERTS[data.role];
 
@@ -218,6 +220,8 @@ export function SettingsView() {
             <p className="mt-1.5 text-[15px] leading-[1.65] text-dim [text-wrap:pretty]">
               {isOrg
                 ? "지원자가 생기면 LFTALL 봇이 디스코드 DM으로 바로 알려드립니다. 지원자에게 디스코드로 연락할 때도 이 계정이 쓰입니다."
+                : isHost
+                ? "대회 글이 승인 · 반려되면 LFTALL 봇이 디스코드 DM으로 알려드립니다."
                 : "지원한 공고가 바뀌면 LFTALL 봇이 디스코드 DM으로 알려드립니다. 구단이 연락할 때 쓰는 공개 프로필의 디스코드 연락처도 이 계정으로 표시됩니다."}
             </p>
 
@@ -249,7 +253,7 @@ export function SettingsView() {
                 <div className="min-w-0 flex-1">
                   <div className="text-[15px] font-bold text-ink">연결된 계정이 없습니다</div>
                   <div className="mt-0.5 text-[13px] text-dim">
-                    연결하면 {isOrg ? "새 지원 소식을" : "지원한 공고 소식을"} 디스코드 DM으로 바로 받습니다.
+                    연결하면 {isOrg ? "새 지원 소식을" : isHost ? "대회 글 소식을" : "지원한 공고 소식을"} 디스코드 DM으로 바로 받습니다.
                   </div>
                 </div>
                 <button
@@ -335,12 +339,22 @@ export function SettingsView() {
               <dt className="text-[15px] text-dim">역할</dt>
               <dd className="text-[15px] text-ink">{data.roleLabel}</dd>
             </dl>
+            {/* 역할은 직접 못 바꿔요 — 관리자가 활동이 없을 때만 바꿔 줌 (lftall-api #144) */}
+            <p className="mt-3 text-[13px] leading-relaxed text-dim">
+              역할이 잘못됐나요?{" "}
+              <a href="mailto:contact@lftall.com" className="font-semibold text-accent underline underline-offset-2">
+                contact@lftall.com
+              </a>{" "}
+              으로 가입한 이메일과 바꿀 역할을 알려 주세요.
+            </p>
             <div className="mt-[22px] flex flex-wrap items-center gap-3 border-t border-hair pt-[18px]">
               <div className="min-w-0 flex-1">
                 <div className="text-[15px] font-semibold text-ink">회원 탈퇴</div>
                 <div className="mt-0.5 text-[13px] text-dim">
                   {isOrg
                     ? "구단 계정을 지우면 등록한 공고와 지원 내역이 함께 삭제됩니다."
+                    : isHost
+                    ? "탈퇴하면 계정 정보가 삭제되고 되돌릴 수 없습니다. 올린 대회 글은 남습니다."
                     : "탈퇴하면 프로필과 지원 내역이 삭제되고 되돌릴 수 없습니다."}
                 </div>
               </div>
@@ -365,6 +379,8 @@ export function SettingsView() {
               {confirm === "leave"
                 ? isOrg
                   ? "구단 정보, 등록한 공고, 받은 지원이 모두 삭제되며 되돌릴 수 없습니다."
+                  : isHost
+                  ? "계정 정보가 삭제되며 되돌릴 수 없습니다. 올린 대회 글은 게시판에 남습니다."
                   : "프로필과 지원 내역이 모두 삭제되며 되돌릴 수 없습니다."
                 : "해제하면 디스코드 DM 알림이 모두 꺼지고, 공개 프로필의 디스코드 연락처도 숨겨집니다."}
             </p>

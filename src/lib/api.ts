@@ -148,6 +148,8 @@ export interface SignupBody {
   /** ORG */
   orgName?: string;
   gameTitles?: string[];
+  /** HOST — 주최 이름 (필수 · 50자, lftall-api #142) */
+  hostName?: string;
   agreedToTerms: boolean;
   /** 메일로 받은 6자리 — auth.signupCode 로 먼저 받음 (lftall-api #104) */
   emailCode?: string;
@@ -193,7 +195,9 @@ export const auth = {
     await request<void>("/api/auth/password/reset", { method: "POST", body: JSON.stringify({ token, password }) });
   },
   /** Google · Discord 로그인 시작 주소 — 끝나면 서버가 로그인 쿠키를 심고 화면으로 돌려보냅니다 */
-  oauthUrl: (provider: "google" | "discord") => apiNavUrl(`/oauth2/authorization/${provider}`),
+  /** 소셜 로그인 · 가입 시작. role = 처음 가입할 때만 쓰는 회원 종류 (PLAYER · HOST, 이미 가입한 회원은 서버가 무시 — lftall-api #142) */
+  oauthUrl: (provider: "google" | "discord", role?: "PLAYER" | "HOST") =>
+    apiNavUrl(`/oauth2/authorization/${provider}`) + (role === "HOST" ? "?role=HOST" : ""),
 };
 
 /* ─────────── 관리자 로그인 · 초대 수락 ─────────── */
@@ -616,6 +620,13 @@ export async function warnMember(token: string | null, id: string, body: { reaso
 export async function unsuspendMember(token: string | null, id: string, memo: string): Promise<void> {
   if (USE_MOCK) return;
   await request<void>(`/api/admin/members/${id}/unsuspend`, { method: "POST", token, body: JSON.stringify({ memo }) });
+}
+
+/** POST /api/admin/members/{id}/role { role, reason } → 204 (lftall-api #144). 그 역할로 쌓인 활동이 있으면 409 ROLE_HAS_ACTIVITY (message 에 무엇이 있는지), 같은 역할 400 SAME_ROLE.
+ *  바뀌면 그 회원 세션이 모두 끊겨서 다시 로그인해야 해요 */
+export async function changeMemberRole(token: string | null, id: string, body: { role: MemberRole; reason: string }): Promise<void> {
+  if (USE_MOCK) return;
+  await request<void>(`/api/admin/members/${id}/role`, { method: "POST", token, body: JSON.stringify(body) });
 }
 
 /** GET /api/admin/members/{id}/profile — 관리자 프로필 수정 화면 초기값 (lftall-api #100). 목업은 회원 역할에 맞는 목업 프로필 */

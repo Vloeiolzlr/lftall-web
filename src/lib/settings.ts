@@ -52,21 +52,29 @@ export const ALERTS: Record<Exclude<UserRole, "ADMIN">, AlertDef[]> = {
     { id: "NOTICE", label: "서비스 공지", desc: "점검, 약관 변경 같은 중요한 안내만 보내요." },
     { id: "REPORT", label: "신고 결과", desc: "내가 한 신고가 처리되면 알려드려요." },
   ],
+  // 주최자 (#142) — 대회 글 승인 · 반려 소식도 "서비스 공지" 스위치로 가요 (반려 · 숨김은 스위치와 상관없이 감)
+  HOST: [
+    { id: "NOTICE", label: "서비스 공지", desc: "점검, 약관 변경 같은 중요한 안내와 내 대회 글 승인 소식을 보내요." },
+    { id: "REPORT", label: "신고 결과", desc: "내가 한 신고가 처리되면 알려드려요." },
+  ],
 };
 
 export function mockSettings(role: Exclude<UserRole, "ADMIN">, loginMethod: LoginMethod = "GOOGLE"): AccountSettings {
   const isOrg = role === "ORG";
+  const isHost = role === "HOST";
   return {
     role,
     loginMethod,
-    email: isOrg ? "manager@t1.gg" : "sora.tank@gmail.com",
-    roleLabel: isOrg ? "구단 (T1 Overwatch 관리자)" : "선수",
+    email: isOrg ? "manager@t1.gg" : isHost ? "cup@weeklycup.gg" : "sora.tank@gmail.com",
+    roleLabel: isOrg ? "구단 (T1 Overwatch 관리자)" : isHost ? "주최자" : "선수",
     discord:
       loginMethod === "DISCORD"
         ? { connected: true, displayName: isOrg ? "T1 Overwatch 매니저" : "Sora", handle: isOrg ? "@t1_ow_manager" : "@sora_tank", connectedAt: "2026-09-14" }
         : { connected: false },
     // 기본값 (서버와 같음, 8-6): 이메일은 전부 꺼짐 · 신청 · 결과 · 대전 · 지원은 DM 켬
-    alerts: isOrg
+    alerts: isHost
+      ? { NOTICE: { email: false, dm: false }, REPORT: { email: false, dm: false } }
+      : isOrg
       ? { POSTING: { email: false, dm: true }, NOTICE: { email: false, dm: false }, REPORT: { email: false, dm: false } }
       : {
           APPLY: { email: false, dm: true },
