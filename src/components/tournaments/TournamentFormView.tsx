@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { ApiError, tournaments, uploadFile, USE_MOCK } from "@/lib/api";
 import { readSession } from "@/lib/session";
 import { richLength } from "@/lib/rich-text";
-import { GAME_LABEL, TournamentDetail, TournamentForm, TournamentGame, TOURNAMENT_ERRORS, TOURNAMENT_GAMES, TOURNAMENT_MAX } from "@/lib/tournaments";
+import { GAME_LABEL, imagesOf, TournamentDetail, TournamentForm, TournamentGame, TOURNAMENT_ERRORS, TOURNAMENT_GAMES, TOURNAMENT_IMAGES_MAX, TOURNAMENT_MAX } from "@/lib/tournaments";
 import { RichTextEditor } from "@/components/RichTextEditor";
 import { DateTimeField, timeValid } from "@/components/ui/DateTimeField";
 
@@ -27,13 +27,13 @@ type Values = {
   prize: string;
   conditions: string;
   body: string;
-  posterUrl: string;
 };
-type Errors = Partial<Record<keyof Values, string>>;
+type Field = keyof Values | "images";
+type Errors = Partial<Record<Field, string>>;
 
 /** 화면 위에서 아래 순서 — 막히면 첫 칸으로 부드럽게 올라가요 */
-const FIELD_ORDER: (keyof Values)[] = ["title", "game", "gameName", "hostName", "sourceUrl", "signupUrl", "signupEndsAt", "startsAt", "endsAt", "prize", "conditions", "body", "posterUrl"];
-const TEXT_FIELDS: (keyof Values)[] = ["title", "gameName", "hostName", "sourceUrl", "signupUrl"];
+const FIELD_ORDER: Field[] = ["title", "game", "gameName", "hostName", "sourceUrl", "signupUrl", "signupEndsAt", "startsAt", "endsAt", "prize", "conditions", "body", "images"];
+const TEXT_FIELDS: Field[] = ["title", "gameName", "hostName", "sourceUrl", "signupUrl"];
 
 function scrollToFirst(e: Errors) {
   const k = FIELD_ORDER.find((f) => e[f]);
@@ -72,7 +72,6 @@ function valuesOf(t?: TournamentDetail): Values {
     prize: t?.prize ?? "",
     conditions: t?.conditions ?? "",
     body: t?.body ?? "",
-    posterUrl: t?.posterUrl ?? "",
   };
 }
 
@@ -89,6 +88,8 @@ export function TournamentFormView({ initial }: { initial?: TournamentDetail }) 
   const [serverError, setServerError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
+  // 이미지 0~3장, 순서대로 · 첫 장이 목록 대표 (#148)
+  const [images, setImages] = useState<string[]>(() => (initial ? imagesOf(initial) : []));
   const [done, setDone] = useState<{ id: string } | null>(null);
   // 주최자는 처음 올릴 때 주최 이름을 계정 이름으로 채워 둬요 (첫 그림은 서버와 같게 빈 값)
   useEffect(() => {
@@ -103,19 +104,38 @@ export function TournamentFormView({ initial }: { initial?: TournamentDetail }) 
   // 공개된 글의 원문 · 신청 링크를 바꾸면 다시 승인 대기 (반려 글은 고치면 늘 다시 대기)
   const linksChanged = editing && (v.sourceUrl.trim() !== (initial.sourceUrl ?? "") || v.signupUrl.trim() !== (initial.signupUrl ?? ""));
 
-  const pickPoster = async (file?: File) => {
-    if (!file) return;
-    if (!IMAGE_TYPES.includes(file.type)) return setErrors((e) => ({ ...e, posterUrl: "PNG · JPG · WEBP 이미지만 올릴 수 있어요" }));
-    if (file.size > IMAGE_MAX) return setErrors((e) => ({ ...e, posterUrl: "10MB 이하 이미지만 올릴 수 있어요" }));
+  // 여러 장을 한 번에 골라도 남은 칸만큼만, 하나씩 올려요
+  const pickImages = async (files: File[]) => {
+    const room = TOURNAMENT_IMAGES_MAX - images.length;
+    if (!files.length || room <= 0) return;
+    const bad = files.find((f) => !IMAGE_TYPES.includes(f.type) || f.size > IMAGE_MAX);
+    if (bad) {
+      setErrors((e) => ({ ...e, images: IMAGE_TYPES.includes(bad.type) ? "10MB 이하 이미지만 올릴 수 있어요" : "PNG · JPG · WEBP 이미지만 올릴 수 있어요" }));
+      return;
+    }
+    setErrors((e) => ({ ...e, images: files.length > room ? `이미지는 ${TOURNAMENT_IMAGES_MAX}장까지라 ${room}장만 올렸어요` : undefined }));
     setUploading(true);
     try {
-      set("posterUrl", await uploadFile(readSession()?.accessToken ?? null, file, "TOURNAMENT_POSTER"));
+      const token = readSession()?.accessToken ?? null;
+      for (const f of files.slice(0, room)) {
+        const url = await uploadFile(token, f, "TOURNAMENT_POSTER");
+        setImages((x) => (x.length < TOURNAMENT_IMAGES_MAX ? [...x, url] : x));
+      }
     } catch (e) {
-      setErrors((x) => ({ ...x, posterUrl: e instanceof ApiError ? e.message : "포스터를 올리지 못했어요. 잠시 후 다시 시도해 주세요" }));
+      setErrors((x) => ({ ...x, images: e instanceof ApiError ? e.message : "이미지를 올리지 못했어요. 잠시 후 다시 시도해 주세요" }));
     } finally {
       setUploading(false);
     }
   };
+  /** i 번째를 앞(-1) · 뒤(+1)로 */
+  const moveImage = (i: number, d: -1 | 1) =>
+    setImages((x) => {
+      const j = i + d;
+      if (j < 0 || j >= x.length) return x;
+      const next = [...x];
+      [next[i], next[j]] = [next[j], next[i]];
+      return next;
+    });
 
   function check(): Errors {
     const e: Errors = {};
@@ -133,6 +153,8 @@ export function TournamentFormView({ initial }: { initial?: TournamentDetail }) 
     if (!timeValid(v.startsAt)) e.startsAt = "시각은 19:00 처럼 넣어 주세요";
     if (!timeValid(v.endsAt)) e.endsAt = "시각은 19:00 처럼 넣어 주세요";
     else if (v.startsAt && v.endsAt && new Date(v.endsAt) < new Date(v.startsAt)) e.endsAt = "종료는 시작 이후여야 해요";
+    if (richLength(v.prize) > TOURNAMENT_MAX.prize) e.prize = `상금 · 보상은 ${TOURNAMENT_MAX.prize}자까지 쓸 수 있어요`;
+    if (richLength(v.conditions) > TOURNAMENT_MAX.conditions) e.conditions = `참가 조건은 ${TOURNAMENT_MAX.conditions}자까지 쓸 수 있어요`;
     if (richLength(v.body) > TOURNAMENT_MAX.body) e.body = `본문은 ${TOURNAMENT_MAX.body}자까지 쓸 수 있어요`;
     return e;
   }
@@ -152,10 +174,10 @@ export function TournamentFormView({ initial }: { initial?: TournamentDetail }) 
       signupEndsAt: toIso(v.signupEndsAt)!,
       startsAt: toIso(v.startsAt),
       endsAt: toIso(v.endsAt),
-      prize: v.prize.trim() || undefined,
-      conditions: v.conditions.trim() || undefined,
+      prize: richLength(v.prize) ? v.prize : undefined,
+      conditions: richLength(v.conditions) ? v.conditions : undefined,
       body: v.body || undefined,
-      posterUrl: v.posterUrl || undefined,
+      images,
     };
     setBusy(true);
     try {
@@ -316,28 +338,16 @@ export function TournamentFormView({ initial }: { initial?: TournamentDetail }) 
         </div>
       </div>
 
-      <div>
-        <label htmlFor="t-prize" className={label}>
-          <span>상금 · 보상 (선택)</span>
-          {count("prize", TOURNAMENT_MAX.prize)}
-        </label>
-        {text("prize", TOURNAMENT_MAX.prize, "예) 총상금 100만 원 · 기념품")}
+      <div data-f="prize">
+        <span className={label}>상금 · 보상 (선택)</span>
+        <RichTextEditor value={v.prize} onChange={(html) => set("prize", html)} maxLength={TOURNAMENT_MAX.prize} placeholder="예) 총상금 100만 원 · 우승 60만 원 · 기념품" minHeight={96} headings={false} showCount />
+        {errors.prize && <p className={err}>{errors.prize}</p>}
       </div>
 
-      <div>
-        <label htmlFor="t-conditions" className={label}>
-          <span>참가 조건 (선택)</span>
-          {count("conditions", TOURNAMENT_MAX.conditions)}
-        </label>
-        <textarea
-          id="t-conditions"
-          rows={3}
-          value={v.conditions}
-          maxLength={TOURNAMENT_MAX.conditions}
-          placeholder="예) 다이아몬드 이하 5인 팀 · 예비 1명까지"
-          onChange={(e) => set("conditions", e.target.value)}
-          className={`${field} resize-y border-hair py-2.5 leading-relaxed`}
-        />
+      <div data-f="conditions">
+        <span className={label}>참가 조건 (선택)</span>
+        <RichTextEditor value={v.conditions} onChange={(html) => set("conditions", html)} maxLength={TOURNAMENT_MAX.conditions} placeholder="예) 다이아몬드 이하 5인 팀 · 예비 1명까지" minHeight={96} headings={false} showCount />
+        {errors.conditions && <p className={err}>{errors.conditions}</p>}
       </div>
 
       <div data-f="body">
@@ -346,33 +356,55 @@ export function TournamentFormView({ initial }: { initial?: TournamentDetail }) 
         {errors.body && <p className={err}>{errors.body}</p>}
       </div>
 
-      <div>
-        <span className={label}>포스터 (선택 · 1장)</span>
-        {v.posterUrl ? (
-          <div className="flex flex-wrap items-end gap-3">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={v.posterUrl} alt="포스터 미리보기" className="max-h-[240px] max-w-full rounded-control border border-hair object-contain" />
-            <button type="button" onClick={() => set("posterUrl", "")} className="inline-flex h-9 items-center rounded-control border border-hair px-3 text-[13px] font-bold text-dim hover:border-danger hover:text-danger">
-              빼기
-            </button>
-          </div>
-        ) : (
-          <label className={`inline-flex h-10 cursor-pointer items-center rounded-control border border-hair bg-bg px-3.5 text-[15px] font-semibold text-ink hover:border-accent-fill ${uploading ? "opacity-60" : ""}`}>
-            {uploading ? "올리는 중…" : "이미지 고르기"}
+      <div data-f="images">
+        <span className={label}>
+          <span>이미지 (선택 · {TOURNAMENT_IMAGES_MAX}장까지)</span>
+          <span className="tabular text-[13px] font-normal text-dim">
+            {images.length}/{TOURNAMENT_IMAGES_MAX}
+          </span>
+        </span>
+        {images.length > 0 && (
+          <ol className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            {images.map((url, i) => (
+              <li key={url} className="grid content-start gap-2">
+                <div className="relative overflow-hidden rounded-control border border-hair bg-surface">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={url} alt={`이미지 ${i + 1}`} className="aspect-[4/5] w-full object-contain" />
+                  <span className="absolute left-1.5 top-1.5 rounded-badge bg-bg/90 px-1.5 py-0.5 text-[12px] font-bold text-ink">{i === 0 ? "대표" : i + 1}</span>
+                </div>
+                <div className="flex gap-1">
+                  <button type="button" aria-label={`${i + 1}번째 이미지를 앞으로`} disabled={i === 0} onClick={() => moveImage(i, -1)} className="inline-flex h-8 flex-1 items-center justify-center rounded-control border border-hair text-[13px] font-bold text-ink hover:border-accent-fill disabled:opacity-35 disabled:hover:border-hair">
+                    ←
+                  </button>
+                  <button type="button" aria-label={`${i + 1}번째 이미지를 뒤로`} disabled={i === images.length - 1} onClick={() => moveImage(i, 1)} className="inline-flex h-8 flex-1 items-center justify-center rounded-control border border-hair text-[13px] font-bold text-ink hover:border-accent-fill disabled:opacity-35 disabled:hover:border-hair">
+                    →
+                  </button>
+                  <button type="button" onClick={() => setImages((x) => x.filter((_, k) => k !== i))} className="inline-flex h-8 items-center rounded-control border border-hair px-2.5 text-[13px] font-bold text-dim hover:border-danger hover:text-danger">
+                    빼기
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ol>
+        )}
+        {images.length < TOURNAMENT_IMAGES_MAX && (
+          <label className={`${images.length ? "mt-3 " : ""}inline-flex h-10 cursor-pointer items-center rounded-control border border-hair bg-bg px-3.5 text-[15px] font-semibold text-ink hover:border-accent-fill ${uploading ? "pointer-events-none opacity-60" : ""}`}>
+            {uploading ? "올리는 중…" : images.length ? "이미지 더 넣기" : "이미지 고르기"}
             <input
               type="file"
+              multiple
               accept={IMAGE_TYPES.join(",")}
               disabled={uploading}
               className="sr-only"
               onChange={(e) => {
-                void pickPoster(e.target.files?.[0]);
+                void pickImages(Array.from(e.target.files ?? []));
                 e.target.value = "";
               }}
             />
           </label>
         )}
-        <p className={hint}>PNG · JPG · WEBP, 10MB 까지</p>
-        {errors.posterUrl && <p className={err}>{errors.posterUrl}</p>}
+        <p className={hint}>포스터 · 대진표 · 일정표 등. 첫 장이 목록 대표 이미지예요. ← → 로 순서를 바꿀 수 있어요. PNG · JPG · WEBP, 장마다 10MB 까지</p>
+        {errors.images && <p className={err}>{errors.images}</p>}
       </div>
 
       {serverError && <div className="rounded-control border border-danger bg-danger-soft px-3.5 py-3 text-[15px] font-semibold text-danger">{serverError}</div>}

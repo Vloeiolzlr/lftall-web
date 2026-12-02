@@ -28,6 +28,8 @@ export interface AdminTournament {
   conditions?: string;
   body?: string;
   posterUrl?: string;
+  /** 이미지 0~3장 순서대로 (#148) */
+  images?: string[];
   status: TournamentStatus;
   rejectReason?: string;
   /** 승인 뒤 등록자가 고친 시각 — 있으면 「수정됨」(승인 = 수정 확인) */

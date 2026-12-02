@@ -19,8 +19,12 @@ export interface TournamentCard {
   signupEndsAt: string;
   startsAt?: string;
   endsAt?: string;
+  /** 목록 카드는 서식을 뺀 글, 상세 · 관리자는 편집기 HTML (#148) */
   prize?: string;
+  /** 첫 장 = images[0] (옛 화면용) */
   posterUrl?: string;
+  /** 이미지 0~3장, 순서대로 · 첫 장이 대표 (#148). 옛 서버면 없음 */
+  images?: string[];
   /** 신청 마감이 지났거나 대회 취소 → 「마감」 */
   closed: boolean;
   canceled: boolean;
@@ -32,6 +36,7 @@ export interface TournamentDetail extends TournamentCard {
   sourceUrl: string;
   /** 없으면 원문 링크로 보냄 */
   signupUrl?: string;
+  /** 편집기 HTML (#148, 보이는 글자 300자) */
   conditions?: string;
   /** 리치 텍스트 HTML (5000자) */
   body?: string;
@@ -72,7 +77,8 @@ export interface TournamentForm {
   prize?: string;
   conditions?: string;
   body?: string;
-  posterUrl?: string;
+  /** 이미지 0~3장 순서대로 (TOURNAMENT_POSTER 로 올린 주소) */
+  images: string[];
 }
 
 /** 목록 필터 */
@@ -85,7 +91,12 @@ export interface TournamentFilter {
 }
 
 /** 글자 수 (서버와 같음) */
-export const TOURNAMENT_MAX = { title: 100, gameName: 30, hostName: 50, url: 500, prize: 100, conditions: 200, body: 5000 } as const;
+export const TOURNAMENT_MAX = { title: 100, gameName: 30, hostName: 50, url: 500, prize: 300, conditions: 300, body: 5000 } as const;
+/** 이미지 장수 (#148) */
+export const TOURNAMENT_IMAGES_MAX = 3;
+
+/** 이미지 목록 — 옛 서버 응답은 posterUrl 한 장 */
+export const imagesOf = (t: { images?: string[]; posterUrl?: string }): string[] => t.images ?? (t.posterUrl ? [t.posterUrl] : []);
 /** 회원 1명이 24시간에 올릴 수 있는 글 수 (넘으면 429 TOO_MANY_TOURNAMENTS) */
 export const TOURNAMENT_DAILY_MAX = 10;
 
@@ -123,8 +134,8 @@ export const mockTournamentDetails: TournamentDetail[] = [
   {
     id: "t1", badge: "HOST", title: "윈터 오버워치 2 아마추어 컵", game: "OW2", hostName: "Weekly Cup",
     sourceUrl: "https://example.com/winter-cup", signupUrl: "https://forms.gle/example1",
-    signupEndsAt: iso(5), startsAt: iso(9), endsAt: iso(10), prize: "총상금 100만 원",
-    conditions: "다이아몬드 이하 5인 팀 · 예비 1명까지", body: "<p>겨울 시즌 아마추어 팀을 위한 대회예요.</p><ul><li>예선 · 본선 모두 온라인</li><li>디스코드 서버에서 진행</li></ul>",
+    signupEndsAt: iso(5), startsAt: iso(9), endsAt: iso(10), prize: "<p><strong>총상금 100만 원</strong></p><ul><li>우승 60만 원</li><li>준우승 40만 원</li></ul>",
+    conditions: "<p>다이아몬드 이하 5인 팀 · 예비 1명까지</p>", posterUrl: "/banners/hero-1.png", images: ["/banners/hero-1.png", "/banners/hero-2.png"], body: "<p>겨울 시즌 아마추어 팀을 위한 대회예요.</p><ul><li>예선 · 본선 모두 온라인</li><li>디스코드 서버에서 진행</li></ul>",
     closed: false, canceled: false, createdAt: iso(-2), updatedAt: iso(-2), status: "APPROVED", hidden: false, mine: true,
   },
   {
@@ -146,7 +157,7 @@ export const mockTournamentDetails: TournamentDetail[] = [
 
 export const toCard = (d: TournamentDetail): TournamentCard => ({
   id: d.id, badge: d.badge, title: d.title, game: d.game, gameName: d.gameName, hostName: d.hostName,
-  signupEndsAt: d.signupEndsAt, startsAt: d.startsAt, endsAt: d.endsAt, prize: d.prize, posterUrl: d.posterUrl,
+  signupEndsAt: d.signupEndsAt, startsAt: d.startsAt, endsAt: d.endsAt, prize: d.prize?.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim(), posterUrl: d.posterUrl, images: d.images,
   closed: d.closed, canceled: d.canceled, createdAt: d.createdAt,
 });
 
