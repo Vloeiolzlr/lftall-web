@@ -24,6 +24,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
     label: "콘텐츠",
     items: [
       { slug: "postings", label: "공고 관리", desc: "전체 공고를 검색하고 숨김·강제 마감·삭제합니다." },
+      { slug: "tournaments", label: "대회 관리", desc: "회원이 올린 대회 글의 원문을 확인하고 승인 · 반려 · 숨김합니다." },
       { slug: "managed", label: "대신 올리기", desc: "가입하지 않은 팀 · 클랜의 공고 · 모집 글과 선수 프로필을 허락받고 대신 올리고, 가입하면 넘겨줍니다." },
       { slug: "banners", label: "배너 관리", desc: "홈 히어로·띠 배너와 목록 배너의 이미지·링크·노출 기간·순서를 바꿉니다." },
       { slug: "notices", label: "서비스 공지", desc: "점검·약관 변경 같은 공지를 작성하고, 알림(이메일·디스코드 DM)으로 보낼지 정합니다." },
