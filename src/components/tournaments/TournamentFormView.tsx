@@ -31,6 +31,22 @@ type Values = {
 };
 type Errors = Partial<Record<keyof Values, string>>;
 
+/** 화면 위에서 아래 순서 — 막히면 첫 칸으로 부드럽게 올라가요 */
+const FIELD_ORDER: (keyof Values)[] = ["title", "game", "gameName", "hostName", "sourceUrl", "signupUrl", "signupEndsAt", "startsAt", "endsAt", "prize", "conditions", "body", "posterUrl"];
+const TEXT_FIELDS: (keyof Values)[] = ["title", "gameName", "hostName", "sourceUrl", "signupUrl"];
+
+function scrollToFirst(e: Errors) {
+  const k = FIELD_ORDER.find((f) => e[f]);
+  if (!k) return;
+  requestAnimationFrame(() => {
+    const box = document.querySelector<HTMLElement>(`[data-f~="${k}"]`);
+    if (!box) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    box.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
+    if (TEXT_FIELDS.includes(k)) document.getElementById(`t-${k}`)?.focus({ preventScroll: true });
+  });
+}
+
 /** ISO → 날짜 칸 값 (보는 사람 시간대) */
 function toLocal(iso?: string) {
   if (!iso) return "";
@@ -125,7 +141,7 @@ export function TournamentFormView({ initial }: { initial?: TournamentDetail }) 
     const e = check();
     setErrors(e);
     setServerError(null);
-    if (Object.values(e).some(Boolean)) return;
+    if (Object.values(e).some(Boolean)) return scrollToFirst(e);
     const form: TournamentForm = {
       title: v.title.trim(),
       game: v.game as TournamentGame,
@@ -226,7 +242,7 @@ export function TournamentFormView({ initial }: { initial?: TournamentDetail }) 
         </p>
       )}
 
-      <div>
+      <div data-f="title">
         <label htmlFor="t-title" className={label}>
           <span>대회 이름</span>
           {count("title", TOURNAMENT_MAX.title)}
@@ -234,7 +250,7 @@ export function TournamentFormView({ initial }: { initial?: TournamentDetail }) 
         {text("title", TOURNAMENT_MAX.title, "예) 윈터 오버워치 2 아마추어 컵")}
       </div>
 
-      <div>
+      <div data-f="game gameName">
         <span className={label}>게임</span>
         <div className="flex flex-wrap gap-1.5">
           {TOURNAMENT_GAMES.map((g) => (
@@ -255,7 +271,7 @@ export function TournamentFormView({ initial }: { initial?: TournamentDetail }) 
         {v.game === "ETC" && <div className="mt-2.5">{text("gameName", TOURNAMENT_MAX.gameName, "게임 이름 (예: 배틀그라운드)")}</div>}
       </div>
 
-      <div>
+      <div data-f="hostName">
         <label htmlFor="t-hostName" className={label}>
           <span>주최</span>
           {count("hostName", TOURNAMENT_MAX.hostName)}
@@ -263,7 +279,7 @@ export function TournamentFormView({ initial }: { initial?: TournamentDetail }) 
         {text("hostName", TOURNAMENT_MAX.hostName, "대회를 여는 팀 · 단체 · 개인")}
       </div>
 
-      <div>
+      <div data-f="sourceUrl">
         <label htmlFor="t-sourceUrl" className={label}>
           원문 링크 (필수)
         </label>
@@ -271,7 +287,7 @@ export function TournamentFormView({ initial }: { initial?: TournamentDetail }) 
         <p className={hint}>운영팀이 이 링크를 열어 대회가 진짜인지 확인해요.</p>
       </div>
 
-      <div>
+      <div data-f="signupUrl">
         <label htmlFor="t-signupUrl" className={label}>
           참가 신청 링크 (선택)
         </label>
@@ -281,21 +297,21 @@ export function TournamentFormView({ initial }: { initial?: TournamentDetail }) 
         )}
       </div>
 
-      <div>
+      <div data-f="signupEndsAt">
         <span className={label}>신청 마감 (필수)</span>
-        <DateTimeField value={v.signupEndsAt} onChange={(x) => set("signupEndsAt", x)} placeholder="날짜 고르기" defaultTime="23:59" />
+        <DateTimeField value={v.signupEndsAt} onChange={(x) => set("signupEndsAt", x)} placeholder="날짜 고르기" white defaultTime="23:59" />
         {errors.signupEndsAt && <p className={err}>{errors.signupEndsAt}</p>}
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <div>
+        <div data-f="startsAt">
           <span className={label}>대회 시작 (선택)</span>
-          <DateTimeField value={v.startsAt} onChange={(x) => set("startsAt", x)} placeholder="날짜 고르기" defaultTime="19:00" />
+          <DateTimeField value={v.startsAt} onChange={(x) => set("startsAt", x)} placeholder="날짜 고르기" white defaultTime="19:00" />
           {errors.startsAt && <p className={err}>{errors.startsAt}</p>}
         </div>
-        <div>
+        <div data-f="endsAt">
           <span className={label}>대회 종료 (선택)</span>
-          <DateTimeField value={v.endsAt} onChange={(x) => set("endsAt", x)} placeholder="날짜 고르기" defaultTime="23:00" />
+          <DateTimeField value={v.endsAt} onChange={(x) => set("endsAt", x)} placeholder="날짜 고르기" white defaultTime="23:00" />
           {errors.endsAt && <p className={err}>{errors.endsAt}</p>}
         </div>
       </div>
@@ -324,7 +340,7 @@ export function TournamentFormView({ initial }: { initial?: TournamentDetail }) 
         />
       </div>
 
-      <div>
+      <div data-f="body">
         <span className={label}>소개 (선택)</span>
         <RichTextEditor value={v.body} onChange={(html) => set("body", html)} maxLength={TOURNAMENT_MAX.body} placeholder="대회 방식 · 일정 · 진행 방법 등" minHeight={200} showCount />
         {errors.body && <p className={err}>{errors.body}</p>}
