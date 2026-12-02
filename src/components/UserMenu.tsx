@@ -84,12 +84,15 @@ export function UserMenu({ user }: { user: SessionUser }) {
         { href: "/me/org", label: "구단 관리", badge: fresh ? `새 지원 ${fresh}` : undefined },
         { href: "/postings/new", label: "공고 등록" },
         { href: "/me/org/edit", label: "구단 정보 수정" },
+        { href: "/me/tournaments", label: "내 대회 글" },
         { href: "/notices", label: "공지사항", badge: noticeBadge },
         { href: "/me/settings", label: "설정" },
       ]
     : isHost
     ? [
-        // 주최자 (#142) — 선수 프로필 · 구단이 없어요. 대회 글 메뉴는 대회 게시판(#122)에서 추가
+        // 주최자 (#142) — 선수 프로필 · 구단 없이 대회 글만 (#122)
+        { href: "/tournaments/new", label: "대회 올리기" },
+        { href: "/me/tournaments", label: "내 대회 글" },
         { href: "/notices", label: "공지사항", badge: noticeBadge },
         { href: "/me/settings", label: "설정" },
       ]
@@ -97,6 +100,7 @@ export function UserMenu({ user }: { user: SessionUser }) {
         { href: "/me/profile", label: "내 프로필" },
         // /players/me 로 가면 그 화면이 내 진짜 주소(/players/{playerId})로 보냅니다
         { href: "/players/me", label: "공개 프로필 보기" },
+        { href: "/me/tournaments", label: "내 대회 글" },
         { href: "/notices", label: "공지사항", badge: noticeBadge },
         { href: "/me/settings", label: "설정" },
       ];

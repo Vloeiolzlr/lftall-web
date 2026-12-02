@@ -25,7 +25,7 @@ const TONE: Record<AuditTone, string> = {
   hide: "bg-surface-2 text-ink",
   banner: "bg-surface-2 text-ink",
 };
-const TODO_HREF = { verify: "/admin/verify", reports: "/admin/reports", members: "/admin/members?status=EXPIRING" } as const;
+const TODO_HREF = { verify: "/admin/verify", reports: "/admin/reports", members: "/admin/members?status=EXPIRING", tournaments: "/admin/tournaments" } as const;
 
 /** "2026-10-05" (한국 날짜) → 그 날짜의 Date (막대 날짜 · 요일 계산용) */
 const dateOf = (ymd: string) => {

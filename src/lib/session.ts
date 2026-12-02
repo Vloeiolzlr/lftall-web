@@ -92,8 +92,8 @@ export function useSessionUser() {
 
 /** 로그인 직후 이동할 경로 — 역할별 분기 지점을 한 곳에 둡니다. */
 export function landingPathFor(role: UserRole) {
-  // 주최자 (#142) — 대회 게시판(#122)이 생기기 전까지 홈
-  return role === "ORG" ? "/me/org" : role === "HOST" ? "/" : "/postings";
+  // 주최자 (#142) — 대회 게시판 (#122)
+  return role === "ORG" ? "/me/org" : role === "HOST" ? "/tournaments" : "/postings";
 }
 
 /** ?next= 로 받은 복귀 경로 검증 — 같은 오리진의 절대 경로만 허용합니다(오픈 리다이렉트 방지). */
