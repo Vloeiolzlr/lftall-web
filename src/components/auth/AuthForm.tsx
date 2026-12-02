@@ -10,8 +10,9 @@ import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
+import { Dialog } from "@/components/ui/Dialog";
 
-// 기획서 3.1 인증 — 가입 시 role(ORG/PLAYER)을 고르고 이후 UI·API 권한이 분기됩니다.
+// 기획서 3.1 인증 — 가입 시 role(PLAYER/ORG/HOST)을 고르고 이후 UI·API 권한이 분기됩니다.
 // 서버 모드: POST /api/auth/{login,signup} · 구글/디스코드는 /oauth2/authorization/{provider} (프록시로 서버에 감).
 // 목업 모드(NEXT_PUBLIC_API_BASE_URL 비움): 화면 확인용 가짜 세션만 저장합니다.
 
@@ -30,8 +31,17 @@ const OAUTH_ERRORS: Record<string, string> = {
 const GAMES = ["오버워치 2", "발로란트", "리그 오브 레전드"];
 
 type Mode = "login" | "signup";
-type Role = "PLAYER" | "ORG";
-type Errors = Partial<Record<"email" | "pw" | "pw2" | "nickname" | "agree" | "code", string>>;
+type Role = "PLAYER" | "ORG" | "HOST";
+type Errors = Partial<Record<"email" | "pw" | "pw2" | "nickname" | "hostName" | "agree" | "code", string>>;
+
+/** 역할 이름 — 확인 창 · 소셜 안내에 씀 */
+const ROLE_NAME: Record<Role, string> = { PLAYER: "선수", ORG: "구단", HOST: "주최자" };
+/** 역할마다 할 수 있는 것 — 가입 전 확인 창 (역할은 나중에 직접 못 바꿔요, #121) */
+const ROLE_CAN: Record<Role, string> = {
+  PLAYER: "선수 프로필을 만들고 공고에 지원하고 클랜을 만들거나 가입해요.",
+  ORG: "구단 정보를 등록하고 공고를 올려 선수를 찾아요. 공고 지원 · 클랜은 할 수 없어요.",
+  HOST: "대회 정보를 올려요. 선수 프로필 · 공고 지원 · 클랜 · 공고 올리기는 할 수 없어요.",
+};
 
 /** 메일 코드 다시 받기 대기 (서버 1분에 한 번, lftall-api #104) */
 const RESEND_SECONDS = 60;
@@ -43,6 +53,9 @@ export function AuthForm({ mode: initialMode = "login" }: { mode?: Mode }) {
   const [pw, setPw] = useState("");
   const [pw2, setPw2] = useState("");
   const [nickname, setNickname] = useState("");
+  const [hostName, setHostName] = useState("");
+  // 가입 전 역할 확인 창 — email: 이메일 가입, google · discord: 소셜 가입 (#121)
+  const [confirmRole, setConfirmRole] = useState<"email" | "google" | "discord" | null>(null);
   const [mainGame, setMainGame] = useState(GAMES[0]);
   const [remember, setRemember] = useState(true);
   const [agree, setAgree] = useState(false);
@@ -71,10 +84,17 @@ export function AuthForm({ mode: initialMode = "login" }: { mode?: Mode }) {
     if (oauthError) setServerError(OAUTH_ERRORS[oauthError] ?? OAUTH_ERRORS.OAUTH_FAILED);
   }, [oauthError]);
 
-  // 소셜 로그인은 처음이면 선수(PLAYER)로 가입돼요 — 구단 가입 화면에서는 막습니다
+  // 소셜 로그인은 처음이면 선수로 가입돼요. 가입 화면에서 주최자를 골랐으면 주최자로 (?role=HOST, #121) — 구단 가입 화면에서는 막습니다
   const socialOff = USE_MOCK || (mode === "signup" && role === "ORG");
   function startOAuth(provider: "google" | "discord") {
-    const url = auth.oauthUrl(provider) + (nextPath ? `?next=${encodeURIComponent(nextPath)}` : "");
+    // 가입 화면에서는 역할 확인 창을 먼저
+    if (mode === "signup" && confirmRole !== provider) {
+      setConfirmRole(provider);
+      return;
+    }
+    setConfirmRole(null);
+    const base = auth.oauthUrl(provider, mode === "signup" && role === "HOST" ? "HOST" : undefined);
+    const url = base + (nextPath ? `${base.includes("?") ? "&" : "?"}next=${encodeURIComponent(nextPath)}` : "");
     // 페이지 이동(구글 · 디스코드 화면) 이라 router 가 아니라 주소를 바꿉니다
     window.location.assign(url);
   }
@@ -150,6 +170,8 @@ export function AuthForm({ mode: initialMode = "login" }: { mode?: Mode }) {
     if (isSignup) {
       if (pw2 !== pw) e.pw2 = "비밀번호가 일치하지 않습니다";
       if (role === "PLAYER" && !nickname.trim()) e.nickname = "닉네임을 입력하세요";
+      if (role === "HOST" && !hostName.trim()) e.hostName = "주최 이름을 입력하세요";
+      else if (role === "HOST" && hostName.trim().length > 50) e.hostName = "50자까지 쓸 수 있어요";
       if (!agree) e.agree = "필수 항목입니다";
     }
     setErrors(e);
@@ -161,16 +183,28 @@ export function AuthForm({ mode: initialMode = "login" }: { mode?: Mode }) {
       return;
     }
 
+    // 가입 직전에 역할 확인 창 (역할은 나중에 직접 못 바꿔요, #121)
+    if (isSignup && confirmRole !== "email") {
+      setConfirmRole("email");
+      return;
+    }
+    setConfirmRole(null);
+
     // 서버 주소가 없으면(NEXT_PUBLIC_API_BASE_URL 미설정) 화면 확인용 성공 상태만 보여줍니다.
     // 목업 세션도 저장해 헤더 내 메뉴·next 복귀를 확인할 수 있게 합니다.
-    // 로그인은 이메일에 "org" 가 들어가면 구단, 아니면 선수로 취급합니다 (예: org@t1.gg).
+    // 로그인은 이메일에 "org" 가 들어가면 구단, "host" 면 주최자, 아니면 선수로 취급합니다 (예: org@t1.gg · host@cup.gg).
     if (USE_MOCK) {
-      const mockRole = isSignup ? role : /org/i.test(email) ? "ORG" : "PLAYER";
+      const mockRole = isSignup ? role : /org/i.test(email) ? "ORG" : /host/i.test(email) ? "HOST" : "PLAYER";
       saveSession({
         accessToken: "mock-token",
         role: mockRole,
         user: {
-          displayName: mockRole === "ORG" ? "T1 Overwatch" : (isSignup && nickname.trim()) || "Haewol",
+          displayName:
+            mockRole === "ORG"
+              ? "T1 Overwatch"
+              : mockRole === "HOST"
+                ? (isSignup && hostName.trim()) || "Weekly Cup"
+                : (isSignup && nickname.trim()) || "Haewol",
           email,
         },
       });
@@ -191,6 +225,7 @@ export function AuthForm({ mode: initialMode = "login" }: { mode?: Mode }) {
             emailCode: code.trim(),
             // ORG 는 계정만 먼저 만들고 구단 정보는 POST /api/orgs 로 따로 보냅니다
             ...(role === "PLAYER" ? { nickname, mainGameTitle: mainGame } : {}),
+            ...(role === "HOST" ? { hostName: hostName.trim() } : {}),
           })
         : await auth.login(email, pw, needCode ? code.trim() : undefined);
 
@@ -217,6 +252,7 @@ export function AuthForm({ mode: initialMode = "login" }: { mode?: Mode }) {
       } else if (err instanceof ApiError) {
         // 서버가 fields 를 주면 그대로 필드 오류로 흡수합니다.
         if (err.fields) setErrors(err.fields as Errors);
+        setConfirmRole(null);
         setServerError(err.fields ? null : err.message);
       } else {
         setServerError("서버에 연결할 수 없습니다. 잠시 후 다시 시도해주세요.");
@@ -241,6 +277,13 @@ export function AuthForm({ mode: initialMode = "login" }: { mode?: Mode }) {
               title: "로그인 완료",
               body: "JWT를 발급하고 역할에 맞는 첫 화면으로 이동합니다. PLAYER는 공고 목록, ORG는 구단 대시보드입니다.",
               cta: "공고 목록으로",
+            }
+        : done === "HOST"
+          ? {
+              kicker: "POST /api/auth/signup · HOST",
+              title: "주최자 계정이 생성됐습니다",
+              body: "대회 정보를 올리면 운영팀이 원문 링크를 확인한 뒤 공개해요.",
+              cta: "홈으로",
             }
         : done === "PLAYER"
           ? {
@@ -318,7 +361,7 @@ export function AuthForm({ mode: initialMode = "login" }: { mode?: Mode }) {
         {isSignup && (
           <div className="mb-5">
             <p className="mb-2 text-[15px] font-semibold text-ink">역할 선택</p>
-            <div className="grid gap-2.5 sm:grid-cols-2">
+            <div className="grid gap-2.5 sm:grid-cols-3">
               <RoleOption
                 active={role === "PLAYER"}
                 onClick={() => setRole("PLAYER")}
@@ -330,6 +373,12 @@ export function AuthForm({ mode: initialMode = "login" }: { mode?: Mode }) {
                 onClick={() => setRole("ORG")}
                 title="구단 · ORG"
                 desc="공고 등록 · 선수 영입"
+              />
+              <RoleOption
+                active={role === "HOST"}
+                onClick={() => setRole("HOST")}
+                title="주최자 · HOST"
+                desc="대회 정보 올리기 (선수 · 구단 기능 없음)"
               />
             </div>
           </div>
@@ -401,6 +450,18 @@ export function AuthForm({ mode: initialMode = "login" }: { mode?: Mode }) {
                 options={GAMES.map((g) => ({ value: g, label: g }))}
               />
             </>
+          )}
+
+          {isSignup && role === "HOST" && (
+            <Input
+              id="hostName"
+              label="주최 이름"
+              placeholder="대회를 여는 팀 · 단체 · 개인 이름"
+              maxLength={50}
+              value={hostName}
+              error={errors.hostName}
+              onChange={(e) => setHostName(e.target.value)}
+            />
           )}
 
           {/* 구단 정보(구단명·종목·연고지)는 가입 다음 단계인 /me/org/new 에서 받습니다 */}
@@ -507,7 +568,9 @@ export function AuthForm({ mode: initialMode = "login" }: { mode?: Mode }) {
                 : isSignup
                 ? role === "ORG"
                   ? "계정 만들고 구단 정보 입력"
-                  : "선수 계정 만들기"
+                  : role === "HOST"
+                    ? "주최자 계정 만들기"
+                    : "선수 계정 만들기"
                 : "로그인"}
           </Button>
 
@@ -545,7 +608,7 @@ export function AuthForm({ mode: initialMode = "login" }: { mode?: Mode }) {
               ) : (
                 // 소셜로 처음 들어오면 바로 가입돼서, 서버가 그때를 약관 동의 시각으로 남깁니다 (lftall-api #69)
                 <>
-                  처음이면 선수 계정으로 가입돼요. 계속하면{" "}
+                  처음이면 {isSignup ? ROLE_NAME[role] : "선수"} 계정으로 가입돼요. 계속하면{" "}
                   <a href="/terms" target="_blank" rel="noopener noreferrer" className="font-semibold text-accent underline underline-offset-2">
                     이용약관
                   </a>{" "}
@@ -571,6 +634,31 @@ export function AuthForm({ mode: initialMode = "login" }: { mode?: Mode }) {
           {isSignup ? "로그인" : "회원가입"}
         </button>
       </p>
+
+      {/* 가입 전 역할 확인 (#121) — 소셜은 이미 가입한 계정이면 그냥 로그인돼요 */}
+      {confirmRole && (
+        <Dialog onClose={() => setConfirmRole(null)} maxWidth={460} label="역할 확인">
+          <h2 className="text-[20px] font-extrabold tracking-tight text-ink">{ROLE_NAME[role]} 계정으로 가입할까요?</h2>
+          <p className="mt-2.5 text-[15px] leading-relaxed text-dim">{ROLE_CAN[role]}</p>
+          <p className="mt-2 text-[15px] font-semibold leading-relaxed text-ink">
+            가입한 뒤에는 역할을 직접 바꿀 수 없어요. 잘못 골랐다면 contact@lftall.com 으로 알려 주세요.
+          </p>
+          {confirmRole !== "email" && (
+            <p className="mt-2 text-[13px] leading-relaxed text-dim">이미 가입한 계정이면 원래 역할로 로그인돼요.</p>
+          )}
+          <div className="mt-5 flex flex-wrap gap-2.5">
+            <Button
+              onClick={() => (confirmRole === "email" ? void submit() : startOAuth(confirmRole))}
+              disabled={pending || sending}
+            >
+              {ROLE_NAME[role]}로 가입
+            </Button>
+            <Button variant="ghost" onClick={() => setConfirmRole(null)}>
+              다시 고르기
+            </Button>
+          </div>
+        </Dialog>
+      )}
     </>
   );
 }

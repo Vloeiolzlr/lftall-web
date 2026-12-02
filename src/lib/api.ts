@@ -148,6 +148,8 @@ export interface SignupBody {
   /** ORG */
   orgName?: string;
   gameTitles?: string[];
+  /** HOST — 주최 이름 (필수 · 50자, lftall-api #142) */
+  hostName?: string;
   agreedToTerms: boolean;
   /** 메일로 받은 6자리 — auth.signupCode 로 먼저 받음 (lftall-api #104) */
   emailCode?: string;
@@ -193,7 +195,9 @@ export const auth = {
     await request<void>("/api/auth/password/reset", { method: "POST", body: JSON.stringify({ token, password }) });
   },
   /** Google · Discord 로그인 시작 주소 — 끝나면 서버가 로그인 쿠키를 심고 화면으로 돌려보냅니다 */
-  oauthUrl: (provider: "google" | "discord") => apiNavUrl(`/oauth2/authorization/${provider}`),
+  /** 소셜 로그인 · 가입 시작. role = 처음 가입할 때만 쓰는 회원 종류 (PLAYER · HOST, 이미 가입한 회원은 서버가 무시 — lftall-api #142) */
+  oauthUrl: (provider: "google" | "discord", role?: "PLAYER" | "HOST") =>
+    apiNavUrl(`/oauth2/authorization/${provider}`) + (role === "HOST" ? "?role=HOST" : ""),
 };
 
 /* ─────────── 관리자 로그인 · 초대 수락 ─────────── */
