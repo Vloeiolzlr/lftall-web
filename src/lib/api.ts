@@ -21,6 +21,7 @@ import { AdminAccount, mockAdminAccounts } from "./admin-admins";
 import { AUDIT_KINDS, AuditEntry, AuditKind, AuditRange, inRange, mockAudit } from "./admin-audit";
 import { isNewNotice, mockPublicNotices, Notice } from "./notices";
 import { shrinkForUpload, UPLOAD_LIMIT_BYTES } from "./shrink-image";
+import { mockMyTournaments, mockTournamentDetails, mockTournamentList, MyTournament, TournamentCard, TournamentDetail, TournamentFilter, TournamentForm } from "./tournaments";
 import { BoardForm, BoardGameData, BoardPost, BoardPosition, BoardViewer, mockBoardPosts, mockBoardViewers, mockValBoardPosts, mockValBoardViewers, OW_BOARD, publicBoards, ServerBoardGameData, ServerBoardPost, ServerBoardViewer, toBoardGame, toBoardPost, toBoardViewer, VAL_BOARD, withOtherBoards } from "./clan-board";
 import { ClanWarData, mockClanWar, ServerClanWarData, toClanWar } from "./clan-war";
 import { ListClan, mockClanList } from "./clan-list";
@@ -1563,7 +1564,8 @@ export type UploadPurpose =
   | "POSTING_IMAGE"
   | "RECRUIT_IMAGE"
   | "WAR_SHOT"
-  | "APPLY_FILE";
+  | "APPLY_FILE"
+  | "TOURNAMENT_POSTER";
 
 /** 4MB 넘는 파일 안내 — PDF 는 줄일 수 없어서 따로 */
 const TOO_LARGE_TEXT = (f: File) =>
@@ -1785,3 +1787,56 @@ export async function markAllNotificationsRead(token: string | null): Promise<vo
   if (USE_MOCK) return;
   await request<void>("/api/notifications/read-all", { method: "POST", token });
 }
+
+/* ─────────── 대회 게시판 (lftall-api #146) ─────────── */
+
+export const tournaments = {
+  /** GET /api/tournaments — 승인 · 안 숨긴 글만. 모집 중은 신청 마감 가까운 순, 마감 · 취소는 뒤에서 최근 마감 순 (size 기본 20 · 최대 50) */
+  list: async (f: TournamentFilter = {}): Promise<Page<TournamentCard>> => {
+    const size = f.size ?? 20;
+    const page = f.page ?? 0;
+    if (USE_MOCK) {
+      const all = mockTournamentList(f);
+      return { content: all.slice(page * size, page * size + size), page, size, totalElements: all.length };
+    }
+    const qs = new URLSearchParams();
+    if (f.badge) qs.set("badge", f.badge);
+    if (f.game) qs.set("game", f.game);
+    if (f.excludeClosed) qs.set("excludeClosed", "true");
+    qs.set("page", String(page));
+    qs.set("size", String(size));
+    return request<Page<TournamentCard>>(`/api/tournaments?${qs}`);
+  },
+  /** GET /api/tournaments/me — 로그인. 내가 올린 글 전부 (상태 · 반려 사유 · 숨김) */
+  mine: async (token: string | null): Promise<MyTournament[]> => {
+    if (USE_MOCK) return mockMyTournaments;
+    return request<MyTournament[]>("/api/tournaments/me", { token });
+  },
+  /** GET /api/tournaments/{id} — 승인 전 · 반려 · 숨김 글은 등록자 · 관리자만 (그 외 404) */
+  get: async (id: string, token: string | null = null): Promise<TournamentDetail> => {
+    if (USE_MOCK) {
+      const t = mockTournamentDetails.find((x) => x.id === id);
+      if (!t) throw new ApiError(404, "대회 글을 찾을 수 없어요", "NOT_FOUND");
+      return t;
+    }
+    return request<TournamentDetail>(`/api/tournaments/${id}`, { token });
+  },
+  /** POST /api/tournaments → 201 { id } — 로그인한 회원 누구나 → 승인 대기 (관리자는 바로 공개). 24시간 10건 넘으면 429 TOO_MANY_TOURNAMENTS */
+  create: async (token: string | null, form: TournamentForm): Promise<{ id: string }> => {
+    if (USE_MOCK) {
+      await new Promise((r) => setTimeout(r, 400));
+      return { id: `t${Date.now()}` };
+    }
+    return request<{ id: string }>("/api/tournaments", { method: "POST", token, body: JSON.stringify(form) });
+  },
+  /** PATCH /api/tournaments/{id} → 204 — 등록자만. 원문 · 신청 링크가 바뀌거나 반려 글을 고치면 다시 승인 대기 */
+  update: async (token: string | null, id: string, form: TournamentForm): Promise<void> => {
+    if (USE_MOCK) return void (await new Promise((r) => setTimeout(r, 400)));
+    await request<void>(`/api/tournaments/${id}`, { method: "PATCH", token, body: JSON.stringify(form) });
+  },
+  /** POST /api/tournaments/{id}/cancel → 204 — 등록자 「대회 취소」 표시 (본인 삭제는 없음) */
+  cancel: async (token: string | null, id: string): Promise<void> => {
+    if (USE_MOCK) return;
+    await request<void>(`/api/tournaments/${id}/cancel`, { method: "POST", token });
+  },
+};
