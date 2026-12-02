@@ -21,6 +21,7 @@ import { AdminAccount, mockAdminAccounts } from "./admin-admins";
 import { AUDIT_KINDS, AuditEntry, AuditKind, AuditRange, inRange, mockAudit } from "./admin-audit";
 import { isNewNotice, mockPublicNotices, Notice } from "./notices";
 import { shrinkForUpload, UPLOAD_LIMIT_BYTES } from "./shrink-image";
+import { AdminTournament, AdminTournamentTab, mockAdminTournaments, tabOf } from "./admin-tournaments";
 import { mockMyTournaments, mockTournamentDetails, mockTournamentList, MyTournament, TournamentCard, TournamentDetail, TournamentFilter, TournamentForm } from "./tournaments";
 import { BoardForm, BoardGameData, BoardPost, BoardPosition, BoardViewer, mockBoardPosts, mockBoardViewers, mockValBoardPosts, mockValBoardViewers, OW_BOARD, publicBoards, ServerBoardGameData, ServerBoardPost, ServerBoardViewer, toBoardGame, toBoardPost, toBoardViewer, VAL_BOARD, withOtherBoards } from "./clan-board";
 import { ClanWarData, mockClanWar, ServerClanWarData, toClanWar } from "./clan-war";
@@ -497,11 +498,13 @@ export interface AdminCounts {
   clans: number;
   disputes: number;
   reports: number;
+  /** 대회 승인 대기 + 수정됨 (lftall-api #146) */
+  tournaments: number;
 }
 
 /** GET /api/admin/counts (BACKEND.md 6장, API.md 에는 없음) */
 export async function getAdminCounts(token: string | null): Promise<AdminCounts> {
-  if (USE_MOCK) return { verify: 4, clans: 3, disputes: 2, reports: 7 };
+  if (USE_MOCK) return { verify: 4, clans: 3, disputes: 2, reports: 7, tournaments: 3 };
   return request<AdminCounts>("/api/admin/counts", { token });
 }
 
@@ -1838,5 +1841,40 @@ export const tournaments = {
   cancel: async (token: string | null, id: string): Promise<void> => {
     if (USE_MOCK) return;
     await request<void>(`/api/tournaments/${id}/cancel`, { method: "POST", token });
+  },
+};
+
+/* ─────────── 관리자 대회 관리 (lftall-api #146) — 비관리자는 404, 모든 처리는 처리 기록에 ─────────── */
+
+export const adminTournaments = {
+  /** GET /api/admin/tournaments?status= — PENDING 은 오래된 순, 최대 200 */
+  list: async (token: string | null, status: AdminTournamentTab): Promise<AdminTournament[]> => {
+    if (USE_MOCK) return mockAdminTournaments.filter((t) => tabOf(t) === status);
+    return request<AdminTournament[]>(`/api/admin/tournaments?status=${status}`, { token });
+  },
+  /** POST /{id}/approve { memo? } — 대기 · 반려 → 공개. 공개 + 수정됨이면 「수정 확인」, 아니면 409 ALREADY_APPROVED */
+  approve: async (token: string | null, id: string, memo?: string): Promise<void> => {
+    if (USE_MOCK) return;
+    await request<void>(`/api/admin/tournaments/${id}/approve`, { method: "POST", token, body: JSON.stringify({ memo: memo || undefined }) });
+  },
+  /** POST /{id}/reject { reason } — 대기 글만 (409 NOT_PENDING), 사유는 등록자에게 */
+  reject: async (token: string | null, id: string, reason: string): Promise<void> => {
+    if (USE_MOCK) return;
+    await request<void>(`/api/admin/tournaments/${id}/reject`, { method: "POST", token, body: JSON.stringify({ reason }) });
+  },
+  /** POST /{id}/hide { reason } — 409 ALREADY_HIDDEN */
+  hide: async (token: string | null, id: string, reason: string): Promise<void> => {
+    if (USE_MOCK) return;
+    await request<void>(`/api/admin/tournaments/${id}/hide`, { method: "POST", token, body: JSON.stringify({ reason }) });
+  },
+  /** POST /{id}/unhide { memo? } — 409 NOT_HIDDEN */
+  unhide: async (token: string | null, id: string, memo?: string): Promise<void> => {
+    if (USE_MOCK) return;
+    await request<void>(`/api/admin/tournaments/${id}/unhide`, { method: "POST", token, body: JSON.stringify({ memo: memo || undefined }) });
+  },
+  /** DELETE /{id} { reason } — 최고관리자만 (403 SUPER_ONLY) */
+  remove: async (token: string | null, id: string, reason: string): Promise<void> => {
+    if (USE_MOCK) return;
+    await request<void>(`/api/admin/tournaments/${id}`, { method: "DELETE", token, body: JSON.stringify({ reason }) });
   },
 };

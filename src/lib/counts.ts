@@ -9,7 +9,7 @@ import { useSyncExternalStore } from "react";
 import { USE_MOCK } from "./api";
 import { mockInbox } from "./inbox";
 
-export type CountKey = "inbox" | "admin:verify" | "admin:clans" | "admin:disputes" | "admin:reports";
+export type CountKey = "inbox" | "admin:verify" | "admin:clans" | "admin:disputes" | "admin:reports" | "admin:tournaments";
 
 const INITIAL: Record<CountKey, number> = {
   // 서버 모드는 0 에서 시작해 GET /api/inbox/count 로 채웁니다 (Header)
@@ -19,6 +19,8 @@ const INITIAL: Record<CountKey, number> = {
   "admin:clans": USE_MOCK ? 3 : 0,
   "admin:disputes": USE_MOCK ? 2 : 0,
   "admin:reports": USE_MOCK ? 7 : 0,
+  // 대회 승인 대기 + 수정됨 (#122)
+  "admin:tournaments": USE_MOCK ? 3 : 0,
 };
 
 let counts = { ...INITIAL };
