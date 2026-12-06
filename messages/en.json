@@ -1145,6 +1145,9 @@
     "dmNeedsConnect": "Connect Discord to turn this on",
     "dmAfterConnect": "You can turn on Discord DM notifications after connecting Discord.",
     "connectShort": "Connect →",
+    "alertLang": "Notification language",
+    "alertLangDesc": "Site notifications, Discord DMs and emails come in this language. Text written by members or our team stays as written.",
+    "toastLang": "Notification language set to {lang}",
     "loginMethod": "Login method",
     "login": {
       "EMAIL": "Email",

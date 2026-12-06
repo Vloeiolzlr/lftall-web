@@ -6,7 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { Link, useLocaleRouter } from "@/i18n/navigation";
 import { localePath, type Locale } from "@/i18n/config";
 import { FormTitleBand } from "@/components/FormTitleBand";
-import { ApiError, deleteAccount, disconnectDiscord, discordConnectUrl, getMySettings, updateAlert, USE_MOCK } from "@/lib/api";
+import { ApiError, deleteAccount, disconnectDiscord, discordConnectUrl, getMySettings, updateAlert, updateMyLocale, USE_MOCK } from "@/lib/api";
 import { clearSession, readSession } from "@/lib/session";
 import { smoothScrollToEl } from "@/lib/scroll";
 import { AccountSettings, ALERTS, AlertChannel, DISCORD_ERROR, mockSettings } from "@/lib/settings";
@@ -60,6 +60,7 @@ export function SettingsView() {
   const sp = useSearchParams();
   const router = useLocaleRouter();
   const t = useTranslations("settings");
+  const tc = useTranslations("common");
   const locale = useLocale() as Locale;
   const [data, setData] = useState<AccountSettings | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
@@ -82,7 +83,7 @@ export function SettingsView() {
     const pick = sp.get("role") ?? s?.role;
     const role: "PLAYER" | "ORG" | "HOST" = pick === "ORG" ? "ORG" : pick === "HOST" ? "HOST" : "PLAYER";
     const load = USE_MOCK
-      ? Promise.resolve(mockSettings(role, sp.get("login") === "DISCORD" ? "DISCORD" : "GOOGLE"))
+      ? Promise.resolve({ ...mockSettings(role, sp.get("login") === "DISCORD" ? "DISCORD" : "GOOGLE"), locale })
       : getMySettings(s?.accessToken ?? null, role);
     load
       .then((d) => {
@@ -148,6 +149,19 @@ export function SettingsView() {
   const connect = () => {
     if (USE_MOCK) setConnected(true);
     else window.location.href = discordConnectUrl();
+  };
+
+  /** 알림 언어 (#147) — 화면 언어는 그대로, 알림 · DM · 이메일 언어만 바꿈. 실패하면 되돌림 */
+  const setAlertLang = (next: Locale) => {
+    const prev = data.locale ?? locale;
+    if (next === prev) return;
+    setData((d) => d && { ...d, locale: next });
+    updateMyLocale(token, next)
+      .then(() => say(t("toastLang", { lang: next === "ko" ? tc("korean") : tc("english") })))
+      .catch(() => {
+        setData((d) => d && { ...d, locale: prev });
+        say(t("saveFailed"));
+      });
   };
 
   const flip = (id: string, label: string, ch: AlertChannel) => {
@@ -325,6 +339,32 @@ export function SettingsView() {
                 </button>
               </div>
             )}
+
+            {/* 알림 언어 (#147) */}
+            <div className="mt-[18px] flex flex-wrap items-center gap-x-4 gap-y-2.5 rounded-control border border-hair bg-bg px-3 py-3.5 sm:px-4">
+              <div className="min-w-0 flex-[1_1_240px]">
+                <div className="text-[15px] font-semibold text-ink">{t("alertLang")}</div>
+                <div className="mt-0.5 text-[13px] leading-normal text-dim [text-wrap:pretty]">{t("alertLangDesc")}</div>
+              </div>
+              <div role="radiogroup" aria-label={t("alertLang")} className="inline-flex rounded-control border border-hair bg-surface p-0.5">
+                {(["ko", "en"] as const).map((l) => {
+                  const on = (data.locale ?? locale) === l;
+                  return (
+                    <button
+                      key={l}
+                      type="button"
+                      role="radio"
+                      lang={l}
+                      aria-checked={on}
+                      onClick={() => setAlertLang(l)}
+                      className={`rounded-[6px] px-3 py-1.5 text-[13px] font-semibold transition-colors duration-200 ease-lfall ${on ? "bg-ink text-bg" : "text-dim hover:text-ink"}`}
+                    >
+                      {l === "ko" ? tc("korean") : tc("english")}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           </section>
 
           {/* 계정 */}

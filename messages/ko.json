@@ -1145,6 +1145,9 @@
     "dmNeedsConnect": "디스코드를 연결하면 켤 수 있습니다",
     "dmAfterConnect": "디스코드 DM 알림은 디스코드를 연결한 뒤에 켤 수 있습니다.",
     "connectShort": "연결하기 →",
+    "alertLang": "알림 언어",
+    "alertLangDesc": "사이트 알림 · 디스코드 DM · 이메일을 이 언어로 보내요. 회원이나 운영팀이 쓴 글은 쓴 그대로예요.",
+    "toastLang": "알림 언어를 바꿨어요 · {lang}",
     "loginMethod": "로그인 방식",
     "login": {
       "EMAIL": "이메일",
