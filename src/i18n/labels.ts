@@ -118,6 +118,11 @@ const EN: Record<string, string> = {
   이벤트: "Event",
   // 클랜 리그
   "배치 중": "Placement",
+  상관없음: "Any",
+  // 대전 게시판 경기 방식 줄
+  "레이팅 반영": "Rated",
+  "상대 구함": "Find opponent",
+  "선수 · 대전 경험 없음": "Player · no clan wars",
   // 클랜 ASIA 서버 묶음
   "JP · OCE · 동남아": "JP · OCE · SEA",
   // 신고 사유
@@ -150,6 +155,13 @@ export function labelOf(value: string | null | undefined, locale: Locale): strin
   const bo = value.match(/^(\d+)판 \d+선승$/);
   if (bo) return `Bo${bo[1]}`;
   if (value === "단판") return "Bo1";
+  // 대전 게시판 "마스터 리그 3위" · "마스터 리그 · 배치 중" · "선수 · 대전 경험 12전"
+  const rk = value.match(/^(.+) 리그 (\d+)위$/);
+  if (rk) return `${EN[rk[1]] ?? rk[1]} League #${rk[2]}`;
+  const pl = value.match(/^(.+) 리그 · 배치 중$/);
+  if (pl) return `${EN[pl[1]] ?? pl[1]} League · Placement`;
+  const wx = value.match(/^선수 · 대전 경험 (\d+)전$/);
+  if (wx) return `Player · ${wx[1]} clan war${wx[1] === "1" ? "" : "s"}`;
   // 클랜 리그 "마스터 리그" → "Master League"
   const lg = value.match(/^(.+) 리그$/);
   if (lg) return `${EN[lg[1]] ?? lg[1]} League`;

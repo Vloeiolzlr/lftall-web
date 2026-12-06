@@ -2329,5 +2329,113 @@
     "delete": "Delete",
     "empty": "No recruit posts",
     "emptyNote": "Recruit posts show in the clan recruit list."
+  },
+  "board": {
+    "metaTitle": "Clan war board · LFTALL",
+    "title": "Clan war board",
+    "desc": "Find opponents and mercenaries for today's and this week's games. Posts come down automatically once the game time passes.",
+    "kind": {
+      "MATCH": {
+        "label": "Find opponent",
+        "cta": "Request match",
+        "sub": "Scrim or match opponents"
+      },
+      "MERC_WANTED": {
+        "label": "Need merc",
+        "cta": "Apply as merc",
+        "sub": "Fill today's empty slot"
+      },
+      "MERC_OFFER": {
+        "label": "Merc available",
+        "cta": "Invite to play",
+        "sub": "Play as a mercenary"
+      }
+    },
+    "posShort": {
+      "탱커": "Tank",
+      "딜러": "DPS",
+      "힐러": "Sup",
+      "타격대": "Duel",
+      "척후대": "Init",
+      "감시자": "Sent",
+      "전략가": "Ctrl",
+      "탑": "Top",
+      "정글": "Jg",
+      "미드": "Mid",
+      "원딜": "ADC",
+      "서포터": "Sup"
+    },
+    "hint": {
+      "OW2": "1 Tank · 2 DPS · 2 Support",
+      "VAL": "Any 5 players · roles are shown for reference",
+      "LOL": "One each: Top · Jungle · Mid · ADC · Support"
+    },
+    "readOnly": {
+      "login": "Log in to write posts and apply.",
+      "player": "Only player accounts can write posts or apply on the board.",
+      "profile": "Add a main game to your profile to post and apply on that game's board.",
+      "game": "Join this game's clan team or make it your main game to post and apply."
+    },
+    "avg": "Avg",
+    "game": "Game",
+    "all": "All",
+    "toast": {
+      "offered": "Sent an offer to {name} · your Discord went with it",
+      "applied": "Sent a request to {name} · your Discord went with it",
+      "canceled": "Request canceled",
+      "edited": "Post updated · applicants will be notified",
+      "posted": "Posted · it comes down automatically after the game time",
+      "closed": "Post closed · received requests are marked closed"
+    },
+    "err": {
+      "send": "Couldn't send. Please try again shortly",
+      "cancel": "Couldn't cancel",
+      "title": "Enter a title of at least 4 characters.",
+      "pos": "Pick a position.",
+      "rosterMatch": "Pick at least 5 players for the expected roster.",
+      "rosterMerc": "Pick at least 1 confirmed player.",
+      "past": "That time has already passed. Pick another time.",
+      "post": "Couldn't post. Please try again shortly",
+      "close": "Couldn't close. Please try again shortly"
+    },
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "thisSat": "This Saturday",
+    "loginToWrite": "Log in to post",
+    "write": "Write post",
+    "ourTeam": "Based on our clan's {game} team · ",
+    "filter": "Filter",
+    "count": "{n, plural, one {# post} other {# posts}}",
+    "league": "League",
+    "position": "Position",
+    "leagueOf": "{league} League",
+    "mine": "My post",
+    "soon": "Starting soon",
+    "inHours": "in {n}h",
+    "inDays": "in {n, plural, one {# day} other {# days}}",
+    "canPlay": "Can play",
+    "needPos": "Positions needed",
+    "mercTier": "Merc rank",
+    "byProfile": "From profile",
+    "expectedRoster": "Expected roster",
+    "currentRoster": "Current roster {n} · merc slots {slots}",
+    "wantTier": "Wanted merc rank",
+    "tierUp": "{tier}+",
+    "loginTo": "Log in to {cta}",
+    "promoApply": "Request promotion match",
+    "waiting": "Awaiting reply",
+    "cancel": "Cancel",
+    "edit": "Edit",
+    "closePost": "Found · close",
+    "empty": "No posts match",
+    "emptyNote": "Change the filters or write a post yourself.",
+    "rules": {
+      "title": "Board rules",
+      "r1": "· Mercs can only play in <b>matches</b>. Season league rosters are members only. Games with mercs are marked \"merc played\" in records.",
+      "r2": "· Promotion matches also happen here. A league's #1 clan can send a \"promotion match\" request to the bottom team of the league above on its find-opponent post (when both leagues have 10+ teams).",
+      "r3": "· Games set up via <b>Find opponent</b> run just like clan wars. Once accepted, they're scheduled under clan wars in progress, and ratings change with the result.",
+      "r4": "· To recruit members, use <link>postings</link> or join requests on the clan page.",
+      "r5": "· You can post games from today up to 2 weeks ahead, and posts come down after the game time. Applying sends a site alert and Discord DM to the other side, and Discord handles are shared only <b>once they accept</b>."
+    }
   }
 }

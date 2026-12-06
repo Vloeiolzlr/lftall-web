@@ -1,6 +1,9 @@
 "use client";
 
-import Link from "next/link";
+import { useLocale, useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
+import { useLabel } from "@/i18n/labels";
+import { localePath, type Locale } from "@/i18n/config";
 import { createContext, ReactNode, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { ApiError, applyBoardPost, cancelBoardApply, closeBoardPost, createBoardPost, updateBoardPost, USE_MOCK } from "@/lib/api";
 import {
@@ -14,6 +17,8 @@ import {
   BoardPosition,
   BoardPost,
   BoardViewer,
+  boardWhen,
+  boardWhenText,
   dayDiff,
   DOW,
   fromIso,
@@ -30,25 +35,31 @@ import { TimePicker } from "@/components/ui/TimePicker";
 import { LinkText } from "@/components/LinkText";
 
 type KindFilter = "ALL" | BoardKind;
-const KINDS: [KindFilter, string][] = [
-  ["ALL", "전체"],
-  ["MATCH", "상대 구함"],
-  ["MERC_WANTED", "용병 구함"],
-  ["MERC_OFFER", "용병 지원"],
-];
+const KINDS: KindFilter[] = ["ALL", "MATCH", "MERC_WANTED", "MERC_OFFER"];
 /** 지금 보고 있는 게임의 설정 — 명단 상자 · 신청창까지 같은 값을 씁니다 */
 const CfgCtx = createContext<BoardGame>(OW_BOARD);
 const EASE = "cubic-bezier(0.4,0,0.2,1)";
 /** 서버 에러 문구 그대로 (디스코드 미연결 · 리그 다름 · 글 수 제한 등) */
 const errText = (e: unknown, fallback: string) => (e instanceof ApiError && e.message ? e.message : fallback);
 const p2 = (n: number) => String(n).padStart(2, "0");
-/** 글쓰기 · 신청을 못 할 때 안내 */
-const READ_ONLY_NOTE: Record<NonNullable<BoardViewer["readOnly"]>, string> = {
-  login: "로그인하면 글을 쓰고 신청할 수 있어요.",
-  player: "대전 게시판 글쓰기 · 신청은 선수 계정만 할 수 있어요.",
-  profile: "내 프로필에 주 게임을 등록하면 그 게임 게시판에 글을 쓰고 신청할 수 있어요.",
-  game: "이 게임 클랜 팀에 들어가거나 주 게임으로 등록하면 글을 쓰고 신청할 수 있어요.",
-};
+/** 화면 언어 도구 — 글 종류 · 짧은 포지션 · 일시 · 경기 방식 줄 (서버 값은 한국어 그대로) */
+function useBoardText() {
+  const t = useTranslations("board");
+  const L = useLabel();
+  const locale = useLocale() as Locale;
+  const cfg = useContext(CfgCtx);
+  const ko = locale === "ko";
+  return {
+    t,
+    L,
+    locale,
+    kind: (k: BoardKind) => ({ label: t(`kind.${k}.label`), cta: t(`kind.${k}.cta`), sub: t(`kind.${k}.sub`), cls: BOARD_KIND[k].cls }),
+    short: (pos: string) => (ko ? cfg.posShort[pos] : t.has(`posShort.${pos}`) ? t(`posShort.${pos}`) : L(pos)),
+    when: (x: BoardPost) => (ko ? x.when : x.startsAt ? boardWhen(x.startsAt, undefined, "en") : boardWhenText(x.when)),
+    meta: (s: string) => (ko ? s : s.split(" · ").map((p) => L(p)).join(" · ")),
+    tier: (s: string) => (ko ? s : L(s)),
+  };
+}
 
 const lbl = "mb-1.5 block text-[13px] font-semibold text-dim";
 const field =
@@ -79,21 +90,22 @@ function Chip({ on, onClick, children, size = "md", tone = "accent" }: { on: boo
 /** 명단 + 평균 티어 */
 function RosterBox({ title, roster, footer }: { title: string; roster: RosterMember[]; footer?: ReactNode }) {
   const cfg = useContext(CfgCtx);
+  const bt = useBoardText();
   return (
     <div className="grid gap-2 rounded-control border border-hair bg-bg px-3 py-2.5">
       <div className="flex flex-wrap items-baseline gap-1.5">
         <span className="text-[13px] font-bold text-ink">{title}</span>
         <span className="tabular ml-auto text-[13px] text-dim">
-          평균 <strong className="font-extrabold text-ink">{avgTier(roster, cfg)}</strong>
+          {bt.t("avg")} <strong className="font-extrabold text-ink">{bt.tier(avgTier(roster, cfg))}</strong>
         </span>
       </div>
       <div className="grid gap-1">
         {roster.map(([name, pos, tier]) => {
           return (
             <div key={name} className="grid grid-cols-[36px_minmax(0,1fr)_auto] items-center gap-2 text-[13px]">
-              <span className="justify-self-start rounded-badge bg-surface-2 px-1.5 py-px font-bold text-dim">{cfg.posShort[pos]}</span>
+              <span className="justify-self-start rounded-badge bg-surface-2 px-1.5 py-px font-bold text-dim">{bt.short(pos)}</span>
               <span className="truncate font-semibold text-ink">{name}</span>
-              <span className="tabular font-bold text-ink">{tier}</span>
+              <span className="tabular font-bold text-ink">{bt.tier(tier)}</span>
             </div>
           );
         })}
@@ -105,11 +117,13 @@ function RosterBox({ title, roster, footer }: { title: string; roster: RosterMem
 
 /** 게임 전환 — 게임마다 게시판을 따로 띄워 두고 숨겨서, 오가도 보낸 신청 · 올린 글이 남습니다 */
 export function ClanBoard({ boards }: { boards: BoardGameData[] }) {
+  const t = useTranslations("board");
+  const L = useLabel();
   const [game, setGame] = useState(boards[0].cfg.game);
   const [counts, setCounts] = useState<Record<string, number>>(() => Object.fromEntries(boards.map((b) => [b.cfg.game, b.posts.length])));
   const bar = (
     <div className="flex flex-wrap items-center gap-1.5">
-      <span className="mr-1 text-[13px] font-bold text-dim">게임</span>
+      <span className="mr-1 text-[13px] font-bold text-dim">{t("game")}</span>
       {boards.map((b) => {
         const on = game === b.cfg.game;
         return (
@@ -127,7 +141,7 @@ export function ClanBoard({ boards }: { boards: BoardGameData[] }) {
               className="block h-7 w-7 flex-none rounded-md border border-hair bg-white bg-[length:78%] bg-center bg-no-repeat"
               style={{ backgroundImage: `url(${b.cfg.logo})` }}
             />
-            {b.cfg.game}
+            {L(b.cfg.game)}
             <span className="tabular text-[13px] font-bold opacity-80">{counts[b.cfg.game]}</span>
           </button>
         );
@@ -154,6 +168,8 @@ export function ClanBoard({ boards }: { boards: BoardGameData[] }) {
 
 function GameBoard({ initial, viewer, gameBar, onCount }: { initial: BoardPost[]; viewer: BoardViewer; gameBar: ReactNode; onCount: (n: number) => void }) {
   const cfg = useContext(CfgCtx);
+  const bt = useBoardText();
+  const { t, L } = bt;
   const isClan = !!viewer.clan;
   const myRoster = viewer.clan?.roster ?? [];
   const myLeague = isClan ? viewer.clan!.league : cfg.tierLeague[viewer.bestTier.split(" ")[0]];
@@ -168,9 +184,9 @@ function GameBoard({ initial, viewer, gameBar, onCount }: { initial: BoardPost[]
   const [applied, setApplied] = useState<Record<string, true>>({});
   const [toast, setToast] = useState<string | null>(null);
   const toastT = useRef<ReturnType<typeof setTimeout>>();
-  const say = (t: string) => {
+  const say = (msg: string) => {
     clearTimeout(toastT.current);
-    setToast(t);
+    setToast(msg);
     toastT.current = setTimeout(() => setToast(null), 2600);
   };
   useEffect(() => () => clearTimeout(toastT.current), []);
@@ -208,9 +224,9 @@ function GameBoard({ initial, viewer, gameBar, onCount }: { initial: BoardPost[]
       await applyBoardPost(null, target.id, { position: aPos ?? undefined, message: aMsg.trim() });
       setApplied((a) => ({ ...a, [target.id]: true }));
       setApplyId(null);
-      say(`${target.author}에게 ${target.kind === "MERC_OFFER" ? "제안" : "신청"}을 보냈어요 · 내 디스코드를 함께 보냈어요`);
+      say(target.kind === "MERC_OFFER" ? t("toast.offered", { name: target.author }) : t("toast.applied", { name: target.author }));
     } catch (e) {
-      say(errText(e, "보내지 못했어요. 잠시 후 다시 시도해 주세요"));
+      say(errText(e, t("err.send")));
     } finally {
       setBusy(false);
     }
@@ -223,9 +239,9 @@ function GameBoard({ initial, viewer, gameBar, onCount }: { initial: BoardPost[]
         delete n[x.id];
         return n;
       });
-      say("신청을 취소했어요");
+      say(t("toast.canceled"));
     } catch (e) {
-      say(errText(e, "취소하지 못했어요"));
+      say(errText(e, t("err.cancel")));
     }
   };
 
@@ -292,15 +308,15 @@ function GameBoard({ initial, viewer, gameBar, onCount }: { initial: BoardPost[]
   const timeOk = startH > 0;
   const rosterOk = wK === "MATCH" ? wRoster.length >= 5 : wK === "MERC_WANTED" ? wRoster.length >= 1 : true;
   const wErrorText = !titleOk
-    ? "제목을 4자 이상 입력해 주세요."
+    ? t("err.title")
     : !posOk
-      ? "포지션을 골라 주세요."
+      ? t("err.pos")
       : !rosterOk
         ? wK === "MATCH"
-          ? "출전 예정 명단을 5명 이상 골라 주세요."
-          : "확정된 명단을 1명 이상 골라 주세요."
+          ? t("err.rosterMatch")
+          : t("err.rosterMerc")
         : !timeOk
-          ? "이미 지난 시간이에요. 시간을 다시 골라 주세요."
+          ? t("err.past")
           : null;
   const pickedRoster = myRoster.filter((m) => wRoster.includes(m[0]));
 
@@ -320,6 +336,7 @@ function GameBoard({ initial, viewer, gameBar, onCount }: { initial: BoardPost[]
         league: myLeague,
         title: wTitle.trim(),
         when: `${dd <= 1 ? relDay(wDate) : shortDate(wDate)} ${wTime}`,
+        startsAt: new Date(`${wDate}T${wTime}`).toISOString(),
         hoursLeft: Math.max(1, Math.round(startH)),
         meta: wK === "MERC_OFFER" ? "" : `${wFmt} · ${wK === "MATCH" ? "상대 구함" : "매치"}`,
         needs: wK === "MATCH" ? [] : wPos,
@@ -350,7 +367,7 @@ function GameBoard({ initial, viewer, gameBar, onCount }: { initial: BoardPost[]
         setWriteOpen(false);
         setEditId(null);
         setTick((t) => t + 1);
-        say("글을 수정했어요 · 신청한 사람에게 알림이 가요");
+        say(t("toast.edited"));
         return;
       }
       const { id } = await createBoardPost(null, form);
@@ -358,9 +375,9 @@ function GameBoard({ initial, viewer, gameBar, onCount }: { initial: BoardPost[]
       setWriteOpen(false);
       setKind("ALL");
       setTick((t) => t + 1);
-      say("글을 올렸어요 · 경기 시간이 지나면 자동으로 내려가요");
+      say(t("toast.posted"));
     } catch (e) {
-      say(errText(e, "올리지 못했어요. 잠시 후 다시 시도해 주세요"));
+      say(errText(e, t("err.post")));
     } finally {
       setBusy(false);
     }
@@ -377,9 +394,9 @@ function GameBoard({ initial, viewer, gameBar, onCount }: { initial: BoardPost[]
   const lastOffset = (maxD.getFullYear() - today.getFullYear()) * 12 + maxD.getMonth() - today.getMonth();
   const sat = (6 - today.getDay() + 7) % 7 || 7;
   const quick: [string, string][] = [
-    ["오늘", addDays(0)],
-    ["내일", addDays(1)],
-    ["이번 토요일", addDays(sat)],
+    [t("today"), addDays(0)],
+    [t("tomorrow"), addDays(1)],
+    [t("thisSat"), addDays(sat)],
   ];
   const isQuick = quick.some(([, v]) => v === wDate);
   const toggleCal = () => {
@@ -398,18 +415,18 @@ function GameBoard({ initial, viewer, gameBar, onCount }: { initial: BoardPost[]
         />
         <div className="relative mx-auto flex w-full max-w-[1280px] flex-wrap items-end gap-4 px-4 pb-[26px] pt-6 sm:px-6 sm:pt-8">
           <div className="min-w-[260px] flex-1">
-            <h1 className="text-[26px] font-extrabold tracking-[-0.03em] text-ink sm:text-[32px]">대전 게시판</h1>
-            <p className="mt-2 text-[15px] text-dim [text-wrap:pretty]">오늘·이번 주 경기 상대와 용병을 찾는 곳이에요. 글은 경기 시간이 지나면 자동으로 내려가요.</p>
+            <h1 className="text-[26px] font-extrabold tracking-[-0.03em] text-ink sm:text-[32px]">{t("title")}</h1>
+            <p className="mt-2 text-[15px] text-dim [text-wrap:pretty]">{t("desc")}</p>
           </div>
           {viewer.readOnly === "login" ? (
-            <Link href="/login?next=/clans/board" className={primary} style={primaryShadow}>
-              로그인하고 글쓰기
+            <Link href={`/login?next=${encodeURIComponent(localePath("/clans/board", bt.locale))}`} className={primary} style={primaryShadow}>
+              {t("loginToWrite")}
             </Link>
           ) : viewer.readOnly ? (
-            <span className="max-w-[320px] text-[13px] text-dim">{READ_ONLY_NOTE[viewer.readOnly]}</span>
+            <span className="max-w-[320px] text-[13px] text-dim">{t(`readOnly.${viewer.readOnly}`)}</span>
           ) : (
             <button type="button" onClick={openWrite} className={primary} style={primaryShadow}>
-              글쓰기
+              {t("write")}
             </button>
           )}
         </div>
@@ -421,13 +438,14 @@ function GameBoard({ initial, viewer, gameBar, onCount }: { initial: BoardPost[]
           <div className="flex flex-wrap items-center gap-2">
             {gameBar}
             <span className="ml-1.5 text-[13px] text-dim">
-              {isClan ? `우리 클랜 ${cfg.game} 팀 기준 · ` : ""}
-              {cfg.hint}
+              {isClan ? t("ourTeam", { game: L(cfg.game) }) : ""}
+              {t(`hint.${cfg.code}`)}
             </span>
           </div>
           <div className="grid max-w-full grid-cols-2 items-center gap-1 self-start rounded-control border border-hair bg-surface p-1 sm:flex sm:flex-wrap sm:justify-self-start">
-            {KINDS.map(([v, label]) => {
+            {KINDS.map((v) => {
               const on = kind === v;
+              const label = v === "ALL" ? t("all") : t(`kind.${v}.label`);
               return (
                 <button
                   key={v}
@@ -454,34 +472,34 @@ function GameBoard({ initial, viewer, gameBar, onCount }: { initial: BoardPost[]
                 filterOpen || league !== "ALL" || pos !== "ALL" ? "border-accent-fill bg-accent-soft text-accent" : "border-hair bg-bg text-ink"
               }`}
             >
-              필터
+              {t("filter")}
               {(league !== "ALL" ? 1 : 0) + (pos !== "ALL" ? 1 : 0) > 0 && (
                 <span className="tabular text-[13px]">{(league !== "ALL" ? 1 : 0) + (pos !== "ALL" ? 1 : 0)}</span>
               )}
             </button>
-            <span className="tabular ml-auto text-[13px] text-dim">{list.length}건</span>
+            <span className="tabular ml-auto text-[13px] text-dim">{t("count", { n: list.length })}</span>
           </div>
           <div className={`${filterOpen ? "flex" : "hidden"} flex-wrap items-center gap-1.5 sm:flex`}>
-            <span className="mr-1 text-[13px] font-semibold text-dim">리그</span>
-            {[["ALL", "전체"], ...cfg.leagues.map((l) => [l, l])].map(([v, label]) => (
+            <span className="mr-1 text-[13px] font-semibold text-dim">{t("league")}</span>
+            {[["ALL", t("all")], ...cfg.leagues.map((l) => [l, L(l)])].map(([v, label]) => (
               <Chip key={v} size="sm" on={league === v} onClick={() => league !== v && refilter(setLeague, v)}>
                 {label}
               </Chip>
             ))}
-            <span className="ml-3 mr-1 text-[13px] font-semibold text-dim">포지션</span>
-            {([["ALL", "전체"], ...cfg.positions.map((x) => [x, x])] as ["ALL" | BoardPosition, string][]).map(([v, label]) => (
+            <span className="ml-3 mr-1 text-[13px] font-semibold text-dim">{t("position")}</span>
+            {([["ALL", t("all")], ...cfg.positions.map((x) => [x, L(x)])] as ["ALL" | BoardPosition, string][]).map(([v, label]) => (
               <Chip key={v} size="sm" on={pos === v} onClick={() => pos !== v && refilter(setPos, v)}>
                 {label}
               </Chip>
             ))}
-            <span className="tabular ml-auto text-[13px] text-dim">{cfg.game} · {cfg.server} · {list.length}건</span>
+            <span className="tabular ml-auto text-[13px] text-dim">{L(cfg.game)} · {cfg.server} · {t("count", { n: list.length })}</span>
           </div>
         </div>
 
         {/* 목록 */}
         <div className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr))]">
           {list.map((x, i) => {
-            const k = BOARD_KIND[x.kind];
+            const k = bt.kind(x.kind);
             const mine = !!x.mine || x.author === (isClan ? viewer.clan!.name : viewer.name);
             const soon = x.hoursLeft <= 3;
             const sent = !!applied[x.id];
@@ -502,25 +520,24 @@ function GameBoard({ initial, viewer, gameBar, onCount }: { initial: BoardPost[]
                 <div className="flex items-center gap-2">
                   <span className={`rounded-badge px-2 py-0.5 text-[13px] font-extrabold ${k.cls}`}>{k.label}</span>
                   <span className="rounded-badge border border-hair px-[7px] py-px text-[13px] font-bold text-dim">
-                    {x.league}
-                    {x.kind === "MERC_OFFER" ? "" : " 리그"}
+                    {x.kind === "MERC_OFFER" ? L(x.league) : t("leagueOf", { league: L(x.league) })}
                   </span>
-                  {mine && <span className="text-[13px] font-bold text-accent">내 글</span>}
+                  {mine && <span className="text-[13px] font-bold text-accent">{t("mine")}</span>}
                   <span className={`tabular ml-auto rounded-badge px-2 py-0.5 text-[13px] font-extrabold ${soon ? "bg-danger-soft text-danger" : "bg-surface-2 text-dim"}`}>
-                    {x.hoursLeft < 1 ? "곧 시작" : x.hoursLeft < 24 ? `${x.hoursLeft}시간 뒤` : `${Math.floor(x.hoursLeft / 24)}일 뒤`}
+                    {x.hoursLeft < 1 ? t("soon") : x.hoursLeft < 24 ? t("inHours", { n: x.hoursLeft }) : t("inDays", { n: Math.floor(x.hoursLeft / 24) })}
                   </span>
                 </div>
                 <div>
                   <h2 className="text-[17px] font-extrabold leading-[1.4] tracking-[-0.01em] text-ink [overflow-wrap:anywhere] [text-wrap:pretty]">{x.title}</h2>
                   <div className="tabular mt-1.5 flex flex-wrap gap-x-2.5 gap-y-1 text-[13px] text-dim">
-                    <span className="font-bold text-ink">{x.when}</span>
-                    {x.meta && <span>{x.meta}</span>}
+                    <span className="font-bold text-ink">{bt.when(x)}</span>
+                    {x.meta && <span>{bt.meta(x.meta)}</span>}
                   </div>
                 </div>
 
                 {needs.length > 0 && (
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="mr-0.5 text-[13px] font-semibold text-dim">{x.kind === "MERC_OFFER" ? "가능 포지션" : "구하는 포지션"}</span>
+                    <span className="mr-0.5 text-[13px] font-semibold text-dim">{x.kind === "MERC_OFFER" ? t("canPlay") : t("needPos")}</span>
                     {needs.map(([n, c]) => (
                       <span
                         key={n}
@@ -528,7 +545,7 @@ function GameBoard({ initial, viewer, gameBar, onCount }: { initial: BoardPost[]
                           pos === n ? "border-accent-fill bg-accent-soft text-accent" : "border-hair bg-bg text-ink"
                         }`}
                       >
-                        {n}
+                        {L(n)}
                         {c > 1 && <span className="tabular font-extrabold">× {c}</span>}
                       </span>
                     ))}
@@ -537,21 +554,21 @@ function GameBoard({ initial, viewer, gameBar, onCount }: { initial: BoardPost[]
 
                 {x.mercTier && (
                   <div className="flex flex-wrap items-center gap-2 rounded-control border border-hair bg-bg px-3 py-2.5">
-                    <span className="text-[13px] font-bold text-ink">용병 티어</span>
-                    <span className="rounded-badge bg-surface-2 px-1.5 py-px text-[13px] font-bold text-dim">{cfg.posShort[x.mercTier[0]]}</span>
-                    <strong className="tabular text-[17px] font-extrabold text-ink">{x.mercTier[1]}</strong>
-                    <span className="ml-auto text-[13px] text-dim">프로필 기준</span>
+                    <span className="text-[13px] font-bold text-ink">{t("mercTier")}</span>
+                    <span className="rounded-badge bg-surface-2 px-1.5 py-px text-[13px] font-bold text-dim">{bt.short(x.mercTier[0])}</span>
+                    <strong className="tabular text-[17px] font-extrabold text-ink">{bt.tier(x.mercTier[1])}</strong>
+                    <span className="ml-auto text-[13px] text-dim">{t("byProfile")}</span>
                   </div>
                 )}
 
                 {x.roster && x.roster.length > 0 && (
                   <RosterBox
-                    title={x.kind === "MATCH" ? "예상 출전 명단" : `현재 명단 ${x.roster.length}명 · 용병 자리 ${x.needs.length}`}
+                    title={x.kind === "MATCH" ? t("expectedRoster") : t("currentRoster", { n: x.roster.length, slots: x.needs.length })}
                     roster={x.roster}
                     footer={
                       x.minTier && x.minTier !== "상관없음" ? (
                         <div className="tabular flex items-center gap-1.5 border-t border-dashed border-hair pt-2 text-[13px] text-dim">
-                          원하는 용병 티어 <strong className="font-extrabold text-accent">{x.minTier} 이상</strong>
+                          {t("wantTier")} <strong className="font-extrabold text-accent">{t("tierUp", { tier: bt.tier(x.minTier) })}</strong>
                         </div>
                       ) : undefined
                     }
@@ -578,14 +595,14 @@ function GameBoard({ initial, viewer, gameBar, onCount }: { initial: BoardPost[]
                         <span className="truncate text-[15px] font-bold text-ink">{x.author}</span>
                       )}
                     </span>
-                    <span className="tabular block text-[13px] text-dim">{x.authorMeta}</span>
+                    <span className="tabular block text-[13px] text-dim">{bt.tier(x.authorMeta)}</span>
                   </span>
                   {viewer.readOnly === "login" && !mine && (
                     <Link
-                      href="/login?next=/clans/board"
+                      href={`/login?next=${encodeURIComponent(localePath("/clans/board", bt.locale))}`}
                       className="inline-flex h-9 flex-none items-center rounded-control border border-hair px-3.5 text-[13px] font-extrabold text-ink transition-[border-color] duration-200 ease-lfall hover:border-accent-fill"
                     >
-                      로그인하고 {k.cta}
+                      {t("loginTo", { cta: k.cta })}
                     </Link>
                   )}
                   {!viewer.readOnly && !mine && allowed && reach && !sent && (
@@ -594,14 +611,14 @@ function GameBoard({ initial, viewer, gameBar, onCount }: { initial: BoardPost[]
                       onClick={() => openApply(x)}
                       className="inline-flex h-9 flex-none items-center rounded-control bg-accent-fill px-3.5 text-[13px] font-extrabold text-accent-fill-ink transition-[filter] duration-200 ease-lfall hover:brightness-95"
                     >
-                      {x.kind === "MATCH" && x.promo ? "승강전 신청" : k.cta}
+                      {x.kind === "MATCH" && x.promo ? t("promoApply") : k.cta}
                     </button>
                   )}
                   {sent && (
                     <span className="inline-flex flex-none items-center gap-2">
-                      <span className="rounded-badge bg-accent-soft px-2 py-[3px] text-[13px] font-extrabold text-accent">수락 대기 중</span>
+                      <span className="rounded-badge bg-accent-soft px-2 py-[3px] text-[13px] font-extrabold text-accent">{t("waiting")}</span>
                       <button type="button" onClick={() => cancelApply(x)} className="text-[13px] font-bold text-dim hover:text-danger">
-                        취소
+                        {t("cancel")}
                       </button>
                     </span>
                   )}
@@ -612,7 +629,7 @@ function GameBoard({ initial, viewer, gameBar, onCount }: { initial: BoardPost[]
                         onClick={() => openEdit(x)}
                         className="inline-flex h-9 items-center rounded-control border border-hair px-3 text-[13px] font-bold text-ink hover:border-accent-fill"
                       >
-                        수정
+                        {t("edit")}
                       </button>
                       <button
                         type="button"
@@ -621,14 +638,14 @@ function GameBoard({ initial, viewer, gameBar, onCount }: { initial: BoardPost[]
                             await closeBoardPost(null, x.id);
                             setPosts((xs) => xs.filter((y) => y.id !== x.id));
                             setTick((t) => t + 1);
-                            say("글을 마감했어요 · 받은 신청은 마감됨으로 바뀌어요");
+                            say(t("toast.closed"));
                           } catch (e) {
-                            say(errText(e, "마감하지 못했어요. 잠시 후 다시 시도해 주세요"));
+                            say(errText(e, t("err.close")));
                           }
                         }}
                         className="inline-flex h-9 items-center rounded-control border border-hair px-3 text-[13px] font-bold text-ink hover:border-accent-fill"
                       >
-                        구했어요 · 마감
+                        {t("closePost")}
                       </button>
                     </span>
                   )}
@@ -639,32 +656,26 @@ function GameBoard({ initial, viewer, gameBar, onCount }: { initial: BoardPost[]
         </div>
         {list.length === 0 && (
           <div className="rounded-card border border-dashed border-hair px-4 py-10 text-center">
-            <div className="text-[17px] font-extrabold text-ink">조건에 맞는 글이 없어요</div>
-            <p className="mt-1.5 text-[15px] text-dim">필터를 바꾸거나 직접 글을 올려 보세요.</p>
+            <div className="text-[17px] font-extrabold text-ink">{t("empty")}</div>
+            <p className="mt-1.5 text-[15px] text-dim">{t("emptyNote")}</p>
           </div>
         )}
 
         <div className="grid gap-1 rounded-control bg-surface-2 px-4 py-3 text-[13px] leading-relaxed text-ink">
-          <strong className="text-[15px] font-extrabold">게시판 규칙</strong>
+          <strong className="text-[15px] font-extrabold">{t("rules.title")}</strong>
+          <span>{t.rich("rules.r1", { b: (c) => <strong>{c}</strong> })}</span>
+          <span>{t("rules.r2")}</span>
+          <span>{t.rich("rules.r3", { b: (c) => <strong>{c}</strong> })}</span>
           <span>
-            · 용병은 <strong>매치에만</strong> 나갈 수 있어요. 시즌 리그 출전 명단은 클랜원만 들어가요. 용병이 뛴 경기는 기록에 &quot;용병 출전&quot;으로 표시돼요.
+            {t.rich("rules.r4", {
+              link: (c) => (
+                <Link href="/postings" className="font-bold text-accent">
+                  {c}
+                </Link>
+              ),
+            })}
           </span>
-          <span>
-            · 승강전도 게시판에서 해요. 리그 1위 클랜은 바로 위 리그 최하위 팀의 상대 구함 글에 "승강전 신청"을 보낼 수 있어요 (두 리그 모두 10팀 이상일 때).
-          </span>
-          <span>
-            · <strong>상대 구함</strong>으로 잡힌 경기는 클랜대전과 똑같이 진행돼요. 수락하면 클랜대전 진행 중에 일정으로 들어가고, 결과에 따라 레이팅이 바뀌어요.
-          </span>
-          <span>
-            · 클랜원 영입은{" "}
-            <Link href="/postings" className="font-bold text-accent">
-              공고
-            </Link>
-            나 클랜 페이지의 가입 신청을 이용해 주세요.
-          </span>
-          <span>
-            · 글은 오늘부터 2주 뒤 경기까지 올릴 수 있고, 경기 시간이 지나면 자동으로 내려가요. 신청하면 상대에게 사이트 알림과 디스코드 DM이 가고, 상대가 <strong>수락해야</strong> 서로의 디스코드가 공개돼요.
-          </span>
+          <span>{t.rich("rules.r5", { b: (c) => <strong>{c}</strong> })}</span>
         </div>
       </main>
 
