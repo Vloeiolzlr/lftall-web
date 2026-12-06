@@ -143,11 +143,11 @@
 - [x] L-2a 공개 화면 영어 ① (#135) — 홈 · 공고 목록 · 공고 상세 · 지원 카드 · 선수 목록 · 선수 프로필 · 구단 목록 · 구단 페이지. 문구는 `messages/{ko,en}.json` 화면별 묶음(home · postings · posting · apply · players · player · orgs · org). 게임 · 포지션 · 티어 · 지역 같은 "값"은 서버 · 주소에 한국어 그대로 오가고 화면에서만 `src/i18n/labels.ts` (`labelOf` · `useLabel`, 없는 값은 한국어 그대로) 로 바꿈 — 경력 "3년" → "3 yrs", 창단 "2019년" → "2019", 기간 "– 현재" → "– Present". 날짜는 `src/i18n/format.ts` (영어 "Dec 6 (Sat)"). 필터가 주소를 바꾸는 목록은 `usePlainPathname()` + `localePath()` 로 `/en` 유지, 로그인 `next` 도 `/en/...`. 목록 · 상세 메타는 `generateMetadata` + `pageMeta({ locale })` (언어별 canonical · og:locale). `positionWithSubs(pos, subs, label?, wrap?)` 에 영어용 인자 추가. 구단 페이지 상단 태그가 코드("TIER1" · "KR")로 보이던 것 → "1부" · "한국". 그대로 둔 것: 회원이 쓴 글(소개 · 주요 영웅 · 공고 본문), 목업 데모 스위치, 배너 이미지 속 글자, 신고 버튼 · 지원 창(L-3)
 - [x] L-2b 공개 화면 영어 ② + 영어 공개 (#137) — 클랜 목록 · 클랜 페이지(가입 · 탈퇴 창, 클랜장 신청 목록) · 클랜원 모집 목록 · 상세 · 랭킹 · 대회 목록 · 상세 · 대회 공유하기 버튼 · 공지 목록 · 상세 · 상단 공지 띠 · 소개(/about) · 게임 페이지(/games/…). 묶음: clans · clan · recruits · recruit · tournaments · tournament · tournamentShare · notices · about · gamePage. 소개 · FAQ 영어 문구는 `src/lib/about.ts › aboutCopy(locale)`, 게임 페이지는 `src/lib/game-pages.ts` 의 `en` (FAQPage 구조화 데이터도 화면 언어로, `/llms.txt` 는 한국어). 대회 날짜 `shortDate` · `periodOf` 와 공지 `noticeDay` 에 locale 인자(기본 ko, 다른 화면은 그대로). `ManagedClanView` 는 서버 컴포넌트로. 마지막에 `EN_PUBLIC = true` — 운영에도 언어 버튼, 첫 방문 자동 언어(봇 제외), `/en` 검색 노출, hreflang · sitemap 영어 주소. 그대로 둔 것: 회원 · 운영자가 쓴 글, 클랜 게시판 · 클랜대전 · 모집 글 쓰기 · 대회 올리기 · 내 대회(L-3), 대회 서버 에러 문구(L-3)
 - [x] L-3a 계정 화면 영어 (#139) — 로그인 · 회원가입(인증 코드 · 역할 확인 창) · 소셜 가입 역할 고르기 · 비밀번호 찾기 · 재설정 · 사용자 메뉴 · 알림 종 · 알림 페이지 · 신청함 · 설정 · 에러 · 404 화면. 묶음: auth · notifications · userMenu · inbox · settings · errorPage. 로그인 · 가입 후 이동, 로그아웃, 로그인 풀림 이동이 `/en` 유지(`localePath`). 비밀번호 규칙 `passwordIssue()` 가 "무엇이 틀렸는지"만 주고 문구는 messages. 알림 묶음은 `notificationGroup()` 이 key(today · yesterday · week · older), `notificationTime` · `lib/inbox.ts` 함수들에 locale 인자. 경기 방식 "5판 3선승" → "Bo5" (labels). `global-error.tsx` 는 언어 설정이 없어서 한국어 + 영어를 같이. **서버 에러 문구**: `src/i18n/api-errors.ts` (code → 영어, 관리자 전용 code 제외) — 영어 화면(`<html lang="en">`)이면 `ApiError` 가 영어로 바꾸고 모르는 code 는 서버 한국어 그대로, `fields` 는 "Please check this field." — **서버에 새 에러 code 를 만들면 여기에도 한 줄**. 함께 고친 버그: 로그인에서 난 서버 에러가 가입 탭으로 바꿔도 남던 것. 그대로 둔 것: 알림 제목 · 본문과 메일 · 디스코드 DM(서버가 한국어로 만듦 → L-4), 목업 안내 문구
+- [x] L-3b 프로필 · 구단 · 공고 · 지원 화면 영어 (#141) — 내 프로필 편집 · 프로필 미리보기 창 · 글 편집기(Tiptap) 툴바 · 구단 등록 · 수정 · 공고 쓰기 · 수정 · 복제 · 지원서 질문 편집 · 지원 창 · 지원서 답하기 · 지원자 관리 · 구단 관리(내 공고) · 신고 버튼 · 날짜 · 시간 고르기. 묶음: profileEditor · profilePreview · richEditor · orgForm · postingForm · questionsEditor · applyDialog · applicants · orgPostings · report · datePicker. 기본 지원서 질문은 `templateQuestions(locale)` 로 영어판, 공고 새 글 기본 블록 제목도 언어별. `questionErrors` · `answerErrors` 는 문구 함수를 받음(기본 한국어). 신고 사유 · 신고 대상은 서버에 한국어 그대로, 화면만 labels. 달력 요일 · 달 이름은 `DOW_BY` · `MONTHS_EN`, `shortDateLabel` · `timeLabel` 에 locale 인자(기본 ko). 함께 넣은 것: 지원서 질문 편집에서 단답 · 장문 · 날짜 질문의 "답 칸 미리보기". 그대로 둔 것: 관리자 · 대신 등록에서만 보이는 문구(관리자는 한국어), 회원이 쓴 글, 서버가 만드는 합격 · 불합격 알림(L-4), 클랜대전 화면 나머지(L-3c)
 ## 진행 중
 - (없음)
 
 ## 다음
-- L-3b 프로필 편집 · 구단 등록 · 공고 쓰기 · 지원 창 · 지원자 관리 · 신고 버튼 영어
 - L-3c 클랜 관리 · 게시판 · 클랜대전 · 모집 글 쓰기 · 대회 올리기 · 내 대회 영어
 - L-3d 약관 · 개인정보 영어판("한국어 원문 우선")
 - L-4 회원 언어 저장 → 메일 · 디스코드 DM · 알림 문구 영어 (api + web)
@@ -159,5 +159,5 @@
 
 ## 마지막 작업
 - 날짜: 2026-12-06
-- 한 일: #139 L-3a 계정 화면 영어 (로그인 · 가입 · 비밀번호 · 메뉴 · 알림 · 신청함 · 설정 · 에러 화면 · 서버 에러 문구)
-- 남은 것: PR 머지 → Vercel 배포 확인 → L-3b 이슈
+- 한 일: #141 L-3b 프로필 · 구단 · 공고 · 지원 · 지원자 관리 · 신고 · 날짜 고르기 영어
+- 남은 것: PR 머지 → Vercel 배포 확인 → L-3c 이슈
