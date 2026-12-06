@@ -18,6 +18,7 @@ import {
 import { RecruitListItem } from "@/lib/clan-recruit";
 import { RecruitList } from "./RecruitList";
 import { EntityAvatar } from "@/components/EntityAvatar";
+import { SortKey } from "@/lib/list-sort";
 
 const EASE = "cubic-bezier(0.4,0,0.2,1)";
 const SORTS: [ListSort, string][] = [
@@ -36,7 +37,7 @@ type Row =
   | { head: false; clan: ListClan; team: ListTeam; rank: string; top: boolean; zone: "up" | "down" | null };
 
 /** page="ranking": 게임 · 서버 · 리그를 하나씩 골라 순위표만 봅니다 (전체 없음) */
-export function ClanList({ clans, page = "find", recruits = [], canWrite = false }: { clans: ListClan[]; page?: "find" | "ranking" | "recruit"; recruits?: RecruitListItem[]; canWrite?: boolean }) {
+export function ClanList({ clans, page = "find", recruits = [], sort = "default", canWrite = false }: { clans: ListClan[]; page?: "find" | "ranking" | "recruit"; recruits?: RecruitListItem[]; sort?: SortKey; canWrite?: boolean }) {
   const isRanking = page === "ranking";
   const isRecruit = page === "recruit";
   const [game, setGame] = useState<"ALL" | ListGame>(isRanking ? LIST_GAMES[0] : "ALL");
@@ -208,7 +209,7 @@ export function ClanList({ clans, page = "find", recruits = [], canWrite = false
       </section>
 
       {isRecruit ? (
-        <RecruitList recruits={recruits} canWrite={canWrite} />
+        <RecruitList recruits={recruits} sort={sort} canWrite={canWrite} />
       ) : (
       <main className="mx-auto grid w-full max-w-[1280px] content-start gap-4 px-4 pb-24 pt-5 sm:px-6">
         <div className="grid gap-2.5">

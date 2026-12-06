@@ -1,10 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useTransition } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import { RECRUIT_ACTS, RECRUIT_CONDS, RecruitCond, RecruitListItem } from "@/lib/clan-recruit";
 import { GAME_LOGO, LIST_GAMES, LIST_SERVERS, ListGame } from "@/lib/clan-list";
 import { EntityAvatar } from "@/components/EntityAvatar";
+import { SortTabs } from "@/components/ui/SortTabs";
+import { LATEST_SORTS, SortKey } from "@/lib/list-sort";
 
 const EASE = "cubic-bezier(0.4,0,0.2,1)";
 const chipCls = (on: boolean) =>
@@ -24,7 +27,15 @@ const postedAgo = (iso: string) => {
 };
 
 /** 클랜원 모집 탭 — 클랜 전체 단위 모집 글 목록 */
-export function RecruitList({ recruits, canWrite }: { recruits: RecruitListItem[]; canWrite: boolean }) {
+export function RecruitList({ recruits, sort, canWrite }: { recruits: RecruitListItem[]; sort: SortKey; canWrite: boolean }) {
+  // 정렬은 서버가 함 — 바꾸면 주소 ?sort= 만 바꿔 다시 받아 와요 (거르기는 화면에서 그대로)
+  const router = useRouter();
+  const pathname = usePathname();
+  const [pending, startTransition] = useTransition();
+  const pickSort = (v: SortKey) => {
+    startTransition(() => router.replace(v === "popular" ? `${pathname}?sort=popular` : pathname, { scroll: false }));
+    bump();
+  };
   const [game, setGame] = useState<"ALL" | ListGame>("ALL");
   const [server, setServer] = useState<"ALL" | (typeof LIST_SERVERS)[number]>("ALL");
   const [act, setAct] = useState("ALL");
@@ -48,8 +59,9 @@ export function RecruitList({ recruits, canWrite }: { recruits: RecruitListItem[
         if (ql && ![r.name, r.tag, r.title, ...r.extraGames].join(" ").toLowerCase().includes(ql)) return false;
         return true;
       })
-      .sort((a, b) => b.postedAt.localeCompare(a.postedAt));
-  }, [recruits, game, server, act, cond, q]);
+      // 인기순은 서버 순서 그대로, 최신순은 게시 시각순 (목업도)
+      .sort((a, b) => (sort === "popular" ? 0 : b.postedAt.localeCompare(a.postedAt)));
+  }, [recruits, game, server, act, cond, q, sort]);
 
   return (
     <main className="mx-auto grid w-full max-w-[1280px] content-start gap-4 px-4 pb-24 pt-5 sm:px-6">
@@ -133,7 +145,10 @@ export function RecruitList({ recruits, canWrite }: { recruits: RecruitListItem[
               {l}
             </button>
           ))}
-          <span className="tabular ml-auto text-[13px] text-dim">{list.length}개</span>
+          <span className="ml-auto flex items-center gap-1.5">
+            <SortTabs options={LATEST_SORTS} value={sort} onChange={pickSort} className={pending ? "opacity-60" : ""} />
+            <span className="tabular text-[13px] text-dim">{list.length}개</span>
+          </span>
         </div>
       </div>
 

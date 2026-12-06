@@ -1708,9 +1708,10 @@ export async function closeRecruit(token: string | null, clanId: string, recruit
 }
 
 /** GET /api/recruits — 게시 중(OPEN)인 모집 글, 최근 등록 순. 필터는 화면에서 (서버는 ?game=&server=&act=&cond=&q=) */
-export async function getRecruits(): Promise<RecruitListItem[]> {
+export async function getRecruits(sort?: string | null): Promise<RecruitListItem[]> {
   if (USE_MOCK) return structuredClone(mockRecruitList);
-  return request<RecruitListItem[]>("/api/recruits");
+  // sort = "popular" 이면 인기순 (#129), 없으면 최근 등록 순
+  return request<RecruitListItem[]>(sort ? `/api/recruits?sort=${sort}` : "/api/recruits");
 }
 
 /** GET /api/recruits/{id} — 없거나 내려간 글이면 null */
