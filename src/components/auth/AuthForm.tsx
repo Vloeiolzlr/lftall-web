@@ -37,14 +37,7 @@ type Mode = "login" | "signup";
 export type Role = "PLAYER" | "ORG" | "HOST";
 type Errors = Partial<Record<"email" | "pw" | "pw2" | "nickname" | "hostName" | "agree" | "code", string>>;
 
-/** 역할 이름 — 확인 창에 씀 (한국어. 화면은 messages auth.role.*) */
-export const ROLE_NAME: Record<Role, string> = { PLAYER: "선수", ORG: "구단", HOST: "주최자" };
-/** 역할마다 할 수 있는 것 — 가입 전 확인 창 (역할은 나중에 직접 못 바꿔요, #121) */
-export const ROLE_CAN: Record<Role, string> = {
-  PLAYER: "선수 프로필을 만들고 공고에 지원하고 클랜을 만들거나 가입해요.",
-  ORG: "구단 정보를 등록하고 공고를 올려 선수를 찾아요. 공고 지원 · 클랜은 할 수 없어요.",
-  HOST: "대회 정보를 올려요. 선수 프로필 · 공고 지원 · 클랜 · 공고 올리기는 할 수 없어요.",
-};
+// 역할 이름 · 할 수 있는 것 문구는 messages auth.role · auth.roleDesc · auth.roleCan (L-3a #139)
 
 /** 메일 코드 다시 받기 대기 (서버 1분에 한 번, lftall-api #104) */
 const RESEND_SECONDS = 60;

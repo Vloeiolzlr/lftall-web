@@ -1,10 +1,14 @@
 import { Suspense } from "react";
 import { SocialSignupForm } from "@/components/auth/SocialSignupForm";
 import { glow } from "@/lib/home";
+import { getTranslations } from "next-intl/server";
 
 // 구글 · 디스코드로 처음 오면 서버가 계정 대신 가입 대기를 만들고 여기로 보냅니다 (lftall-api #154).
 // 회원 종류 · 이름 · 약관을 고르면 가입 (대기는 30분, 쿠키 lftall_oauth_signup)
-export const metadata = { title: "회원 종류 고르기 · LFTALL", robots: { index: false } };
+export async function generateMetadata() {
+  const t = await getTranslations("auth");
+  return { title: t("metaSocial"), robots: { index: false } };
+}
 
 export default function SocialSignupPage() {
   return (
