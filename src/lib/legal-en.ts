@@ -133,3 +133,142 @@ export const TERMS_EN: LegalDoc = {
     },
   ],
 };
+
+export const PRIVACY_EN: LegalDoc = {
+  title: "Privacy Policy",
+  intro: "This policy explains what personal information LFTALL collects and why, how long it is kept, and how it is destroyed.",
+  sections: [
+    {
+      id: "p1",
+      title: "1. Personal Information We Collect",
+      table: {
+        head: ["Type", "Items", "When collected"],
+        rows: [
+          ["Required", "Email, nickname, member role (player or team), login identifier (Google or Discord account ID)", "Sign-up"],
+          ["Required", "Discord user ID and username", "When linking Discord"],
+          ["Optional", "Profile photo, position and tier per game, main heroes or agents, career and awards, region, bio", "Creating a profile"],
+          ["Required (teams)", "Team name, contact person's details, verification documents (business registration, proof of tournament entry, etc.)", "Team registration or verification request"],
+          [
+            "Optional",
+            "Application answers and attached images (questions each team sets per listing, e.g. real name, date of birth, game ID, tier screenshot). Phone numbers are never collected",
+            "Applying to a listing with questions (with consent)",
+          ],
+          [
+            "Optional",
+            "Nickname, profile photo, position and tier per game, career and awards, region, bio, one contact (Discord ID, open chat link, etc.), permission record (visible only to the Operator)",
+            "When the Operator registers a profile on behalf of a non-member player with their consent (age 14 and over only)",
+          ],
+          ["Required (clans)", "Discord server ID, name and member count; clan leader information", "Clan registration"],
+          ["Automatic", "Access logs, IP address, browser information, cookies", "While using the Service"],
+        ],
+      },
+    },
+    {
+      id: "p2",
+      title: "2. Purposes of Use",
+      list: [
+        "Identifying members, sign-up and login, preventing misuse",
+        "Displaying and searching listings, profiles and clan information",
+        "Delivering requests and notifying results (site notifications, email, Discord DMs)",
+        "Team and clan verification reviews, handling reports, deciding clan war disputes",
+        "Service notices and notices of changes to the terms",
+        "Visitor statistics (IP addresses and browser information are not stored; only an anonymous value mixed with a value that changes every day is kept, so from the next day it cannot identify anyone)",
+      ],
+    },
+    {
+      id: "p3",
+      title: "3. Information Visible to Other Members",
+      p: ["Because of the nature of the Service, the following information is visible to other members."],
+      list: [
+        "Public profile: nickname, profile photo, position and tier, career, region, clan (contact details are hidden from users who are not logged in)",
+        "When you send a request: your Discord username and request message are shown to the member who receives it (your email too when you apply to a team listing)",
+        "When you submit an application to a team listing: your answers and attached images are shown only to that team (the Operator and other members cannot see them)",
+        "When you accept a request: your Discord username is shown to the requester",
+        "If you are a clan member: the roster on the clan page (nickname, position, tier)",
+        "Player profiles registered by the Operator on someone's behalf: the same items as a public profile (contact details only to logged-in users)",
+      ],
+    },
+    {
+      id: "p4",
+      title: "4. Retention and Destruction",
+      p: ["Personal information is destroyed without delay when a member withdraws. However, the following information is kept for the stated period and then destroyed."],
+      table: {
+        head: ["Item", "Retention period", "Basis"],
+        rows: [
+          ["Login records (access IP, etc.)", "3 months", "Protection of Communications Secrets Act"],
+          ["Restriction records (reason and duration of sanctions)", "1 year after withdrawal", "Preventing abuse through re-registration (internal policy)"],
+          ["Admin action records", "3 years", "Handling disputes (internal policy)"],
+          ["Team verification documents", "30 days after the review is completed", "Handling review objections (internal policy)"],
+          ["Application answers and attached images", "90 days after the listing closes (immediately if the application is canceled)", "Handling inquiries about application results (internal policy)"],
+          [
+            "Player profiles registered by the Operator on someone's behalf",
+            "Immediately when the person asks for deletion (same as member information once the person signs up and takes it over)",
+            "The person's consent",
+          ],
+          ["Visitor statistics (anonymous values)", "400 days", "Service usage statistics (internal policy; cannot identify individuals)"],
+        ],
+      },
+      p2: ["Electronic files are erased in a way that cannot be recovered, and printed material is shredded."],
+    },
+    {
+      id: "p5",
+      title: "5. Processing Outsourcing and Overseas Transfer",
+      p: ["To run the Service, we entrust the processing of personal information to the following companies."],
+      table: {
+        head: ["Company", "Task", "Country"],
+        rows: [
+          ["AWS (Lightsail)", "Running servers and databases, storing member information", "Republic of Korea (Seoul)"],
+          ["Cloudflare", "Domain and access protection, storing uploaded files, forwarding contact email", "United States"],
+          ["Vercel", "Website hosting", "United States"],
+          ["Resend", "Sending sign-up, password reset and notification emails", "United States"],
+          ["Discord", "Sending Discord DM notifications, verifying clan servers", "United States"],
+        ],
+      },
+      p2: [
+        "Personal information is transferred abroad to the companies located in the United States. It is transmitted over the network as needed while you use the Service, and the transferred items are as follows.",
+        "Cloudflare: uploaded files (profile photos, verification documents, etc.), access logs · Vercel: access logs (IP address, browser information) · Resend: email address, email content · Discord: Discord user ID, notification content",
+        "Transferred information is kept until the member withdraws or the outsourcing contract ends (or for the period in section 4, if one applies). Discord DM notifications can be turned off in settings; if you do not want any other overseas transfer, you can withdraw.",
+      ],
+    },
+    {
+      id: "p6",
+      title: "6. Your Rights",
+      list: [
+        "Members can view and edit their personal information at any time (My profile, Settings), and can request suspension of processing and deletion by withdrawing.",
+        "Discord linking and recruiting alerts can each be turned off in settings.",
+        "A player profile registered by the Operator on someone's behalf is completely deleted right away when the person asks the privacy officer (contact@lftall.com) or the official Discord.",
+        "For other requests to access, correct, delete or suspend processing, contact the privacy officer below and we will tell you the outcome within 10 days.",
+      ],
+    },
+    {
+      id: "p7",
+      title: "7. Cookies",
+      p: [
+        "We use cookies and browser storage to keep you logged in, check permissions and remember display settings (theme, dismissed notices). You can block cookies in your browser settings, but features that require login will then not work.",
+      ],
+    },
+    {
+      id: "p8",
+      title: "8. Security Measures",
+      list: [
+        "One-way encryption of passwords and encryption in transit (HTTPS)",
+        "Minimal admin access, two-factor authentication, and records of every admin action",
+        "Sensitive files such as verification documents are stored with separate access permissions",
+      ],
+    },
+    {
+      id: "p9",
+      title: "9. Privacy Officer",
+      p: [
+        "For inquiries, complaints or remedies regarding the processing of personal information, please contact the privacy officer below.",
+        "Privacy officer: LFTALL operator",
+        "Contact: contact@lftall.com",
+      ],
+    },
+    {
+      id: "p10",
+      title: "10. Changes to This Policy",
+      p: ["If this policy changes, we announce it through a Service notice 7 days before it takes effect (30 days for important changes)."],
+    },
+  ],
+};
