@@ -140,11 +140,12 @@
 - [x] 목록 최신순 · 인기순 정렬 (#129, 서버 lftall-api #156) — 공통 정렬 버튼 `ui/SortTabs` (클랜 목록 정렬 버튼 모양) + `lib/list-sort.ts` (`SortKey` default · latest · popular, 기본은 주소 · 서버에 안 보냄). 구단 공고 · 대회: 마감 임박순(기본) · 최신순 · 인기순, 선수 · 클랜 모집: 최신순(기본) · 인기순. 주소 `?sort=` 로 남고 서버 `GET ...?sort=` 로 다시 받음 (선수 · 클랜 모집은 거르기만 화면에서), 필터 초기화해도 정렬은 그대로, 대회 「더 보기」도 같은 정렬. 인기순 = 서버 조회수 순 (대회는 #156 부터 셈). 목업은 조회수가 없어 인기순도 최근순(선수는 순서 그대로)
 - [x] 화면 에러 → 관리자 디스코드 #웹-에러 (#131, 서버 lftall-api #158) — `lib/error-page.ts` `useErrorPage(error, kind)` 가 `POST /api/client-errors { kind: PAGE|GLOBAL, message, digest, path }` 를 한 번 보냄 (error.tsx = PAGE, global-error.tsx = GLOBAL). 주소는 쿼리 뺌, 목업 모드 · 배포 직후 JS 조각 새로고침은 안 보냄, 실패해도 화면 영향 없음. 서버가 IP 당 10분 5건 · 같은 에러 10분에 한 번으로 묶음
 - [x] L-1 영어 버전 기반 (#133) — next-intl 4. 한국어는 주소 그대로, 영어는 `/en/...`. 화면 파일은 한 벌: `middleware.ts` 가 `/en/...` 을 같은 화면으로 rewrite 하고 헤더 `x-lftall-locale` 로 언어 전달 → `src/i18n/request.ts` 가 `messages/{ko,en}.json` 고름. 링크는 `@/i18n/navigation` 의 `Link` · `useLocaleRouter` (지금 언어 유지), 주소 비교는 `usePlainPathname()`. `/en/admin` 은 404 (관리자 한국어 고정). 헤더 · 푸터 문구 번역 (영어: Jobs · Players · Teams · Tournaments · My Team · Clans), 푸터 `LanguageSwitch` (쿠키 `lftall_locale` 1년). 공개 스위치 `src/i18n/config.ts › EN_PUBLIC = false` 동안: 운영에서 언어 버튼 · 첫 방문 자동 이동 없음, `/en` 전체 noindex, hreflang · sitemap 영어 주소 없음. 켜면: 첫 방문 때 브라우저 언어 1순위(없으면 Vercel 접속 나라)로 한 번 이동 + 쿠키 기억, 검색 봇은 제외, `pageMeta` · sitemap 에 hreflang
+- [x] L-2a 공개 화면 영어 ① (#135) — 홈 · 공고 목록 · 공고 상세 · 지원 카드 · 선수 목록 · 선수 프로필 · 구단 목록 · 구단 페이지. 문구는 `messages/{ko,en}.json` 화면별 묶음(home · postings · posting · apply · players · player · orgs · org). 게임 · 포지션 · 티어 · 지역 같은 "값"은 서버 · 주소에 한국어 그대로 오가고 화면에서만 `src/i18n/labels.ts` (`labelOf` · `useLabel`, 없는 값은 한국어 그대로) 로 바꿈 — 경력 "3년" → "3 yrs", 창단 "2019년" → "2019", 기간 "– 현재" → "– Present". 날짜는 `src/i18n/format.ts` (영어 "Dec 6 (Sat)"). 필터가 주소를 바꾸는 목록은 `usePlainPathname()` + `localePath()` 로 `/en` 유지, 로그인 `next` 도 `/en/...`. 목록 · 상세 메타는 `generateMetadata` + `pageMeta({ locale })` (언어별 canonical · og:locale). `positionWithSubs(pos, subs, label?, wrap?)` 에 영어용 인자 추가. 구단 페이지 상단 태그가 코드("TIER1" · "KR")로 보이던 것 → "1부" · "한국". 그대로 둔 것: 회원이 쓴 글(소개 · 주요 영웅 · 공고 본문), 목업 데모 스위치, 배너 이미지 속 글자, 신고 버튼 · 지원 창(L-3)
 ## 진행 중
 - (없음)
 
 ## 다음
-- L-2 공개 화면 영어 (홈 · 목록 · 상세 · about · 게임 페이지, 화면 링크 `next/link` → `@/i18n/navigation`, 날짜 · 시간 영어 표기, 상세 메타 언어별 canonical · og:locale) → 끝나면 `EN_PUBLIC = true`
+- L-2b 공개 화면 영어 ② (클랜 · 클랜 모집 · 대회 · 공지 · about · 게임 페이지) → 끝나면 `EN_PUBLIC = true`
 - L-3 로그인 · 가입 · 폼 · 내 정보 · 알림 영어 + 서버 에러 code → 영어 문구, 약관 · 개인정보 영어판("한국어 원문 우선")
 - 배포 뒤: Bing 웹마스터 도구 등록(구글 서치 콘솔에서 가져오기) · 사이트맵 제출 (#67)
 - 배포 뒤: ESLint 설정 · 봇이 클랜 초대 링크 자동 생성 · 팀장 변경 · 한 팀에서만 빼기 · 관리자 검색 · 비슷한 공고 서버 필터
@@ -154,5 +155,5 @@
 
 ## 마지막 작업
 - 날짜: 2026-12-06
-- 한 일: #133 L-1 영어 버전 기반 (next-intl · /en 주소 · 헤더 · 푸터 영어 · 언어 버튼, 공개 스위치 꺼 둠)
-- 남은 것: PR 머지 → Vercel 배포 확인 (한국어 화면 그대로인지) → L-2 이슈
+- 한 일: #135 L-2a 공개 화면 영어 ① (홈 · 공고 · 선수 · 구단, 공개 스위치는 아직 꺼 둠)
+- 남은 것: PR 머지 → Vercel 배포 확인 (한국어 화면 그대로인지) → L-2b 이슈
