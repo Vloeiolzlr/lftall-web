@@ -68,6 +68,16 @@ const EN: Record<string, string> = {
   마감: "Closed",
   상시모집: "Always open",
   "모집 중": "Open",
+  // 지원에 필요한 프로필 항목 (공고 상세 "프로필을 먼저 완성해 주세요")
+  게임: "Game",
+  레벨: "Level",
+  지역: "Region",
+  포지션: "Position",
+  "현재 티어": "Current tier",
+  "스태프 직무": "Staff role",
+  "스태프 역할": "Staff role on profile",
+  "선수 역할": "Player role on profile",
+  프로필: "Profile",
   // 목록 정렬
   "마감 임박순": "Closing soon",
   최신순: "Newest",

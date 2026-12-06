@@ -1,6 +1,9 @@
 "use client";
 
-import Link from "next/link";
+import { useLocale, useTranslations } from "next-intl";
+import { localePath, type Locale } from "@/i18n/config";
+import { useLabel } from "@/i18n/labels";
+import { Link } from "@/i18n/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ApplyAnswer } from "@/lib/types";
 import { AnswersView } from "./AnswersView";
@@ -47,21 +50,26 @@ export function ApplyCard({
   /** 지원 취소 (확인 창은 이 카드가 띄웁니다) */
   onCancel: () => void;
 }) {
+  // 문구는 messages/*.json 의 "apply" (L-2a 영어 버전, #135)
+  const t = useTranslations("apply");
+  const L = useLabel();
+  const locale = useLocale() as Locale;
   const [cancelOpen, setCancelOpen] = useState(false);
   const [loginOpen, setLoginOpen] = useState(false);
-  const next = `/postings/${postingId}`;
+  // 로그인 · 프로필 완성 뒤 돌아올 주소 — 지금 언어 그대로
+  const next = localePath(`/postings/${postingId}`, locale);
   const isApplied = viewer === "PLAYER" && !!applied;
   const viewKey = ["GUEST", "PLAYER", "PLAYER_INCOMPLETE", "OTHER_ORG"].indexOf(viewer) + (isApplied ? 1 : 0);
 
   return (
     <section className="rounded-card border border-hair bg-surface p-5 shadow-card dark:shadow-card-dark">
-      <h2 className="text-[17px] font-bold text-ink">지원하기</h2>
+      <h2 className="text-[17px] font-bold text-ink">{t("apply")}</h2>
       <p className="mb-4 mt-2 text-[13px] leading-relaxed text-dim [text-wrap:pretty]">
         {isApplied
-          ? "이 공고에 지원했습니다."
+          ? t("descApplied")
           : viewer === "OTHER_ORG"
-          ? "이 공고는 선수 지원용입니다."
-          : "프로필 하나로 바로 지원합니다. 별도 이력서는 필요 없어요."}
+          ? t("descOrg")
+          : t("descDefault")}
       </p>
 
       {/* 마감이면 누구든 막고, 그다음 보는 사람별로 분기합니다 */}
@@ -72,21 +80,21 @@ export function ApplyCard({
               <div className="flex items-center gap-2.5">
                 <span className="flex h-7 w-7 flex-none items-center justify-center rounded-full bg-accent-fill text-[15px] font-extrabold text-accent-fill-ink">✓</span>
                 <div className="min-w-0">
-                  <div className="text-[15px] font-extrabold text-accent">지원 완료</div>
+                  <div className="text-[15px] font-extrabold text-accent">{t("applied")}</div>
                   <div className="tabular mt-px text-[13px] text-ink">
-                    {applied.appliedAt.replaceAll("-", ".")} 지원 · {orgName}에 알림을 보냈어요
+                    {t("appliedAt", { date: applied.appliedAt.replaceAll("-", "."), org: orgName })}
                   </div>
                 </div>
               </div>
               {applied.message && (
                 <div className="mt-3 rounded-control bg-bg px-3 py-2.5">
-                  <div className="text-[13px] font-semibold text-dim">남긴 메시지</div>
+                  <div className="text-[13px] font-semibold text-dim">{t("message")}</div>
                   <p className="mt-1 line-clamp-3 whitespace-pre-wrap break-words text-[13px] leading-[1.6] text-ink">{applied.message}</p>
                 </div>
               )}
               {applied.answers && applied.answers.length > 0 && (
                 <details className="mt-2 rounded-control bg-bg px-3 py-2.5">
-                  <summary className="cursor-pointer text-[13px] font-semibold text-dim">낸 지원서 답 {applied.answers.length}개</summary>
+                  <summary className="cursor-pointer text-[13px] font-semibold text-dim">{t("answers", { count: applied.answers.length })}</summary>
                   <div className="mt-2.5">
                     <AnswersView answers={applied.answers} compact />
                   </div>
@@ -94,11 +102,11 @@ export function ApplyCard({
               )}
             </div>
             <div className="mt-3 grid gap-2">
-              <div className="text-[13px] font-bold text-ink">다음은 구단이 연락할 차례예요</div>
+              <div className="text-[13px] font-bold text-ink">{t("nextStep")}</div>
               <p className="text-[13px] leading-[1.6] text-dim [text-wrap:pretty]">
                 {applicantContact.discordLinked
-                  ? `구단이 프로필을 보고 디스코드(${applicantContact.discord})나 이메일로 연락합니다. 디스코드 DM과 메일함을 확인해 주세요.`
-                  : `구단이 프로필을 보고 이메일(${applicantContact.email})로 연락합니다. 디스코드를 연결하면 DM으로도 받을 수 있어요.`}
+                  ? t("nextDiscord", { discord: applicantContact.discord ?? "" })
+                  : t("nextEmail", { email: applicantContact.email })}
               </p>
             </div>
             <div className="mt-3.5 flex flex-wrap items-center gap-2.5">
@@ -106,7 +114,7 @@ export function ApplyCard({
                 href="/me/profile"
                 className="inline-flex h-10 items-center rounded-control border border-hair bg-surface px-3.5 text-[15px] font-semibold text-ink transition-[border-color,background-color] duration-200 ease-lfall hover:border-accent-fill hover:bg-surface-2"
               >
-                보낸 프로필 보기
+                {t("viewSentProfile")}
               </Link>
               {!closed && (
                 <button
@@ -114,7 +122,7 @@ export function ApplyCard({
                   onClick={() => setCancelOpen(true)}
                   className="ml-auto text-[13px] font-semibold text-dim underline underline-offset-[3px] transition-colors duration-200 ease-lfall hover:text-danger"
                 >
-                  지원 취소
+                  {t("cancel")}
                 </button>
               )}
             </div>
@@ -126,27 +134,27 @@ export function ApplyCard({
               disabled
               className="flex h-12 w-full cursor-not-allowed items-center justify-center rounded-control border border-hair bg-surface-2 text-[15px] font-bold text-dim"
             >
-              {closed ? "마감된 공고입니다" : "선수 계정만 지원할 수 있습니다"}
+              {closed ? t("closed") : t("playersOnly")}
             </button>
             <p className="mt-2.5 text-[13px] leading-snug text-dim [text-wrap:pretty]">
               {closed
-                ? "이 공고는 모집이 끝났습니다. 아래 비슷한 공고를 둘러보세요."
-                : "구단 계정으로는 지원할 수 없어요. 협업이나 문의는 아래 연락처로 직접 연락해 주세요."}
+                ? t("closedDesc")
+                : t("orgDesc")}
             </p>
           </>
         ) : viewer === "GUEST" ? (
           <>
             <button type="button" onClick={() => setLoginOpen(true)} className={primary} style={primaryShadow}>
-              로그인하고 지원하기
+              {t("loginToApply")}
             </button>
-            <p className="mt-2.5 text-[13px] leading-snug text-dim">로그인하면 이 공고로 다시 돌아옵니다.</p>
+            <p className="mt-2.5 text-[13px] leading-snug text-dim">{t("loginReturn")}</p>
           </>
         ) : viewer === "PLAYER_INCOMPLETE" ? (
           <>
             <div className="rounded-control bg-accent-soft p-3.5">
-              <div className="text-[15px] font-bold text-accent">프로필을 먼저 완성해 주세요</div>
+              <div className="text-[15px] font-bold text-accent">{t("incompleteTitle")}</div>
               <p className="mb-2.5 mt-1 text-[13px] leading-snug text-ink">
-                지원할 때 프로필이 이력서로 첨부됩니다. 아래 항목이 비어 있어요.
+                {t("incompleteDesc")}
               </p>
               <div className="flex flex-wrap gap-1.5">
                 {missingFields.map((m) => (
@@ -155,25 +163,25 @@ export function ApplyCard({
                     className="inline-flex items-center rounded-badge border bg-bg px-[9px] py-[3px] text-[13px] font-semibold text-ink"
                     style={{ borderColor: "color-mix(in srgb, var(--accent-fill) 40%, transparent)" }}
                   >
-                    {m}
+                    {L(m)}
                   </span>
                 ))}
               </div>
             </div>
             <Link href={`/me/profile?next=${encodeURIComponent(next)}`} className={`${primary} mt-3`} style={primaryShadow}>
-              프로필 완성하기 →
+              {t("completeProfile")}
             </Link>
           </>
         ) : (
           <>
             <button type="button" onClick={onApply} className={primary} style={primaryShadow}>
-              지원하기
+              {t("apply")}
             </button>
             <ul className="mt-3 grid gap-1.5">
-              {["내 프로필이 이력서로 첨부됩니다", "구단에 디스코드 DM으로 바로 알림이 갑니다"].map((t) => (
-                <li key={t} className="flex gap-2 text-[13px] leading-normal text-dim">
+              {[t("bullet1"), t("bullet2")].map((b) => (
+                <li key={b} className="flex gap-2 text-[13px] leading-normal text-dim">
                   <span className="mt-[7px] h-[5px] w-[5px] flex-none rounded-full bg-accent-fill" />
-                  {t}
+                  {b}
                 </li>
               ))}
             </ul>
@@ -182,26 +190,26 @@ export function ApplyCard({
       </div>
 
       <div className="mt-[18px] border-t border-hair pt-3.5">
-        <div className="text-[13px] font-semibold text-dim">직접 문의</div>
+        <div className="text-[13px] font-semibold text-dim">{t("contact")}</div>
         {viewer === "GUEST" ? (
           <div className="mt-2.5 flex items-center gap-2 rounded-control bg-surface-2 px-3 py-2.5">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden className="flex-none text-dim">
               <rect x="4" y="11" width="16" height="10" rx="2" />
               <path d="M8 11V8a4 4 0 0 1 8 0v3" />
             </svg>
-            <span className="text-[13px] text-dim">디스코드 · 이메일은 로그인 후 공개됩니다</span>
+            <span className="text-[13px] text-dim">{t("contactLocked")}</span>
           </div>
         ) : (
           <div className="mt-2.5 grid gap-2">
             {discord && (
               <div className="flex items-baseline gap-2">
-                <span className="w-16 flex-none text-[13px] text-dim">디스코드</span>
+                <span className="w-16 flex-none text-[13px] text-dim">{t("discord")}</span>
                 <span className="tabular text-[13px] font-semibold text-ink">{discord}</span>
               </div>
             )}
             {email && (
               <div className="flex items-baseline gap-2">
-                <span className="w-16 flex-none text-[13px] text-dim">이메일</span>
+                <span className="w-16 flex-none text-[13px] text-dim">{t("email")}</span>
                 <span className="tabular break-all text-[13px] font-semibold text-ink">{email}</span>
               </div>
             )}
@@ -227,12 +235,13 @@ export function ApplyCard({
 /** 운영자가 대신 올린 공고 (lftall-api #110) — 사이트 안 지원 대신 팀이 안내한 곳(구글 폼 · 디스코드 · 메일)으로 보냅니다.
  *  로그인 없이 누구나 열 수 있어요. 사이트 안 지원은 서버가 409 EXTERNAL_APPLY_ONLY 로 막습니다 */
 export function ExternalApplyCard({ url, sourceUrl, orgName, closed }: { url: string; sourceUrl?: string; orgName: string; closed: boolean }) {
+  const t = useTranslations("apply");
   const mail = url.toLowerCase().startsWith("mailto:");
   return (
     <section className="rounded-card border border-hair bg-surface p-5 shadow-card dark:shadow-card-dark">
-      <h2 className="text-[17px] font-bold text-ink">지원하기</h2>
+      <h2 className="text-[17px] font-bold text-ink">{t("apply")}</h2>
       <p className="mb-4 mt-2 text-[13px] leading-relaxed text-dim [text-wrap:pretty]">
-        {orgName}은(는) 아직 LFTALL 에 가입하지 않은 팀이에요. 운영자가 팀의 허락을 받아 대신 올린 공고라서, 지원은 팀이 안내한 곳에서 직접 해요.
+        {t("externalDesc", { org: orgName })}
       </p>
       {closed ? (
         <>
@@ -241,20 +250,20 @@ export function ExternalApplyCard({ url, sourceUrl, orgName, closed }: { url: st
             disabled
             className="flex h-12 w-full cursor-not-allowed items-center justify-center rounded-control border border-hair bg-surface-2 text-[15px] font-bold text-dim"
           >
-            마감된 공고입니다
+            {t("closed")}
           </button>
-          <p className="mt-2.5 text-[13px] leading-snug text-dim [text-wrap:pretty]">이 공고는 모집이 끝났습니다. 아래 비슷한 공고를 둘러보세요.</p>
+          <p className="mt-2.5 text-[13px] leading-snug text-dim [text-wrap:pretty]">{t("closedDesc")}</p>
         </>
       ) : (
         <>
           <a href={url} target="_blank" rel="noopener noreferrer" className={primary} style={primaryShadow}>
-            {mail ? "메일로 지원하기 ↗" : "지원하러 가기 ↗"}
+            {mail ? t("applyByMail") : t("applyExternal")}
           </a>
           <ul className="mt-3 grid gap-1.5">
-            {["새 창에서 팀의 지원 페이지가 열려요", "LFTALL 프로필은 자동으로 보내지지 않아요"].map((t) => (
-              <li key={t} className="flex gap-2 text-[13px] leading-normal text-dim">
+            {[t("extBullet1"), t("extBullet2")].map((b) => (
+              <li key={b} className="flex gap-2 text-[13px] leading-normal text-dim">
                 <span className="mt-[7px] h-[5px] w-[5px] flex-none rounded-full bg-accent-fill" />
-                {t}
+                {b}
               </li>
             ))}
           </ul>
@@ -268,7 +277,7 @@ export function ExternalApplyCard({ url, sourceUrl, orgName, closed }: { url: st
             rel="noopener noreferrer"
             className="text-[13px] font-semibold text-accent underline underline-offset-[3px]"
           >
-            팀이 올린 원문 보기 ↗
+            {t("teamSource")}
           </a>
         </div>
       )}
@@ -277,6 +286,7 @@ export function ExternalApplyCard({ url, sourceUrl, orgName, closed }: { url: st
 }
 
 function LoginPrompt({ title, next, onClose }: { title: string; next: string; onClose: () => void }) {
+  const t = useTranslations("apply");
   const firstRef = useRef<HTMLAnchorElement>(null);
   useEffect(() => {
     firstRef.current?.focus();
@@ -299,33 +309,33 @@ function LoginPrompt({ title, next, onClose }: { title: string; next: string; on
         className="relative w-full max-w-[420px] rounded-card border border-hair bg-bg p-6 shadow-[0_24px_64px_rgba(16,16,16,.28)]"
         style={fade(0)}
       >
-        <span className="inline-flex items-center rounded-badge bg-accent-soft px-2 py-[3px] text-[13px] font-semibold text-accent">로그인 필요</span>
+        <span className="inline-flex items-center rounded-badge bg-accent-soft px-2 py-[3px] text-[13px] font-semibold text-accent">{t("loginNeeded")}</span>
         <h2 id="login-prompt-title" className="mt-3 text-[17px] font-extrabold tracking-[-0.02em] text-ink">
-          로그인하고 지원하세요
+          {t("loginTitle")}
         </h2>
         <p className="mt-2 text-[15px] leading-[1.65] text-dim [text-wrap:pretty]">
-          선수 계정으로 로그인하면 <strong className="text-ink">{title}</strong> 공고로 바로 돌아옵니다.
+          {t.rich("loginDesc", { title, b: (c) => <strong className="text-ink">{c}</strong> })}
         </p>
         {/* 실제 OAuth 시작은 /login 화면이 맡습니다 — provider 힌트만 넘깁니다 */}
         <div className="mt-5 grid gap-2.5">
           <Link ref={firstRef} href={`${login}&provider=google`} className={opt}>
             <span className="flex h-[22px] w-[22px] flex-none items-center justify-center rounded-full border border-hair text-[13px] font-extrabold">G</span>
-            구글로 계속하기
+            {t("google")}
           </Link>
           <Link href={`${login}&provider=discord`} className={opt}>
             <DiscordMark />
-            디스코드로 계속하기
+            {t("discordLogin")}
           </Link>
         </div>
         <p className="mt-3.5 text-[13px] leading-snug text-dim">
-          처음이면 가입 화면으로 이어집니다. 디스코드로 시작하면 지원 알림 연결까지 한 번에 끝납니다.
+          {t("loginHint")}
         </p>
         <button
           type="button"
           onClick={onClose}
           className="mt-4 inline-flex h-10 items-center rounded-control border border-hair px-3.5 text-[15px] font-semibold text-ink transition-[border-color,background-color] duration-200 ease-lfall hover:border-accent-fill hover:bg-surface-2"
         >
-          나중에 할게요
+          {t("later")}
         </button>
       </div>
     </div>
@@ -333,6 +343,7 @@ function LoginPrompt({ title, next, onClose }: { title: string; next: string; on
 }
 
 function CancelConfirm({ orgName, onClose, onConfirm }: { orgName: string; onClose: () => void; onConfirm: () => void }) {
+  const t = useTranslations("apply");
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
@@ -342,16 +353,16 @@ function CancelConfirm({ orgName, onClose, onConfirm }: { orgName: string; onClo
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[rgba(16,16,16,.55)] px-4 py-6">
       <div className="fixed inset-0" onClick={onClose} />
       <div role="dialog" aria-modal className="relative w-full max-w-[420px] rounded-card border border-hair bg-bg p-6 shadow-[0_24px_64px_rgba(16,16,16,.28)]" style={fade(0)}>
-        <h2 className="text-[17px] font-extrabold tracking-[-0.02em] text-ink">지원을 취소할까요?</h2>
+        <h2 className="text-[17px] font-extrabold tracking-[-0.02em] text-ink">{t("cancelTitle")}</h2>
         <p className="mt-2.5 text-[15px] leading-[1.65] text-dim [text-wrap:pretty]">
-          {orgName}의 지원자 목록에서 빠집니다. 이미 보낸 디스코드 DM은 되돌릴 수 없어요. 마감 전이라면 다시 지원할 수 있습니다.
+          {t("cancelDesc", { org: orgName })}
         </p>
         <div className="mt-5 flex flex-wrap gap-2.5">
           <button type="button" onClick={onConfirm} className="inline-flex h-[42px] items-center rounded-control bg-danger px-[18px] text-[15px] font-bold text-white transition-[filter] duration-200 ease-lfall hover:brightness-90">
-            지원 취소
+            {t("cancel")}
           </button>
           <button type="button" onClick={onClose} className="inline-flex h-[42px] items-center rounded-control border border-hair px-[18px] text-[15px] font-semibold text-ink transition-[border-color,background-color] duration-200 ease-lfall hover:border-accent-fill hover:bg-surface-2">
-            유지하기
+            {t("keep")}
           </button>
         </div>
       </div>

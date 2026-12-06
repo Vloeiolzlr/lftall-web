@@ -9,19 +9,25 @@ import { EMPTY_FILTERS, pickSimilar } from "@/lib/postings";
 import { JobPosting, JobPostingDetail, PlayerProfile } from "@/lib/types";
 import { joinDot, pageMeta, snippet } from "@/lib/seo";
 import type { Metadata } from "next";
+import { getLocale, getTranslations } from "next-intl/server";
+import type { Locale } from "@/i18n/config";
+import { labelOf } from "@/i18n/labels";
 
 /** 검색 · 공유 미리보기 — 공고 제목 · 구단 · 게임 · 포지션 · 고용 형태 · 지역 · 설명 앞부분 */
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
   // 화면 본문과 같은 요청이라 Next 가 한 번만 부릅니다 (조회수도 한 번)
   const p = USE_MOCK ? mockDetail(id) : await postingsApi.get(id).catch(() => null);
-  if (!p) return { title: "공고 상세 · LFTALL" };
+  const locale = (await getLocale()) as Locale;
+  const L = (v: string) => labelOf(v, locale);
+  if (!p) return { title: (await getTranslations("posting"))("metaFallback") };
   const body = p.description || p.sections.map((s) => s.body ?? s.items?.join(" ") ?? "").join(" ");
   return pageMeta({
     title: `${p.title} · ${p.org.name} · LFTALL`,
-    description: joinDot(p.org.name, joinDot(p.gameTitle, p.position), p.employmentType, p.region, snippet(body, 100)),
+    description: joinDot(p.org.name, joinDot(L(p.gameTitle), L(p.position)), L(p.employmentType), L(p.region), snippet(body, 100)),
     path: `/postings/${p.postingId}`,
     image: p.org.logoUrl,
+    locale,
   });
 }
 
