@@ -1376,5 +1376,56 @@
       "awards": "주요 성적은 연도 · 대회 · 팀 · 결과를 모두 채워 주세요",
       "saveFailed": "저장하지 못했어요. 잠시 후 다시 시도해 주세요"
     }
+  },
+  "richEditor": {
+    "loading": "불러오는 중…",
+    "tooLong": " · 글자 수를 줄여 주세요",
+    "linkPrompt": "링크 주소 (https://…) — 비우면 링크를 지워요",
+    "linkBad": "http:// 나 https:// 로 시작하는 주소만 넣을 수 있어요",
+    "bold": "굵게",
+    "italic": "기울임",
+    "underline": "밑줄",
+    "strike": "취소선",
+    "color": "글자색 {name}",
+    "colors": {
+      "red": "빨강",
+      "orange": "주황",
+      "green": "초록",
+      "blue": "파랑",
+      "purple": "보라"
+    },
+    "heading": "소제목",
+    "headingShort": "제목",
+    "bullet": "글머리 목록",
+    "bulletShort": "• 목록",
+    "ordered": "번호 목록",
+    "orderedShort": "1. 목록",
+    "link": "링크"
+  },
+  "profilePreview": {
+    "badge": "미리보기",
+    "note": "저장하지 않은 내용까지 반영된 화면입니다",
+    "back": "편집으로 돌아가기",
+    "withSubs": "{pos} ({subs} 가능)",
+    "unset": "미정",
+    "region": "지역",
+    "age": "나이",
+    "ageValue": "{n}세",
+    "agePrivate": "비공개",
+    "historyCount": "{n}팀",
+    "bioEmpty": "자기소개를 채우면 이 자리에 표시됩니다.",
+    "historyEmpty": "아직 소속 이력이 없습니다 — 채우면 이 자리에 표시됩니다.",
+    "solo": "개인",
+    "awardsEmpty": "아직 등록한 성적이 없습니다 — 스카우트가 가장 먼저 확인하는 항목입니다.",
+    "linksEmpty": "아직 링크가 없습니다 — 하이라이트가 있는 프로필이 훨씬 많이 열립니다.",
+    "contactTitle": "영입 문의",
+    "offersOffTitle": "지금은 영입 제안을 받지 않습니다",
+    "contactOpen": "구단에게 {channels} 채널이 공개됩니다.",
+    "chDiscord": "디스코드",
+    "chEmail": "이메일",
+    "contactNone": "연락 채널을 채우지 않으면 구단이 연락할 방법이 없습니다.",
+    "contactHidden": "선수 찾기 목록에서 숨겨지고 연락 채널도 가려집니다.",
+    "keepEditing": "편집 계속하기",
+    "saveAsIs": "이대로 저장"
   }
 }

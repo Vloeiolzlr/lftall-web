@@ -1376,5 +1376,56 @@
       "awards": "Fill in year, event, team and result for each result",
       "saveFailed": "Couldn't save. Please try again in a moment."
     }
+  },
+  "richEditor": {
+    "loading": "Loading…",
+    "tooLong": " · Please shorten your text",
+    "linkPrompt": "Link URL (https://…). Leave empty to remove the link.",
+    "linkBad": "Only addresses starting with http:// or https:// are allowed",
+    "bold": "Bold",
+    "italic": "Italic",
+    "underline": "Underline",
+    "strike": "Strikethrough",
+    "color": "Text color: {name}",
+    "colors": {
+      "red": "Red",
+      "orange": "Orange",
+      "green": "Green",
+      "blue": "Blue",
+      "purple": "Purple"
+    },
+    "heading": "Subheading",
+    "headingShort": "Heading",
+    "bullet": "Bulleted list",
+    "bulletShort": "• List",
+    "ordered": "Numbered list",
+    "orderedShort": "1. List",
+    "link": "Link"
+  },
+  "profilePreview": {
+    "badge": "Preview",
+    "note": "Includes changes you haven't saved yet",
+    "back": "Back to editing",
+    "withSubs": "{pos} (also {subs})",
+    "unset": "Not set",
+    "region": "Region",
+    "age": "Age",
+    "ageValue": "{n}",
+    "agePrivate": "Hidden",
+    "historyCount": "{n, plural, one {# team} other {# teams}}",
+    "bioEmpty": "Your About me will show here once you fill it in.",
+    "historyEmpty": "No team history yet. It will show here once you add it.",
+    "solo": "Solo",
+    "awardsEmpty": "No results yet. Scouts check this first.",
+    "linksEmpty": "No links yet. Profiles with highlights get opened far more often.",
+    "contactTitle": "Contact for offers",
+    "offersOffTitle": "Not open to offers right now",
+    "contactOpen": "Teams can see your {channels}.",
+    "chDiscord": "Discord",
+    "chEmail": "email",
+    "contactNone": "Without a contact, teams have no way to reach you.",
+    "contactHidden": "You're hidden from the Players list, and your contact is hidden too.",
+    "keepEditing": "Keep editing",
+    "saveAsIs": "Save as is"
   }
 }

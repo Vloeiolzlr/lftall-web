@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useTranslations } from "next-intl";
 import { EditorContent, Mark, mergeAttributes, useEditor, useEditorState, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { Placeholder } from "@tiptap/extensions";
@@ -54,6 +55,7 @@ export function RichTextEditor({
   headings = true,
   showCount = true,
 }: Props) {
+  const t = useTranslations("richEditor");
   const last = useRef(value);
   const editor = useEditor({
     immediatelyRender: false, // Next 서버 렌더링에서 어긋나지 않게
@@ -107,14 +109,14 @@ export function RichTextEditor({
         <EditorContent editor={editor} />
         {!editor && (
           <div className="px-3 py-2.5 text-[15px] text-dim" style={{ minHeight }}>
-            {isRichEmpty(value) ? placeholder : "불러오는 중…"}
+            {isRichEmpty(value) ? placeholder : t("loading")}
           </div>
         )}
       </div>
       {showCount && maxLength != null && (
         <p className={`tabular mt-1 text-right text-[13px] ${over ? "font-semibold text-danger" : "text-dim"}`}>
           {count} / {maxLength}
-          {over && " · 글자 수를 줄여 주세요"}
+          {over && t("tooLong")}
         </p>
       )}
     </div>
@@ -122,6 +124,7 @@ export function RichTextEditor({
 }
 
 function Toolbar({ editor, headings }: { editor: Editor; headings: boolean }) {
+  const t = useTranslations("richEditor");
   const s = useEditorState({
     editor,
     selector: ({ editor: e }) => ({
@@ -141,43 +144,43 @@ function Toolbar({ editor, headings }: { editor: Editor; headings: boolean }) {
 
   const setLink = () => {
     const prev = (editor.getAttributes("link").href as string | undefined) ?? "https://";
-    const url = window.prompt("링크 주소 (https://…) — 비우면 링크를 지워요", prev);
+    const url = window.prompt(t("linkPrompt"), prev);
     if (url === null) return;
-    const t = url.trim();
-    if (!t || t === "https://") {
+    const href = url.trim();
+    if (!href || href === "https://") {
       chain().extendMarkRange("link").unsetLink().run();
       return;
     }
-    if (!/^https?:\/\//i.test(t)) {
-      window.alert("http:// 나 https:// 로 시작하는 주소만 넣을 수 있어요");
+    if (!/^https?:\/\//i.test(href)) {
+      window.alert(t("linkBad"));
       return;
     }
     if (editor.state.selection.empty && !s.link) {
-      chain().insertContent({ type: "text", text: t, marks: [{ type: "link", attrs: { href: t } }] }).run();
+      chain().insertContent({ type: "text", text: href, marks: [{ type: "link", attrs: { href } }] }).run();
     } else {
-      chain().extendMarkRange("link").setLink({ href: t }).run();
+      chain().extendMarkRange("link").setLink({ href }).run();
     }
   };
 
   return (
     <div className="flex flex-wrap items-center gap-0.5 border-b border-hair bg-surface-2 px-1.5 py-1">
-      <Btn label="굵게" on={s.bold} onClick={() => chain().toggleBold().run()}>
+      <Btn label={t("bold")} on={s.bold} onClick={() => chain().toggleBold().run()}>
         <b>B</b>
       </Btn>
-      <Btn label="기울임" on={s.italic} onClick={() => chain().toggleItalic().run()}>
+      <Btn label={t("italic")} on={s.italic} onClick={() => chain().toggleItalic().run()}>
         <i className="font-serif">I</i>
       </Btn>
-      <Btn label="밑줄" on={s.underline} onClick={() => chain().toggleUnderline().run()}>
+      <Btn label={t("underline")} on={s.underline} onClick={() => chain().toggleUnderline().run()}>
         <u>U</u>
       </Btn>
-      <Btn label="취소선" on={s.strike} onClick={() => chain().toggleStrike().run()}>
+      <Btn label={t("strike")} on={s.strike} onClick={() => chain().toggleStrike().run()}>
         <s>S</s>
       </Btn>
       <Sep />
       {RICH_COLORS.map((c) => (
         <Btn
           key={c.value}
-          label={`글자색 ${c.label}`}
+          label={t("color", { name: t(`colors.${c.value}`) })}
           on={s.color === c.value}
           onClick={() =>
             s.color === c.value
@@ -190,18 +193,18 @@ function Toolbar({ editor, headings }: { editor: Editor; headings: boolean }) {
       ))}
       <Sep />
       {headings && (
-        <Btn label="소제목" on={s.h3} onClick={() => chain().toggleHeading({ level: 3 }).run()}>
-          <span className="text-[13px] font-bold">제목</span>
+        <Btn label={t("heading")} on={s.h3} onClick={() => chain().toggleHeading({ level: 3 }).run()}>
+          <span className="text-[13px] font-bold">{t("headingShort")}</span>
         </Btn>
       )}
-      <Btn label="글머리 목록" on={s.bullet} onClick={() => chain().toggleBulletList().run()}>
-        <span className="text-[13px] font-bold">• 목록</span>
+      <Btn label={t("bullet")} on={s.bullet} onClick={() => chain().toggleBulletList().run()}>
+        <span className="text-[13px] font-bold">{t("bulletShort")}</span>
       </Btn>
-      <Btn label="번호 목록" on={s.ordered} onClick={() => chain().toggleOrderedList().run()}>
-        <span className="text-[13px] font-bold">1. 목록</span>
+      <Btn label={t("ordered")} on={s.ordered} onClick={() => chain().toggleOrderedList().run()}>
+        <span className="text-[13px] font-bold">{t("orderedShort")}</span>
       </Btn>
-      <Btn label="링크" on={s.link} onClick={setLink}>
-        <span className="text-[13px] font-bold">링크</span>
+      <Btn label={t("link")} on={s.link} onClick={setLink}>
+        <span className="text-[13px] font-bold">{t("link")}</span>
       </Btn>
     </div>
   );

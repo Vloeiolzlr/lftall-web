@@ -5,6 +5,8 @@ import { RichText } from "@/components/RichText";
 import { AwardRow, HistoryRow, LinkRow } from "./ProfileEditor";
 import { PostingKind, PostingLevel } from "@/lib/types";
 import { EntityAvatar } from "@/components/EntityAvatar";
+import { useTranslations } from "next-intl";
+import { useLabel } from "@/i18n/labels";
 
 // 저장하지 않은 편집 내용을 "구단이 보는 화면"으로 보여주는 모달.
 // 페이지를 떠나지 않으므로 편집 상태가 유지됩니다.
@@ -60,23 +62,27 @@ export function ProfilePreviewModal({
   awards: AwardRow[];
   links: LinkRow[];
 }) {
+  // 문구는 messages profilePreview, 편집 화면과 같은 말은 profileEditor 를 같이 씁니다 (L-3b, #141)
+  const t = useTranslations("profilePreview");
+  const pe = useTranslations("profileEditor");
+  const L = useLabel();
   const tags = [
-    { label: level === "PRO" ? "프로" : "아마추어", tone: "fill" as const },
-    { label: game === "all" ? "게임 미정" : game, tone: "soft" as const },
+    { label: L(level === "PRO" ? "프로" : "아마추어"), tone: "fill" as const },
+    { label: game === "all" ? pe("gameUnset") : L(game), tone: "soft" as const },
     ...(roles.includes("PLAYER")
       ? [
           {
-            label: position === "all" ? "포지션 미정" : subPositions.length ? `${position} (${subPositions.join(" · ")} 가능)` : position,
+            label: position === "all" ? pe("positionUnset") : subPositions.length ? t("withSubs", { pos: L(position), subs: subPositions.map(L).join(" · ") }) : L(position),
             tone: "plain" as const,
           },
-          { label: tier === "all" ? "티어 미정" : tier, tone: "plain" as const },
+          { label: tier === "all" ? pe("tierUnset") : L(tier), tone: "plain" as const },
         ]
       : []),
     ...(roles.includes("STAFF")
-      ? [{ label: staffPosition === "all" ? "직무 미정" : staffPosition, tone: "soft" as const }]
+      ? [{ label: staffPosition === "all" ? pe("staffUnset") : L(staffPosition), tone: "soft" as const }]
       : []),
     {
-      label: openToOffers ? "제안 받는 중" : "제안 받지 않음",
+      label: openToOffers ? pe("offersOnTag") : pe("offersOffTag"),
       tone: openToOffers ? ("soft" as const) : ("plain" as const),
     },
   ];
@@ -87,31 +93,31 @@ export function ProfilePreviewModal({
   } as const;
 
   const picksLabel =
-    game === "발로란트" ? "주요 요원" : game === "리그 오브 레전드" ? "주요 챔피언" : "주요 영웅";
+    game === "발로란트" ? pe("picksVal") : game === "리그 오브 레전드" ? pe("picksLol") : pe("picksOw");
 
   // 비워두면 노출하지 않습니다
   const facts = [
     ...(roles.includes("PLAYER")
       ? [
-          { label: subTiers.length || position !== "all" ? `${position === "all" ? "주 포지션" : position} 티어` : "현재 티어", value: tier === "all" ? "미정" : tier },
-          ...subTiers.map((x) => ({ label: `${x.position} 티어`, value: x.text })),
+          { label: subTiers.length || position !== "all" ? pe("subTier", { pos: position === "all" ? pe("mainPosition") : L(position) }) : pe("currentTier"), value: tier === "all" ? t("unset") : L(tier) },
+          ...subTiers.map((x) => ({ label: pe("subTier", { pos: L(x.position) }), value: L(x.text) })),
         ]
       : []),
     ...(roles.includes("PLAYER") && picks.trim() ? [{ label: picksLabel, value: picks }] : []),
-    ...(roles.includes("STAFF") && staffNote.trim() ? [{ label: "주요 업무", value: staffNote }] : []),
+    ...(roles.includes("STAFF") && staffNote.trim() ? [{ label: pe("duties"), value: staffNote }] : []),
     ...(roles.includes("STAFF")
-      ? [{ label: "스태프", value: `${staffPosition === "all" ? "직무 미정" : staffPosition} · ${staffCareer}` }]
+      ? [{ label: pe("roleStaff"), value: `${staffPosition === "all" ? pe("staffUnset") : L(staffPosition)} · ${L(staffCareer)}` }]
       : []),
-    { label: "지역", value: region === "all" ? "미정" : region },
-    { label: "나이", value: birthYear.trim() ? `${new Date().getFullYear() - Number(birthYear)}세` : "비공개" },
-    { label: "소속 이력", value: `${history.length}팀` },
+    { label: t("region"), value: region === "all" ? t("unset") : L(region) },
+    { label: t("age"), value: birthYear.trim() ? t("ageValue", { n: new Date().getFullYear() - Number(birthYear) }) : t("agePrivate") },
+    { label: pe("history"), value: t("historyCount", { n: history.length }) },
   ];
 
   const contactBody = openToOffers
     ? discord.trim() || email.trim()
-      ? `구단에게 ${[discord.trim() && "디스코드", email.trim() && "이메일"].filter(Boolean).join(" · ")} 채널이 공개됩니다.`
-      : "연락 채널을 채우지 않으면 구단이 연락할 방법이 없습니다."
-    : "선수 찾기 목록에서 숨겨지고 연락 채널도 가려집니다.";
+      ? t("contactOpen", { channels: [discord.trim() && t("chDiscord"), email.trim() && t("chEmail")].filter(Boolean).join(" · ") })
+      : t("contactNone")
+    : t("contactHidden");
 
   const emptyBox = "m-0 rounded-control border border-dashed border-hair p-3.5 text-sm text-dim";
 
@@ -122,15 +128,15 @@ export function ProfilePreviewModal({
       <div className="relative w-full max-w-[760px] overflow-hidden rounded-card border border-hair bg-bg shadow-[0_24px_64px_rgba(16,16,16,.28)]">
         <div className="sticky top-0 z-[1] flex flex-wrap items-center gap-3 border-b border-hair bg-surface px-5 py-3.5">
           <span className="inline-flex items-center rounded-badge bg-accent-soft px-2.5 py-1 text-[13px] font-semibold text-accent">
-            미리보기
+            {t("badge")}
           </span>
-          <span className="text-sm text-dim">저장하지 않은 내용까지 반영된 화면입니다</span>
+          <span className="text-sm text-dim">{t("note")}</span>
           <button
             type="button"
             onClick={onClose}
             className="ml-auto inline-flex h-9 items-center rounded-control border border-hair px-3.5 text-sm font-semibold text-ink transition-[border-color] duration-200 ease-lfall hover:border-accent-fill"
           >
-            편집으로 돌아가기
+            {t("back")}
           </button>
         </div>
 
@@ -139,23 +145,23 @@ export function ProfilePreviewModal({
             <EntityAvatar className="tabular flex h-16 w-16 flex-none items-center justify-center rounded-card border border-hair bg-surface-2 text-xl sm:h-20 sm:w-20 font-semibold text-dim" game={game} fallback={(nickname.trim() || "??").slice(0, 2).toUpperCase()} />
             <div className="min-w-0 flex-1 max-sm:basis-full">
               <div className="mb-2.5 flex flex-wrap gap-1.5">
-                {tags.map((t) => (
+                {tags.map((tag) => (
                   <span
-                    key={t.label}
-                    className={`inline-flex items-center rounded-badge px-2.5 py-1 text-[13px] font-semibold ${tagClass[t.tone]}`}
+                    key={tag.label}
+                    className={`inline-flex items-center rounded-badge px-2.5 py-1 text-[13px] font-semibold ${tagClass[tag.tone]}`}
                   >
-                    {t.label}
+                    {tag.label}
                   </span>
                 ))}
               </div>
               <h2
                 className={`text-[26px] font-extrabold tracking-tighter ${nickname.trim() ? "text-ink" : "text-dim"}`}
               >
-                {nickname.trim() || "닉네임"}
+                {nickname.trim() || pe("nicknameShown")}
               </h2>
               {/* 공개 프로필과 같이 서식 그대로 (#111) */}
               {isRichEmpty(bio) ? (
-                <p className="mt-2 text-[15px] leading-[1.7] text-dim">자기소개를 채우면 이 자리에 표시됩니다.</p>
+                <p className="mt-2 text-[15px] leading-[1.7] text-dim">{t("bioEmpty")}</p>
               ) : (
                 <RichText text={bio} className="mt-2 text-[15px] leading-[1.7] text-dim" />
               )}
@@ -174,7 +180,7 @@ export function ProfilePreviewModal({
           </div>
 
           <div>
-            <h3 className="mb-2.5 text-[17px] font-bold text-ink">소속 이력</h3>
+            <h3 className="mb-2.5 text-[17px] font-bold text-ink">{pe("history")}</h3>
             {history.length > 0 ? (
               <div className="border-t border-hair">
                 {history.map((h) => (
@@ -191,12 +197,12 @@ export function ProfilePreviewModal({
                             : "bg-accent-soft text-accent"
                         }`}
                       >
-                        {h.role}
+                        {L(h.role)}
                       </span>
                     )}
                     {h.current && (
                       <span className="rounded-badge bg-accent-soft px-[7px] py-0.5 text-[12px] font-semibold text-accent">
-                        현 소속
+                        {pe("current")}
                       </span>
                     )}
                     <span className="min-w-0 flex-1 text-sm text-dim">{h.note}</span>
@@ -205,12 +211,12 @@ export function ProfilePreviewModal({
                 ))}
               </div>
             ) : (
-              <p className={emptyBox}>아직 소속 이력이 없습니다 — 채우면 이 자리에 표시됩니다.</p>
+              <p className={emptyBox}>{t("historyEmpty")}</p>
             )}
           </div>
 
           <div>
-            <h3 className="mb-2.5 text-[17px] font-bold text-ink">주요 성적</h3>
+            <h3 className="mb-2.5 text-[17px] font-bold text-ink">{pe("awards")}</h3>
             {awards.length > 0 ? (
               <div className="border-t border-hair">
                 {awards.map((a) => (
@@ -221,7 +227,7 @@ export function ProfilePreviewModal({
                     <span className="tabular w-11 flex-none text-sm text-dim">{a.year || "—"}</span>
                     <span className="min-w-0 flex-1">
                       <span className="block text-[15px] font-semibold text-ink">{a.event}</span>
-                      <span className="mt-0.5 block text-sm text-dim">{a.team || "개인"}</span>
+                      <span className="mt-0.5 block text-sm text-dim">{a.team || t("solo")}</span>
                     </span>
                     <span
                       className={`inline-flex flex-none items-center rounded-badge px-2.5 py-1 text-[13px] font-semibold ${
@@ -234,12 +240,12 @@ export function ProfilePreviewModal({
                 ))}
               </div>
             ) : (
-              <p className={emptyBox}>아직 등록한 성적이 없습니다 — 스카우트가 가장 먼저 확인하는 항목입니다.</p>
+              <p className={emptyBox}>{t("awardsEmpty")}</p>
             )}
           </div>
 
           <div>
-            <h3 className="mb-2.5 text-[17px] font-bold text-ink">하이라이트</h3>
+            <h3 className="mb-2.5 text-[17px] font-bold text-ink">{pe("highlight")}</h3>
             {links.length > 0 ? (
               <div className="grid gap-2">
                 {links.map((l) => (
@@ -248,7 +254,7 @@ export function ProfilePreviewModal({
                     className="flex items-center gap-2.5 rounded-control border border-hair bg-surface px-3.5 py-3"
                   >
                     <span className="flex-none rounded-badge border border-hair bg-surface-2 px-2 py-[3px] text-[12px] font-semibold text-dim">
-                      {l.kind}
+                      {L(l.kind)}
                     </span>
                     <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-ink">
                       {l.label.trim() || l.url}
@@ -258,13 +264,13 @@ export function ProfilePreviewModal({
                 ))}
               </div>
             ) : (
-              <p className={emptyBox}>아직 링크가 없습니다 — 하이라이트가 있는 프로필이 훨씬 많이 열립니다.</p>
+              <p className={emptyBox}>{t("linksEmpty")}</p>
             )}
           </div>
 
           <div className="rounded-control border border-hair bg-surface p-4">
             <div className="text-[15px] font-bold text-ink">
-              {openToOffers ? "영입 문의" : "지금은 영입 제안을 받지 않습니다"}
+              {openToOffers ? t("contactTitle") : t("offersOffTitle")}
             </div>
             <p className="mt-1.5 text-sm leading-relaxed text-dim">{contactBody}</p>
           </div>
@@ -276,14 +282,14 @@ export function ProfilePreviewModal({
             onClick={onClose}
             className="inline-flex h-10 items-center rounded-control bg-accent-fill px-4 text-[15px] font-bold text-accent-fill-ink"
           >
-            편집 계속하기
+            {t("keepEditing")}
           </button>
           <button
             type="button"
             onClick={onSave}
             className="inline-flex h-10 items-center rounded-control border border-hair px-4 text-[15px] font-semibold text-ink transition-[border-color] duration-200 ease-lfall hover:border-accent-fill"
           >
-            이대로 저장
+            {t("saveAsIs")}
           </button>
         </div>
       </div>
