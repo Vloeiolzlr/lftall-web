@@ -1,5 +1,8 @@
 import { notFound, redirect } from "next/navigation";
-import Link from "next/link";
+import { getLocale, getTranslations } from "next-intl/server";
+import { Link } from "@/i18n/navigation";
+import { localePath, type Locale } from "@/i18n/config";
+import { formatDay } from "@/i18n/format";
 import { FormTitleBand } from "@/components/FormTitleBand";
 import { PostingEditor } from "@/components/postings/PostingEditor";
 import { ApiError, auth, orgs, postings as postingsApi, USE_MOCK } from "@/lib/api";
@@ -8,12 +11,16 @@ import { mockPostingDetail } from "@/lib/mock-posting-detail";
 import { dayOf } from "@/lib/postings";
 import { JobPosting, JobPostingDetail } from "@/lib/types";
 
-export const metadata = { title: "공고 수정 · LFTALL" };
+export async function generateMetadata() {
+  const t = await getTranslations("postingForm.editPage");
+  return { title: t("metaTitle") };
+}
 
 /** 서버 모드: GET /api/postings/{id} 로 상세(sections · 연락처 포함)를 받고, 올린 구단이 아니면 404 */
 async function loadOwnPosting(id: string): Promise<JobPostingDetail> {
+  const locale = (await getLocale()) as Locale;
   const who = await auth.me().catch((e: unknown) => {
-    if (e instanceof ApiError && e.status === 401) redirect(`/login?next=/postings/${id}/edit`);
+    if (e instanceof ApiError && e.status === 401) redirect(localePath(`/login?next=${encodeURIComponent(localePath(`/postings/${id}/edit`, locale))}`, locale));
     throw e;
   });
   if (who.role !== "ORG") notFound();
@@ -39,20 +46,22 @@ export default async function EditPostingPage({ params }: { params: Promise<{ id
     posting = await loadOwnPosting(id);
   }
   if (!posting) notFound();
+  const locale = (await getLocale()) as Locale;
+  const t = await getTranslations("postingForm.editPage");
 
   return (
     <>
       <FormTitleBand>
         <nav className="mb-[18px] flex items-center gap-2 text-[13px] text-dim">
           <Link href="/me/org" className="text-dim transition-colors duration-200 ease-lfall hover:text-accent">
-            구단 관리
+            {t("crumb")}
           </Link>
           <span>›</span>
           <span className="truncate text-ink">{posting.title}</span>
         </nav>
-        <h1 className="text-[26px] font-extrabold tracking-tighter text-ink sm:text-[32px]">공고 수정</h1>
+        <h1 className="text-[26px] font-extrabold tracking-tighter text-ink sm:text-[32px]">{t("title")}</h1>
         <p className="mt-1.5 text-[15px] text-dim">
-          {posting.org.name} · {dayOf(posting.createdAt)} 등록
+          {posting.org.name} · {locale === "en" ? t("posted", { date: formatDay(posting.createdAt, locale) }) : `${dayOf(posting.createdAt)} 등록`}
         </p>
       </FormTitleBand>
 

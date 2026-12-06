@@ -2,8 +2,9 @@
 
 import { isRichEmpty } from "@/lib/rich-text";
 import { RichTextEditor } from "@/components/RichTextEditor";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { Link, useLocaleRouter } from "@/i18n/navigation";
+import { useLabel } from "@/i18n/labels";
 import { useEffect, useState } from "react";
 import { ApiError, deletePosting, saveManagedPosting, savePosting, setPostingClosed, uploadFile } from "@/lib/api";
 import { isApplyUrl, isWebUrl, ManagedExtra } from "@/lib/admin-managed";
@@ -119,11 +120,19 @@ export function PostingForm({
   const [extra, setExtra] = useState<ManagedExtra>(() => managed?.extra ?? { externalApplyUrl: "", sourceUrl: "", permissionNote: "" });
   const [savedExtra, setSavedExtra] = useState<ManagedExtra>(extra);
   const backHref = managed ? "/admin/managed" : "/me/org";
+  // 관리자가 대신 올리는 공고(/admin)는 한국어만이라, 그 모드에서만 보이는 문구는 한국어 그대로 둡니다 (L-3b, #141)
+  const t = useTranslations("postingForm");
+  const L = useLabel();
   // 게임 목록 = 구단 종목만 (#105). 수정 중인 공고 게임이 구단 종목에서 빠졌어도 그 게임은 남겨 둬요
   const ownGames = GAMES.filter((g) => orgGames?.includes(g));
   const gameOptions: GameTitle[] = ownGames.length > 0 ? ownGames : [...GAMES];
   const base: PostingFormValues = initial ?? {
     ...DEFAULTS,
+    // 처음 블록 소제목은 지금 언어로 (글 내용이라 저장된 뒤엔 그대로)
+    blocks: [
+      { id: 1, kind: "list", heading: t("blockWant"), body: "", items: ["", ""] },
+      { id: 2, kind: "text", heading: t("blockProcess"), body: "", items: [""] },
+    ],
     // 종목이 하나뿐인 구단은 처음부터 그 게임으로
     game: gameOptions.length === 1 ? gameOptions[0] : "all",
     deadline: toIso(new Date(Date.now() + 21 * 86400000)),
@@ -170,9 +179,9 @@ export function PostingForm({
       document.body.style.overflow = prev;
     };
   }, [previewOpen]);
-  const router = useRouter();
+  const router = useLocaleRouter();
   const token = () => readSession()?.accessToken ?? null;
-  const errText = (e: unknown) => (e instanceof ApiError ? e.message : "저장하지 못했어요. 잠시 후 다시 시도해 주세요");
+  const errText = (e: unknown) => (e instanceof ApiError ? e.message : t("err.saveFailed"));
 
   const current: PostingFormValues = {
     title, level, game, kind, positions, tier, career,
@@ -254,26 +263,26 @@ export function PostingForm({
   };
 
   const dday = (() => {
-    if (always || !deadline) return { label: "상시모집", tone: "neutral" as const };
+    if (always || !deadline) return { label: L("상시모집"), tone: "neutral" as const };
     const now = new Date();
     const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const diff = Math.round((localDay(deadline).getTime() - midnight.getTime()) / 86400000);
-    if (diff <= 0) return { label: "마감", tone: "closed" as const };
+    if (diff <= 0) return { label: L("마감"), tone: "closed" as const };
     return { label: `D-${diff}`, tone: diff <= 7 ? ("urgent" as const) : ("neutral" as const) };
   })();
 
   function submit() {
     const e: Errors = {};
-    if (!title.trim()) e.title = "공고 제목을 입력하세요";
-    if (game === "all") e.game = "게임을 선택하세요";
-    if (positions.length === 0) e.position = isStaff ? "직무를 하나 이상 선택하세요" : "포지션을 하나 이상 선택하세요";
-    if (region === "all") e.region = "지역을 선택하세요";
-    if (employmentType === "기타" && !employmentDetail.trim()) e.employmentDetail = "고용 형태를 직접 적어 주세요";
+    if (!title.trim()) e.title = t("err.title");
+    if (game === "all") e.game = t("err.game");
+    if (positions.length === 0) e.position = isStaff ? t("err.staffPositions") : t("err.positions");
+    if (region === "all") e.region = t("err.region");
+    if (employmentType === "기타" && !employmentDetail.trim()) e.employmentDetail = t("err.employmentDetail");
     if (managed) {
       if (!isApplyUrl(extra.externalApplyUrl)) e.apply = "지원 링크를 https:// 주소나 mailto: 메일 주소로 넣어 주세요";
       if (extra.sourceUrl.trim() && !isWebUrl(extra.sourceUrl)) e.source = "원문 링크는 https:// 주소로 넣어 주세요";
       if (!extra.permissionNote.trim()) e.note = "허락받은 곳 · 날짜를 적어 주세요";
-    } else if (!discord.trim() && !email.trim()) e.contact = "디스코드나 이메일 중 하나는 반드시 남겨주세요";
+    } else if (!discord.trim() && !email.trim()) e.contact = t("err.contact");
     setErrors(e);
     const qe = questionErrors(questions);
     setQErrors(qe);
@@ -385,26 +394,26 @@ export function PostingForm({
   }).length;
 
   const checklist = [
-    { ok: !!title.trim(), label: "제목 입력" },
-    { ok: game !== "all" && positions.length > 0, label: isStaff ? "게임 · 직무 선택" : "게임 · 포지션 선택" },
-    { ok: region !== "all", label: "지역 선택" },
-    { ok: filledBlocks > 0, label: `상세 설명 블록 (${filledBlocks}개 작성)` },
-    { ok: questions.length > 0, label: questions.length > 0 ? `지원서 질문 ${questions.length}개` : "지원서 질문 (선택)" },
+    { ok: !!title.trim(), label: t("check.title") },
+    { ok: game !== "all" && positions.length > 0, label: isStaff ? t("check.gameStaff") : t("check.gamePlayer") },
+    { ok: region !== "all", label: t("check.region") },
+    { ok: filledBlocks > 0, label: t("check.blocks", { n: filledBlocks }) },
+    { ok: questions.length > 0, label: questions.length > 0 ? t("check.questions", { n: questions.length }) : t("check.questionsNone"), questions: true },
     managed
       ? { ok: isApplyUrl(extra.externalApplyUrl) && !!extra.permissionNote.trim(), label: "지원 링크 · 허락 메모" }
-      : { ok: !!(discord.trim() || email.trim()), label: "문의 채널 1개 이상" },
-  ].filter((c) => !(managed && c.label.startsWith("지원서 질문")));
+      : { ok: !!(discord.trim() || email.trim()), label: t("check.contact") },
+  ].filter((c) => !(managed && "questions" in c));
 
   const previewTags = [
-    { label: level === "PRO" ? "프로" : "아마추어", tone: "fill" as const },
-    { label: game === "all" ? "게임 미정" : game, tone: "soft" as const },
-    { label: positions.length === 0 ? (isStaff ? "직무 미정" : "포지션 미정") : positions.join(" · "), tone: "plain" as const },
+    { label: L(level === "PRO" ? "프로" : "아마추어"), tone: "fill" as const },
+    { label: game === "all" ? t("gameUnset") : L(game), tone: "soft" as const },
+    { label: positions.length === 0 ? (isStaff ? t("staffUnset") : t("positionUnset")) : positions.map(L).join(" · "), tone: "plain" as const },
     {
-      label: isStaff ? `경력 ${career}` : tier === "all" ? "티어 무관" : `${tier} 이상`,
+      label: isStaff ? t("careerTag", { career: L(career) }) : tier === "all" ? t("anyTier") : t("tierMin", { tier: L(tier) }),
       tone: "plain" as const,
     },
-    { label: region === "all" ? "지역 미정" : region, tone: "plain" as const },
-    { label: employmentType, tone: "plain" as const },
+    { label: region === "all" ? t("regionUnset") : L(region), tone: "plain" as const },
+    { label: L(employmentType), tone: "plain" as const },
   ];
 
   return (
@@ -420,11 +429,11 @@ export function PostingForm({
                     : "border border-hair bg-surface-2 text-dim"
                 }`}
               >
-                {status === "OPEN" ? "모집 중" : "마감"}
+                {status === "OPEN" ? t("open") : t("closed")}
               </span>
               {dirty && (
                 <span className="inline-flex items-center rounded-badge bg-danger-soft px-2.5 py-1 text-[13px] font-semibold text-danger">
-                  저장하지 않은 변경
+                  {t("unsaved")}
                 </span>
               )}
             </div>
@@ -434,7 +443,7 @@ export function PostingForm({
                   href={`/postings/${postingId}`}
                   className="inline-flex h-10 items-center rounded-control border border-hair bg-bg px-3.5 text-[15px] font-semibold text-ink transition-[border-color] duration-200 ease-lfall hover:border-accent-fill"
                 >
-                  공고 보기
+                  {t("viewPosting")}
                 </Link>
               )}
               {managed ? (
@@ -453,14 +462,14 @@ export function PostingForm({
                 onClick={() => void toggleClosed()}
                 className="inline-flex h-10 items-center rounded-control border border-hair bg-bg px-3.5 text-[15px] font-semibold text-ink transition-[border-color] duration-200 ease-lfall hover:border-accent-fill"
               >
-                {status === "OPEN" ? "마감 처리" : "다시 모집"}
+                {status === "OPEN" ? t("close") : t("reopen")}
               </button>
               <button
                 type="button"
                 onClick={() => setConfirmDelete(true)}
                 className="inline-flex h-10 items-center rounded-control border border-hair px-3.5 text-[15px] font-semibold text-dim transition-colors hover:border-danger hover:text-danger"
               >
-                삭제
+                {t("delete")}
               </button>
               </>
               )}
@@ -471,9 +480,9 @@ export function PostingForm({
         {confirmDelete && (
           <section className="flex flex-wrap items-center gap-3 rounded-card border border-danger bg-danger-soft px-5 py-4">
             <div className="min-w-[240px] flex-1">
-              <div className="text-[15px] font-bold text-danger">이 공고를 삭제할까요?</div>
+              <div className="text-[15px] font-bold text-danger">{t("deleteTitle")}</div>
               <div className="mt-1 text-[13px] leading-snug text-danger">
-                삭제하면 되돌릴 수 없습니다. 지원 문의를 더 받고 싶지 않다면 마감 처리를 권합니다.
+                {t("deleteBody")}
               </div>
             </div>
             <div className="flex gap-2">
@@ -482,7 +491,7 @@ export function PostingForm({
                 onClick={() => setConfirmDelete(false)}
                 className="inline-flex h-10 items-center rounded-control border border-hair bg-bg px-3.5 text-[15px] font-semibold text-ink"
               >
-                취소
+                {t("cancel")}
               </button>
               {/* TODO: DELETE /api/postings/{id} — 성공 시 /me/org 로 이동 */}
               <button
@@ -491,19 +500,19 @@ export function PostingForm({
                 onClick={() => void removePosting()}
                 className="inline-flex h-10 items-center rounded-control bg-danger px-3.5 text-[15px] font-bold text-white"
               >
-                삭제
+                {t("delete")}
               </button>
             </div>
           </section>
         )}
 
         <section className="rounded-card border border-hair bg-surface p-5 shadow-card sm:p-6 dark:shadow-card-dark">
-          <h2 className="mb-[18px] text-[17px] font-bold tracking-tight text-ink">기본 정보</h2>
+          <h2 className="mb-[18px] text-[17px] font-bold tracking-tight text-ink">{t("basic")}</h2>
 
           <div className="grid gap-4">
             <div>
               <label htmlFor="pf-title" className="mb-1.5 block text-[15px] font-semibold text-ink">
-                공고 제목
+                {t("title")}
               </label>
               <input
                 id="pf-title"
@@ -514,7 +523,7 @@ export function PostingForm({
                   setErrors((x) => ({ ...x, title: undefined }));
                   touched();
                 }}
-                placeholder="예: 오버워치 2 로스터 메인탱커 영입"
+                placeholder={t("titlePh")}
                 className={`h-11 w-full rounded-control border bg-bg px-3 text-[15px] text-ink transition-[border-color] duration-200 ease-lfall hover:border-accent-fill ${
                   errors.title ? "border-danger" : "border-hair"
                 }`}
@@ -530,11 +539,11 @@ export function PostingForm({
             </div>
 
             <div>
-              <div className="mb-2 text-[15px] font-semibold text-ink">카테고리</div>
+              <div className="mb-2 text-[15px] font-semibold text-ink">{t("category")}</div>
               <div className="grid gap-2.5 sm:grid-cols-2">
                 {([
-                  { v: "PRO", t: "프로", d: "구단 정식 로스터 · 계약 조건 명시" },
-                  { v: "AMATEUR", t: "아마추어", d: "클럽 · 대학 게임단 · 오픈 디비전" },
+                  { v: "PRO", t: L("프로"), d: t("levelProDesc") },
+                  { v: "AMATEUR", t: L("아마추어"), d: t("levelAmateurDesc") },
                 ] as const).map((o) => {
                   const on = level === o.v;
                   return (
@@ -561,7 +570,7 @@ export function PostingForm({
               <Select
                 tall
                 id="pf-game"
-                label="게임"
+                label={t("game")}
                 value={game}
                 dirty={game !== "all"}
                 onChange={(v) => {
@@ -571,12 +580,12 @@ export function PostingForm({
                   setErrors((x) => ({ ...x, game: undefined }));
                   touched();
                 }}
-                options={[{ value: "all", label: "게임 선택" }, ...gameOptions.map((g) => ({ value: g, label: g }))]}
+                options={[{ value: "all", label: t("gamePick") }, ...gameOptions.map((g) => ({ value: g, label: L(g) }))]}
               />
               <Select
                 tall
                 id="pf-kind"
-                label="모집 구분"
+                label={t("kind")}
                 value={kind}
                 unsetValue=""
                 onChange={(v) => {
@@ -587,14 +596,14 @@ export function PostingForm({
                   touched();
                 }}
                 options={[
-                  { value: "PLAYER", label: "선수" },
-                  { value: "STAFF", label: "스태프 (감독 · 코치 등)" },
+                  { value: "PLAYER", label: t("kindPlayer") },
+                  { value: "STAFF", label: t("kindStaff") },
                 ]}
               />
               <div id="pf-position" className="sm:col-span-2">
                 <div className="mb-1.5 flex flex-wrap items-baseline gap-2">
-                  <span className="text-[15px] font-semibold text-ink">{isStaff ? "직무" : "포지션"}</span>
-                  <span className="text-[13px] text-dim">여러 개 고를 수 있어요</span>
+                  <span className="text-[15px] font-semibold text-ink">{isStaff ? t("staffPositions") : t("positions")}</span>
+                  <span className="text-[13px] text-dim">{t("multi")}</span>
                 </div>
                 {!isStaff && game === "all" ? (
                   <button
@@ -604,7 +613,7 @@ export function PostingForm({
                       warnGame || errors.position ? "border-danger" : "border-hair"
                     }`}
                   >
-                    게임을 고르면 포지션이 나와요
+                    {t("pickGameForPositions")}
                   </button>
                 ) : (
                   <div className="flex flex-wrap gap-1.5">
@@ -622,7 +631,7 @@ export function PostingForm({
                               : `bg-bg text-ink hover:border-accent-fill ${errors.position ? "border-danger" : "border-hair"}`
                           }`}
                         >
-                          {p}
+                          {L(p)}
                         </button>
                       );
                     })}
@@ -638,20 +647,20 @@ export function PostingForm({
                 <Select
                   tall
                   id="pf-career"
-                  label="요구 경력"
+                  label={t("career")}
                   value={career}
                   unsetValue=""
                   onChange={(v) => {
                     setCareer(v);
                     touched();
                   }}
-                  options={CAREERS.map((c) => ({ value: c, label: c }))}
+                  options={CAREERS.map((c) => ({ value: c, label: L(c) }))}
                 />
               ) : (
                 <Select
                   tall
                   id="pf-tier"
-                  label="요구 티어"
+                  label={t("tier")}
                   value={tier}
                   dirty={tier !== "all"}
                   locked={game === "all"}
@@ -662,15 +671,15 @@ export function PostingForm({
                     touched();
                   }}
                   options={[
-                    { value: "all", label: "티어 무관" },
-                    ...tiers.map((t) => ({ value: t, label: `${t} 이상` })),
+                    { value: "all", label: t("anyTier") },
+                    ...tiers.map((tv) => ({ value: tv, label: t("tierMin", { tier: L(tv) }) })),
                   ]}
                 />
               )}
               <Select
                 tall
                 id="pf-type"
-                label="고용형태"
+                label={t("employment")}
                 value={employmentType}
                 unsetValue=""
                 onChange={(v) => {
@@ -678,12 +687,12 @@ export function PostingForm({
                   setErrors((x) => ({ ...x, employmentDetail: undefined }));
                   touched();
                 }}
-                options={EMPLOYMENT_TYPES.map((t) => ({ value: t, label: t === "기타" ? "기타 (직접 입력)" : t }))}
+                options={EMPLOYMENT_TYPES.map((et) => ({ value: et, label: et === "기타" ? t("employmentOther") : L(et) }))}
               />
               <Select
                 tall
                 id="pf-region"
-                label="지역"
+                label={t("region")}
                 value={region}
                 dirty={region !== "all"}
                 invalid={!!errors.region}
@@ -692,14 +701,14 @@ export function PostingForm({
                   setErrors((x) => ({ ...x, region: undefined }));
                   touched();
                 }}
-                options={[{ value: "all", label: "지역 선택" }, ...REGIONS.map((r) => ({ value: r, label: r }))]}
+                options={[{ value: "all", label: t("regionPick") }, ...REGIONS.map((r) => ({ value: r, label: L(r) }))]}
               />
             </div>
 
             {employmentType === "기타" && (
               <div>
                 <label htmlFor="pf-employmentDetail" className="mb-1.5 block text-[15px] font-semibold text-ink">
-                  고용 형태 직접 입력
+                  {t("employmentDetail")}
                 </label>
                 <textarea
                   id="pf-employmentDetail"
@@ -711,7 +720,7 @@ export function PostingForm({
                     setErrors((x) => ({ ...x, employmentDetail: undefined }));
                     touched();
                   }}
-                  placeholder="예: 트라이아웃 후 정규 계약, 3개월 계약 후 연장 협의"
+                  placeholder={t("employmentDetailPh")}
                   className={`w-full resize-y rounded-control border bg-bg px-3 py-2.5 text-[15px] leading-relaxed text-ink transition-[border-color] duration-200 ease-lfall hover:border-accent-fill ${
                     errors.employmentDetail ? "border-danger" : "border-hair"
                   }`}
@@ -722,7 +731,7 @@ export function PostingForm({
                       {errors.employmentDetail}
                     </span>
                   ) : (
-                    <span className="text-[13px] text-dim">카드에는 &quot;기타&quot; 로, 공고 상세에는 이 내용으로 보여요</span>
+                    <span className="text-[13px] text-dim">{t("employmentDetailHint")}</span>
                   )}
                   <span className="tabular ml-auto text-[13px] text-dim">{employmentDetail.length} / 200</span>
                 </div>
@@ -732,12 +741,12 @@ export function PostingForm({
             {warnGame && (
               <div className="flex items-center gap-2 rounded-control border border-danger bg-danger-soft px-3 py-2.5">
                 <span className="tabular flex-none text-[13px] font-semibold text-danger">!</span>
-                <span className="text-[13px] font-medium text-danger">게임을 먼저 선택해주세요</span>
+                <span className="text-[13px] font-medium text-danger">{t("pickGameFirst")}</span>
               </div>
             )}
 
             <div>
-              <div className="mb-2 text-[15px] font-semibold text-ink">마감일</div>
+              <div className="mb-2 text-[15px] font-semibold text-ink">{t("deadline")}</div>
               <div className="flex flex-wrap items-center gap-3">
                 <DatePicker
                   value={deadline}
@@ -755,8 +764,8 @@ export function PostingForm({
                     setAlways(next);
                     touched();
                   }}
-                  label="상시모집"
-                  hint="마감일 없음"
+                  label={t("always")}
+                  hint={t("alwaysHint")}
                 />
               </div>
             </div>
@@ -765,8 +774,8 @@ export function PostingForm({
 
         <section className="rounded-card border border-hair bg-surface p-5 shadow-card sm:p-6 dark:shadow-card-dark">
           <div className="mb-1.5 flex flex-wrap items-baseline gap-2.5">
-            <h2 className="text-[17px] font-bold tracking-tight text-ink">상세 설명</h2>
-            <span className="text-[13px] text-dim">블록마다 문단 · 목록 · 이미지를 고를 수 있습니다</span>
+            <h2 className="text-[17px] font-bold tracking-tight text-ink">{t("details")}</h2>
+            <span className="text-[13px] text-dim">{t("detailsHint")}</span>
           </div>
 
           <div className="mt-3.5 grid grid-cols-1 gap-3.5">
@@ -776,14 +785,14 @@ export function PostingForm({
                   <input
                     value={b.heading}
                     onChange={(e) => patchBlock(b.id, { heading: e.target.value })}
-                    placeholder="소제목 (예: 이런 선수를 찾습니다)"
+                    placeholder={t("headingPh")}
                     className="h-[38px] min-w-[180px] flex-1 rounded-control border border-hair bg-surface px-2.5 text-[15px] font-semibold text-ink"
                   />
                   <div className="flex gap-1 rounded-control bg-surface-2 p-[3px]">
                     {([
-                      { k: "text", label: "문단" },
-                      { k: "list", label: "목록" },
-                      { k: "image", label: "이미지" },
+                      { k: "text", label: t("kindText") },
+                      { k: "list", label: t("kindList") },
+                      { k: "image", label: t("kindImage") },
                     ] as const).map((o) => (
                       <button
                         key={o.k}
@@ -810,7 +819,7 @@ export function PostingForm({
                     }}
                     className="h-[30px] rounded-control border border-hair px-2.5 text-[13px] font-semibold text-dim transition-colors hover:border-danger hover:text-danger"
                   >
-                    삭제
+                    {t("delete")}
                   </button>
                 </div>
 
@@ -820,7 +829,7 @@ export function PostingForm({
                     value={b.body}
                     onChange={(html) => patchBlock(b.id, { body: html })}
                     maxLength={5000}
-                    placeholder="문단으로 설명을 적어주세요."
+                    placeholder={t("textPh")}
                   />
                 )}
 
@@ -834,14 +843,14 @@ export function PostingForm({
                           onChange={(e) =>
                             patchBlock(b.id, { items: b.items.map((v, j) => (j === i ? e.target.value : v)) })
                           }
-                          placeholder="항목을 적어주세요"
+                          placeholder={t("itemPh")}
                           className="h-[38px] min-w-0 flex-1 rounded-control border border-hair bg-surface px-2.5 text-[15px] text-ink"
                         />
                         <button
                           type="button"
                           onClick={() => patchBlock(b.id, { items: b.items.filter((_, j) => j !== i) })}
                           className="h-[38px] w-[38px] flex-none rounded-control border border-hair text-base text-dim transition-colors hover:border-danger hover:text-danger"
-                          aria-label="항목 삭제"
+                          aria-label={t("itemRemove")}
                         >
                           ×
                         </button>
@@ -852,7 +861,7 @@ export function PostingForm({
                       onClick={() => patchBlock(b.id, { items: [...b.items, ""] })}
                       className="h-9 justify-self-start rounded-control border border-dashed border-hair px-3 text-[13px] font-semibold text-dim transition-colors hover:border-accent-fill hover:text-accent"
                     >
-                      + 항목 추가
+                      {t("itemAdd")}
                     </button>
                   </div>
                 )}
@@ -865,7 +874,7 @@ export function PostingForm({
                         <img src={b.imageUrl} alt="" className="h-full w-full object-cover" />
                       ) : (
                         <span className="px-6 text-center text-[13px] text-dim">
-                          이미지를 끌어다 놓거나 클릭해서 선택 — 전형 일정표, 로스터 사진 등
+                          {t("imageDrop")}
                         </span>
                       )}
                       <input
@@ -882,11 +891,11 @@ export function PostingForm({
                     <input
                       value={b.caption ?? ""}
                       onChange={(e) => patchBlock(b.id, { caption: e.target.value })}
-                      placeholder="이미지 설명 (선택) — 예: 2026 시즌 전형 일정표"
+                      placeholder={t("captionPh")}
                       className="h-[38px] rounded-control border border-hair bg-surface px-2.5 text-[15px] text-ink"
                     />
                     <p className="m-0 text-[13px] leading-snug text-dim">
-                      권장 가로 1200px 이상 · JPG·PNG. 업로드는 서버 연동 후 활성화됩니다.
+                      {t("imageHint")}
                     </p>
                   </div>
                 )}
@@ -904,7 +913,7 @@ export function PostingForm({
               }}
               className="h-11 rounded-control border border-dashed border-hair text-[15px] font-semibold text-dim transition-colors hover:border-accent-fill hover:text-accent"
             >
-              + 블록 추가
+              {t("blockAdd")}
             </button>
           </div>
         </section>
@@ -965,14 +974,14 @@ export function PostingForm({
 
         {!managed && (
         <section className="rounded-card border border-hair bg-surface p-5 shadow-card sm:p-6 dark:shadow-card-dark">
-          <h2 className="mb-1.5 text-[17px] font-bold tracking-tight text-ink">지원 문의 채널</h2>
+          <h2 className="mb-1.5 text-[17px] font-bold tracking-tight text-ink">{t("contactTitle")}</h2>
           <p className="mb-4 text-[13px] leading-relaxed text-dim">
-            선수가 직접 연락할 채널을 남겨주세요.
+            {t("contactHint")}
           </p>
           <div className="grid gap-4 sm:grid-cols-2">
             {([
-              { id: "pf-discord", label: "디스코드", value: discord, set: setDiscord, ph: "예: t1-ow-scout#4417" },
-              { id: "pf-email", label: "이메일", value: email, set: setEmail, ph: "예: scout.ow@t1.gg" },
+              { id: "pf-discord", label: t("discord"), value: discord, set: setDiscord, ph: t("discordPh") },
+              { id: "pf-email", label: t("email"), value: email, set: setEmail, ph: t("emailPh") },
             ] as const).map((fld) => (
               <div key={fld.id}>
                 <label htmlFor={fld.id} className="mb-1.5 block text-[15px] font-semibold text-ink">
@@ -1010,9 +1019,9 @@ export function PostingForm({
         {(ready || deleted) && !saveError && (
           <section role="status" className="rounded-card border border-accent-fill bg-accent-soft px-5 py-4">
             <div className="text-[15px] font-bold text-accent">
-              {deleted ? "공고를 삭제했어요" : isEdit ? "변경사항을 저장했어요" : "공고를 등록했어요"}
+              {deleted ? t("deleted") : isEdit ? t("saved") : t("created")}
             </div>
-            <p className="mt-1 text-[13px] text-accent">{deleted ? "구단 관리로 이동해요." : isEdit ? (managed ? "대신 올리기로 돌아가요." : "공고 상세로 돌아가요.") : managed ? "대신 올리기로 이동해요." : "공고 상세로 이동해요."}</p>
+            <p className="mt-1 text-[13px] text-accent">{deleted ? t("goManage") : isEdit ? (managed ? "대신 올리기로 돌아가요." : t("backToPosting")) : managed ? "대신 올리기로 이동해요." : t("goPosting")}</p>
           </section>
         )}
 
@@ -1029,7 +1038,7 @@ export function PostingForm({
                 : "border border-transparent bg-accent-fill text-accent-fill-ink hover:brightness-95"
             }`}
           >
-            {isEdit ? "변경사항 저장" : "공고 등록"}
+            {isEdit ? t("save") : t("submit")}
           </button>
           {isEdit ? (
             <button
@@ -1037,14 +1046,14 @@ export function PostingForm({
               onClick={() => apply(saved)}
               className="inline-flex h-[46px] items-center rounded-control border border-hair px-5 text-[15px] font-semibold text-ink transition-[border-color,background-color] duration-200 ease-lfall hover:border-accent-fill hover:bg-surface-2"
             >
-              변경 취소
+              {t("discard")}
             </button>
           ) : managed ? null : (
             <button
               type="button"
               className="inline-flex h-[46px] items-center rounded-control border border-hair px-5 text-[15px] font-semibold text-ink transition-[border-color] duration-200 ease-lfall hover:border-accent-fill"
             >
-              임시 저장
+              {t("draft")}
             </button>
           )}
           {!managed && (
@@ -1053,19 +1062,19 @@ export function PostingForm({
               onClick={() => setPreviewOpen(true)}
               className="inline-flex h-[46px] items-center rounded-control border border-hair px-5 text-[15px] font-semibold text-ink transition-[border-color,background-color] duration-200 ease-lfall hover:border-accent-fill hover:bg-surface-2"
             >
-              지원자 화면 미리보기
+              {t("applicantPreview")}
             </button>
           )}
           <Link href={managed ? backHref : isEdit ? "/me/org" : "/postings"} className="ml-auto text-[13px] font-semibold text-dim">
-            {managed ? "대신 올리기로" : isEdit ? "구단 관리로" : "취소"}
+            {managed ? "대신 올리기로" : isEdit ? t("toManage") : t("cancel")}
           </Link>
         </div>
       </div>
 
       <aside className="grid min-w-0 grid-cols-1 gap-3 lg:sticky lg:top-[88px]">
         <div className="flex items-baseline gap-2">
-          <h2 className="text-[17px] font-bold text-ink">미리보기</h2>
-          <span className="text-[13px] text-dim">목록에 이렇게 보입니다</span>
+          <h2 className="text-[17px] font-bold text-ink">{t("preview")}</h2>
+          <span className="text-[13px] text-dim">{t("previewHint")}</span>
         </div>
 
         <div className="rounded-card border border-hair bg-surface p-4 shadow-card dark:shadow-card-dark">
@@ -1076,26 +1085,26 @@ export function PostingForm({
             <div className="min-w-0 flex-1">
               <div className="mb-1 flex items-center gap-1.5">
                 <strong className={`truncate text-[17px] font-bold ${title.trim() ? "text-ink" : "text-dim"}`}>
-                  {title.trim() || "공고 제목이 여기에 표시됩니다"}
+                  {title.trim() || t("titleShown")}
                 </strong>
                 <span className="flex-none rounded-badge bg-accent-soft px-1.5 py-0.5 text-[13px] font-semibold text-accent">
-                  인증
+                  {t("verified")}
                 </span>
               </div>
               <div className="mb-2 text-[15px] text-dim">{orgName}</div>
               <div className="flex flex-wrap gap-1.5">
-                {previewTags.map((t) => (
+                {previewTags.map((tag) => (
                   <span
-                    key={t.label}
+                    key={tag.label}
                     className={`inline-flex items-center rounded-badge px-2.5 py-1 text-[13px] font-semibold ${
-                      t.tone === "fill"
+                      tag.tone === "fill"
                         ? "bg-accent-fill text-accent-fill-ink"
-                        : t.tone === "soft"
+                        : tag.tone === "soft"
                           ? "bg-accent-soft text-accent"
                           : "border border-hair bg-surface-2 text-dim"
                     }`}
                   >
-                    {t.label}
+                    {tag.label}
                   </span>
                 ))}
               </div>
@@ -1108,13 +1117,13 @@ export function PostingForm({
               >
                 {dday.label}
               </span>
-              <span className="tabular text-[13px] text-dim max-sm:hidden">{always ? "#OPEN" : `${deadline} 마감`}</span>
+              <span className="tabular text-[13px] text-dim max-sm:hidden">{always ? "#OPEN" : t("deadlineOn", { date: deadline })}</span>
             </div>
           </div>
         </div>
 
         <div className="rounded-card border border-hair bg-surface p-4 shadow-card dark:shadow-card-dark">
-          <div className="mb-2.5 text-[15px] font-bold text-ink">작성 체크리스트</div>
+          <div className="mb-2.5 text-[15px] font-bold text-ink">{t("checklist")}</div>
           <div className="grid gap-2">
             {checklist.map((c) => (
               <div key={c.label} className="flex items-center gap-2">
@@ -1137,7 +1146,7 @@ export function PostingForm({
         <div
           role="dialog"
           aria-modal
-          aria-label="지원자 화면 미리보기"
+          aria-label={t("applicantPreview")}
           className="fixed inset-0 z-[60] overflow-y-auto bg-bg"
           onClickCapture={(e) => {
             if ((e.target as HTMLElement).closest("a")) e.preventDefault();
