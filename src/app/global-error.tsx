@@ -6,7 +6,7 @@ import { useErrorPage } from "@/lib/error-page";
 // 레이아웃(헤더 · 상단 띠)까지 그리지 못할 때 마지막으로 나오는 화면 (8-6).
 // layout.tsx 를 대신하므로 <html> · <body> 를 직접 그리고, 글꼴 · 다크모드 없이 기본 모양만 씁니다.
 export default function GlobalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
-  useErrorPage(error);
+  useErrorPage(error, "GLOBAL");
   return (
     <html lang="ko">
       {/* layout.tsx 의 메타가 없으니 제목 · noindex 를 직접 둡니다 — 검색 결과에 이 화면이 저장되지 않게 (#95) */}

@@ -10,8 +10,8 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
   useEffect(() => {
     console.error(error);
   }, [error]);
-  // 검색에 저장되지 않게 noindex · 배포 직후 JS 조각 에러면 한 번 새로고침 (#95)
-  useErrorPage(error);
+  // 검색에 저장되지 않게 noindex · 배포 직후 JS 조각 에러면 한 번 새로고침 (#95) · 그 밖은 관리자 디스코드로 보고
+  useErrorPage(error, "PAGE");
 
   return (
     <main className="relative flex flex-1 items-center overflow-hidden">
