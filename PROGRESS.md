@@ -138,6 +138,7 @@
 - [x] 대회 공유하기 (#125, 서버 lftall-api #150 · #152) — 「제보」라는 말은 쓰지 않음(2026-12-02 결정): 회원이 링크만 남기는 것 = 「대회 공유하기」, 일반 회원 글 배지 `REPORT` = 「회원 등록」. `/tournaments` · `/me/tournaments` 에 「대회 공유하기」 버튼(`ShareTournamentButton`, 원문 https 필수 · 게임 선택 · 남길 말 200자, 비로그인은 로그인으로, 429 `TOO_MANY_TIPS`). 내 대회 글 아래 「내가 공유한 대회」(확인 중 · 올라감 + 글 링크 · 올리지 않음 + 사유). 관리자 대회 관리 탭 「공유된 대회」(`?status=TIPS`, `TournamentTipsAdminBoard`): 확인 전 · 올림 · 닫음, 같은 원문 글이 있으면 `duplicateOf` 빨간 안내, 「닫기」(사유 500자 → 공유한 회원에게), 「이 공유로 글 쓰기」 → `/tournaments/new?tip&src&game&memo`(관리자만 채움, 올릴 때 `tipId`). 에러 `DUPLICATE_SOURCE`(같은 원문 공개 글 있음 → 승인 · 관리자 글쓰기 막힘) · `TIP_NOT_OPEN`. 열린 공유 수는 기존 배지 · 대시보드 할 일 `tournaments` 에 포함(새 키 없음)
 - [x] 소셜 첫 가입 회원 종류 고르기 (#127, 서버 lftall-api #154) — 구글 · 디스코드로 처음 오면 서버가 계정 대신 가입 대기(30분, 쿠키 `lftall_oauth_signup`)를 만들고 `/signup/social?next=` 로 보냄. 새 화면(`SocialSignupForm`, noindex): `auth.oauthSignupInfo()` 로 제공자 · 이메일 · 이름 · 처음 선택값을 받아 역할 카드 3개(선수 · 구단 · 주최자, `RoleOption` 공유) + 할 수 있는 것 · "역할은 직접 못 바꿔요" 안내, 선수는 닉네임(소셜 이름 미리 채움 · 30자) · 주 게임, 주최자는 주최 이름(50자), 구단은 「다음」 안내, 약관 · 만 14세 체크(이때가 약관 동의 시각) → `auth.oauthSignup` → 구단은 `/me/org/new`, 나머지는 next 또는 역할별 첫 화면. 404 `OAUTH_SIGNUP_EXPIRED` 면 「가입 시간이 지났어요」 + 다시 시작, `NICKNAME_TAKEN` 은 닉네임 칸. 로그인 · 가입 화면(`AuthForm`): 구단도 소셜 버튼 열림, 가입 화면에서 고른 역할을 `oauthUrl(provider, role)` 로 처음 선택값만 넘기고 소셜 역할 확인 창 없앰(이메일 가입 확인 창은 그대로), 안내 「처음이면 회원 종류를 고르고 약관에 동의하는 화면으로 이어져요.」. 배포 순서: 이 웹 먼저 → 서버 #154
 - [x] 목록 최신순 · 인기순 정렬 (#129, 서버 lftall-api #156) — 공통 정렬 버튼 `ui/SortTabs` (클랜 목록 정렬 버튼 모양) + `lib/list-sort.ts` (`SortKey` default · latest · popular, 기본은 주소 · 서버에 안 보냄). 구단 공고 · 대회: 마감 임박순(기본) · 최신순 · 인기순, 선수 · 클랜 모집: 최신순(기본) · 인기순. 주소 `?sort=` 로 남고 서버 `GET ...?sort=` 로 다시 받음 (선수 · 클랜 모집은 거르기만 화면에서), 필터 초기화해도 정렬은 그대로, 대회 「더 보기」도 같은 정렬. 인기순 = 서버 조회수 순 (대회는 #156 부터 셈). 목업은 조회수가 없어 인기순도 최근순(선수는 순서 그대로)
+- [x] 화면 에러 → 관리자 디스코드 #웹-에러 (#131, 서버 lftall-api #158) — `lib/error-page.ts` `useErrorPage(error, kind)` 가 `POST /api/client-errors { kind: PAGE|GLOBAL, message, digest, path }` 를 한 번 보냄 (error.tsx = PAGE, global-error.tsx = GLOBAL). 주소는 쿼리 뺌, 목업 모드 · 배포 직후 JS 조각 새로고침은 안 보냄, 실패해도 화면 영향 없음. 서버가 IP 당 10분 5건 · 같은 에러 10분에 한 번으로 묶음
 ## 진행 중
 - (없음)
 
@@ -150,5 +151,5 @@
 
 ## 마지막 작업
 - 날짜: 2026-12-06
-- 한 일: #129 목록 최신순 · 인기순 정렬 (선수 · 구단 공고 · 클랜 모집 · 대회, 서버 #156 배포됨)
-- 남은 것: PR 머지 → Vercel 배포 확인
+- 한 일: #131 화면 에러를 디스코드 #웹-에러 로 보고 (서버 #158 배포됨)
+- 남은 것: PR 머지 → Vercel 배포 확인 → 에러 화면 한 번 띄워 채널 확인
