@@ -92,6 +92,24 @@
     "staffEmpty": "지금 모집 중인 스태프 공고가 없어요.",
     "ctaTitle": "다음 시즌 로스터, 지금 시작하세요",
     "ctaDesc": "선수는 프로필 하나로, 구단은 공고 하나로 시작합니다.",
-    "startOrg": "구단으로 시작하기"
+    "startOrg": "구단으로 시작하기",
+    "gameRailTitle": "게임별로 찾기",
+    "gameRailDesc": "게임과 포지션을 고르면 바로 공고 목록으로 이어집니다.",
+    "prevGame": "이전 게임",
+    "nextGame": "다음 게임",
+    "comingSoon": "추가 예정",
+    "comingSoonDesc": "곧 공고를 올릴 수 있도록 준비 중입니다.",
+    "all": "전체 →",
+    "notices": "공지사항",
+    "notice": "공지",
+    "newPost": "새 글",
+    "prev": "이전",
+    "next": "다음",
+    "pause": "일시정지",
+    "play": "재생",
+    "prevBanner": "이전 배너",
+    "nextBanner": "다음 배너",
+    "skipClick": "클릭하거나 아무 키나 누르면 건너뜁니다",
+    "skipTap": "화면을 누르면 건너뜁니다"
   }
 }

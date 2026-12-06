@@ -9,6 +9,7 @@ const EN: Record<string, string> = {
   "오버워치 2": "Overwatch 2",
   발로란트: "VALORANT",
   "리그 오브 레전드": "League of Legends",
+  배틀그라운드: "PUBG: BATTLEGROUNDS",
   // 포지션 — 오버워치 2
   탱커: "Tank",
   딜러: "DPS",
@@ -67,6 +68,11 @@ const EN: Record<string, string> = {
   마감: "Closed",
   상시모집: "Always open",
   "모집 중": "Open",
+  // 공지 종류
+  점검: "Maintenance",
+  업데이트: "Update",
+  "정책 변경": "Policy",
+  이벤트: "Event",
 };
 
 /** 값 → 지금 언어 이름. "그랜드마스터 4" 처럼 뒤에 단계 숫자가 붙은 티어도 바꿔요 */

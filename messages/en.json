@@ -92,6 +92,24 @@
     "staffEmpty": "No staff openings right now.",
     "ctaTitle": "Build next season's roster today",
     "ctaDesc": "Players start with a profile, teams with a posting.",
-    "startOrg": "Start as a team"
+    "startOrg": "Start as a team",
+    "gameRailTitle": "Browse by game",
+    "gameRailDesc": "Pick a game and position to jump straight to matching jobs.",
+    "prevGame": "Previous game",
+    "nextGame": "Next game",
+    "comingSoon": "Coming soon",
+    "comingSoonDesc": "Job postings for this game are on the way.",
+    "all": "All →",
+    "notices": "Notices",
+    "notice": "Notice",
+    "newPost": "New",
+    "prev": "Previous",
+    "next": "Next",
+    "pause": "Pause",
+    "play": "Play",
+    "prevBanner": "Previous banner",
+    "nextBanner": "Next banner",
+    "skipClick": "Click or press any key to skip",
+    "skipTap": "Tap to skip"
   }
 }

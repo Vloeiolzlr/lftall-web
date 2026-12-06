@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { Banner } from "@/lib/home";
 import { BannerLayer } from "./BannerLayer";
@@ -12,6 +13,7 @@ const ctrl =
   "inline-flex h-8 w-8 items-center justify-center rounded-badge border border-transparent text-[17px] text-[#f1f3f5] transition-[border-color] duration-200 ease-lfall hover:border-[rgba(241,243,245,.5)]";
 
 export function HeroCarousel({ slides }: { slides: Banner[] }) {
+  const t = useTranslations("home");
   const [idx, setIdx] = useState(0);
   const [elapsed, setElapsed] = useState(0);
   const [playing, setPlaying] = useState(true);
@@ -55,18 +57,18 @@ export function HeroCarousel({ slides }: { slides: Banner[] }) {
           {idx + 1} / {slides.length}
         </span>
         <div className="flex flex-none gap-0.5">
-          <button type="button" aria-label="이전" onClick={() => go(-1)} className={ctrl}>
+          <button type="button" aria-label={t("prev")} onClick={() => go(-1)} className={ctrl}>
             ‹
           </button>
           <button
             type="button"
-            aria-label={playing ? "일시정지" : "재생"}
+            aria-label={playing ? t("pause") : t("play")}
             onClick={() => setPlaying((p) => !p)}
             className={`${ctrl} !text-[12px]`}
           >
             {playing ? "❚❚" : "▶"}
           </button>
-          <button type="button" aria-label="다음" onClick={() => go(1)} className={ctrl}>
+          <button type="button" aria-label={t("next")} onClick={() => go(1)} className={ctrl}>
             ›
           </button>
         </div>
