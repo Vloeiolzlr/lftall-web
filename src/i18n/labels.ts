@@ -52,6 +52,9 @@ const EN: Record<string, string> = {
   "3년 이상": "3+ years",
   "프로팀 경험": "Pro team experience",
   무경력: "No experience",
+  // 클랜대전 종류
+  매치: "Match",
+  "시즌 리그": "Season league",
   // 구단 소속 리그
   "1부": "Tier 1",
   "2부": "Tier 2",

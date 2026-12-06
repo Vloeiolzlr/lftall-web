@@ -7,19 +7,26 @@ import { GAME_CONFIG } from "@/lib/games";
 import { GameTitle } from "@/lib/types";
 import { joinDot, pageMeta, snippet } from "@/lib/seo";
 import type { Metadata } from "next";
+import { getLocale, getTranslations } from "next-intl/server";
+import { localePath, type Locale } from "@/i18n/config";
+import { labelOf } from "@/i18n/labels";
 
 const VIEWERS: ClanViewer[] = ["guest", "player", "member", "leader", "org"];
 
 /** 검색 · 공유 미리보기 — 클랜 이름 · 게임 · 서버 · 전적 · 소개 (클랜 그림은 없어서 대표 이미지) */
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
-  if (id === "me") return { title: "내 클랜 · LFTALL", robots: { index: false } };
+  // 문구는 messages/*.json 의 "clan" (L-2b 영어 버전, #137)
+  const t = await getTranslations("clan");
+  const locale = (await getLocale()) as Locale;
+  if (id === "me") return { title: t("metaMine"), robots: { index: false } };
   const clan = await getClanProfile(null, id).catch(() => null);
-  if (!clan) return { title: "클랜 · LFTALL" };
+  if (!clan) return { title: t("metaFallback") };
   return pageMeta({
-    title: `[${clan.tag}] ${clan.name} · 클랜 · LFTALL`,
-    description: joinDot(clan.game, clan.server, !clan.managed && `${clan.record.w}승 ${clan.record.l}패`, snippet(clan.intro || clan.about, 100)),
+    title: t("metaTitle", { clan: `[${clan.tag}] ${clan.name}` }),
+    description: joinDot(labelOf(clan.game, locale), clan.server, !clan.managed && t("record", { w: clan.record.w, l: clan.record.l }), snippet(clan.intro || clan.about, 100)),
     path: `/clans/${clan.clanId}`,
+    locale,
   });
 }
 
@@ -65,10 +72,11 @@ async function myClanPath(): Promise<string> {
     if (e instanceof ApiError && e.status === 401) return null;
     throw e;
   });
-  if (!who) return "/login?next=/clans/me";
-  if (who.role !== "PLAYER") return "/clans";
+  const locale = (await getLocale()) as Locale;
+  if (!who) return localePath(`/login?next=${encodeURIComponent(localePath("/clans/me", locale))}`, locale);
+  if (who.role !== "PLAYER") return localePath("/clans", locale);
   const profile = await players.get("me").catch(() => null);
-  return profile?.clan ? `/clans/${profile.clan.clanId}` : "/clans";
+  return localePath(profile?.clan ? `/clans/${profile.clan.clanId}` : "/clans", locale);
 }
 
 // 목업: /clans/c1?view=guest | player | member | leader | org  ·  &discord=linked 면 디스코드 연결된 선수
