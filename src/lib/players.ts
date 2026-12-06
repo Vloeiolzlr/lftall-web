@@ -86,10 +86,16 @@ export function splitSubPositions(s?: string | null): string[] {
   return (s ?? "").split(/[·,]/).map((x) => x.trim()).filter(Boolean);
 }
 
-/** 화면 표시 — "감시자 (전략가 · 척후대 가능)". 가능 포지션이 없으면 주 포지션만 */
-export function positionWithSubs(position: string, subPositions?: string | null): string {
+/** 화면 표시 — "감시자 (전략가 · 척후대 가능)". 가능 포지션이 없으면 주 포지션만
+ *  영어 화면은 label(값 이름) · wrap(괄호 안 문구)을 넘겨요 → "Sentinel (also Controller · Initiator)" */
+export function positionWithSubs(
+  position: string,
+  subPositions?: string | null,
+  label: (v: string) => string = (v) => v,
+  wrap: (list: string) => string = (list) => `${list} 가능`,
+): string {
   const subs = splitSubPositions(subPositions).filter((x) => x !== position);
-  return subs.length ? `${position} (${subs.join(" · ")} 가능)` : position;
+  return subs.length ? `${label(position)} (${wrap(subs.map(label).join(" · "))})` : label(position);
 }
 
 /** skip 에 담긴 축만 제외하고 같은 조건을 적용합니다 — 탭 건수가 클릭 결과와 항상 일치하게 만드는 장치입니다. */

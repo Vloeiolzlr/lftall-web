@@ -51,6 +51,7 @@ const EN: Record<string, string> = {
   "1년 이상": "1+ years",
   "3년 이상": "3+ years",
   "프로팀 경험": "Pro team experience",
+  무경력: "No experience",
   // 지역
   한국: "Korea",
   아시아: "Asia",
@@ -97,6 +98,9 @@ export function labelOf(value: string | null | undefined, locale: Locale): strin
   if (exact) return exact;
   const m = value.match(/^(.+) (\d)$/);
   if (m && EN[m[1]]) return `${EN[m[1]]} ${m[2]}`;
+  // 경력 "3년" · "경력 3년" · "3년 이상" → "3 yrs" · "3+ yrs"
+  const y = value.match(/^(?:경력 )?(\d+)년( 이상)?$/);
+  if (y) return `${y[1]}${y[2] ? "+" : ""} ${y[1] === "1" && !y[2] ? "yr" : "yrs"}`;
   return value;
 }
 
