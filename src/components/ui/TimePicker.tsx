@@ -1,15 +1,19 @@
 "use client";
 
 import { useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import type { Locale } from "@/i18n/config";
 
 const chip = (on: boolean) =>
   `tabular inline-flex h-9 items-center justify-center rounded-control border text-[15px] font-bold transition-[border-color,background-color,color] duration-200 ease-lfall hover:border-accent-fill ${
     on ? "border-accent-fill bg-accent-soft text-accent" : "border-hair bg-bg text-ink"
   }`;
 const pad = (n: number) => String(n).padStart(2, "0");
-export const timeLabel = (v: string) => {
+export const timeLabel = (v: string, locale: Locale = "ko") => {
   const [h, m] = v.split(":").map(Number);
-  return `${h < 12 ? "오전" : "오후"} ${h % 12 === 0 ? 12 : h % 12}:${pad(m)}`;
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  if (locale === "en") return `${h12}:${pad(m)} ${h < 12 ? "AM" : "PM"}`;
+  return `${h < 12 ? "오전" : "오후"} ${h12}:${pad(m)}`;
 };
 
 /** 시간 고르기 — 저녁 빠른 선택 + "다른 시간"(오전 · 오후 · 시 · 분). 값은 24시간 "HH:mm" */
@@ -24,6 +28,8 @@ export function TimePicker({
   quick?: string[];
   minutes?: number[];
 }) {
+  const t = useTranslations("datePicker");
+  const locale = useLocale() as Locale;
   const [open, setOpen] = useState(false);
   const [hh, mm] = value.split(":").map(Number);
   const pm = hh >= 12;
@@ -34,18 +40,18 @@ export function TimePicker({
   return (
     <div>
       <div className="flex flex-wrap items-center gap-1.5">
-        {quick.map((t) => (
+        {quick.map((q) => (
           <button
-            key={t}
+            key={q}
             type="button"
-            aria-pressed={value === t}
+            aria-pressed={value === q}
             onClick={() => {
-              onChange(t);
+              onChange(q);
               setOpen(false);
             }}
-            className={`${chip(value === t)} px-3`}
+            className={`${chip(value === q)} px-3`}
           >
-            {t}
+            {q}
           </button>
         ))}
         <button
@@ -60,7 +66,7 @@ export function TimePicker({
             <circle cx="12" cy="12" r="9" />
             <path d="M12 7v5l3 2" />
           </svg>
-          <span className="tabular">{isQuick ? "다른 시간" : timeLabel(value)}</span>
+          <span className="tabular">{isQuick ? t("otherTime") : timeLabel(value, locale)}</span>
         </button>
       </div>
 
@@ -70,7 +76,7 @@ export function TimePicker({
           style={{ animation: "lf-in-a .2s cubic-bezier(0.4,0,0.2,1) both" }}
         >
           <div className="grid grid-cols-2 gap-1 rounded-control bg-surface-2 p-1">
-            {([["오전", false], ["오후", true]] as const).map(([l, p]) => {
+            {([[t("am"), false], [t("pm"), true]] as const).map(([l, p]) => {
               const on = pm === p;
               return (
                 <button
@@ -88,7 +94,7 @@ export function TimePicker({
             })}
           </div>
           <div>
-            <span className="mb-1.5 block text-[13px] font-semibold text-dim">시</span>
+            <span className="mb-1.5 block text-[13px] font-semibold text-dim">{t("hour")}</span>
             <div className="grid grid-cols-6 gap-1">
               {Array.from({ length: 12 }, (_, i) => i + 1).map((h) => (
                 <button key={h} type="button" aria-pressed={h12 === h} onClick={() => set((h % 12) + (pm ? 12 : 0), mm)} className={chip(h12 === h)}>
@@ -98,7 +104,7 @@ export function TimePicker({
             </div>
           </div>
           <div>
-            <span className="mb-1.5 block text-[13px] font-semibold text-dim">분</span>
+            <span className="mb-1.5 block text-[13px] font-semibold text-dim">{t("minute")}</span>
             <div className="grid grid-cols-4 gap-1">
               {minutes.map((m) => (
                 <button key={m} type="button" aria-pressed={mm === m} onClick={() => set(hh, m)} className={chip(mm === m)}>
@@ -108,8 +114,8 @@ export function TimePicker({
             </div>
           </div>
           <div className="tabular flex items-center gap-2 border-t border-hair pt-2.5 text-[13px] text-dim">
-            고른 시간
-            <strong className="ml-auto text-[15px] font-extrabold text-ink">{timeLabel(value)}</strong>
+            {t("picked")}
+            <strong className="ml-auto text-[15px] font-extrabold text-ink">{timeLabel(value, locale)}</strong>
           </div>
         </div>
       )}

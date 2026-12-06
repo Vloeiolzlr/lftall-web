@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useTranslations } from "next-intl";
 
 export type Shot = { file: File; url: string };
 
 /** 스크린샷 여러 장 — 썸네일 · 빼기 · 추가. 업로드는 보낼 때 uploadFile 로 합니다 */
 export function ShotsInput({ value, onChange, max = 5 }: { value: Shot[]; onChange: (v: Shot[]) => void; max?: number }) {
   // 컴포넌트가 사라질 때 미리보기 주소를 정리합니다
+  const t = useTranslations("datePicker");
   const latest = useRef(value);
   latest.current = value;
   useEffect(() => () => latest.current.forEach((s) => URL.revokeObjectURL(s.url)), []);
@@ -21,7 +23,7 @@ export function ShotsInput({ value, onChange, max = 5 }: { value: Shot[]; onChan
         >
           <button
             type="button"
-            aria-label="사진 빼기"
+            aria-label={t("removePhoto")}
             onClick={() => {
               URL.revokeObjectURL(s.url);
               onChange(value.filter((_, j) => j !== i));

@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import type { Locale } from "@/i18n/config";
+import { DOW_BY, MONTHS_EN } from "@/components/ui/DatePicker";
 
-const DOW = ["일", "월", "화", "수", "목", "금", "토"];
 const pad = (n: number) => String(n).padStart(2, "0");
 const isoOf = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const fromIso = (v: string) => {
@@ -18,14 +20,17 @@ const addDays = (n: number) => {
   t.setDate(t.getDate() + n);
   return isoOf(t);
 };
-export const shortDateLabel = (v: string) => {
+export const shortDateLabel = (v: string, locale: Locale = "ko") => {
   const d = fromIso(v);
-  return `${pad(d.getMonth() + 1)}.${pad(d.getDate())}(${DOW[d.getDay()]})`;
+  return `${pad(d.getMonth() + 1)}.${pad(d.getDate())}(${DOW_BY[locale][d.getDay()]})`;
 };
 
 /** 날짜 고르기 — 빠른 선택(오늘·내일·이번 토요일) + 달력. 값은 "YYYY-MM-DD". minDays · maxDays 는 오늘 기준 며칠 뒤
  *  클랜대전 일정 바꾸기에서 씁니다 (폼 입력칸 모양은 DatePicker) */
 export function QuickDatePicker({ value, onChange, minDays = 0, maxDays = 14 }: { value: string; onChange: (v: string) => void; minDays?: number; maxDays?: number }) {
+  const t = useTranslations("datePicker");
+  const locale = useLocale() as Locale;
+  const DOW = DOW_BY[locale];
   const today = startOfToday();
   const todayIso = isoOf(today);
   const minIso = addDays(minDays);
@@ -33,8 +38,8 @@ export function QuickDatePicker({ value, onChange, minDays = 0, maxDays = 14 }: 
   const sat = (6 - today.getDay() + 7) % 7 || 7;
   const quick: [string, string][] = (
     minDays === 0
-      ? [["오늘", addDays(0)], ["내일", addDays(1)], ["이번 토요일", addDays(sat)]]
-      : [["내일", addDays(1)], ["모레", addDays(2)], ["이번 토요일", addDays(sat)]]
+      ? [[t("today"), addDays(0)], [t("tomorrow"), addDays(1)], [t("thisSat"), addDays(sat)]]
+      : [[t("tomorrow"), addDays(1)], [t("dayAfter"), addDays(2)], [t("thisSat"), addDays(sat)]]
   ).filter(([, v]) => v >= minIso && v <= maxIso) as [string, string][];
   const isQuick = quick.some(([, v]) => v === value);
   const cur = fromIso(value);
@@ -47,7 +52,7 @@ export function QuickDatePicker({ value, onChange, minDays = 0, maxDays = 14 }: 
   const lead = base.getDay();
   const last = new Date(y, m + 1, 0).getDate();
   const diff = Math.round((+cur - +today) / 86400000);
-  const rel = diff === 0 ? "오늘" : diff === 1 ? "내일" : diff === 2 ? "모레" : `${diff}일 뒤`;
+  const rel = t("rel", { d: String(diff) });
 
   return (
     <div>
@@ -83,7 +88,7 @@ export function QuickDatePicker({ value, onChange, minDays = 0, maxDays = 14 }: 
             <rect x="3" y="5" width="18" height="16" rx="2" />
             <path d="M8 3v4M16 3v4M3 11h18" />
           </svg>
-          <span className="tabular">{isQuick ? "다른 날짜" : shortDateLabel(value)}</span>
+          <span className="tabular">{isQuick ? t("otherDate") : shortDateLabel(value, locale)}</span>
           {!isQuick && <span className="tabular ml-0.5 text-[13px] font-semibold text-dim">{rel}</span>}
         </button>
       </div>
@@ -93,7 +98,7 @@ export function QuickDatePicker({ value, onChange, minDays = 0, maxDays = 14 }: 
           <div className="mb-2.5 flex items-center gap-2">
             <button
               type="button"
-              aria-label="이전 달"
+              aria-label={t("prevMonth")}
               disabled={off <= 0}
               onClick={() => setOff((o) => o - 1)}
               className="flex h-8 w-8 items-center justify-center rounded-control border border-hair text-[17px] text-ink hover:border-accent-fill disabled:opacity-35"
@@ -101,11 +106,11 @@ export function QuickDatePicker({ value, onChange, minDays = 0, maxDays = 14 }: 
               ‹
             </button>
             <span className="tabular flex-1 text-center text-[15px] font-extrabold text-ink">
-              {y}년 {m + 1}월
+              {t("month", { y, m: m + 1, month: MONTHS_EN[m] })}
             </span>
             <button
               type="button"
-              aria-label="다음 달"
+              aria-label={t("nextMonth")}
               disabled={off >= lastOff}
               onClick={() => setOff((o) => o + 1)}
               className="flex h-8 w-8 items-center justify-center rounded-control border border-hair text-[17px] text-ink hover:border-accent-fill disabled:opacity-35"
@@ -154,9 +159,9 @@ export function QuickDatePicker({ value, onChange, minDays = 0, maxDays = 14 }: 
           </div>
           <div className="tabular mt-3 flex items-center gap-2 border-t border-hair pt-2.5 text-[13px] text-dim">
             <span className="block h-2 w-2 flex-none rounded-full shadow-[inset_0_0_0_1.5px_var(--accent-fill)]" />
-            오늘
+            {t("today")}
             <span className="ml-auto">
-              {minDays === 0 ? "오늘" : minDays === 1 ? "내일" : `${minDays}일 뒤`}부터 {maxDays === 14 ? "2주" : `${maxDays}일`} 뒤까지 고를 수 있어요
+              {t("range", { from: String(minDays), to: String(maxDays) })}
             </span>
           </div>
         </div>

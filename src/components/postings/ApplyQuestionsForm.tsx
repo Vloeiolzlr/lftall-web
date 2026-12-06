@@ -7,6 +7,7 @@ import { PHONE_NUMBER } from "@/lib/apply-questions";
 import { readSession } from "@/lib/session";
 import { DatePicker, toIso } from "@/components/ui/DatePicker";
 import { ApplyQuestion } from "@/lib/types";
+import { useTranslations } from "next-intl";
 
 /** 질문 하나에 쓰는 중인 답 */
 export interface AnswerDraft {
@@ -22,7 +23,7 @@ export interface AnswerDraft {
 
 const OTHER = "\u0000기타";
 /** 생년월일을 묻는 질문 — 달력을 오늘까지만 · 2005년부터 펼쳐요 */
-const BIRTH = /생년월일|생일|출생/;
+const BIRTH = /생년월일|생일|출생|birth/i;
 
 /** 쓰는 중인 답 → 보낼 답. 빈 답은 뺌 */
 export function toAnswerInputs(questions: ApplyQuestion[], drafts: Record<string, AnswerDraft>): ApplyAnswerInput[] {
@@ -42,18 +43,27 @@ export function toAnswerInputs(questions: ApplyQuestion[], drafts: Record<string
   return out;
 }
 
-/** 보내기 전 검사 — 질문 id → 에러 문구 */
-export function answerErrors(questions: ApplyQuestion[], drafts: Record<string, AnswerDraft>): Record<string, string> {
+const ANSWER_ERRORS_KO = {
+  required: "필수 질문이에요",
+  phone: "휴대폰 번호는 쓰지 말아 주세요. 연락은 디스코드나 이메일로 해요",
+};
+
+/** 보내기 전 검사 — 질문 id → 에러 문구. text 로 다른 언어 문구를 넘길 수 있어요 (L-3b, #141) */
+export function answerErrors(
+  questions: ApplyQuestion[],
+  drafts: Record<string, AnswerDraft>,
+  text: (k: keyof typeof ANSWER_ERRORS_KO) => string = (k) => ANSWER_ERRORS_KO[k],
+): Record<string, string> {
   const given = new Map(toAnswerInputs(questions, drafts).map((a) => [a.questionId, a]));
   const out: Record<string, string> = {};
   for (const q of questions) {
     const a = given.get(q.id);
     if (!a) {
-      if (q.required) out[q.id] = "필수 질문이에요";
+      if (q.required) out[q.id] = text("required");
       continue;
     }
     const texts = a.value ? [a.value] : q.type === "FILE" ? [] : a.values ?? [];
-    if (texts.some((t) => PHONE_NUMBER.test(t))) out[q.id] = "휴대폰 번호는 쓰지 말아 주세요. 연락은 디스코드나 이메일로 해요";
+    if (texts.some((t) => PHONE_NUMBER.test(t))) out[q.id] = text("phone");
   }
   return out;
 }
@@ -79,6 +89,7 @@ export function ApplyQuestionsForm({
   /** 구단의 지원자 시점 미리보기 — 사진을 서버에 올리지 않고 브라우저 안에서만 보여 줘요 */
   preview?: boolean;
 }) {
+  const t = useTranslations("applyDialog.q");
   const [uploading, setUploading] = useState<string | null>(null);
   const [uploadError, setUploadError] = useState<Record<string, string>>({});
   const set = (id: string, next: AnswerDraft) => onChange({ ...value, [id]: { ...value[id], ...next } });
@@ -99,7 +110,7 @@ export function ApplyQuestionsForm({
         added.push({ url, preview: local });
       }
     } catch (e) {
-      setUploadError((x) => ({ ...x, [q.id]: e instanceof ApiError ? e.message : "파일을 올리지 못했어요" }));
+      setUploadError((x) => ({ ...x, [q.id]: e instanceof ApiError ? e.message : t("uploadFailed") }));
     } finally {
       set(q.id, { files: [...cur, ...added] });
       setUploading(null);
@@ -110,8 +121,8 @@ export function ApplyQuestionsForm({
   return (
     <section>
       <div className="mb-2.5 flex flex-wrap items-center gap-2">
-        <h3 className="text-[15px] font-bold text-ink">지원서</h3>
-        <span className="text-[13px] text-dim">구단이 정한 질문이에요 · 답은 이 구단만 봐요</span>
+        <h3 className="text-[15px] font-bold text-ink">{t("title")}</h3>
+        <span className="text-[13px] text-dim">{t("hint")}</span>
       </div>
       <div className="grid gap-3">
         {questions.map((q, i) => {
@@ -142,7 +153,7 @@ export function ApplyQuestionsForm({
                   <DatePicker
                     value={d.value ?? ""}
                     onChange={(iso) => set(q.id, { value: iso })}
-                    placeholder={q.required ? undefined : "비워 두기"}
+                    placeholder={q.required ? undefined : t("leaveEmpty")}
                     min="1900-01-01"
                     max={BIRTH.test(q.title) ? toIso(new Date()) : "2100-12-31"}
                     startAt={BIRTH.test(q.title) ? "2005-01-01" : undefined}
@@ -154,11 +165,11 @@ export function ApplyQuestionsForm({
                     {[...(q.options ?? []), ...(q.allowOther ? [OTHER] : [])].map((o) => (
                       <label key={o} className="flex cursor-pointer items-center gap-2 text-[15px] text-ink">
                         <input type="radio" name={`aq-${q.id}`} checked={d.value === o} onChange={() => set(q.id, { value: o })} className="h-4 w-4 accent-accent-fill" />
-                        {o === OTHER ? "기타" : o}
+                        {o === OTHER ? t("other") : o}
                       </label>
                     ))}
                     {d.value === OTHER && (
-                      <input value={d.other ?? ""} maxLength={100} placeholder="직접 적어 주세요" onChange={(e) => set(q.id, { other: e.target.value })} className={`${box} h-10 border-hair`} />
+                      <input value={d.other ?? ""} maxLength={100} placeholder={t("otherPh")} onChange={(e) => set(q.id, { other: e.target.value })} className={`${box} h-10 border-hair`} />
                     )}
                   </div>
                 )}
@@ -181,11 +192,11 @@ export function ApplyQuestionsForm({
                     {q.allowOther && (
                       <label className="flex cursor-pointer items-center gap-2 text-[15px] text-ink">
                         <input type="checkbox" checked={!!d.otherOn} onChange={(e) => set(q.id, { otherOn: e.target.checked })} className="h-4 w-4 accent-accent-fill" />
-                        기타
+                        {t("other")}
                       </label>
                     )}
                     {d.otherOn && (
-                      <input value={d.other ?? ""} maxLength={100} placeholder="직접 적어 주세요" onChange={(e) => set(q.id, { other: e.target.value })} className={`${box} h-10 border-hair`} />
+                      <input value={d.other ?? ""} maxLength={100} placeholder={t("otherPh")} onChange={(e) => set(q.id, { other: e.target.value })} className={`${box} h-10 border-hair`} />
                     )}
                   </div>
                 )}
@@ -198,7 +209,7 @@ export function ApplyQuestionsForm({
                         <button
                           type="button"
                           onClick={() => set(q.id, { files: (d.files ?? []).filter((_, j) => j !== k) })}
-                          aria-label="파일 빼기"
+                          aria-label={t("removeFile")}
                           className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-[rgba(16,16,16,.6)] text-[13px] text-white"
                         >
                           ×
@@ -208,10 +219,10 @@ export function ApplyQuestionsForm({
                     {(d.files?.length ?? 0) < (q.maxFiles ?? 1) && (
                       <label className="relative flex h-20 w-20 cursor-pointer items-center justify-center rounded-control border border-dashed border-hair bg-surface text-center text-[13px] text-dim transition-[border-color] duration-200 ease-lfall hover:border-accent-fill">
                         {uploading === q.id ? (
-                          "올리는 중…"
+                          t("uploading")
                         ) : (
                           <span>
-                            + 사진
+                            {t("addPhoto")}
                             <span className="tabular block">
                               {d.files?.length ?? 0}/{q.maxFiles ?? 1}
                             </span>

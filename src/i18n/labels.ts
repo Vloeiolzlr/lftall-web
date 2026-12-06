@@ -116,6 +116,19 @@ const EN: Record<string, string> = {
   업데이트: "Update",
   "정책 변경": "Policy",
   이벤트: "Event",
+  // 신고 사유
+  "연락처 외부 유도": "Moving contact off-site",
+  "허위 정보": "False information",
+  "사칭 의심": "Possible impersonation",
+  "욕설·비하": "Abuse · insults",
+  "스팸·광고": "Spam · ads",
+  "허위 경력": "False career",
+  "구단 사칭": "Impersonating a team",
+  "허위 구단 정보": "False team info",
+  "실체 없는 구단": "Team doesn't exist",
+  "허위 모집": "Fake recruiting",
+  "클랜 사칭": "Impersonating a clan",
+  "부적절한 이미지": "Inappropriate image",
 };
 
 /** 값 → 지금 언어 이름. "그랜드마스터 4" 처럼 뒤에 단계 숫자가 붙은 티어도 바꿔요 */

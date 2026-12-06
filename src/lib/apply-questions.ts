@@ -7,6 +7,7 @@ export const MAX_QUESTIONS = 30;
 export const MAX_OPTIONS = 20;
 export const MAX_FILES = 5;
 
+/** 질문 종류 — 화면 이름은 messages questionsEditor.types.{value} (L-3b, #141). 여기 label 은 관리자 화면 등 한국어용 */
 export const QUESTION_TYPES: { value: ApplyQuestionType; label: string; hint: string }[] = [
   { value: "SHORT", label: "짧은 답", hint: "한 줄 (300자)" },
   { value: "LONG", label: "긴 글", hint: "여러 줄 (3000자)" },
@@ -43,9 +44,19 @@ export function toDrafts(questions: ApplyQuestion[] | undefined): QuestionDraft[
   return (questions ?? []).map((q) => ({ ...q, help: q.help ?? "", options: q.options ? [...q.options] : undefined, key: ++qid }));
 }
 
-/** 기본 템플릿 — 프로팀 구글 폼 3곳에서 공통으로 묻던 것 (휴대폰 빼고). 구단이 고쳐 써요 */
-export function templateQuestions(): QuestionDraft[] {
+/** 기본 템플릿 — 프로팀 구글 폼 3곳에서 공통으로 묻던 것 (휴대폰 빼고). 구단이 고쳐 써요.
+ *  영어 화면은 영어 질문으로 넣어요 (글 내용이라 넣은 뒤엔 구단이 쓴 그대로) */
+export function templateQuestions(locale: "ko" | "en" = "ko"): QuestionDraft[] {
   const q = (p: Partial<ApplyQuestion> & Pick<ApplyQuestion, "type" | "title">): QuestionDraft => ({ ...newQuestion(p.type), ...p });
+  if (locale === "en")
+    return [
+      q({ type: "SHORT", title: "Full name", required: true }),
+      q({ type: "DATE", title: "Date of birth", required: true }),
+      q({ type: "SHORT", title: "BattleTag · in-game ID", help: "e.g. Sora#31245", required: true }),
+      q({ type: "FILE", title: "Rank screenshots", help: "Current · season high · all-time high", maxFiles: 3, required: true }),
+      q({ type: "LONG", title: "Replay codes · gameplay videos", help: "Paste replay codes or YouTube links" }),
+      q({ type: "SHORT", title: "Weekday practice availability", help: "e.g. weekdays 7 PM – midnight (KST)", required: true }),
+    ];
   return [
     q({ type: "SHORT", title: "본명", required: true }),
     q({ type: "DATE", title: "생년월일", required: true }),
@@ -63,15 +74,24 @@ export const PHONE_NUMBER = /01[016789][-\s.]?\d{3,4}[-\s.]?\d{4}/;
 
 const isChoice = (t: ApplyQuestionType) => t === "CHOICE" || t === "MULTI";
 
-/** 저장 전 검사 — 문제가 있으면 질문별 메시지 (key → 메시지) */
-export function questionErrors(list: QuestionDraft[]): Record<number, string> {
+const QUESTION_ERRORS_KO = {
+  title: "질문 제목을 입력하세요",
+  phone: "휴대폰 번호는 지원서로 받을 수 없어요. 연락은 디스코드나 이메일로 해 주세요",
+  options: "선택지를 1개 이상 적어 주세요",
+};
+
+/** 저장 전 검사 — 문제가 있으면 질문별 메시지 (key → 메시지). text 로 다른 언어 문구를 넘길 수 있어요 */
+export function questionErrors(
+  list: QuestionDraft[],
+  text: (k: keyof typeof QUESTION_ERRORS_KO) => string = (k) => QUESTION_ERRORS_KO[k],
+): Record<number, string> {
   const out: Record<number, string> = {};
   for (const q of list) {
     const options = (q.options ?? []).map((o) => o.trim()).filter(Boolean);
     const all = [q.title, q.help ?? "", ...options].join(" ");
-    if (!q.title.trim()) out[q.key] = "질문 제목을 입력하세요";
-    else if (PHONE_QUESTION.test(all)) out[q.key] = "휴대폰 번호는 지원서로 받을 수 없어요. 연락은 디스코드나 이메일로 해 주세요";
-    else if (isChoice(q.type) && options.length === 0) out[q.key] = "선택지를 1개 이상 적어 주세요";
+    if (!q.title.trim()) out[q.key] = text("title");
+    else if (PHONE_QUESTION.test(all)) out[q.key] = text("phone");
+    else if (isChoice(q.type) && options.length === 0) out[q.key] = text("options");
   }
   return out;
 }

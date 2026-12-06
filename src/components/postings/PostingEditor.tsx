@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { JobPosting, JobPostingDetail, PostingSection } from "@/lib/types";
 import { CAREERS, GAMES, STAFF_POSITIONS } from "@/lib/postings";
 import { toIso } from "@/components/ui/DatePicker";
@@ -79,6 +80,7 @@ export function PostingEditor({ posting, managed }: { posting: JobPosting | JobP
 
 /** "복제해서 새 공고" — 내 공고 내용을 채운 등록 폼. 제목 뒤에 (복사), 마감일은 3주 뒤로 새로 잡습니다 */
 export function PostingCopyForm({ posting, orgName, orgGames, org }: { posting: JobPosting | JobPostingDetail; orgName: string; orgGames?: string[]; org?: PreviewOrg }) {
+  const t = useTranslations("postingForm");
   const base = toFormValues(posting);
   return (
     <PostingForm
@@ -88,7 +90,7 @@ export function PostingCopyForm({ posting, orgName, orgGames, org }: { posting: 
       org={org}
       initial={{
         ...base,
-        title: `${base.title} (복사)`,
+        title: `${base.title}${t("copySuffix")}`,
         deadline: base.always ? "" : toIso(new Date(Date.now() + 21 * 86400000)),
       }}
     />

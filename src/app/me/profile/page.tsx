@@ -1,10 +1,15 @@
 import { redirect } from "next/navigation";
+import { getLocale, getTranslations } from "next-intl/server";
+import { localePath, type Locale } from "@/i18n/config";
 import { ProfileEditor } from "@/components/me/ProfileEditor";
 import { ApiError, USE_MOCK, players as playersApi } from "@/lib/api";
 import { emptyPlayerProfile, mockPlayer } from "@/lib/mock-player";
 import { PlayerProfile } from "@/lib/types";
 
-export const metadata = { title: "내 프로필 · LFTALL" };
+export async function generateMetadata() {
+  const t = await getTranslations("profileEditor");
+  return { title: t("metaTitle") };
+}
 
 // ?next= 검증 — 같은 사이트의 절대 경로만 허용합니다 (lib/session.ts › safeNextPath 와 같은 규칙, 서버에서 실행)
 function safeNext(v: string | string[] | undefined) {
@@ -27,6 +32,7 @@ export default async function MyProfilePage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const sp = await searchParams;
+  const locale = (await getLocale()) as Locale;
   // 아직 프로필이 없으면(404) 빈 프로필로 시작합니다. 목업에서는 /me/profile?new=1 로 확인할 수 있습니다.
   const player: PlayerProfile = USE_MOCK
     ? sp.new === "1"
@@ -34,7 +40,7 @@ export default async function MyProfilePage({
       : mockPlayer
     : await playersApi.get("me").then(withEditorDefaults, (e: unknown) => {
         // 쿠키가 만료됐으면 로그인으로, 선수 프로필이 없는 계정(구단 등)이면 빈 프로필
-        if (e instanceof ApiError && e.status === 401) redirect("/login?next=/me/profile");
+        if (e instanceof ApiError && e.status === 401) redirect(localePath(`/login?next=${encodeURIComponent(localePath("/me/profile", locale))}`, locale));
         if (e instanceof ApiError && e.status === 404) return emptyPlayerProfile();
         throw e;
       });

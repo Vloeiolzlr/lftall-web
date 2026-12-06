@@ -2,9 +2,10 @@
 
 import { richLength } from "@/lib/rich-text";
 import { RichTextEditor } from "@/components/RichTextEditor";
-import Link from "next/link";
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { Link, useLocaleRouter } from "@/i18n/navigation";
+import { useLabel } from "@/i18n/labels";
 import { GameTitle, PlayerProfile, PostingKind, PostingLevel } from "@/lib/types";
 import { readSession, saveSession } from "@/lib/session";
 import { ApiError, USE_MOCK, saveManagedPlayer, saveMemberProfile, saveMyProfile, uploadFile } from "@/lib/api";
@@ -69,7 +70,10 @@ export function ProfileEditor({
 }) {
   const admin = !!adminMemberId;
   const proxy = !!managed;
-  const router = useRouter();
+  const router = useLocaleRouter();
+  // 관리자 · 대신 등록 화면(/admin)은 한국어만이라, 그 모드에서만 보이는 문구는 한국어 그대로 둡니다 (L-3b, #141)
+  const t = useTranslations("profileEditor");
+  const L = useLabel();
   const returnsToPosting = !!returnTo && returnTo.startsWith("/postings/");
   const [nickname, setNickname] = useState(player.nickname);
   const [birthYear, setBirthYear] = useState(player.birthYear ? String(player.birthYear) : "");
@@ -127,8 +131,8 @@ export function ProfileEditor({
   const [saveError, setSaveError] = useState<string | null>(null);
   const pickImage = (set: typeof setAvatar, file?: File | null, maxMb = 5) => {
     if (!file) return;
-    if (!file.type.startsWith("image/")) return setImgError("이미지 파일만 올릴 수 있어요.");
-    if (file.size > maxMb * 1024 * 1024) return setImgError(`${maxMb}MB 이하 이미지만 올릴 수 있어요.`);
+    if (!file.type.startsWith("image/")) return setImgError(t("imgType"));
+    if (file.size > maxMb * 1024 * 1024) return setImgError(t("imgSize", { mb: maxMb }));
     setImgError(null);
     set({ file, url: URL.createObjectURL(file) });
     touched();
@@ -216,20 +220,20 @@ export function ProfileEditor({
   const autoThumb = thumb ? undefined : firstYoutubeThumb(filledLinks);
 
   const checks = [
-    { ok: !!nickname.trim(), label: "닉네임" },
-    { ok: roles.length > 0, label: "역할 선택 (선수 · 스태프)" },
+    { ok: !!nickname.trim(), label: t("check.nickname") },
+    { ok: roles.length > 0, label: t("check.roles") },
     {
       ok:
         game !== "all" &&
         (!isPlayerRole || (position !== "all" && tier !== "all")) &&
         (!isStaffRole || staffPosition !== "all"),
-      label: isStaffRole && !isPlayerRole ? "게임 · 스태프 직무" : "게임 · 포지션 · 티어",
+      label: isStaffRole && !isPlayerRole ? t("check.gameStaff") : t("check.gamePlayer"),
     },
-    { ok: richLength(bio) >= 30, label: "자기소개 30자 이상" },
-    { ok: filledHistory.length > 0, label: `소속 이력 (${filledHistory.length}팀)` },
-    { ok: filledAwards.length > 0, label: `주요 성적 (${filledAwards.length}건)` },
-    { ok: filledLinks.length > 0, label: "하이라이트 링크" },
-    { ok: proxy ? !!contact.trim() : !!(discord.trim() || email.trim()), label: "연락 채널" },
+    { ok: richLength(bio) >= 30, label: t("check.bio") },
+    { ok: filledHistory.length > 0, label: t("check.history", { n: filledHistory.length }) },
+    { ok: filledAwards.length > 0, label: t("check.awards", { n: filledAwards.length }) },
+    { ok: filledLinks.length > 0, label: t("check.links") },
+    { ok: proxy ? !!contact.trim() : !!(discord.trim() || email.trim()), label: t("check.contact") },
   ];
   const done = checks.filter((c) => c.ok).length;
   const percent = Math.round((done / checks.length) * 100);
@@ -237,31 +241,31 @@ export function ProfileEditor({
   async function save() {
     if (busy) return;
     const e: Errors = {};
-    if (!nickname.trim()) e.nickname = "닉네임을 입력하세요";
-    if (roles.length === 0) e.roles = "선수 또는 스태프 중 하나 이상 선택하세요";
-    if (game === "all") e.game = "게임을 선택하세요";
+    if (!nickname.trim()) e.nickname = t("err.nickname");
+    if (roles.length === 0) e.roles = t("err.roles");
+    if (game === "all") e.game = t("err.game");
     if (isPlayerRole) {
-      if (position === "all") e.position = "포지션을 선택하세요";
-      if (tier === "all") e.tier = "티어를 선택하세요";
-      else if (hasTierDiv(game, tier) && tierDiv === "all") e.tierDiv = "단계를 선택하세요";
+      if (position === "all") e.position = t("err.position");
+      if (tier === "all") e.tier = t("err.tier");
+      else if (hasTierDiv(game, tier) && tierDiv === "all") e.tierDiv = t("err.division");
       if (game !== "all" && ROLE_RANKED.includes(game))
         positions.filter((p) => p !== position).forEach((p) => {
           const st = subTiers[p];
-          if (st && st.tier !== "all" && hasTierDiv(game, st.tier) && st.div === "all") e[`sub-${p}` as keyof Errors] = "단계를 선택하세요";
+          if (st && st.tier !== "all" && hasTierDiv(game, st.tier) && st.div === "all") e[`sub-${p}` as keyof Errors] = t("err.division");
         });
     }
-    if (isStaffRole && staffPosition === "all") e.staffPosition = "스태프 직무를 선택하세요";
-    if (region === "all") e.region = "지역을 선택하세요";
+    if (isStaffRole && staffPosition === "all") e.staffPosition = t("err.staffPosition");
+    if (region === "all") e.region = t("err.region");
     // 서버 모드는 연락 채널이 연결된 디스코드뿐이라 막지 않고 안내만 합니다 (이메일 가입자도 저장할 수 있게)
     if (USE_MOCK && !proxy && openToOffers && !discord.trim() && !email.trim()) {
-      e.contact = "제안을 받으려면 디스코드나 이메일 중 하나는 남겨주세요";
+      e.contact = t("err.contact");
     }
     if (links.some((l) => l.url.trim() && !/^https?:\/\//i.test(l.url.trim()))) {
-      e.link = "링크는 https:// 로 시작해야 합니다";
+      e.link = t("err.link");
     }
     // 서버는 성적 한 줄에 연도 · 대회 · 팀 · 결과를 모두 받아야 저장합니다
     if (filledAwards.some((a) => !a.year.trim() || !a.team.trim())) {
-      setSaveError("주요 성적은 연도 · 대회 · 팀 · 결과를 모두 채워 주세요");
+      setSaveError(t("err.awards"));
       return;
     }
     if (admin && !reason.trim()) {
@@ -340,7 +344,7 @@ export function ProfileEditor({
       }
     } catch (err) {
       const code = proxy && err instanceof ApiError ? err.code ?? "" : "";
-      setSaveError(MANAGED_PLAYER_ERRORS[code] ?? (err instanceof ApiError ? err.message : "저장하지 못했어요. 잠시 후 다시 시도해 주세요"));
+      setSaveError(MANAGED_PLAYER_ERRORS[code] ?? (err instanceof ApiError ? err.message : t("err.saveFailed")));
       return;
     } finally {
       setBusy(false);
@@ -355,19 +359,19 @@ export function ProfileEditor({
   }
 
   const previewTags = [
-    { label: level === "PRO" ? "프로" : "아마추어", tone: "fill" as const },
-    { label: game === "all" ? "게임 미정" : game, tone: "soft" as const },
+    { label: L(level === "PRO" ? "프로" : "아마추어"), tone: "fill" as const },
+    { label: game === "all" ? t("gameUnset") : L(game), tone: "soft" as const },
     ...(isPlayerRole
       ? [
-          { label: position === "all" ? "포지션 미정" : position, tone: "plain" as const },
-          { label: tier === "all" ? "티어 미정" : tierText(game, tier, tierDiv), tone: "plain" as const },
+          { label: position === "all" ? t("positionUnset") : L(position), tone: "plain" as const },
+          { label: tier === "all" ? t("tierUnset") : L(tierText(game, tier, tierDiv)), tone: "plain" as const },
         ]
       : []),
     ...(isStaffRole
-      ? [{ label: staffPosition === "all" ? "직무 미정" : staffPosition, tone: "soft" as const }]
+      ? [{ label: staffPosition === "all" ? t("staffUnset") : L(staffPosition), tone: "soft" as const }]
       : []),
     {
-      label: openToOffers ? "제안 받는 중" : "제안 받지 않음",
+      label: openToOffers ? t("offersOnTag") : t("offersOffTag"),
       tone: openToOffers ? ("soft" as const) : ("plain" as const),
     },
   ];
@@ -380,13 +384,9 @@ export function ProfileEditor({
 
   // 게임마다 부르는 이름이 다릅니다
   const picksLabel =
-    game === "발로란트" ? "주요 요원" : game === "리그 오브 레전드" ? "주요 챔피언" : "주요 영웅";
+    game === "발로란트" ? t("picksVal") : game === "리그 오브 레전드" ? t("picksLol") : t("picksOw");
   const picksPlaceholder =
-    game === "발로란트"
-      ? "예: 제트 · 레이나 · 요루"
-      : game === "리그 오브 레전드"
-        ? "예: 비에고 · 자르반 4세 · 세주아니"
-        : "예: 라인하르트 · 시그마 · 자리야";
+    game === "발로란트" ? t("picksPhVal") : game === "리그 오브 레전드" ? t("picksPhLol") : t("picksPhOw");
 
   const inputBase =
     "h-11 w-full rounded-control border bg-bg px-3 text-[15px] text-ink transition-[border-color] duration-200 ease-lfall hover:border-accent-fill";
@@ -407,15 +407,15 @@ export function ProfileEditor({
         />
       <div className="relative mx-auto flex w-full max-w-[1280px] flex-wrap items-end gap-4 px-4 pb-7 pt-8 sm:px-6">
         <div>
-          <h1 className="text-[26px] font-extrabold tracking-tighter text-ink sm:text-[32px]">{admin ? "회원 프로필 수정" : proxy ? (managed?.id ? "대신 등록한 선수 수정" : "선수 대신 등록") : "내 프로필"}</h1>
+          <h1 className="text-[26px] font-extrabold tracking-tighter text-ink sm:text-[32px]">{admin ? "회원 프로필 수정" : proxy ? (managed?.id ? "대신 등록한 선수 수정" : "선수 대신 등록") : t("title")}</h1>
           <p className="mt-1.5 text-[15px] text-dim">
             {admin
               ? "관리자 모드 · 저장하면 처리 기록에 남고 회원에게 알림이 가요. 사진은 지우기만 할 수 있어요."
               : proxy
               ? "선수 본인에게 허락받은 경우만 · 만 14세 이상만. 저장하면 선수 찾기 · 검색에 일반 프로필처럼 보여요."
               : isNewProfile
-              ? "게임·포지션·티어·지역을 채워 저장하면 선수 찾기에 노출되고 구단 제안을 받을 수 있어요."
-              : "프로필이 곧 이력서입니다. 채운 항목이 많을수록 스카우트에게 더 자주 노출됩니다."}
+              ? t("leadNew")
+              : t("lead")}
           </p>
         </div>
         <button
@@ -425,7 +425,7 @@ export function ProfileEditor({
           style={{ background: "color-mix(in srgb, var(--surface) 80%, transparent)" }}
         >
           <EyeIcon />
-          미리보기
+          {t("preview")}
         </button>
       </div>
       </section>
@@ -439,30 +439,30 @@ export function ProfileEditor({
           <span className="block h-2 w-2 flex-none rounded-full bg-accent-fill" />
           <span className="min-w-0 flex-1 text-[15px] font-semibold text-ink">
             {returnsToPosting
-              ? "프로필을 저장하면 보던 공고로 돌아가 바로 지원할 수 있어요."
-              : "프로필을 저장하면 보던 화면으로 돌아갑니다."}
+              ? t("returnPosting")
+              : t("returnOther")}
           </span>
           <Link href={returnTo} className="flex-none text-[13px] font-bold text-accent">
-            {returnsToPosting ? "저장 없이 공고로" : "저장 없이 돌아가기"}
+            {returnsToPosting ? t("skipPosting") : t("skipBack")}
           </Link>
         </div>
       )}
       <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,336px)]">
         <div className="grid min-w-0 grid-cols-1 gap-5">
           <section className="rounded-card border border-hair bg-surface p-5 shadow-card sm:p-6 dark:shadow-card-dark">
-            <h2 className="mb-[18px] text-[17px] font-bold tracking-tight text-ink">기본 정보</h2>
+            <h2 className="mb-[18px] text-[17px] font-bold tracking-tight text-ink">{t("basic")}</h2>
 
             <div className="mb-5 flex flex-wrap gap-5">
               <div className="flex-none">
-                <div className="mb-1.5 text-[15px] font-semibold text-ink">프로필 사진</div>
+                <div className="mb-1.5 text-[15px] font-semibold text-ink">{t("photo")}</div>
                 <label className="relative flex h-24 w-24 cursor-pointer items-center justify-center overflow-hidden rounded-card border border-dashed border-hair bg-bg text-center text-[13px] text-dim transition-[border-color] duration-200 ease-lfall hover:border-accent-fill">
                   {avatar ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={avatar.url} alt="프로필 사진" className="h-full w-full object-cover" />
+                    <img src={avatar.url} alt={t("photo")} className="h-full w-full object-cover" />
                   ) : admin ? (
                     "사진 없음"
                   ) : (
-                    "사진 선택"
+                    t("pickPhoto")
                   )}
                   {!admin && (
                   <input
@@ -485,7 +485,7 @@ export function ProfileEditor({
                     }}
                     className="mt-1.5 text-[13px] font-semibold text-dim hover:text-danger"
                   >
-                    사진 지우기
+                    {t("removePhoto")}
                   </button>
                 )}
                 {imgError && <p className="mt-1.5 max-w-[160px] text-[13px] font-semibold text-danger">{imgError}</p>}
@@ -495,7 +495,7 @@ export function ProfileEditor({
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div>
                     <label htmlFor="pe-nick" className="mb-1.5 block text-[15px] font-semibold text-ink">
-                      활동 닉네임
+                      {t("nickname")}
                     </label>
                     <input
                       id="pe-nick"
@@ -506,7 +506,7 @@ export function ProfileEditor({
                         setErrors((x) => ({ ...x, nickname: undefined }));
                         touched();
                       }}
-                      placeholder="인게임 닉네임"
+                      placeholder={t("nicknamePh")}
                       className={`${inputBase} ${errors.nickname ? "border-danger" : "border-hair"}`}
                     />
                     {errors.nickname && (
@@ -517,7 +517,7 @@ export function ProfileEditor({
                   </div>
                   <div>
                     <label htmlFor="pe-birth" className="mb-1.5 block text-[15px] font-semibold text-ink">
-                      출생연도
+                      {t("birthYear")}
                     </label>
                     <input
                       id="pe-birth"
@@ -528,18 +528,18 @@ export function ProfileEditor({
                         setBirthYear(e.target.value);
                         touched();
                       }}
-                      placeholder="예: 2004"
+                      placeholder={t("birthYearPh")}
                       className={`${inputBase} border-hair`}
                     />
                   </div>
                 </div>
 
                 <div>
-                  <div className="mb-2 text-[15px] font-semibold text-ink">카테고리</div>
+                  <div className="mb-2 text-[15px] font-semibold text-ink">{t("category")}</div>
                   <div className="grid gap-2.5 sm:grid-cols-2">
                     {([
-                      { v: "PRO", t: "프로", d: "구단 소속 · 계약 경험" },
-                      { v: "AMATEUR", t: "아마추어", d: "클럽 · 대학 · 오픈 디비전" },
+                      { v: "PRO", t: L("프로"), d: t("levelProDesc") },
+                      { v: "AMATEUR", t: L("아마추어"), d: t("levelAmateurDesc") },
                     ] as const).map((o) => {
                       const on = level === o.v;
                       return (
@@ -566,13 +566,13 @@ export function ProfileEditor({
 
             <div className="mb-4">
               <div className="mb-2 flex items-baseline gap-2">
-                <span className="text-[15px] font-semibold text-ink">역할</span>
-                <span className="text-[13px] text-dim">선수로 뛰다 코치를 맡았다면 둘 다 선택하세요</span>
+                <span className="text-[15px] font-semibold text-ink">{t("roles")}</span>
+                <span className="text-[13px] text-dim">{t("rolesHint")}</span>
               </div>
               <div className="grid gap-2.5 sm:grid-cols-2">
                 {([
-                  { v: "PLAYER", t: "선수", d: "인게임 포지션 · 티어" },
-                  { v: "STAFF", t: "스태프", d: "감독 · 코치 · 분석가 · 매니저" },
+                  { v: "PLAYER", t: t("rolePlayer"), d: t("rolePlayerDesc") },
+                  { v: "STAFF", t: t("roleStaff"), d: t("roleStaffDesc") },
                 ] as const).map((o) => {
                   const on = roles.includes(o.v);
                   return (
@@ -613,7 +613,7 @@ export function ProfileEditor({
               <Select
                 tall
                 id="pe-game"
-                label="게임"
+                label={t("game")}
                 value={game}
                 dirty={game !== "all"}
                 invalid={!!errors.game}
@@ -627,13 +627,13 @@ export function ProfileEditor({
                   setErrors((x) => ({ ...x, game: undefined }));
                   touched();
                 }}
-                options={[{ value: "all", label: "게임 선택" }, ...GAMES.map((g) => ({ value: g, label: g }))]}
+                options={[{ value: "all", label: t("gamePick") }, ...GAMES.map((g) => ({ value: g, label: L(g) }))]}
               />
               {isPlayerRole && (
               <Select
                 tall
                 id="pe-position"
-                label={roleRanked ? "주 포지션" : "포지션"}
+                label={roleRanked ? t("mainPosition") : t("position")}
                 value={position}
                 dirty={position !== "all"}
                 locked={game === "all"}
@@ -646,14 +646,14 @@ export function ProfileEditor({
                   setErrors((x) => ({ ...x, position: undefined }));
                   touched();
                 }}
-                options={[{ value: "all", label: "포지션 선택" }, ...positions.map((p) => ({ value: p, label: p }))]}
+                options={[{ value: "all", label: t("positionPick") }, ...positions.map((p) => ({ value: p, label: L(p) }))]}
               />
               )}
               {isPlayerRole && (
               <Select
                 tall
                 id="pe-tier"
-                label={roleRanked ? "주 포지션 티어" : "현재 티어"}
+                label={roleRanked ? t("mainTier") : t("currentTier")}
                 value={tier}
                 dirty={tier !== "all"}
                 locked={game === "all"}
@@ -665,7 +665,7 @@ export function ProfileEditor({
                   setErrors((x) => ({ ...x, tier: undefined, tierDiv: undefined }));
                   touched();
                 }}
-                options={[{ value: "all", label: "티어 선택" }, ...tiers.map((t) => ({ value: t, label: t }))]}
+                options={[{ value: "all", label: t("tierPick") }, ...tiers.map((tv) => ({ value: tv, label: L(tv) }))]}
               />
               )}
               {/* 단계 — 단계가 없는 최상위 티어(레디언트·롤 마스터 이상)면 숨김 */}
@@ -673,7 +673,7 @@ export function ProfileEditor({
               <Select
                 tall
                 id="pe-tierDiv"
-                label="단계"
+                label={t("division")}
                 value={tierDiv}
                 dirty={tierDiv !== "all"}
                 locked={tier === "all"}
@@ -684,13 +684,13 @@ export function ProfileEditor({
                   setErrors((x) => ({ ...x, tierDiv: undefined }));
                   touched();
                 }}
-                options={[{ value: "all", label: "단계 선택" }, ...(game === "all" ? [] : TIER_DIVS[game]).map((d) => ({ value: d, label: d }))]}
+                options={[{ value: "all", label: t("divisionPick") }, ...(game === "all" ? [] : TIER_DIVS[game]).map((d) => ({ value: d, label: d }))]}
               />
               )}
               <Select
                 tall
                 id="pe-region"
-                label="활동 지역"
+                label={t("region")}
                 value={region}
                 dirty={region !== "all"}
                 invalid={!!errors.region}
@@ -699,15 +699,15 @@ export function ProfileEditor({
                   setErrors((x) => ({ ...x, region: undefined }));
                   touched();
                 }}
-                options={[{ value: "all", label: "지역 선택" }, ...REGIONS.map((r) => ({ value: r, label: r }))]}
+                options={[{ value: "all", label: t("regionPick") }, ...REGIONS.map((r) => ({ value: r, label: L(r) }))]}
               />
             </div>
 
             {isPlayerRole && !roleRanked && position !== "all" && (
               <div className="mt-5 border-t border-hair pt-4">
                 <div className="mb-2.5 flex flex-wrap items-baseline gap-2">
-                  <span className="text-[15px] font-semibold text-ink">가능 포지션</span>
-                  <span className="text-[13px] text-dim">선택 · 주 포지션 말고도 뛸 수 있는 포지션. 선수 찾기 · 맞는 공고에 같이 잡혀요</span>
+                  <span className="text-[15px] font-semibold text-ink">{t("subPositions")}</span>
+                  <span className="text-[13px] text-dim">{t("subPositionsHint")}</span>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {positions
@@ -725,7 +725,7 @@ export function ProfileEditor({
                           }`}
                         >
                           {on && <span aria-hidden>✓</span>}
-                          {p}
+                          {L(p)}
                         </button>
                       );
                     })}
@@ -736,8 +736,8 @@ export function ProfileEditor({
             {isPlayerRole && roleRanked && position !== "all" && (
               <div className="mt-5 border-t border-hair pt-4">
                 <div className="mb-2.5 flex flex-wrap items-baseline gap-2">
-                  <span className="text-[15px] font-semibold text-ink">다른 포지션 티어</span>
-                  <span className="text-[13px] text-dim">선택 · 대전 게시판에서 그 포지션 용병으로 지원할 때 쓰여요</span>
+                  <span className="text-[15px] font-semibold text-ink">{t("subTiers")}</span>
+                  <span className="text-[13px] text-dim">{t("subTiersHint")}</span>
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2">
                   {positions
@@ -754,23 +754,23 @@ export function ProfileEditor({
                           key={`${p}-t`}
                           tall
                           id={`pe-sub-${p}-tier`}
-                          label={`${p} 티어`}
+                          label={t("subTier", { pos: L(p) })}
                           value={st.tier}
                           dirty={st.tier !== "all"}
                           onChange={(v) => set({ tier: v, div: "all" })}
-                          options={[{ value: "all", label: "안 함" }, ...tiers.map((t) => ({ value: t, label: t }))]}
+                          options={[{ value: "all", label: t("none") }, ...tiers.map((tv) => ({ value: tv, label: L(tv) }))]}
                         />,
                         <Select
                           key={`${p}-d`}
                           tall
                           id={`pe-sub-${p}`}
-                          label="단계"
+                          label={t("division")}
                           value={st.div}
                           dirty={st.div !== "all"}
                           locked={st.tier === "all"}
                           invalid={!!errors[`sub-${p}` as keyof Errors]}
                           onChange={(v) => set({ div: v })}
-                          options={[{ value: "all", label: "단계 선택" }, ...((game as string) === "all" ? [] : TIER_DIVS[game as GameTitle]).map((d) => ({ value: d, label: d }))]}
+                          options={[{ value: "all", label: t("divisionPick") }, ...((game as string) === "all" ? [] : TIER_DIVS[game as GameTitle]).map((d) => ({ value: d, label: d }))]}
                         />,
                       ];
                     })}
@@ -781,7 +781,7 @@ export function ProfileEditor({
             {warnGame && (
               <div className="mt-4 flex items-center gap-2 rounded-control border border-danger bg-danger-soft px-3 py-2.5">
                 <span className="tabular flex-none text-[13px] font-semibold text-danger">!</span>
-                <span className="text-[13px] font-medium text-danger">게임을 먼저 선택해주세요</span>
+                <span className="text-[13px] font-medium text-danger">{t("pickGameFirst")}</span>
               </div>
             )}
 
@@ -791,7 +791,7 @@ export function ProfileEditor({
                   <label htmlFor="pe-picks" className="text-[15px] font-semibold text-ink">
                     {picksLabel}
                   </label>
-                  <span className="text-[13px] text-dim">최대 3개, 쉼표로 구분</span>
+                  <span className="text-[13px] text-dim">{t("picksHint")}</span>
                   <span className="tabular ml-auto text-[13px] text-dim">{picks.length} / 60</span>
                 </div>
                 <input
@@ -806,7 +806,7 @@ export function ProfileEditor({
                   className={`${inputBase} border-hair`}
                 />
                 <p className="m-0 mt-1.5 text-[13px] leading-snug text-dim">
-                  선수 찾기 목록에서 이 줄이 함께 보입니다 — 플레이 스타일이 드러나는 픽으로 적어주세요.
+                  {t("picksNote")}
                 </p>
               </div>
             )}
@@ -814,14 +814,14 @@ export function ProfileEditor({
             {isStaffRole && (
               <div className="mt-4 border-t border-hair pt-4">
                 <div className="mb-2.5 flex items-baseline gap-2">
-                  <span className="text-[15px] font-bold text-ink">스태프 정보</span>
-                  <span className="text-[13px] text-dim">티어 대신 경력으로 평가됩니다</span>
+                  <span className="text-[15px] font-bold text-ink">{t("staff")}</span>
+                  <span className="text-[13px] text-dim">{t("staffHint")}</span>
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <Select
                     tall
                     id="pe-staff-position"
-                    label="스태프 직무"
+                    label={t("staffPosition")}
                     value={staffPosition}
                     dirty={staffPosition !== "all"}
                     invalid={!!errors.staffPosition}
@@ -831,26 +831,26 @@ export function ProfileEditor({
                       touched();
                     }}
                     options={[
-                      { value: "all", label: "직무 선택" },
-                      ...STAFF_POSITIONS.map((p) => ({ value: p, label: p })),
+                      { value: "all", label: t("staffPick") },
+                      ...STAFF_POSITIONS.map((p) => ({ value: p, label: L(p) })),
                     ]}
                   />
                   <Select
                     tall
                     id="pe-staff-career"
-                    label="코칭 경력"
+                    label={t("career")}
                     value={staffCareer}
                     unsetValue=""
                     onChange={(v) => {
                       setStaffCareer(v);
                       touched();
                     }}
-                    options={CAREERS.map((c) => ({ value: c, label: c }))}
+                    options={CAREERS.map((c) => ({ value: c, label: L(c) }))}
                   />
                 </div>
                 <div className="mb-1.5 mt-4 flex items-baseline gap-2">
                   <label htmlFor="pe-staff-note" className="text-[15px] font-semibold text-ink">
-                    주요 업무
+                    {t("duties")}
                   </label>
                   <span className="tabular ml-auto text-[13px] text-dim">{staffNote.length} / 60</span>
                 </div>
@@ -862,7 +862,7 @@ export function ProfileEditor({
                     setStaffNote(e2.target.value);
                     touched();
                   }}
-                  placeholder="예: 밴픽 리뷰 · 2군 라인전 코칭"
+                  placeholder={t("dutiesPh")}
                   className={`${inputBase} border-hair`}
                 />
                 {errors.staffPosition && (
@@ -876,7 +876,7 @@ export function ProfileEditor({
             <div className="mt-4">
               <div className="mb-1.5 flex items-baseline gap-2">
                 <label htmlFor="pe-bio" className="text-[15px] font-semibold text-ink">
-                  자기소개
+                  {t("bio")}
                 </label>
                 <span className="tabular ml-auto text-[13px] text-dim">{richLength(bio)} / 300</span>
               </div>
@@ -890,15 +890,15 @@ export function ProfileEditor({
                 }}
                 maxLength={300}
                 showCount={false}
-                placeholder="플레이 스타일, 강점, 팀에서 맡던 역할을 적어주세요."
+                placeholder={t("bioPh")}
               />
             </div>
           </section>
 
           <section className="rounded-card border border-hair bg-surface p-5 shadow-card sm:p-6 dark:shadow-card-dark">
             <div className="mb-3.5 flex flex-wrap items-baseline gap-2.5">
-              <h2 className="text-[17px] font-bold tracking-tight text-ink">소속 이력</h2>
-              <span className="text-[13px] text-dim">최근 순으로 정렬됩니다</span>
+              <h2 className="text-[17px] font-bold tracking-tight text-ink">{t("history")}</h2>
+              <span className="text-[13px] text-dim">{t("historyHint")}</span>
             </div>
 
             <div className="grid gap-3">
@@ -910,7 +910,7 @@ export function ProfileEditor({
                       onChange={(e) =>
                         setHistory((prev) => prev.map((r) => (r.id === h.id ? { ...r, teamName: e.target.value } : r)))
                       }
-                      placeholder="팀 이름"
+                      placeholder={t("teamPh")}
                       className={`${rowInput} font-semibold`}
                     />
                     <input
@@ -918,7 +918,7 @@ export function ProfileEditor({
                       onChange={(e) =>
                         setHistory((prev) => prev.map((r) => (r.id === h.id ? { ...r, period: e.target.value } : r)))
                       }
-                      placeholder="기간 (예: 2025.03 – 현재)"
+                      placeholder={t("periodPh")}
                       className={rowInput}
                     />
                   </div>
@@ -930,7 +930,7 @@ export function ProfileEditor({
                       onChange={(v) =>
                         setHistory((prev) => prev.map((r) => (r.id === h.id ? { ...r, role: v } : r)))
                       }
-                      options={HISTORY_ROLES.map((r) => ({ value: r, label: r }))}
+                      options={HISTORY_ROLES.map((r) => ({ value: r, label: L(r) }))}
                     />
                   </div>
                   <input
@@ -938,7 +938,7 @@ export function ProfileEditor({
                     onChange={(e) =>
                       setHistory((prev) => prev.map((r) => (r.id === h.id ? { ...r, note: e.target.value } : r)))
                     }
-                    placeholder="담당 · 성과 (선택)"
+                    placeholder={t("notePh")}
                     className={`${rowInput} mt-3`}
                   />
                   <div className="mt-3 flex flex-wrap items-center gap-3">
@@ -964,7 +964,7 @@ export function ProfileEditor({
                         {h.current ? "✓" : ""}
                       </span>
                       <span className={`text-[13px] font-semibold ${h.current ? "text-accent" : "text-ink"}`}>
-                        현 소속
+                        {t("current")}
                       </span>
                     </button>
                     <button
@@ -975,7 +975,7 @@ export function ProfileEditor({
                       }}
                       className="ml-auto h-9 rounded-control border border-hair px-3 text-[13px] font-semibold text-dim transition-colors hover:border-danger hover:text-danger"
                     >
-                      삭제
+                      {t("remove")}
                     </button>
                   </div>
                 </div>
@@ -991,15 +991,15 @@ export function ProfileEditor({
                 }}
                 className="h-11 rounded-control border border-dashed border-hair text-[15px] font-semibold text-dim transition-colors hover:border-accent-fill hover:text-accent"
               >
-                + 소속 이력 추가
+                {t("addHistory")}
               </button>
             </div>
           </section>
 
           <section className="rounded-card border border-hair bg-surface p-5 shadow-card sm:p-6 dark:shadow-card-dark">
             <div className="mb-3.5 flex flex-wrap items-baseline gap-2.5">
-              <h2 className="text-[17px] font-bold tracking-tight text-ink">주요 성적</h2>
-              <span className="text-[13px] text-dim">우승뿐 아니라 진출 라운드·래더 순위도 적어주세요</span>
+              <h2 className="text-[17px] font-bold tracking-tight text-ink">{t("awards")}</h2>
+              <span className="text-[13px] text-dim">{t("awardsHint")}</span>
             </div>
 
             <div className="grid gap-3">
@@ -1013,7 +1013,7 @@ export function ProfileEditor({
                       onChange={(e) =>
                         setAwards((prev) => prev.map((r) => (r.id === a.id ? { ...r, year: e.target.value } : r)))
                       }
-                      placeholder="연도"
+                      placeholder={t("yearPh")}
                       className={rowInput}
                     />
                     <input
@@ -1021,7 +1021,7 @@ export function ProfileEditor({
                       onChange={(e) =>
                         setAwards((prev) => prev.map((r) => (r.id === a.id ? { ...r, event: e.target.value } : r)))
                       }
-                      placeholder="대회명"
+                      placeholder={t("eventPh")}
                       className={`${rowInput} font-semibold`}
                     />
                   </div>
@@ -1031,7 +1031,7 @@ export function ProfileEditor({
                       onChange={(e) =>
                         setAwards((prev) => prev.map((r) => (r.id === a.id ? { ...r, team: e.target.value } : r)))
                       }
-                      placeholder="당시 소속 (없으면 개인)"
+                      placeholder={t("awardTeamPh")}
                       className={rowInput}
                     />
                     <input
@@ -1039,7 +1039,7 @@ export function ProfileEditor({
                       onChange={(e) =>
                         setAwards((prev) => prev.map((r) => (r.id === a.id ? { ...r, result: e.target.value } : r)))
                       }
-                      placeholder="결과 (예: 본선 8강 · 준우승)"
+                      placeholder={t("resultPh")}
                       className={rowInput}
                     />
                   </div>
@@ -1069,7 +1069,7 @@ export function ProfileEditor({
                         {a.highlight ? "✓" : ""}
                       </span>
                       <span className={`text-[13px] font-semibold ${a.highlight ? "text-accent" : "text-ink"}`}>
-                        강조 표시
+                        {t("highlightMark")}
                       </span>
                     </button>
                     <button
@@ -1080,7 +1080,7 @@ export function ProfileEditor({
                       }}
                       className="ml-auto h-9 rounded-control border border-hair px-3 text-[13px] font-semibold text-dim transition-colors hover:border-danger hover:text-danger"
                     >
-                      삭제
+                      {t("remove")}
                     </button>
                   </div>
                 </div>
@@ -1096,31 +1096,31 @@ export function ProfileEditor({
                 }}
                 className="h-11 rounded-control border border-dashed border-hair text-[15px] font-semibold text-dim transition-colors hover:border-accent-fill hover:text-accent"
               >
-                + 성적 추가
+                {t("addAward")}
               </button>
             </div>
           </section>
 
           <section className="rounded-card border border-hair bg-surface p-5 shadow-card sm:p-6 dark:shadow-card-dark">
             <div className="mb-3.5 flex flex-wrap items-baseline gap-2.5">
-              <h2 className="text-[17px] font-bold tracking-tight text-ink">하이라이트</h2>
-              <span className="text-[13px] text-dim">스카우트가 가장 먼저 보는 항목입니다</span>
+              <h2 className="text-[17px] font-bold tracking-tight text-ink">{t("highlight")}</h2>
+              <span className="text-[13px] text-dim">{t("highlightHint")}</span>
             </div>
 
             <label className="relative flex aspect-video w-full cursor-pointer items-center justify-center overflow-hidden rounded-control border border-dashed border-hair bg-bg px-6 text-center text-[13px] text-dim transition-[border-color] duration-200 ease-lfall hover:border-accent-fill">
               {thumb ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={thumb.url} alt="하이라이트 썸네일" className="absolute inset-0 h-full w-full object-cover" />
+                <img src={thumb.url} alt={t("thumbAlt")} className="absolute inset-0 h-full w-full object-cover" />
               ) : autoThumb ? (
                 <>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={autoThumb} alt="첫 유튜브 영상 썸네일" className="absolute inset-0 h-full w-full object-cover" />
+                  <img src={autoThumb} alt={t("autoThumbAlt")} className="absolute inset-0 h-full w-full object-cover" />
                   <span className="absolute bottom-2 left-2 rounded-badge bg-black/60 px-2 py-1 text-[13px] font-semibold text-white">
-                    첫 유튜브 영상에서 가져옴 · 눌러서 바꾸기
+                    {t("autoThumb")}
                   </span>
                 </>
               ) : (
-                "썸네일을 선택하세요 — 없으면 첫 영상 링크에서 자동으로 가져옵니다"
+                t("thumbPick")
               )}
               {!admin && (
               <input
@@ -1143,7 +1143,7 @@ export function ProfileEditor({
                 }}
                 className="mt-1.5 text-[13px] font-semibold text-dim hover:text-danger"
               >
-                썸네일 지우기
+                {t("thumbRemove")}
               </button>
             )}
 
@@ -1156,14 +1156,14 @@ export function ProfileEditor({
                     unsetValue=""
                     onChange={(v) => setLinks((prev) => prev.map((r) => (r.id === l.id ? { ...r, kind: v } : r)))}
                     className="w-[132px] flex-none"
-                    options={LINK_KINDS.map((k) => ({ value: k, label: k }))}
+                    options={LINK_KINDS.map((k) => ({ value: k, label: L(k) }))}
                   />
                   <input
                     value={l.label}
                     onChange={(e) =>
                       setLinks((prev) => prev.map((r) => (r.id === l.id ? { ...r, label: e.target.value } : r)))
                     }
-                    placeholder="설명 (예: 2026 오픈 디비전 하이라이트)"
+                    placeholder={t("linkLabelPh")}
                     className={`${rowInput} min-w-[160px] flex-1`}
                   />
                   <input
@@ -1187,7 +1187,7 @@ export function ProfileEditor({
                       touched();
                     }}
                     className="h-10 w-10 flex-none rounded-control border border-hair text-base text-dim transition-colors hover:border-danger hover:text-danger"
-                    aria-label="링크 삭제"
+                    aria-label={t("linkRemove")}
                   >
                     ×
                   </button>
@@ -1201,7 +1201,7 @@ export function ProfileEditor({
                 }}
                 className="h-10 justify-self-start rounded-control border border-dashed border-hair px-3.5 text-[15px] font-semibold text-dim transition-colors hover:border-accent-fill hover:text-accent"
               >
-                + 링크 추가
+                {t("addLink")}
               </button>
               {errors.link && (
                 <div data-err="link" className="text-[13px] font-medium text-danger">
@@ -1212,7 +1212,7 @@ export function ProfileEditor({
           </section>
 
           <section className="rounded-card border border-hair bg-surface p-5 shadow-card sm:p-6 dark:shadow-card-dark">
-            <h2 className="mb-4 text-[17px] font-bold tracking-tight text-ink">공개 설정 · 연락 채널</h2>
+            <h2 className="mb-4 text-[17px] font-bold tracking-tight text-ink">{t("visibility")}</h2>
 
             <Toggle
               checked={openToOffers}
@@ -1220,14 +1220,8 @@ export function ProfileEditor({
                 setOpenToOffers(next);
                 touched();
               }}
-              label="영입 제안 받기"
-              hint={
-                openToOffers
-                  ? isNewProfile
-                    ? "필수 항목을 채워 저장하면 선수 찾기 목록에 노출됩니다"
-                    : "선수 찾기 목록에 노출됩니다"
-                  : "목록에서 숨겨지고 연락 채널도 가려집니다"
-              }
+              label={t("offers")}
+              hint={openToOffers ? (isNewProfile ? t("offersOnNew") : t("offersOn")) : t("offersOff")}
             />
 
             {proxy && (
@@ -1255,22 +1249,22 @@ export function ProfileEditor({
             {!USE_MOCK && !proxy && (
               // 서버 모드: 디스코드는 계정에 연결된 아이디만 보여 줍니다 (프로필에서 직접 못 고침, 이메일 칸 없음)
               <div className="mt-4">
-                <div className="mb-1.5 block text-[15px] font-semibold text-ink">디스코드</div>
+                <div className="mb-1.5 block text-[15px] font-semibold text-ink">{t("discord")}</div>
                 {discord ? (
                   <div className="text-[15px] text-ink">{discord}</div>
                 ) : (
-                  <div className="text-[13px] text-dim">아직 연결한 디스코드가 없어요.</div>
+                  <div className="text-[13px] text-dim">{t("noDiscord")}</div>
                 )}
                 <Link href="/me/settings#sec-discord" className="mt-1.5 inline-block text-[13px] font-semibold text-accent">
-                  {discord ? "설정에서 바꾸기 ↗" : "설정에서 디스코드 연결하기 ↗"}
+                  {discord ? t("changeInSettings") : t("connectInSettings")}
                 </Link>
               </div>
             )}
             {USE_MOCK && !proxy && (
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               {([
-                { id: "pe-discord", label: "디스코드", value: discord, set: setDiscord, ph: "예: haewol#2041" },
-                { id: "pe-email", label: "이메일 (선택)", value: email, set: setEmail, ph: "예: haewol@mail.com" },
+                { id: "pe-discord", label: t("discord"), value: discord, set: setDiscord, ph: t("discordPh") },
+                { id: "pe-email", label: t("emailOptional"), value: email, set: setEmail, ph: t("emailPh") },
               ] as const).map((fld) => (
                 <div key={fld.id}>
                   <label htmlFor={fld.id} className="mb-1.5 block text-[15px] font-semibold text-ink">
@@ -1289,7 +1283,7 @@ export function ProfileEditor({
                     className={`${inputBase} ${errors.contact ? "border-danger" : "border-hair"}`}
                   />
                   {prefilled[fld.id === "pe-discord" ? "discord" : "email"] && (
-                    <span className="mt-1.5 block text-[13px] text-dim">가입 계정에서 가져왔어요 · 구단에 공개해도 되는지 확인하세요</span>
+                    <span className="mt-1.5 block text-[13px] text-dim">{t("prefilled")}</span>
                   )}
                 </div>
               ))}
@@ -1311,16 +1305,16 @@ export function ProfileEditor({
                   ? "저장했어요 · 대신 올리기로 돌아가는 중…"
                   : returnTo
                     ? returnsToPosting
-                      ? "저장했어요 · 공고로 돌아가는 중…"
-                      : "저장했어요 · 돌아가는 중…"
-                    : "저장했어요 · 내 프로필로 돌아가는 중…"}
+                      ? t("savedPosting")
+                      : t("savedBack")
+                    : t("savedMe")}
               </div>
-              <p className="mt-1.5 text-[13px] leading-relaxed text-accent">공개 프로필과 선수 찾기에 바로 반영돼요.</p>
+              <p className="mt-1.5 text-[13px] leading-relaxed text-accent">{t("savedNote")}</p>
               <Link
                 href={`/players/${savedId}`}
                 className="mt-3.5 inline-flex h-[38px] items-center rounded-control border border-accent px-3.5 text-[13px] font-semibold text-accent"
               >
-                공개 프로필 페이지로 이동 ↗
+                {t("openPublic")}
               </Link>
             </section>
           )}
@@ -1399,21 +1393,21 @@ export function ProfileEditor({
               onClick={() => void save()}
               className="inline-flex h-[46px] items-center rounded-control bg-accent-fill px-5 text-[15px] font-bold text-accent-fill-ink transition-[filter] duration-200 ease-lfall hover:brightness-95 disabled:opacity-45"
             >
-              {busy ? "저장하는 중…" : "변경 사항 저장"}
+              {busy ? t("saving") : t("save")}
             </button>
             <button
               type="button"
               onClick={() => setPreview(true)}
               className="inline-flex h-[46px] items-center rounded-control border border-hair px-5 text-[15px] font-semibold text-ink transition-[border-color] duration-200 ease-lfall hover:border-accent-fill"
             >
-              미리보기
+              {t("preview")}
             </button>
           </div>
         </div>
 
         <aside className="grid min-w-0 gap-3 lg:sticky lg:top-[88px]">
           <div className="flex items-baseline gap-2">
-            <h2 className="text-[17px] font-bold text-ink">완성도</h2>
+            <h2 className="text-[17px] font-bold text-ink">{t("completion")}</h2>
             <span className="tabular ml-auto text-[15px] font-bold text-accent">{percent}%</span>
           </div>
 
@@ -1426,8 +1420,8 @@ export function ProfileEditor({
             </div>
             <p className="mt-3 text-[13px] leading-snug text-dim">
               {percent === 100
-                ? "모든 항목을 채웠습니다. 스카우트 검색 결과에서 우선 노출됩니다."
-                : `${checks.length - done}개 항목이 남았습니다. 주요 성적과 하이라이트가 노출에 가장 큰 영향을 줍니다.`}
+                ? t("completeAll")
+                : t("remaining", { n: checks.length - done })}
             </p>
             <div className="mt-3.5 grid gap-2 border-t border-hair pt-3.5">
               {checks.map((c) => (
@@ -1446,8 +1440,8 @@ export function ProfileEditor({
           </div>
 
           <div className="mt-2 flex items-baseline gap-2">
-            <h2 className="text-[17px] font-bold text-ink">미리보기</h2>
-            <span className="text-[13px] text-dim">선수 찾기 목록 기준</span>
+            <h2 className="text-[17px] font-bold text-ink">{t("preview")}</h2>
+            <span className="text-[13px] text-dim">{t("previewBasis")}</span>
           </div>
 
           <div className="rounded-card border border-hair bg-surface p-4 shadow-card dark:shadow-card-dark">
@@ -1457,19 +1451,19 @@ export function ProfileEditor({
                 <div
                   className={`truncate text-[17px] font-bold ${nickname.trim() ? "text-ink" : "text-dim"}`}
                 >
-                  {nickname.trim() || "닉네임"}
+                  {nickname.trim() || t("nicknameShown")}
                 </div>
                 <div className="mb-2 mt-1 text-[13px] text-dim">
-                  {region === "all" ? "지역 미정" : region} ·{" "}
-                  {currentTeam || "무소속"}
+                  {region === "all" ? t("regionUnset") : L(region)} ·{" "}
+                  {currentTeam || t("noTeam")}
                 </div>
                 <div className="flex flex-wrap gap-1.5">
-                  {previewTags.map((t) => (
+                  {previewTags.map((tag) => (
                     <span
-                      key={t.label}
-                      className={`inline-flex items-center rounded-badge px-2.5 py-1 text-[13px] font-semibold ${tagClass[t.tone]}`}
+                      key={tag.label}
+                      className={`inline-flex items-center rounded-badge px-2.5 py-1 text-[13px] font-semibold ${tagClass[tag.tone]}`}
                     >
-                      {t.label}
+                      {tag.label}
                     </span>
                   ))}
                 </div>

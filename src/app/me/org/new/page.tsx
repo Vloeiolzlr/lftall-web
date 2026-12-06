@@ -1,12 +1,17 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
+import { getLocale, getTranslations } from "next-intl/server";
+import { Link } from "@/i18n/navigation";
+import { localePath, type Locale } from "@/i18n/config";
 import { FormTitleBand } from "@/components/FormTitleBand";
 import { OrgOnboardingForm, OrgFormValues } from "@/components/me/OrgOnboardingForm";
 import { ApiError, USE_MOCK, auth, orgs } from "@/lib/api";
 import { GAMES } from "@/lib/postings";
 import { GameTitle } from "@/lib/types";
 
-export const metadata = { title: "구단 계정 만들기 · LFTALL" };
+export async function generateMetadata() {
+  const t = await getTranslations("orgForm.newPage");
+  return { title: t("metaTitle") };
+}
 
 /**
  * 가입(/signup) 에서 ORG 를 고르면 이 화면으로 이어집니다.
@@ -16,15 +21,16 @@ export const metadata = { title: "구단 계정 만들기 · LFTALL" };
  */
 async function prepare(): Promise<{ notOrg: true } | { notOrg: false; initial?: OrgFormValues }> {
   if (USE_MOCK) return { notOrg: false };
+  const locale = (await getLocale()) as Locale;
   const who = await auth.me().catch((e: unknown) => {
-    if (e instanceof ApiError && e.status === 401) redirect("/login?next=/me/org/new");
+    if (e instanceof ApiError && e.status === 401) redirect(localePath(`/login?next=${encodeURIComponent(localePath("/me/org/new", locale))}`, locale));
     throw e;
   });
   if (who.role !== "ORG") return { notOrg: true };
 
   const org = await orgs.me("");
   // 활동 지역은 등록할 때 꼭 넣는 값 — 있으면 이미 등록을 마친 구단
-  if (org.region !== "") redirect("/me/org");
+  if (org.region !== "") redirect(localePath("/me/org", locale));
   return {
     notOrg: false,
     initial: {
@@ -47,32 +53,30 @@ async function prepare(): Promise<{ notOrg: true } | { notOrg: false; initial?: 
 
 export default async function NewOrgPage() {
   const ready = await prepare();
+  const t = await getTranslations("orgForm.newPage");
 
   return (
     <>
       <FormTitleBand>
           <span className="inline-flex items-center rounded-badge bg-accent-soft px-2.5 py-1 text-[13px] font-semibold text-accent">
-            구단 전환
+            {t("badge")}
           </span>
-          <h1 className="mt-3 text-[26px] font-extrabold tracking-tighter text-ink sm:text-[32px]">구단 계정 만들기</h1>
-          <p className="mt-1.5 text-[15px] leading-relaxed text-dim">
-            구단 정보를 등록하면 공고를 올릴 수 있습니다. 인증은 선택이지만, 인증 배지가 있으면 지원율이 크게
-            올라갑니다.
-          </p>
+          <h1 className="mt-3 text-[26px] font-extrabold tracking-tighter text-ink sm:text-[32px]">{t("title")}</h1>
+          <p className="mt-1.5 text-[15px] leading-relaxed text-dim">{t("lead")}</p>
       </FormTitleBand>
 
       <main className="mx-auto w-full max-w-[1280px] px-4 pb-24 pt-7 sm:px-6">
         {ready.notOrg ? (
           <section className="max-w-[640px] rounded-card border border-hair bg-surface p-5 shadow-card sm:p-6 dark:shadow-card-dark">
-            <h2 className="text-[17px] font-bold tracking-tight text-ink">구단 계정으로 로그인해 주세요</h2>
+            <h2 className="text-[17px] font-bold tracking-tight text-ink">{t("notOrgTitle")}</h2>
             <p className="mt-2 text-[15px] leading-relaxed text-dim">
-              지금 계정은 선수 계정이라 구단을 등록할 수 없어요. 구단은 구단 계정으로 따로 가입한 뒤 등록할 수 있습니다.
+              {t("notOrgBody")}
             </p>
             <Link
               href="/signup"
               className="mt-4 inline-flex h-11 items-center rounded-control bg-accent-fill px-[18px] text-[15px] font-bold text-accent-fill-ink transition-[filter] duration-200 ease-lfall hover:brightness-95"
             >
-              구단 계정으로 가입하기
+              {t("notOrgCta")}
             </Link>
           </section>
         ) : (

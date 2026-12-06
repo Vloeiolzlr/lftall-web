@@ -12,6 +12,7 @@ import {
   templateQuestions,
 } from "@/lib/apply-questions";
 import { ApplyQuestionType } from "@/lib/types";
+import { useLocale, useTranslations } from "next-intl";
 
 /** 공고 쓰기의 "지원서 질문" 칸 — 질문 추가 · 삭제 · 순서 · 종류 · 필수 · 설명 · 선택지 · 파일 개수 + 기본 템플릿 */
 export function QuestionsEditor({
@@ -24,6 +25,8 @@ export function QuestionsEditor({
   /** 질문 key → 에러 문구 */
   errors?: Record<number, string>;
 }) {
+  const t = useTranslations("questionsEditor");
+  const locale = useLocale() as "ko" | "en";
   const patch = (key: number, next: Partial<QuestionDraft>) =>
     onChange(value.map((q) => (q.key === key ? { ...q, ...next } : q)));
   const move = (i: number, d: -1 | 1) => {
@@ -42,14 +45,14 @@ export function QuestionsEditor({
     });
   };
   const useTemplate = () => {
-    if (value.length > 0 && !window.confirm("지금 질문을 지우고 기본 템플릿으로 바꿀까요?")) return;
-    onChange(templateQuestions());
+    if (value.length > 0 && !window.confirm(t("confirmTemplate"))) return;
+    onChange(templateQuestions(locale));
   };
 
   return (
     <section className="rounded-card border border-hair bg-surface p-5 shadow-card sm:p-6 dark:shadow-card-dark">
       <div className="mb-1.5 flex flex-wrap items-center gap-2.5">
-        <h2 className="text-[17px] font-bold tracking-tight text-ink">지원서 질문</h2>
+        <h2 className="text-[17px] font-bold tracking-tight text-ink">{t("title")}</h2>
         <span className="tabular text-[13px] text-dim">
           {value.length} / {MAX_QUESTIONS}
         </span>
@@ -58,12 +61,11 @@ export function QuestionsEditor({
           onClick={useTemplate}
           className="ml-auto h-9 rounded-control border border-hair bg-bg px-3 text-[13px] font-semibold text-ink transition-[border-color] duration-200 ease-lfall hover:border-accent-fill"
         >
-          {value.length > 0 ? "기본 템플릿으로 바꾸기" : "기본 템플릿 넣기"}
+          {value.length > 0 ? t("replaceTemplate") : t("useTemplate")}
         </button>
       </div>
       <p className="mb-4 text-[13px] leading-relaxed text-dim">
-        구글 폼 대신 여기서 물어보세요. 선수 프로필(포지션 · 티어 · 영상 링크 · 디스코드)은 지원서에 자동으로 같이 가요.
-        휴대폰 번호는 받을 수 없어요. 질문이 없으면 지원 메시지만 받아요.
+        {t("intro")}
       </p>
 
       <div className="grid grid-cols-1 gap-3.5">
@@ -82,14 +84,14 @@ export function QuestionsEditor({
                   value={q.title}
                   maxLength={100}
                   onChange={(e) => patch(q.key, { title: e.target.value })}
-                  placeholder="질문 (예: 본명)"
-                  aria-label={`${i + 1}번 질문 제목`}
+                  placeholder={t("questionPh")}
+                  aria-label={t("questionAria", { n: i + 1 })}
                   className="h-[38px] min-w-[180px] flex-1 rounded-control border border-hair bg-surface px-2.5 text-[15px] font-semibold text-ink"
                 />
                 <Select
                   id={`q-type-${q.key}`}
                   value={q.type}
-                  options={QUESTION_TYPES.map((t) => ({ value: t.value, label: t.label }))}
+                  options={QUESTION_TYPES.map((qt) => ({ value: qt.value, label: t(`types.${qt.value}.label`) }))}
                   onChange={(v) => changeType(q, v as ApplyQuestionType)}
                   unsetValue=""
                   className="w-[150px]"
@@ -102,11 +104,26 @@ export function QuestionsEditor({
                   value={q.help ?? ""}
                   onChange={(html) => patch(q.key, { help: html })}
                   maxLength={300}
-                  placeholder="설명 (선택) — 예: 현재 · 시즌 최고 티어 캡처"
+                  placeholder={t("helpPh")}
                   minHeight={64}
                   headings={false}
                 />
               </div>
+
+              {/* 따로 설정할 게 없는 종류(짧은 답 · 긴 글 · 날짜)는 선수가 보게 될 답 칸을 흐리게 보여 줘요 — 빈 카드라 헷갈리지 않게 */}
+              {(q.type === "SHORT" || q.type === "LONG" || q.type === "DATE") && (
+                <div
+                  aria-hidden
+                  className={`mb-3 flex items-center gap-2 rounded-control border border-dashed border-hair bg-surface px-3 text-[13px] text-dim ${
+                    q.type === "LONG" ? "h-16 items-start pt-2.5" : "h-10"
+                  }`}
+                >
+                  {q.type === "DATE" && <span className="flex-none">📅</span>}
+                  <span className="font-semibold">{t("answerPreview")}</span>
+                  <span>·</span>
+                  <span className="min-w-0 truncate">{t(`answer${q.type}`)}</span>
+                </div>
+              )}
 
               {choice && (
                 <div className="mb-3 grid grid-cols-1 gap-2">
@@ -119,14 +136,14 @@ export function QuestionsEditor({
                         value={o}
                         maxLength={100}
                         onChange={(e) => patch(q.key, { options: (q.options ?? []).map((v, k) => (k === j ? e.target.value : v)) })}
-                        placeholder={`선택지 ${j + 1}`}
+                        placeholder={t("optionPh", { n: j + 1 })}
                         className="h-[38px] min-w-0 flex-1 rounded-control border border-hair bg-surface px-2.5 text-[15px] text-ink"
                       />
                       <button
                         type="button"
                         onClick={() => patch(q.key, { options: (q.options ?? []).filter((_, k) => k !== j) })}
                         className="h-[38px] w-[38px] flex-none rounded-control border border-hair text-base text-dim transition-colors hover:border-danger hover:text-danger"
-                        aria-label="선택지 삭제"
+                        aria-label={t("optionRemove")}
                       >
                         ×
                       </button>
@@ -139,7 +156,7 @@ export function QuestionsEditor({
                         onClick={() => patch(q.key, { options: [...(q.options ?? []), ""] })}
                         className="h-9 rounded-control border border-dashed border-hair px-3 text-[13px] font-semibold text-dim transition-colors hover:border-accent-fill hover:text-accent"
                       >
-                        + 선택지 추가
+                        {t("optionAdd")}
                       </button>
                     )}
                     <label className="flex cursor-pointer items-center gap-1.5 text-[13px] text-ink">
@@ -149,7 +166,7 @@ export function QuestionsEditor({
                         onChange={(e) => patch(q.key, { allowOther: e.target.checked })}
                         className="h-4 w-4 accent-accent-fill"
                       />
-                      &quot;기타&quot; 칸 (직접 쓰기)
+                      {t("allowOther")}
                     </label>
                   </div>
                 </div>
@@ -157,16 +174,16 @@ export function QuestionsEditor({
 
               {q.type === "FILE" && (
                 <div className="mb-3 flex flex-wrap items-center gap-2">
-                  <span className="text-[13px] text-ink">최대</span>
+                  <span className="text-[13px] text-ink">{t("max")}</span>
                   <Select
                     id={`q-files-${q.key}`}
                     value={String(q.maxFiles ?? 1)}
-                    options={Array.from({ length: MAX_FILES }, (_, k) => ({ value: String(k + 1), label: `${k + 1}장` }))}
+                    options={Array.from({ length: MAX_FILES }, (_, k) => ({ value: String(k + 1), label: t("files", { n: k + 1 }) }))}
                     onChange={(v) => patch(q.key, { maxFiles: Number(v) })}
                     unsetValue=""
                     className="w-[96px]"
                   />
-                  <span className="text-[13px] text-dim">PNG · JPG · WEBP, 한 장에 10MB · 그 구단만 볼 수 있어요</span>
+                  <span className="text-[13px] text-dim">{t("fileHint")}</span>
                 </div>
               )}
 
@@ -178,14 +195,14 @@ export function QuestionsEditor({
                     onChange={(e) => patch(q.key, { required: e.target.checked })}
                     className="h-4 w-4 accent-accent-fill"
                   />
-                  필수
+                  {t("required")}
                 </label>
                 <div className="ml-auto flex gap-1.5">
                   <button
                     type="button"
                     disabled={i === 0}
                     onClick={() => move(i, -1)}
-                    aria-label="위로"
+                    aria-label={t("up")}
                     className="h-[30px] w-[30px] rounded-control border border-hair text-[13px] text-dim disabled:opacity-40"
                   >
                     ↑
@@ -194,7 +211,7 @@ export function QuestionsEditor({
                     type="button"
                     disabled={i === value.length - 1}
                     onClick={() => move(i, 1)}
-                    aria-label="아래로"
+                    aria-label={t("down")}
                     className="h-[30px] w-[30px] rounded-control border border-hair text-[13px] text-dim disabled:opacity-40"
                   >
                     ↓
@@ -204,7 +221,7 @@ export function QuestionsEditor({
                     onClick={() => onChange(value.filter((x) => x.key !== q.key))}
                     className="h-[30px] rounded-control border border-hair px-2.5 text-[13px] font-semibold text-dim transition-colors hover:border-danger hover:text-danger"
                   >
-                    삭제
+                    {t("remove")}
                   </button>
                 </div>
               </div>
@@ -220,7 +237,7 @@ export function QuestionsEditor({
             onClick={() => onChange([...value, newQuestion()])}
             className="h-11 rounded-control border border-dashed border-hair text-[15px] font-semibold text-dim transition-colors hover:border-accent-fill hover:text-accent"
           >
-            + 질문 추가
+            {t("add")}
           </button>
         )}
       </div>

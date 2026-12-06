@@ -1,6 +1,8 @@
 "use client";
 
-import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
+import { useLabel } from "@/i18n/labels";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { APPLICATION_STATUS, ApplicationItem, ApplicationStatus, noticeFor } from "@/lib/applications";
 import { saveApplicationMemo, setApplicationStatus } from "@/lib/api";
@@ -12,10 +14,11 @@ import { AnswersView } from "@/components/postings/AnswersView";
 
 type Filter = "ALL" | "MATCH";
 type StFilter = "ALL" | ApplicationStatus;
-const DECISIONS: [ApplicationStatus, string, string][] = [
-  ["PASS", "합격", "text-accent"],
-  ["HOLD", "보류", "text-ink"],
-  ["FAIL", "불합격", "text-danger"],
+// 상태 이름은 messages applicants.status (L-3b, #141)
+const DECISIONS: [ApplicationStatus, string][] = [
+  ["PASS", "text-accent"],
+  ["HOLD", "text-ink"],
+  ["FAIL", "text-danger"],
 ];
 const nowMD = () => {
   const d = new Date();
@@ -52,6 +55,8 @@ function DiscordMark() {
 }
 
 export function ApplicantsBoard({ posting, applications: initial }: { posting: JobPosting; applications: ApplicationItem[] }) {
+  const t = useTranslations("applicants");
+  const L = useLabel();
   const [applications, setApplications] = useState(() => initial.map(toView));
   const [filter, setFilter] = useState<Filter>("ALL");
   const [stFilter, setStFilter] = useState<StFilter>("ALL");
@@ -70,7 +75,7 @@ export function ApplicantsBoard({ posting, applications: initial }: { posting: J
   useEffect(() => {
     const list = timers.current;
     return () => {
-      list.forEach((t) => clearTimeout(t));
+      list.forEach((tm) => clearTimeout(tm));
     };
   }, []);
 
@@ -81,17 +86,17 @@ export function ApplicantsBoard({ posting, applications: initial }: { posting: J
     const applied = a.appliedPosition;
     if (applied) {
       const ok = applied === a.position;
-      return { ok, text: ok ? `${applied} 지원` : `${applied} 지원 (주 ${a.position})` };
+      return { ok, text: ok ? t("appliedAs", { pos: L(applied) }) : t("appliedAsMain", { pos: L(applied), main: L(a.position) }) };
     }
     const ok = wanted.includes(a.position);
-    return { ok, text: ok ? a.position : `${a.position} (공고 ${wanted.join(" · ")})` };
+    return { ok, text: ok ? L(a.position) : t("posNotWanted", { pos: L(a.position), wanted: wanted.map(L).join(" · ") }) };
   };
   const checks = (a: ApplicationItem) => {
     const tierOk = !posting.requiredTier || tiers.indexOf(a.currentTier) >= tiers.indexOf(posting.requiredTier);
     return [
-      { ok: a.gameTitle === posting.gameTitle, text: a.gameTitle },
+      { ok: a.gameTitle === posting.gameTitle, text: L(a.gameTitle) },
       positionCheck(a),
-      { ok: tierOk, text: tierOk ? a.currentTier : `${a.currentTier} (공고 ${posting.requiredTier}+)` },
+      { ok: tierOk, text: tierOk ? L(a.currentTier) : t("tierBelow", { tier: L(a.currentTier), req: L(posting.requiredTier) }) },
     ];
   };
 
@@ -106,11 +111,11 @@ export function ApplicantsBoard({ posting, applications: initial }: { posting: J
   );
   const anim = ANIMS[tick % ANIMS.length];
 
-  const pickFilter = (v: Filter) => v !== filter && (setFilter(v), setTick((t) => t + 1));
-  const pickSort = (v: Sort) => v !== sort && (setSort(v), setTick((t) => t + 1));
+  const pickFilter = (v: Filter) => v !== filter && (setFilter(v), setTick((n) => n + 1));
+  const pickSort = (v: Sort) => v !== sort && (setSort(v), setTick((n) => n + 1));
 
-  const say = (t: string) => {
-    setToast(t);
+  const say = (msg: string) => {
+    setToast(msg);
     timers.current.push(setTimeout(() => setToast(null), 2200));
   };
   const token = () => readSession()?.accessToken ?? null;
@@ -128,22 +133,22 @@ export function ApplicantsBoard({ posting, applications: initial }: { posting: J
       const last = a.notices?.[a.notices.length - 1];
       say(
         kind === "already"
-          ? `이미 ${to === "PASS" ? "합격" : "지원 마감"} 알림을 보냈어요 · 다시 보내지 않아요`
+          ? t("toastAlready", { kind: to })
           : kind === "flip"
-            ? "결과 변경 알림을 보냈어요"
+            ? t("toastFlip")
             : kind === "first"
               ? to === "PASS"
-                ? "합격 알림을 보냈어요"
-                : "불합격 처리했어요 · 선수에게는 '마감됨'으로 보여요"
+                ? t("toastPass")
+                : t("toastFail")
               : last
-                ? `${to === "HOLD" ? "보류로" : "검토 중으로"} 바꿨어요 · 선수는 이미 ${last.kind === "PASS" ? "합격" : "지원 마감"} 알림을 받았어요`
+                ? t("toastBackAfter", { to, kind: last.kind })
                 : to === "HOLD"
-                  ? "보류로 바꿨어요 · 선수에게는 알리지 않아요"
-                  : "검토 중으로 되돌렸어요"
+                  ? t("toastHold")
+                  : t("toastReview")
       );
       setConfirm(null);
     } catch {
-      say("바꾸지 못했어요. 잠시 후 다시 시도해 주세요");
+      say(t("toastFailed"));
     } finally {
       setBusy(false);
     }
@@ -161,9 +166,9 @@ export function ApplicantsBoard({ posting, applications: initial }: { posting: J
       await saveApplicationMemo(token(), posting.postingId, a.applicationId, memo);
       patch(a.applicationId, { memo });
       setMemoOpen(null);
-      say(memo ? "메모를 저장했어요" : "메모를 지웠어요");
+      say(memo ? t("memoSaved") : t("memoCleared"));
     } catch {
-      say("메모를 저장하지 못했어요");
+      say(t("memoFailed"));
     }
   }
 
@@ -173,7 +178,7 @@ export function ApplicantsBoard({ posting, applications: initial }: { posting: J
     if (!text) return;
     navigator.clipboard?.writeText(text).catch(() => {});
     setCopied(`${a.applicationId}:${kind}`);
-    setToast(kind === "discord" ? "디스코드 아이디를 복사했습니다" : "이메일 주소를 복사했습니다");
+    setToast(kind === "discord" ? t("copiedDiscord") : t("copiedEmail"));
     timers.current.push(setTimeout(() => setCopied(null), 1600), setTimeout(() => setToast(null), 1800));
   };
 
@@ -187,9 +192,9 @@ export function ApplicantsBoard({ posting, applications: initial }: { posting: J
           <span className="block h-5 w-[3px] rounded-sm bg-accent-fill" />
         </span>
         <div>
-          <h2 className="text-[26px] font-extrabold tracking-[-0.03em] text-ink">아직 지원자가 없어요</h2>
+          <h2 className="text-[26px] font-extrabold tracking-[-0.03em] text-ink">{t("emptyTitle")}</h2>
           <p className="mt-2 max-w-[560px] text-[15px] leading-[1.7] text-dim [text-wrap:pretty]">
-            새 지원이 오면 디스코드 DM과 이메일로 바로 알려드립니다. 요구 티어·고용형태를 넓히거나 상세 설명을 보강하면 지원이 늘어나는 경우가 많아요.
+            {t("emptyBody")}
           </p>
         </div>
         <div className="flex flex-wrap gap-2.5">
@@ -198,13 +203,13 @@ export function ApplicantsBoard({ posting, applications: initial }: { posting: J
             className="inline-flex h-11 items-center rounded-control bg-accent-fill px-[18px] text-[15px] font-bold text-accent-fill-ink transition-[filter] duration-200 ease-lfall hover:brightness-95"
             style={{ boxShadow: "0 0 0 1px var(--accent-fill), 0 8px 24px color-mix(in srgb, var(--accent-fill) 30%, transparent)" }}
           >
-            공고 다듬기
+            {t("polish")}
           </Link>
           <Link
             href="/players"
             className="inline-flex h-11 items-center rounded-control border border-hair px-[18px] text-[15px] font-semibold text-ink transition-[border-color,background-color] duration-200 ease-lfall hover:border-accent-fill hover:bg-surface-2"
           >
-            선수 직접 찾기
+            {t("findPlayers")}
           </Link>
         </div>
       </div>
@@ -223,8 +228,8 @@ export function ApplicantsBoard({ posting, applications: initial }: { posting: J
           />
           {(
             [
-              ["ALL", "전체", withChecks.length],
-              ["MATCH", "조건 일치", matched.length],
+              ["ALL", t("all"), withChecks.length],
+              ["MATCH", t("match"), matched.length],
             ] as const
           ).map(([v, label, n]) => (
             <button
@@ -243,11 +248,11 @@ export function ApplicantsBoard({ posting, applications: initial }: { posting: J
         </div>
 
         <div className="ml-auto flex items-center gap-1">
-          <span className="mr-1 text-[13px] text-dim">정렬</span>
+          <span className="mr-1 text-[13px] text-dim">{t("sort")}</span>
           {(
             [
-              ["LATEST", "최신순"],
-              ["TIER", "티어순"],
+              ["LATEST", t("latest")],
+              ["TIER", t("byTier")],
             ] as const
           ).map(([v, label]) => (
             <button
@@ -266,8 +271,8 @@ export function ApplicantsBoard({ posting, applications: initial }: { posting: J
       </div>
 
       <div className="-mt-1 mb-4 flex flex-wrap items-center gap-1.5">
-        <span className="mr-1 text-[13px] font-bold text-dim">처리 상태</span>
-        {([["ALL", "전체"], ...(Object.keys(APPLICATION_STATUS) as ApplicationStatus[]).map((k) => [k, APPLICATION_STATUS[k].label])] as [StFilter, string][]).map(([v, label]) => {
+        <span className="mr-1 text-[13px] font-bold text-dim">{t("stateLabel")}</span>
+        {([["ALL", t("all")], ...(Object.keys(APPLICATION_STATUS) as ApplicationStatus[]).map((k) => [k, t(`status.${k}`)])] as [StFilter, string][]).map(([v, label]) => {
           const on = stFilter === v;
           return (
             <button
@@ -277,7 +282,7 @@ export function ApplicantsBoard({ posting, applications: initial }: { posting: J
               onClick={() => {
                 if (on) return;
                 setStFilter(v);
-                setTick((t) => t + 1);
+                setTick((n) => n + 1);
               }}
               className={`inline-flex h-8 items-center gap-1.5 rounded-control border px-3 text-[13px] font-semibold transition-[border-color,background-color,color] duration-200 ease-lfall hover:border-accent-fill ${
                 on ? "border-accent-fill bg-accent-soft text-accent" : "border-hair bg-bg text-ink"
@@ -288,13 +293,13 @@ export function ApplicantsBoard({ posting, applications: initial }: { posting: J
             </button>
           );
         })}
-        <span className="ml-auto text-[13px] text-dim">합격 · 불합격은 선수에게 알림이 가요 · 보류와 메모는 구단만 봐요</span>
+        <span className="ml-auto text-[13px] text-dim">{t("stateHint")}</span>
       </div>
 
       {rows.length === 0 ? (
         <div className="rounded-card border border-dashed border-hair px-6 py-10 text-center">
-          <div className="text-[15px] font-bold text-ink">{stFilter !== "ALL" ? `${APPLICATION_STATUS[stFilter].label} 상태인 지원자가 없어요` : "조건이 모두 맞는 지원자가 아직 없어요"}</div>
-          <p className="mt-1.5 text-[13px] text-dim">{stFilter !== "ALL" ? "처리 상태 칩을 전체로 바꿔 보세요." : "전체 탭에서 조건이 조금 다른 지원자도 확인해 보세요."}</p>
+          <div className="text-[15px] font-bold text-ink">{stFilter !== "ALL" ? t("noneInState", { state: t(`status.${stFilter}`) }) : t("noneMatch")}</div>
+          <p className="mt-1.5 text-[13px] text-dim">{stFilter !== "ALL" ? t("noneInStateHint") : t("noneMatchHint")}</p>
         </div>
       ) : (
         <div className="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr))]">
@@ -325,21 +330,21 @@ export function ApplicantsBoard({ posting, applications: initial }: { posting: J
                           a.level === "PRO" ? "border-transparent bg-accent-fill text-accent-fill-ink" : "border-hair bg-surface-2 text-dim"
                         }`}
                       >
-                        {a.level === "PRO" ? "프로" : "아마추어"}
+                        {L(a.level === "PRO" ? "프로" : "아마추어")}
                       </span>
                       {isNew(a.appliedAt) && (
                         <span className="inline-flex items-center gap-[5px] rounded-badge bg-accent-soft px-[7px] py-0.5 text-[13px] font-bold text-accent">
-                          <span className="block h-1.5 w-1.5 rounded-full bg-accent-fill" />새 지원
+                          <span className="block h-1.5 w-1.5 rounded-full bg-accent-fill" />{t("new")}
                         </span>
                       )}
                     </div>
                     <div className="mt-0.5 text-[13px] text-dim">
-                      {a.gameTitle} · {a.position} · {a.currentTier} · {a.region}
+                      {L(a.gameTitle)} · {L(a.position)} · {L(a.currentTier)} · {L(a.region)}
                     </div>
                   </div>
                   <div className="grid flex-none justify-items-end gap-1.5 self-start">
-                    <span className={`rounded-badge px-2 py-0.5 text-[13px] font-extrabold ${st.cls}`}>{st.label}</span>
-                    <span className="tabular text-[13px] text-dim">{a.appliedAt.replaceAll("-", ".")} 지원</span>
+                    <span className={`rounded-badge px-2 py-0.5 text-[13px] font-extrabold ${st.cls}`}>{t(`status.${cur}`)}</span>
+                    <span className="tabular text-[13px] text-dim">{t("appliedOn", { date: a.appliedAt.replaceAll("-", ".") })}</span>
                   </div>
                 </div>
 
@@ -369,12 +374,12 @@ export function ApplicantsBoard({ posting, applications: initial }: { posting: J
                           onClick={() => setOpen((o) => ({ ...o, [a.applicationId]: !expanded }))}
                           className="mt-1.5 text-[13px] font-bold text-accent"
                         >
-                          {expanded ? "접기" : "더 보기"}
+                          {expanded ? t("less") : t("more")}
                         </button>
                       )}
                     </>
                   ) : (
-                    <p className="text-[13px] text-dim">남긴 메시지가 없습니다.</p>
+                    <p className="text-[13px] text-dim">{t("noMessage")}</p>
                   )}
                 </div>
 
@@ -386,8 +391,8 @@ export function ApplicantsBoard({ posting, applications: initial }: { posting: J
                       onClick={() => setAnswersOpen((o) => ({ ...o, [a.applicationId]: !o[a.applicationId] }))}
                       className="flex w-full items-center gap-2 text-left text-[15px] font-bold text-ink"
                     >
-                      지원서 답 {a.answers.length}개
-                      <span className="ml-auto text-[13px] font-bold text-accent">{answersOpen[a.applicationId] ? "접기" : "보기"}</span>
+                      {t("answers", { n: a.answers.length })}
+                      <span className="ml-auto text-[13px] font-bold text-accent">{answersOpen[a.applicationId] ? t("less") : t("show")}</span>
                     </button>
                     {answersOpen[a.applicationId] && (
                       <div className="mt-3 border-t border-hair pt-3">
@@ -397,7 +402,7 @@ export function ApplicantsBoard({ posting, applications: initial }: { posting: J
                   </div>
                 )}
                 {a.answersPurgedAt && !a.answers && (
-                  <p className="mt-2.5 text-[13px] text-dim">보관 기간(공고 마감 후 90일)이 지나 지원서 답을 지웠어요.</p>
+                  <p className="mt-2.5 text-[13px] text-dim">{t("purged")}</p>
                 )}
 
                 <div className="mt-3.5 flex flex-wrap items-center gap-2">
@@ -405,7 +410,7 @@ export function ApplicantsBoard({ posting, applications: initial }: { posting: J
                     href={`/players/${a.playerId}`}
                     className="inline-flex h-10 items-center rounded-control bg-accent-fill px-3.5 text-[15px] font-bold text-accent-fill-ink transition-[filter] duration-200 ease-lfall hover:brightness-95"
                   >
-                    프로필 보기
+                    {t("viewProfile")}
                   </Link>
                   {a.discord ? (
                     <button
@@ -415,11 +420,11 @@ export function ApplicantsBoard({ posting, applications: initial }: { posting: J
                       className="inline-flex h-10 items-center gap-2 rounded-control border border-hair px-3 text-[15px] font-semibold text-ink transition-[border-color,background-color] duration-200 ease-lfall hover:border-accent-fill hover:bg-surface-2"
                     >
                       <DiscordMark />
-                      {copied === `${a.applicationId}:discord` ? "복사했어요" : a.discord}
+                      {copied === `${a.applicationId}:discord` ? t("copied") : a.discord}
                     </button>
                   ) : (
                     <span className="inline-flex h-10 items-center rounded-control border border-dashed border-hair px-3 text-[13px] text-dim">
-                      디스코드 미연결
+                      {t("noDiscord")}
                     </span>
                   )}
                   <button
@@ -432,14 +437,14 @@ export function ApplicantsBoard({ posting, applications: initial }: { posting: J
                       <rect x="3" y="5" width="18" height="14" rx="2" />
                       <path d="m3 7 9 6 9-6" />
                     </svg>
-                    <span className="truncate">{copied === `${a.applicationId}:email` ? "복사했어요" : a.email}</span>
+                    <span className="truncate">{copied === `${a.applicationId}:email` ? t("copied") : a.email}</span>
                   </button>
                 </div>
 
                 <div className="mt-3.5 grid gap-2.5 border-t border-hair pt-3.5">
                   <div className="flex flex-wrap items-center gap-2">
-                    <div role="radiogroup" aria-label="처리 상태" className="grid grid-cols-[repeat(3,minmax(0,1fr))] gap-1 max-sm:flex-1 sm:grid-cols-[repeat(3,minmax(72px,1fr))] rounded-control bg-surface-2 p-1">
-                      {DECISIONS.map(([v, label, tone]) => {
+                    <div role="radiogroup" aria-label={t("stateLabel")} className="grid grid-cols-[repeat(3,minmax(0,1fr))] gap-1 max-sm:flex-1 sm:grid-cols-[repeat(3,minmax(72px,1fr))] rounded-control bg-surface-2 p-1">
+                      {DECISIONS.map(([v, tone]) => {
                         const on = cur === v;
                         return (
                           <button
@@ -453,7 +458,7 @@ export function ApplicantsBoard({ posting, applications: initial }: { posting: J
                               on ? `bg-bg shadow-card dark:shadow-card-dark ${tone}` : "text-dim hover:text-ink"
                             }`}
                           >
-                            {label}
+                            {t(`status.${v}`)}
                           </button>
                         );
                       })}
@@ -467,7 +472,7 @@ export function ApplicantsBoard({ posting, applications: initial }: { posting: J
                       }}
                       className="ml-auto inline-flex h-10 items-center rounded-control border border-hair px-3 text-[15px] font-semibold text-ink transition-[border-color,background-color] duration-200 ease-lfall hover:border-accent-fill hover:bg-surface-2"
                     >
-                      {mOpen ? "메모 닫기" : a.memo ? "메모 수정" : "메모"}
+                      {mOpen ? t("memoClose") : a.memo ? t("memoEdit") : t("memo")}
                     </button>
                   </div>
 
@@ -475,17 +480,17 @@ export function ApplicantsBoard({ posting, applications: initial }: { posting: J
                     <div className="tabular flex flex-wrap items-center gap-1.5 text-[13px] text-dim">
                       <span className="inline-flex items-center gap-[5px] rounded-badge border border-hair px-2 py-0.5 font-bold text-ink">
                         <span className={`block h-1.5 w-1.5 rounded-full ${last.kind === "PASS" ? "bg-accent-fill" : "bg-[var(--text-dim)]"}`} />
-                        {last.kind === "PASS" ? "합격 알림" : "마감 알림"} 보냄 · {last.at}
+                        {t("sentNotice", { kind: last.kind, at: last.at })}
                       </span>
                       {last.kind !== cur && (
-                        <span className="font-semibold text-danger">선수는 {last.kind === "PASS" ? "합격" : "지원 마감"} 알림을 받은 상태예요</span>
+                        <span className="font-semibold text-danger">{t("playerGot", { kind: last.kind })}</span>
                       )}
                     </div>
                   )}
 
                   {a.memo && !mOpen && (
                     <div className="flex gap-2 rounded-control bg-surface-2 px-3 py-2.5">
-                      <span className="flex-none text-[13px] font-extrabold text-dim">메모</span>
+                      <span className="flex-none text-[13px] font-extrabold text-dim">{t("memo")}</span>
                       <span className="min-w-0 whitespace-pre-wrap break-words text-[13px] leading-[1.6] text-ink">{a.memo}</span>
                     </div>
                   )}
@@ -496,7 +501,7 @@ export function ApplicantsBoard({ posting, applications: initial }: { posting: J
                         value={memoDraft}
                         onChange={(e) => setMemoDraft(e.target.value.slice(0, 300))}
                         rows={3}
-                        placeholder="구단 안에서만 보여요. 예) 트라이아웃 10/12 오후, 콜 능력 좋음"
+                        placeholder={t("memoPh")}
                         className="block w-full resize-y rounded-control border border-hair bg-bg px-3 py-2.5 text-[15px] leading-[1.6] text-ink outline-none transition-[border-color,box-shadow] duration-200 ease-lfall placeholder:text-dim focus:border-accent-fill focus:shadow-[0_0_0_3px_var(--accent-soft)]"
                       />
                       <div className="flex items-center gap-2">
@@ -506,14 +511,14 @@ export function ApplicantsBoard({ posting, applications: initial }: { posting: J
                           onClick={() => setMemoOpen(null)}
                           className="ml-auto inline-flex h-9 items-center rounded-control border border-hair px-3 text-[13px] font-bold text-ink hover:border-accent-fill"
                         >
-                          취소
+                          {t("cancel")}
                         </button>
                         <button
                           type="button"
                           onClick={() => void saveMemo(a)}
                           className="inline-flex h-9 items-center rounded-control bg-accent-fill px-3.5 text-[13px] font-extrabold text-accent-fill-ink transition-[filter] duration-200 ease-lfall hover:brightness-95"
                         >
-                          메모 저장
+                          {t("memoSave")}
                         </button>
                       </div>
                     </div>
@@ -526,23 +531,23 @@ export function ApplicantsBoard({ posting, applications: initial }: { posting: J
       )}
 
       {confirm && (
-        <Dialog onClose={() => setConfirm(null)} maxWidth={460} label="지원 결과 알림">
+        <Dialog onClose={() => setConfirm(null)} maxWidth={460} label={t("dialogLabel")}>
           <h2 className="text-[17px] font-extrabold tracking-[-0.02em] text-ink">
-            {confirm.flip ? `${confirm.a.nickname} 님 결과를 바꿀까요?` : `${confirm.a.nickname} 님을 ${confirm.to === "PASS" ? "합격" : "불합격"} 처리할까요?`}
+            {confirm.flip ? t("confirmFlip", { name: confirm.a.nickname }) : t("confirmTo", { name: confirm.a.nickname, to: confirm.to })}
           </h2>
           <p className="mt-2.5 text-[15px] leading-[1.65] text-dim [text-wrap:pretty]">
             {confirm.flip
-              ? `선수는 이미 ${confirm.to === "PASS" ? "지원 마감" : "합격"} 알림을 받았어요. 결과가 바뀌었다는 알림이 한 번 더 가요.`
+              ? t("flipBody", { to: confirm.to })
               : confirm.to === "PASS"
-                ? "합격으로 바꾸면 선수에게 바로 알림이 가요. 이후 일정은 디스코드 · 이메일로 직접 안내해 주세요."
-                : "불합격으로 바꿔도 지원 내용과 메모는 그대로 남아요. 알림은 결과마다 한 번만 가요."}
+                ? t("passBody")
+                : t("failBody")}
           </p>
           <div className="mt-3.5 flex gap-2.5 rounded-control bg-surface-2 px-3 py-2.5 text-[13px] leading-[1.6] text-ink">
-            <span className="flex-none font-extrabold">선수에게</span>
+            <span className="flex-none font-extrabold">{t("toPlayer")}</span>
             <span>
               {confirm.to === "PASS"
-                ? `사이트 알림 · 디스코드 DM — "${posting.title}" 지원 결과: 합격`
-                : `사이트 알림 — "${posting.title}" 지원이 마감됐어요 (불합격이라는 표현은 쓰지 않아요)`}
+                ? t("passNotice", { title: posting.title })
+                : t("failNotice", { title: posting.title })}
             </span>
           </div>
           <div className="mt-5 flex flex-wrap gap-2.5">
@@ -554,14 +559,14 @@ export function ApplicantsBoard({ posting, applications: initial }: { posting: J
                 confirm.to === "FAIL" ? "bg-danger text-white" : "bg-accent-fill text-accent-fill-ink"
               }`}
             >
-              {busy ? "보내는 중…" : confirm.flip ? "결과 바꾸고 알리기" : confirm.to === "PASS" ? "합격 알리기" : "불합격 처리"}
+              {busy ? t("sending") : confirm.flip ? t("flipSend") : confirm.to === "PASS" ? t("passSend") : t("failSend")}
             </button>
             <button
               type="button"
               onClick={() => setConfirm(null)}
               className="inline-flex h-11 items-center rounded-control border border-hair px-[18px] text-[15px] font-bold text-ink transition-[border-color,background-color] duration-200 ease-lfall hover:border-accent-fill hover:bg-surface-2"
             >
-              취소
+              {t("cancel")}
             </button>
           </div>
         </Dialog>

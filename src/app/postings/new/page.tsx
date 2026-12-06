@@ -1,4 +1,6 @@
 import { redirect } from "next/navigation";
+import { getLocale, getTranslations } from "next-intl/server";
+import { localePath, type Locale } from "@/i18n/config";
 import { FormTitleBand, GLASS_BG } from "@/components/FormTitleBand";
 import { PostingForm } from "@/components/postings/PostingForm";
 import { PostingCopyForm } from "@/components/postings/PostingEditor";
@@ -8,17 +10,21 @@ import { mockOrg } from "@/lib/mock-org";
 import { mockPostingDetail } from "@/lib/mock-posting-detail";
 import { JobPosting, JobPostingDetail } from "@/lib/types";
 
-export const metadata = { title: "공고 등록 · LFTALL" };
+export async function generateMetadata() {
+  const t = await getTranslations("postingForm.newPage");
+  return { title: t("metaTitle") };
+}
 
 // ORG 권한 전용 화면입니다. 로그인 쿠키가 없으면 middleware.ts 가 먼저 /login 으로 보냅니다.
 // 서버 모드: 쿠키가 만료됐으면 로그인으로, 구단 계정이 아니면 구단 계정 만들기로 보냅니다.
 async function myOrg(): Promise<OrgSummary> {
   if (USE_MOCK) return mockOrg;
+  const locale = (await getLocale()) as Locale;
   const who = await auth.me().catch((e: unknown) => {
-    if (e instanceof ApiError && e.status === 401) redirect("/login?next=/postings/new");
+    if (e instanceof ApiError && e.status === 401) redirect(localePath(`/login?next=${encodeURIComponent(localePath("/postings/new", locale))}`, locale));
     throw e;
   });
-  if (who.role !== "ORG") redirect("/me/org/new");
+  if (who.role !== "ORG") redirect(localePath("/me/org/new", locale));
   return orgs.me("");
 }
 
@@ -40,20 +46,21 @@ export default async function NewPostingPage({
   const from = (await searchParams).from;
   const org = await myOrg();
   const orgName = org.name;
+  const t = await getTranslations("postingForm.newPage");
   const source = await copySource(Array.isArray(from) ? from[0] : from, org.orgId);
   return (
     <>
       <FormTitleBand>
         <div className="flex flex-wrap items-end gap-4">
           <div>
-            <h1 className="text-[26px] font-extrabold tracking-tighter text-ink sm:text-[32px]">공고 등록</h1>
-            <p className="mt-1.5 text-[15px] text-dim">게임과 포지션을 명시하면 선수 검색에 정확히 걸립니다.</p>
+            <h1 className="text-[26px] font-extrabold tracking-tighter text-ink sm:text-[32px]">{t("title")}</h1>
+            <p className="mt-1.5 text-[15px] text-dim">{t("lead")}</p>
           </div>
           <span
             className="ml-auto inline-flex items-center gap-1.5 rounded-control border border-hair px-3 py-2 text-[13px] text-dim"
             style={GLASS_BG}
           >
-            작성자 · <strong className="text-ink">{orgName}</strong>
+            {t("author")} · <strong className="text-ink">{orgName}</strong>
           </span>
         </div>
       </FormTitleBand>
