@@ -42,14 +42,19 @@ export interface ClanDraft {
 export const isClanTag = (t: string) => /^[A-Za-z0-9]{2,5}$/.test(t.trim());
 
 /** 서버 생성 시각 → "1년 2개월" · "3개월" · "5일" */
-export function discordAge(createdAt: string, now = new Date()): string {
+export function discordAge(createdAt: string, now = new Date(), locale: "ko" | "en" = "ko"): string {
   const c = new Date(createdAt);
   const days = Math.max(0, Math.floor((+now - +c) / 86400000));
   let months = (now.getFullYear() - c.getFullYear()) * 12 + now.getMonth() - c.getMonth();
   if (now.getDate() < c.getDate()) months -= 1;
-  if (months < 1) return `${days}일`;
   const y = Math.floor(months / 12);
   const m = months % 12;
+  if (locale === "en") {
+    const u = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
+    if (months < 1) return u(days, "day");
+    return y ? (m ? `${u(y, "yr")} ${u(m, "mo")}` : u(y, "yr")) : u(m, "mo");
+  }
+  if (months < 1) return `${days}일`;
   return y ? (m ? `${y}년 ${m}개월` : `${y}년`) : `${m}개월`;
 }
 /** 서버 시각(UTC ISO) → "방금" · "12분 전" · "3시간 전" · "어제" · "4일 전" · "10.02". ISO 가 아니면(목업) 그대로 */

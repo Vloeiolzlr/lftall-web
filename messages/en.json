@@ -1986,5 +1986,149 @@
     "picked": "Selected time",
     "time": "Time",
     "removePhoto": "Remove photo"
+  },
+  "clanForm": {
+    "page": {
+      "metaTitle": "Register a team · LFTALL",
+      "title": "Register a team",
+      "desc": "Register your team or clan to post openings and gather players."
+    },
+    "steps": {
+      "type": "Type",
+      "info": "Basics",
+      "discord": "Discord check",
+      "submit": "Submit"
+    },
+    "inviteError": {
+      "DISCORD_CANCELED": "You canceled the bot invite on Discord. Please invite it again.",
+      "DISCORD_STATE": "The invite expired (10 min). Please invite it again.",
+      "DISCORD_FAILED": "Couldn't connect to Discord. Please try again shortly.",
+      "other": "The bot invite didn't finish. Please invite it again."
+    },
+    "err": {
+      "checkFailed": "Couldn't check the Discord server. Please try again shortly.",
+      "submitFailed": "Couldn't send your request. Please try again shortly.",
+      "name": "Enter a clan name of at least 2 characters.",
+      "tag": "The tag must be 2–5 letters or digits.",
+      "teams": "Pick at least one game team."
+    },
+    "check": {
+      "botIn": "The bot joined the server",
+      "botInNote": "Only the minimum permissions were granted",
+      "admin": "Clan leader owns or manages the server",
+      "adminOk": "Manage Server permission confirmed",
+      "adminNo": "The inviting account doesn't have Manage Server permission",
+      "members": "{n}+ clan members",
+      "membersNote": "{n} server members (bots excluded)",
+      "activity": "Server activity",
+      "activityNew": "Created {age} ago — our team will also review its activity",
+      "activityOld": "Created {age} ago",
+      "recent": " · messages in the last 7 days"
+    },
+    "fail": {
+      "admin": "The account that invites the bot must own the server or be an admin with Manage Server permission. Please invite again with the clan leader's account.",
+      "members": "The server needs at least {min} clan members. It has {n} now — invite members to the server, then check again with \"Use another server\"."
+    },
+    "nav": {
+      "passed": "Check passed — submitting sends it for team review",
+      "notPassed": "All checks must pass before you can submit",
+      "invite": "We check automatically once you invite the bot",
+      "info": "You can change the name and tag after approval (once a month)"
+    },
+    "typeTitle": "What kind of team?",
+    "typeDesc": "The verification method and screen names depend on the type. You can change it later by contacting us.",
+    "type": {
+      "ORG": {
+        "name": "Pro team",
+        "tag": "Pro",
+        "desc": "A team that plays in pro leagues and tournaments. Post roster and coaching staff openings.",
+        "p1": "Verified with a business registration or league documents",
+        "p2": "Verified team badge",
+        "p3": "Player and staff postings"
+      },
+      "CLAN": {
+        "name": "Clan",
+        "tag": "Amateur",
+        "desc": "An amateur team that plays together and enters tournaments and scrims. Gather members and compete in clan wars.",
+        "p1": "Discord server check + team review",
+        "p2": "Member list and join requests",
+        "p3": "Clan wars and per-game rankings"
+      }
+    },
+    "orgNext": "Pro teams continue to the <link>team registration screen</link>, which verifies business or league documents.",
+    "infoTitle": "Clan basics",
+    "name": "Clan name",
+    "namePh": "e.g. Busan Barrier",
+    "tag": "Tag",
+    "tagHint": "2–5 letters or digits, shown as [{tag}] in clan war brackets and rankings.",
+    "teams": "Game teams",
+    "teamsHint": "At least one · pick all if your clan plays several games",
+    "teamOf": "{game} team",
+    "teamLead": "Leader · you (clan leader) — you can change this later",
+    "server": "Server",
+    "teamsNote": "Rating, league and member list are separate for each team. Clans on the same server face each other, and ASIA groups each game's Asian servers. You can add teams any time in clan management.",
+    "intro": "One-line intro",
+    "introPh": "e.g. Scrims every Tue & Thu, Diamond+ welcome",
+    "logoHint": "Square, 512px or larger · PNG, JPG or WEBP up to 5MB. Without one, your first game team's logo is shown.",
+    "discordTitle": "Discord server check",
+    "discordDesc": "Invite the LFTALL bot to the Discord server your clan actually uses, and we'll check the owner and member count automatically. Then our team reviews it once more and approves.",
+    "perm": {
+      "read": "Check server name, member count and owner",
+      "send": "Post clan war schedules and application alerts to a channel you choose",
+      "no": "No permission to read messages or manage members"
+    },
+    "inviteBot": "Invite the bot on Discord",
+    "inviteNote": "Pick a server on Discord and approve, and you'll come back here. What you've entered stays.",
+    "checking": "Checking the server…",
+    "serverMeta": "{n} members · created {age} ago · server ID {id}",
+    "otherServer": "Use another server",
+    "cantSubmit": "You can't submit yet",
+    "done": {
+      "badge": "Request sent",
+      "title": "[{tag}] {name} clan created",
+      "desc": "We'll let you know by email and Discord DM once it's approved. It usually takes 1–2 days.",
+      "s1": "Discord server checked",
+      "s1Note": "{name} · {n} members",
+      "s2": "Waiting for review",
+      "s2Note": "Usually 1–2 days · we check the name, intro and server activity",
+      "s3": "Verified clan",
+      "s3Note": "Clan wars and rankings open up",
+      "before": "Before approval you can",
+      "before1": "· View your clan page — only the leader can see it until approval",
+      "before2": "· Clan management, recruit posts and clan wars open after approval",
+      "viewClan": "View clan page",
+      "browse": "Browse clans"
+    },
+    "prev": "Back",
+    "sending": "Sending…",
+    "submit": "Request review",
+    "toOrg": "Go to team registration",
+    "next": "Next",
+    "preview": {
+      "title": "Preview",
+      "desc": "How it looks in clan search and postings",
+      "pending": "Pending review",
+      "unverified": "Unverified",
+      "games": "{n, plural, one {# game} other {# games}}",
+      "introPh": "Your one-line intro shows here.",
+      "members": "Members",
+      "memberCount": "{n}",
+      "byDiscord": "From the Discord server",
+      "pickTeam": "Pick a game team",
+      "noGames": "Rating — · 0 games",
+      "ratingNote": "After approval, each team's rating starts at {n} from its first clan war."
+    }
+  },
+  "clanLogo": {
+    "label": "Clan logo",
+    "optional": "(optional)",
+    "hint": "Square, 512px or larger · PNG, JPG or WEBP up to 5MB. Without one, the game logo is shown.",
+    "errType": "Logos must be PNG, JPG or WEBP images.",
+    "errSize": "Logos must be 5MB or smaller.",
+    "errUpload": "Couldn't upload the logo. Please try again shortly.",
+    "uploading": "Uploading…",
+    "change": "Change",
+    "pick": "Choose image",
+    "remove": "Remove"
   }
 }

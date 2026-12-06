@@ -4,6 +4,7 @@
 // 고르면 바로 CLAN_LOGO 로 올리고 주소만 들고 있어요. 클랜 등록은 봇 초대로 디스코드에 다녀오면 화면이 새로 열려서
 // File 은 사라지지만 주소는 임시 저장에 남길 수 있어요. 로고가 없으면 게임 로고(없으면 태그)를 보여 줍니다.
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { ApiError, uploadFile } from "@/lib/api";
 import { gameLogoOf } from "@/components/EntityAvatar";
 
@@ -40,7 +41,7 @@ export function ClanLogoPicker({
   tag,
   token = null,
   disabled = false,
-  hint = "정사각형 512px 이상 · PNG · JPG · WEBP 5MB 이하. 없으면 게임 로고가 보여요.",
+  hint,
 }: {
   /** 올린 로고 주소 (없으면 null) */
   value: string | null;
@@ -53,19 +54,20 @@ export function ClanLogoPicker({
   disabled?: boolean;
   hint?: string;
 }) {
+  const t = useTranslations("clanLogo");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const pick = async (file?: File | null) => {
     if (!file) return;
-    if (!TYPES.includes(file.type)) return setError("로고는 PNG · JPG · WEBP 이미지만 올릴 수 있어요.");
-    if (file.size > MAX) return setError("로고는 5MB 이하만 올릴 수 있어요.");
+    if (!TYPES.includes(file.type)) return setError(t("errType"));
+    if (file.size > MAX) return setError(t("errSize"));
     setError(null);
     setBusy(true);
     try {
       onChange(await uploadFile(token, file, "CLAN_LOGO"));
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : "로고를 올리지 못했어요. 잠시 후 다시 시도해 주세요.");
+      setError(e instanceof ApiError ? e.message : t("errUpload"));
     } finally {
       setBusy(false);
     }
@@ -76,9 +78,9 @@ export function ClanLogoPicker({
       <ClanLogoTile url={value} game={game} tag={tag} className="h-16 w-16 rounded-card" />
       <div className="min-w-0 flex-1">
         <span className="block text-[15px] font-semibold text-ink">
-          클랜 로고 <span className="font-medium text-dim">(선택)</span>
+          {t("label")} <span className="font-medium text-dim">{t("optional")}</span>
         </span>
-        <span className="mt-0.5 block text-[13px] leading-snug text-dim">{hint}</span>
+        <span className="mt-0.5 block text-[13px] leading-snug text-dim">{hint ?? t("hint")}</span>
         {error && <span className="mt-1 block text-[13px] font-semibold text-danger">{error}</span>}
       </div>
       {!disabled && (
@@ -86,7 +88,7 @@ export function ClanLogoPicker({
           <label
             className={`relative inline-flex h-10 items-center rounded-control border border-hair bg-bg px-3.5 text-[15px] font-semibold text-ink transition-[border-color] duration-200 ease-lfall hover:border-accent-fill ${busy ? "pointer-events-none opacity-60" : "cursor-pointer"}`}
           >
-            {busy ? "올리는 중…" : value ? "바꾸기" : "이미지 선택"}
+            {busy ? t("uploading") : value ? t("change") : t("pick")}
             <input
               type="file"
               accept="image/png,image/jpeg,image/webp"
@@ -107,7 +109,7 @@ export function ClanLogoPicker({
               }}
               className="text-[13px] font-semibold text-dim hover:text-danger"
             >
-              지우기
+              {t("remove")}
             </button>
           )}
         </div>

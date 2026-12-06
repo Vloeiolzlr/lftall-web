@@ -116,6 +116,8 @@ const EN: Record<string, string> = {
   업데이트: "Update",
   "정책 변경": "Policy",
   이벤트: "Event",
+  // 클랜 ASIA 서버 묶음
+  "JP · OCE · 동남아": "JP · OCE · SEA",
   // 신고 사유
   "연락처 외부 유도": "Moving contact off-site",
   "허위 정보": "False information",
