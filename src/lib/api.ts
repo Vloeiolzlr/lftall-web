@@ -1837,6 +1837,7 @@ export const tournaments = {
     if (f.badge) qs.set("badge", f.badge);
     if (f.game) qs.set("game", f.game);
     if (f.excludeClosed) qs.set("excludeClosed", "true");
+    if (f.sort && f.sort !== "default") qs.set("sort", f.sort);
     qs.set("page", String(page));
     qs.set("size", String(size));
     return request<Page<TournamentCard>>(`/api/tournaments?${qs}`);

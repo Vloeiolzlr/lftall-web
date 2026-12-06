@@ -1,6 +1,7 @@
 import { TournamentList } from "@/components/tournaments/TournamentList";
 import { tournaments } from "@/lib/api";
 import { pageMeta } from "@/lib/seo";
+import { sortFromParam } from "@/lib/list-sort";
 import { TournamentBadge, TournamentCard, TournamentFilter, TournamentGame, TOURNAMENT_GAMES } from "@/lib/tournaments";
 
 export const metadata = pageMeta({
@@ -15,7 +16,7 @@ const TOURNAMENT_PAGE_SIZE = 20;
 type Raw = Record<string, string | string[] | undefined>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
-/** 필터의 단일 소스는 주소 (?badge=HOST&game=VAL&open=1) — 같은 값이 GET /api/tournaments 로 넘어가요 */
+/** 필터의 단일 소스는 주소 (?badge=HOST&game=VAL&open=1&sort=popular) — 같은 값이 GET /api/tournaments 로 넘어가요 */
 function filterOf(sp: Raw): TournamentFilter {
   const badge = one(sp.badge);
   const game = one(sp.game);
@@ -23,6 +24,7 @@ function filterOf(sp: Raw): TournamentFilter {
     badge: badge === "HOST" || badge === "REPORT" ? (badge as TournamentBadge) : undefined,
     game: TOURNAMENT_GAMES.includes(game as TournamentGame) ? (game as TournamentGame) : undefined,
     excludeClosed: one(sp.open) === "1",
+    sort: sortFromParam(sp.sort),
   };
 }
 
