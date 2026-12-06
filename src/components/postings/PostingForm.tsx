@@ -122,6 +122,7 @@ export function PostingForm({
   const backHref = managed ? "/admin/managed" : "/me/org";
   // 관리자가 대신 올리는 공고(/admin)는 한국어만이라, 그 모드에서만 보이는 문구는 한국어 그대로 둡니다 (L-3b, #141)
   const t = useTranslations("postingForm");
+  const tq = useTranslations("questionsEditor");
   const L = useLabel();
   // 게임 목록 = 구단 종목만 (#105). 수정 중인 공고 게임이 구단 종목에서 빠졌어도 그 게임은 남겨 둬요
   const ownGames = GAMES.filter((g) => orgGames?.includes(g));
@@ -284,7 +285,7 @@ export function PostingForm({
       if (!extra.permissionNote.trim()) e.note = "허락받은 곳 · 날짜를 적어 주세요";
     } else if (!discord.trim() && !email.trim()) e.contact = t("err.contact");
     setErrors(e);
-    const qe = questionErrors(questions);
+    const qe = questionErrors(questions, (k) => tq(`err.${k}`));
     setQErrors(qe);
     // 위에서부터 title → game → position → region → 지원서 질문 → contact 순서
     const keys = Object.keys(e).filter((k) => !["contact", "apply", "source", "note"].includes(k));

@@ -1697,5 +1697,63 @@
       "title": "Edit job post",
       "posted": "Posted {date}"
     }
+  },
+  "questionsEditor": {
+    "types": {
+      "SHORT": {
+        "label": "Short answer",
+        "hint": "One line (300 chars)"
+      },
+      "LONG": {
+        "label": "Long answer",
+        "hint": "Multiple lines (3000 chars)"
+      },
+      "CHOICE": {
+        "label": "Single choice",
+        "hint": "Pick one option"
+      },
+      "MULTI": {
+        "label": "Multiple choice",
+        "hint": "Pick several options"
+      },
+      "DATE": {
+        "label": "Date",
+        "hint": "e.g. date of birth"
+      },
+      "FILE": {
+        "label": "Image file",
+        "hint": "e.g. rank screenshots (1–5)"
+      }
+    },
+    "err": {
+      "title": "Enter a question",
+      "phone": "You can't ask for phone numbers. Use Discord or email for contact.",
+      "options": "Add at least one option"
+    },
+    "confirmTemplate": "Replace your current questions with the default template?",
+    "title": "Application questions",
+    "replaceTemplate": "Replace with default template",
+    "useTemplate": "Use default template",
+    "intro": "Ask here instead of a Google Form. The player's profile (position · tier · video links · Discord) is attached automatically. Phone numbers can't be collected. With no questions, you only get the application message.",
+    "questionPh": "Question (e.g. Full name)",
+    "questionAria": "Question {n} title",
+    "helpPh": "Description (optional), e.g. current and season-high rank screenshots",
+    "optionPh": "Option {n}",
+    "optionRemove": "Remove option",
+    "optionAdd": "+ Add option",
+    "allowOther": "\"Other\" field (free text)",
+    "max": "Up to",
+    "files": "{n, plural, one {# image} other {# images}}",
+    "fileHint": "PNG · JPG · WEBP, 10MB each · only your team can see them",
+    "required": "Required",
+    "up": "Move up",
+    "down": "Move down",
+    "remove": "Delete",
+    "add": "+ Add question",
+    "openPhoto": "Open {title} photo {n}",
+    "answerPreview": "Player answers with",
+    "answerSHORT": "One line of text (up to 300 chars)",
+    "answerLONG": "Multiple lines of text (up to 3000 chars)",
+    "answerDATE": "A date picker · e.g. 2004.05.17"
   }
 }

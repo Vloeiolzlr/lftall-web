@@ -1697,5 +1697,63 @@
       "title": "공고 수정",
       "posted": "{date} 등록"
     }
+  },
+  "questionsEditor": {
+    "types": {
+      "SHORT": {
+        "label": "짧은 답",
+        "hint": "한 줄 (300자)"
+      },
+      "LONG": {
+        "label": "긴 글",
+        "hint": "여러 줄 (3000자)"
+      },
+      "CHOICE": {
+        "label": "하나 고르기",
+        "hint": "선택지 중 하나"
+      },
+      "MULTI": {
+        "label": "여러 개 고르기",
+        "hint": "선택지 여러 개"
+      },
+      "DATE": {
+        "label": "날짜",
+        "hint": "예: 생년월일"
+      },
+      "FILE": {
+        "label": "이미지 파일",
+        "hint": "예: 티어 캡처 (1~5장)"
+      }
+    },
+    "err": {
+      "title": "질문 제목을 입력하세요",
+      "phone": "휴대폰 번호는 지원서로 받을 수 없어요. 연락은 디스코드나 이메일로 해 주세요",
+      "options": "선택지를 1개 이상 적어 주세요"
+    },
+    "confirmTemplate": "지금 질문을 지우고 기본 템플릿으로 바꿀까요?",
+    "title": "지원서 질문",
+    "replaceTemplate": "기본 템플릿으로 바꾸기",
+    "useTemplate": "기본 템플릿 넣기",
+    "intro": "구글 폼 대신 여기서 물어보세요. 선수 프로필(포지션 · 티어 · 영상 링크 · 디스코드)은 지원서에 자동으로 같이 가요. 휴대폰 번호는 받을 수 없어요. 질문이 없으면 지원 메시지만 받아요.",
+    "questionPh": "질문 (예: 본명)",
+    "questionAria": "{n}번 질문 제목",
+    "helpPh": "설명 (선택) — 예: 현재 · 시즌 최고 티어 캡처",
+    "optionPh": "선택지 {n}",
+    "optionRemove": "선택지 삭제",
+    "optionAdd": "+ 선택지 추가",
+    "allowOther": "\"기타\" 칸 (직접 쓰기)",
+    "max": "최대",
+    "files": "{n}장",
+    "fileHint": "PNG · JPG · WEBP, 한 장에 10MB · 그 구단만 볼 수 있어요",
+    "required": "필수",
+    "up": "위로",
+    "down": "아래로",
+    "remove": "삭제",
+    "add": "+ 질문 추가",
+    "openPhoto": "{title} {n}번째 사진 열기",
+    "answerPreview": "선수 답 칸",
+    "answerSHORT": "한 줄 글 (300자까지)",
+    "answerLONG": "여러 줄 글 (3000자까지)",
+    "answerDATE": "날짜 고르기 · 예: 2004.05.17"
   }
 }
