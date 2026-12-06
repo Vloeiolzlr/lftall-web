@@ -2697,6 +2697,76 @@
       "REPORT": "Final when both sides report the same result",
       "CONFIRM": "Ratings change as soon as it's final",
       "DISPUTE": "You can respond only once"
+    },
+    "lu": {
+      "title": "Set lineup",
+      "note": "{need} You can change it until 1 hour before the match.",
+      "player": "Players",
+      "sub": "Sub",
+      "subCount": "Subs {n}/2",
+      "save": "Save lineup",
+      "cancel": "Cancel",
+      "ok5": "5 starters set",
+      "okSubs": "5 starters · {n} subs",
+      "saved": "Lineup saved · players were notified on Discord",
+      "placing": "No average-tier limit during placement · your league is set by the average tier of your lineups over {n} placement matches.",
+      "rule": "You can't save a lineup whose average tier is two or more steps above {league}.",
+      "tooHigh": "Starter average {tier} — two or more steps above {league} League, so it can't be saved.",
+      "fine": "Starter average {tier} · fine for {league} League."
+    },
+    "rs": {
+      "title": "Report result",
+      "note": "{unit} score from {tag}'s side. The opponent reports separately; if both match, it's final right away.",
+      "shots": "Result screenshot",
+      "shotsHint": "Recommended · staff use it if the results don't match",
+      "pick": "Pick a score.",
+      "send": "Send result",
+      "disputed": "Results don't match · sent to staff for review",
+      "sent": "Result sent · final once the opponent reports the same"
+    },
+    "ex": {
+      "label": {
+        "propose": "Suggest a time",
+        "cancel": "Request cancellation",
+        "explain": "No-show response",
+        "noshow": "Report no-show"
+      },
+      "proposeOther": "Suggest another time",
+      "reschedule": "Reschedule",
+      "subPropose": "Now {when} · changes if they accept",
+      "subCancel": "{when} · canceled only if they agree",
+      "date": "Date",
+      "time": "Time",
+      "msg": "Message (optional)",
+      "msgPh": "e.g. One of our players is out Thursday. How about Friday?",
+      "reason": "Reason",
+      "cancelInfo": "If they agree, the match is removed and <b>won't count toward ratings or history</b>. If they decline or don't reply in 24 hours, the match goes ahead. You can't cancel within 2 hours of the match.",
+      "explainText": "Your response (required)",
+      "situation": "What happened",
+      "explainPh": "e.g. We were in the lobby at 21:00 but never got their room code. Discord chat attached.",
+      "noshowPh": "e.g. We opened a room at 21:00 and waited 30 minutes, but they never joined or replied on Discord.",
+      "shotsOpt": "Evidence screenshots · optional",
+      "shotsReq": "Evidence screenshots · at least 1",
+      "shotsHint": "Lobby or Discord chat",
+      "explainInfo": "You can respond <b>only once</b>. It pauses the forfeit, and staff decide from both sides' evidence.",
+      "noshowInfo": "They're notified right away. <b>If they don't respond within 24 hours, you win by forfeit</b> ({score} from our side); if they respond, staff decide from both sides' evidence.",
+      "counter": "{when} (counter)",
+      "defaultMsg": "How about this time?",
+      "proposed": "New time suggested · final once they accept",
+      "reschedReq": "Reschedule requested · sent via site notification and Discord DM",
+      "pickReason": "Pick a reason.",
+      "cancelReq": "Cancellation requested · canceled if they agree",
+      "needText": "Please write your response.",
+      "explainSent": "Response sent · staff will decide from both sides' evidence",
+      "needShot": "Upload at least 1 evidence screenshot.",
+      "noshowSent": "No-show report received · they've been asked to respond",
+      "sending": "Sending…",
+      "send": {
+        "propose": "Send suggestion",
+        "cancel": "Send request",
+        "explain": "Send response",
+        "noshow": "Report no-show"
+      }
     }
   }
 }

@@ -745,16 +745,16 @@ function TeamBoard({
 
       {/* ── 출전 명단 ── */}
       {modal === "lineup" && sel && (
-        <Dialog onClose={() => setModal(null)} maxWidth={560} label="출전 명단 정하기">
-          <h2 className="text-[17px] font-extrabold text-ink">출전 명단 정하기</h2>
-          <p className="mt-1.5 text-[13px] text-dim">{team.needNote} 경기 1시간 전까지 바꿀 수 있어요.</p>
+        <Dialog onClose={() => setModal(null)} maxWidth={560} label={t("lu.title")}>
+          <h2 className="text-[17px] font-extrabold text-ink">{t("lu.title")}</h2>
+          <p className="mt-1.5 text-[13px] text-dim">{t("lu.note", { need: L(team.needNote) })}</p>
           <div className="tabular mt-3.5 flex flex-wrap gap-2">
             {Object.entries(team.need).map(([p, n]) => (
               <span key={p} className={`inline-flex items-center rounded-control px-2.5 py-1.5 text-[13px] font-extrabold ${cnt(p) >= n ? "bg-accent-soft text-accent" : "bg-surface-2 text-ink"}`}>
-                {p === "_ANY" ? "선수" : p} {cnt(p)}/{n}
+                {p === "_ANY" ? t("lu.player") : L(p)} {cnt(p)}/{n}
               </span>
             ))}
-            <span className="inline-flex items-center rounded-control bg-accent-soft px-2.5 py-1.5 text-[13px] font-extrabold text-accent">교체 {Math.min(subCount, 2)}/2</span>
+            <span className="inline-flex items-center rounded-control bg-accent-soft px-2.5 py-1.5 text-[13px] font-extrabold text-accent">{t("lu.subCount", { n: Math.min(subCount, 2) })}</span>
           </div>
           <div className="mt-3 grid gap-1.5">
             {roster.map(([nick, pos, tier]) => {
@@ -783,9 +783,9 @@ function TeamBoard({
                   </span>
                   <span className="min-w-0 flex-1 text-[15px] font-bold text-ink">{nick}</span>
                   <span className="tabular text-[13px] text-dim">
-                    {pos} · {tier}
+                    {L(pos)} · {L(tier)}
                   </span>
-                  {isSub && <span className="rounded-badge bg-surface-2 px-1.5 text-[13px] font-bold text-ink">교체</span>}
+                  {isSub && <span className="rounded-badge bg-surface-2 px-1.5 text-[13px] font-bold text-ink">{t("lu.sub")}</span>}
                 </button>
               );
             })}
@@ -797,30 +797,30 @@ function TeamBoard({
               onClick={() =>
                 run(async () => {
                   await saveClanWarLineup(null, sel.id, picks);
-                  patch(sel.id, { lineup: picks.slice(0, 5) }, "출전 명단을 저장했어요 · 선수들에게 디스코드로 알렸어요");
+                  patch(sel.id, { lineup: picks.slice(0, 5) }, t("lu.saved"));
                 })
               }
               className={primary}
             >
-              명단 저장
+              {t("lu.save")}
             </button>
             <button type="button" onClick={() => setModal(null)} className={ghost}>
-              취소
+              {t("lu.cancel")}
             </button>
             <span className={`text-[13px] ${luOk ? "text-accent" : "text-dim"}`}>
-              {luOk ? (subCount ? `주전 5 · 교체 ${subCount}` : "주전 5명 완료") : Object.entries(team.need).map(([p, n]) => `${p === "_ANY" ? "선수" : p} ${cnt(p)}/${n}`).join(" · ")}
+              {luOk ? (subCount ? t("lu.okSubs", { n: subCount }) : t("lu.ok5")) : Object.entries(team.need).map(([p, n]) => `${p === "_ANY" ? t("lu.player") : L(p)} ${cnt(p)}/${n}`).join(" · ")}
             </span>
           </div>
           <div className={`tabular mt-3 flex items-center gap-2 rounded-control px-3 py-2.5 text-[13px] leading-[1.55] text-ink ${avgTooHigh ? "bg-danger-soft" : "bg-surface-2"}`}>
             <strong className={`flex-none font-extrabold ${avgTooHigh ? "text-danger" : "text-accent"}`}>{avgTooHigh ? "×" : "✓"}</strong>
             <span>
               {placing
-                ? `배치 중이라 평균 티어 제한이 없어요 · 배치 ${PLACEMENT_GAMES}경기 출전 명단의 평균 티어로 리그가 정해져요.`
+                ? t("lu.placing", { n: PLACEMENT_GAMES })
                 : avgIdx < 0
-                  ? `출전 명단 평균 티어가 ${myLeague}보다 두 단계 이상 높으면 저장할 수 없어요.`
+                  ? t("lu.rule", { league: L(myLeague) })
                   : avgTooHigh
-                    ? `주전 평균 ${team.tiers[avgIdx]} — ${myLeague} 리그보다 두 단계 이상 높아 저장할 수 없어요.`
-                    : `주전 평균 ${team.tiers[avgIdx]} · ${myLeague} 리그 기준 문제없어요.`}
+                    ? t("lu.tooHigh", { tier: L(team.tiers[avgIdx]), league: L(myLeague) })
+                    : t("lu.fine", { tier: L(team.tiers[avgIdx]), league: L(myLeague) })}
             </span>
           </div>
         </Dialog>
@@ -828,9 +828,9 @@ function TeamBoard({
 
       {/* ── 결과 입력 ── */}
       {modal === "result" && sel && (
-        <Dialog onClose={() => setModal(null)} maxWidth={500} label="결과 입력">
-          <h2 className="text-[17px] font-extrabold text-ink">결과 입력</h2>
-          <p className="mt-1.5 text-[13px] text-dim">{clan.tag} 기준 {team.unit} 스코어예요. 상대도 따로 입력하고, 같으면 바로 확정돼요.</p>
+        <Dialog onClose={() => setModal(null)} maxWidth={500} label={t("rs.title")}>
+          <h2 className="text-[17px] font-extrabold text-ink">{t("rs.title")}</h2>
+          <p className="mt-1.5 text-[13px] text-dim">{t("rs.note", { tag: clan.tag, unit: L(team.unit) })}</p>
           <div className="tabular mt-4 grid grid-cols-3 gap-1.5">
             {(SCORE_OPTIONS[sel.format] ?? SCORE_OPTIONS["5판 3선승"]).map((sc) => {
               const [a, b] = sc.split(" : ").map(Number);
@@ -849,20 +849,20 @@ function TeamBoard({
                   }`}
                 >
                   <span className="text-[20px] font-extrabold text-ink">{sc}</span>
-                  <span className={`text-[13px] font-bold ${a > b ? "text-accent" : "text-danger"}`}>{a > b ? "승" : "패"}</span>
+                  <span className={`text-[13px] font-bold ${a > b ? "text-accent" : "text-danger"}`}>{a > b ? t("win") : t("lose")}</span>
                 </button>
               );
             })}
           </div>
           <div className="mt-3.5">
             <span className="mb-2 flex flex-wrap items-baseline gap-2">
-              <span className="text-[15px] font-bold text-ink">결과 화면 스크린샷</span>
-              <span className="text-[13px] text-dim">권장 · 결과가 엇갈리면 운영팀이 이 사진으로 판정해요</span>
+              <span className="text-[15px] font-bold text-ink">{t("rs.shots")}</span>
+              <span className="text-[13px] text-dim">{t("rs.shotsHint")}</span>
               <span className="tabular ml-auto text-[13px] text-dim">{shots.length} / 5</span>
             </span>
             <ShotsInput value={shots} onChange={setShots} />
           </div>
-          {rsError && <p className="mt-2.5 text-[13px] font-semibold text-danger">세트 스코어를 골라 주세요.</p>}
+          {rsError && <p className="mt-2.5 text-[13px] font-semibold text-danger">{t("rs.pick")}</p>}
           <div className="mt-5 flex flex-wrap gap-2.5">
             <button
               type="button"
@@ -873,17 +873,17 @@ function TeamBoard({
                   await reportClanWar(null, sel.id, rs, await uploadShots());
                   if (sel.state === "CONFIRM") {
                     if (flip(sel.theirReport) === rs) return finish(sel, rs);
-                    return patch(sel.id, { state: "DISPUTE", ourReport: rs }, "결과가 서로 달라 운영팀 판정으로 넘겼어요");
+                    return patch(sel.id, { state: "DISPUTE", ourReport: rs }, t("rs.disputed"));
                   }
-                  patch(sel.id, { state: "WAITING", ourReport: rs }, "결과를 보냈어요 · 상대가 같은 결과를 입력하면 확정돼요");
+                  patch(sel.id, { state: "WAITING", ourReport: rs }, t("rs.sent"));
                 });
               }}
               className={primary}
             >
-              결과 보내기
+              {t("rs.send")}
             </button>
             <button type="button" onClick={() => setModal(null)} className={ghost}>
-              취소
+              {t("lu.cancel")}
             </button>
           </div>
         </Dialog>
@@ -893,31 +893,31 @@ function TeamBoard({
         <Dialog
           onClose={() => setModal(null)}
           maxWidth={520}
-          label={modal === "propose" ? "시간 제안" : modal === "cancel" ? "경기 취소 요청" : modal === "explain" ? "노쇼 소명" : "노쇼 신고"}
+          label={t(`ex.label.${modal}`)}
         >
           <h2 className="text-[17px] font-extrabold text-ink">
-            {modal === "propose" ? (sel.state === "INCOMING" ? "다른 시간 제안" : "일정 바꾸기") : modal === "cancel" ? "경기 취소 요청" : modal === "explain" ? "노쇼 소명" : "노쇼 신고"}
+            {modal === "propose" ? (sel.state === "INCOMING" ? t("ex.proposeOther") : t("ex.reschedule")) : t(`ex.label.${modal}`)}
           </h2>
           <p className="tabular mt-1.5 text-[13px] leading-relaxed text-dim">
-            [{sel.tag}] {sel.opp} · {modal === "propose" ? `지금 ${sel.when} · 상대가 수락하면 바뀌어요` : modal === "cancel" ? `${sel.when} · 상대 동의가 있어야 취소돼요` : `${sel.when} · ${sel.format}`}
+            [{sel.tag}] {sel.opp} · {modal === "propose" ? t("ex.subPropose", { when: W(sel.when) }) : modal === "cancel" ? t("ex.subCancel", { when: W(sel.when) }) : `${W(sel.when)} · ${L(sel.format)}`}
           </p>
 
           {modal === "propose" && (
             <>
-              <span className={`${lbl} mt-[18px]`}>날짜</span>
+              <span className={`${lbl} mt-[18px]`}>{t("ex.date")}</span>
               {/* 이미 잡힌 경기를 옮기는 거라 내일부터 */}
               <QuickDatePicker value={pDate} onChange={setPDate} minDays={1} maxDays={14} />
-              <span className={`${lbl} mt-3.5`}>시간</span>
+              <span className={`${lbl} mt-3.5`}>{t("ex.time")}</span>
               <TimePicker value={pTime} onChange={setPTime} />
               <label className="mt-3.5 block">
                 <span className="mb-1.5 flex items-baseline">
-                  <span className="text-[13px] font-semibold text-dim">한마디 (선택)</span>
+                  <span className="text-[13px] font-semibold text-dim">{t("ex.msg")}</span>
                   <span className="tabular ml-auto text-[13px] text-dim">{pMsg.length} / 100</span>
                 </span>
                 <input
                   value={pMsg}
                   onChange={(e) => setPMsg(e.target.value.slice(0, 100))}
-                  placeholder="예) 목요일은 선수 한 명이 빠져서요, 금요일 어떠세요?"
+                  placeholder={t("ex.msgPh")}
                   className="h-11 w-full rounded-control border border-hair bg-surface px-3 text-[15px] text-ink outline-none transition-[border-color,box-shadow] duration-200 ease-lfall placeholder:text-dim focus:border-accent-fill focus:shadow-[0_0_0_3px_var(--accent-soft)]"
                 />
               </label>
@@ -926,7 +926,7 @@ function TeamBoard({
 
           {modal === "cancel" && (
             <>
-              <span className={`${lbl} mt-[18px]`}>취소 사유</span>
+              <span className={`${lbl} mt-[18px]`}>{t("ex.reason")}</span>
               <div className="flex flex-wrap gap-1.5">
                 {CANCEL_REASONS.map((r) => (
                   <Chip
@@ -938,12 +938,12 @@ function TeamBoard({
                     }}
                     className="h-9 px-3 text-[15px] font-bold"
                   >
-                    {r}
+                    {L(r)}
                   </Chip>
                 ))}
               </div>
               <p className="mt-3 rounded-control bg-surface-2 px-3 py-2.5 text-[13px] leading-relaxed text-ink">
-                상대가 동의하면 경기가 사라지고 <strong>레이팅 · 기록에 남지 않아요</strong>. 24시간 안에 답이 없거나 거절하면 원래 일정대로 진행돼요. 경기 2시간 전부터는 취소할 수 없어요.
+                {t.rich("ex.cancelInfo", { b: (c) => <strong>{c}</strong> })}
               </p>
             </>
           )}
@@ -952,7 +952,7 @@ function TeamBoard({
             <>
               <label className="mt-[18px] block">
                 <span className="mb-1.5 flex items-baseline">
-                  <span className="text-[13px] font-semibold text-dim">{modal === "explain" ? "소명 내용 (필수)" : "상황 설명"}</span>
+                  <span className="text-[13px] font-semibold text-dim">{modal === "explain" ? t("ex.explainText") : t("ex.situation")}</span>
                   <span className="tabular ml-auto text-[13px] text-dim">{nsText.length} / 300</span>
                 </span>
                 <textarea
@@ -964,15 +964,15 @@ function TeamBoard({
                   rows={3}
                   placeholder={
                     modal === "explain"
-                      ? "예) 21:00에 대기실에 있었는데 상대 방 코드가 오지 않았어요. 디스코드 대화를 첨부해요."
-                      : "예) 21:00 방을 열고 30분 기다렸지만 상대가 들어오지 않았어요. 디스코드로도 답이 없었어요."
+                      ? t("ex.explainPh")
+                      : t("ex.noshowPh")
                   }
                   className="block w-full resize-y rounded-control border border-hair bg-surface px-3 py-2.5 text-[15px] leading-[1.6] text-ink outline-none transition-[border-color,box-shadow] duration-200 ease-lfall placeholder:text-dim focus:border-accent-fill focus:shadow-[0_0_0_3px_var(--accent-soft)]"
                 />
               </label>
               <span className="mb-2 mt-3.5 flex flex-wrap items-baseline gap-2">
-                <span className="text-[13px] font-semibold text-dim">{modal === "explain" ? "증빙 스크린샷 · 선택" : "증빙 스크린샷 · 1장 이상"}</span>
-                <span className="text-[13px] text-dim">대기실 · 디스코드 대화 화면</span>
+                <span className="text-[13px] font-semibold text-dim">{modal === "explain" ? t("ex.shotsOpt") : t("ex.shotsReq")}</span>
+                <span className="text-[13px] text-dim">{t("ex.shotsHint")}</span>
                 <span className="tabular ml-auto text-[13px] text-dim">{shots.length} / 5</span>
               </span>
               <ShotsInput
@@ -984,11 +984,11 @@ function TeamBoard({
               />
               {modal === "explain" ? (
                 <p className="mt-3 rounded-control bg-surface-2 px-3 py-2.5 text-[13px] leading-relaxed text-ink">
-                  소명은 <strong>한 번만</strong> 보낼 수 있어요. 보내면 몰수 처리가 멈추고, 운영팀이 양쪽 증빙을 보고 판정해요.
+                  {t.rich("ex.explainInfo", { b: (c) => <strong>{c}</strong> })}
                 </p>
               ) : (
                 <p className="mt-3 rounded-control bg-surface-2 px-3 py-2.5 text-[13px] leading-relaxed text-ink">
-                  상대에게 바로 알림이 가요. <strong>24시간 안에 소명하지 않으면 몰수승</strong>(우리 기준 {forfeitScore(sel.format)})으로 처리하고, 소명하면 양쪽 증빙으로 운영팀이 판정해요.
+                  {t.rich("ex.noshowInfo", { b: (c) => <strong>{c}</strong>, score: forfeitScore(sel.format) })}
                 </p>
               )}
             </>
@@ -1001,42 +1001,42 @@ function TeamBoard({
               disabled={busy}
               onClick={() => {
                 if (modal === "propose") {
-                  const when = `${shortDateLabel(pDate)} ${pTime}`;
+                  const when = `${shortDateLabel(pDate, locale)} ${pTime}`;
                   return run(async () => {
                     await proposeClanWarTime(null, sel.id, `${pDate}T${pTime}`, pMsg.trim());
                     if (sel.state === "INCOMING")
-                      return patch(sel.id, { state: "OUTGOING", when: `${when} 역제안`, msg: pMsg.trim() || "이 시간은 어떠세요?" }, "다른 시간을 제안했어요 · 상대가 수락하면 확정돼요");
-                    patch(sel.id, { req: { type: "RESCHEDULE", by: "MINE", when, note: pMsg.trim() } }, "일정 변경을 요청했어요 · 사이트 알림 · 디스코드 DM으로 전달했어요");
+                      return patch(sel.id, { state: "OUTGOING", when: t("ex.counter", { when }), msg: pMsg.trim() || t("ex.defaultMsg") }, t("ex.proposed"));
+                    patch(sel.id, { req: { type: "RESCHEDULE", by: "MINE", when, note: pMsg.trim() } }, t("ex.reschedReq"));
                   });
                 }
                 if (modal === "cancel") {
-                  if (!cReason) return setExErr("취소 사유를 골라 주세요.");
+                  if (!cReason) return setExErr(t("ex.pickReason"));
                   return run(async () => {
                     await requestClanWarCancel(null, sel.id, cReason);
-                    patch(sel.id, { req: { type: "CANCEL", by: "MINE", note: cReason } }, "경기 취소를 요청했어요 · 상대가 동의하면 취소돼요");
+                    patch(sel.id, { req: { type: "CANCEL", by: "MINE", note: cReason } }, t("ex.cancelReq"));
                   });
                 }
                 if (modal === "explain") {
-                  if (!nsText.trim()) return setExErr("소명 내용을 써 주세요.");
+                  if (!nsText.trim()) return setExErr(t("ex.needText"));
                   return run(async () => {
                     await explainClanWarNoShow(null, sel.id, nsText.trim(), await uploadShots());
-                    patch(sel.id, { explained: true }, "소명을 보냈어요 · 운영팀이 양쪽 증빙으로 판정해요");
+                    patch(sel.id, { explained: true }, t("ex.explainSent"));
                   });
                 }
-                if (shots.length === 0) return setExErr("증빙 스크린샷을 1장 이상 올려 주세요.");
+                if (shots.length === 0) return setExErr(t("ex.needShot"));
                 run(async () => {
                   await reportClanWarNoShow(null, sel.id, nsText.trim(), await uploadShots());
-                  patch(sel.id, { state: "DISPUTE", noShow: true, noShowBy: "MINE", explained: false, ourReport: forfeitScore(sel.format) }, "노쇼 신고를 접수했어요 · 상대에게 소명 요청이 갔어요");
+                  patch(sel.id, { state: "DISPUTE", noShow: true, noShowBy: "MINE", explained: false, ourReport: forfeitScore(sel.format) }, t("ex.noshowSent"));
                 });
               }}
               className={`inline-flex h-[46px] items-center rounded-control px-[22px] text-[15px] font-extrabold transition-[filter,opacity] duration-200 ease-lfall hover:brightness-95 disabled:opacity-45 ${
                 modal === "noshow" ? "bg-danger text-white" : "bg-accent-fill text-accent-fill-ink"
               }`}
             >
-              {busy ? "보내는 중…" : modal === "propose" ? "제안 보내기" : modal === "cancel" ? "취소 요청 보내기" : modal === "explain" ? "소명 보내기" : "노쇼 신고하기"}
+              {busy ? t("ex.sending") : t(`ex.send.${modal}`)}
             </button>
             <button type="button" onClick={() => setModal(null)} className={ghost}>
-              취소
+              {t("lu.cancel")}
             </button>
           </div>
         </Dialog>
