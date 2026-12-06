@@ -52,6 +52,10 @@ const EN: Record<string, string> = {
   "3년 이상": "3+ years",
   "프로팀 경험": "Pro team experience",
   무경력: "No experience",
+  // 소속 이력 역할 · 링크 종류
+  선수: "Player",
+  치지직: "CHZZK",
+  웹사이트: "Website",
   // 지역
   한국: "Korea",
   아시아: "Asia",
@@ -101,6 +105,8 @@ export function labelOf(value: string | null | undefined, locale: Locale): strin
   // 경력 "3년" · "경력 3년" · "3년 이상" → "3 yrs" · "3+ yrs"
   const y = value.match(/^(?:경력 )?(\d+)년( 이상)?$/);
   if (y) return `${y[1]}${y[2] ? "+" : ""} ${y[1] === "1" && !y[2] ? "yr" : "yrs"}`;
+  // 소속 이력 기간 "2025.03 – 현재" → "2025.03 – Present"
+  if (value.endsWith("현재")) return value.replace(/현재$/, "Present");
   return value;
 }
 

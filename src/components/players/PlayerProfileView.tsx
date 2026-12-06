@@ -1,7 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { localePath, type Locale } from "@/i18n/config";
+import { formatFullDay } from "@/i18n/format";
+import { useLabel } from "@/i18n/labels";
+import { Link } from "@/i18n/navigation";
 import { PlayerProfile, PlayerSummary } from "@/lib/types";
 import { players as playersApi } from "@/lib/api";
 import { readSession } from "@/lib/session";
@@ -61,6 +65,10 @@ export function PlayerProfileView({
   /** 서버 모드: 보는 사람. 없으면(목업) 위에 데모 스위치를 보여 줍니다 */
   viewer?: PlayerViewer;
 }) {
+  // 문구는 messages/*.json 의 "player" (L-2a 영어 버전, #135). 목업 데모 스위치 문구는 한국어 그대로
+  const t = useTranslations("player");
+  const L = useLabel();
+  const locale = useLocale() as Locale;
   // 목업은 데모 스위치로 바꿔 보고, 서버 모드는 viewer 그대로 (MEMBER = 데모의 "로그인 사용자")
   const [demoView, setDemoView] = useState<DemoView>(viewer ? (viewer === "MEMBER" ? "ORG" : viewer) : "ORG");
   const guest = demoView === "GUEST";
@@ -78,16 +86,18 @@ export function PlayerProfileView({
       await playersApi.setOpenToOffers("me", next, readSession()?.accessToken ?? "");
     } catch {
       setOpenToOffers(!next);
-      setOffersError("바꾸지 못했어요. 잠시 후 다시 시도해 주세요");
+      setOffersError(t("offersError"));
     }
   };
-  const age = player.birthYear ? `${new Date().getFullYear() - player.birthYear}세` : "비공개";
+  const age = player.birthYear ? t("age", { n: new Date().getFullYear() - player.birthYear }) : t("private");
   const picksLabel =
     player.gameTitle === "발로란트"
-      ? "주요 요원"
+      ? t("picksAgents")
       : player.gameTitle === "리그 오브 레전드"
-        ? "주요 챔피언"
-        : "주요 영웅";
+        ? t("picksChampions")
+        : t("picksHeroes");
+  const tier = (tierValue: string | undefined, div?: string) => L(tierText(player.gameTitle, tierValue ?? "", div));
+  const posTier = (pos: string) => t("posTier", { pos: L(pos) });
 
   const roles = player.roles ?? ["PLAYER"];
   const isPlayer = roles.includes("PLAYER");
@@ -98,19 +108,19 @@ export function PlayerProfileView({
   const quickFacts = [
     ...(isPlayer
       ? [
-          { label: ROLE_RANKED.includes(player.gameTitle) && player.position ? `${player.position} 티어` : "현재 티어", value: player.currentTier ? tierText(player.gameTitle, player.currentTier, player.tierDivision) : "미정" },
+          { label: ROLE_RANKED.includes(player.gameTitle) && player.position ? posTier(player.position) : t("currentTier"), value: player.currentTier ? tier(player.currentTier, player.tierDivision) : t("undecided") },
           // 다른 포지션 티어 (오버워치 · 선택 입력)
-          ...(player.subTiers ?? []).map((x) => ({ label: `${x.position} 티어`, value: tierText(player.gameTitle, x.tier, x.division) })),
+          ...(player.subTiers ?? []).map((x) => ({ label: posTier(x.position), value: tier(x.tier, x.division) })),
         ]
       : []),
     // 비워두면 노출하지 않습니다
     ...(isPlayer && player.picks?.trim() ? [{ label: picksLabel, value: player.picks }] : []),
-    ...(isStaff && player.staffNote?.trim() ? [{ label: "주요 업무", value: player.staffNote }] : []),
+    ...(isStaff && player.staffNote?.trim() ? [{ label: t("staffDuties"), value: player.staffNote }] : []),
     ...(isStaff
-      ? [{ label: "스태프", value: [player.staffPosition ?? "직무 미정", player.staffCareer].filter(Boolean).join(" · ") }]
+      ? [{ label: t("staff"), value: [player.staffPosition ? L(player.staffPosition) : t("roleUndecided"), L(player.staffCareer)].filter(Boolean).join(" · ") }]
       : []),
-    { label: "지역", value: player.region },
-    { label: "나이", value: age },
+    { label: t("region"), value: L(player.region) },
+    { label: t("ageLabel"), value: age },
   ];
 
   // 썸네일을 안 올렸으면 첫 유튜브 영상 썸네일
@@ -118,24 +128,24 @@ export function PlayerProfileView({
 
   // 역할별로 필요한 줄만 — 스태프는 티어가 아니라 경력으로 평가됩니다.
   const specs = [
-    { label: "게임", value: player.gameTitle },
-    { label: "활동 지역", value: player.region },
+    { label: t("game"), value: L(player.gameTitle) },
+    { label: t("activeRegion"), value: L(player.region) },
     ...(isPlayer
       ? [
           // 가능 포지션까지 — "감시자 (전략가 · 척후대 가능)" (#103)
-          { label: "포지션", value: positionWithSubs(player.position, player.subPositions) },
-          { label: "현재 티어", value: tierText(player.gameTitle, player.currentTier, player.tierDivision) },
-          ...(player.subTiers ?? []).map((x) => ({ label: `${x.position} 티어`, value: tierText(player.gameTitle, x.tier, x.division) })),
+          { label: t("position"), value: positionWithSubs(player.position, player.subPositions, L, (list) => t("subsWrap", { list })) },
+          { label: t("currentTier"), value: tier(player.currentTier, player.tierDivision) },
+          ...(player.subTiers ?? []).map((x) => ({ label: posTier(x.position), value: tier(x.tier, x.division) })),
         ]
       : []),
     ...(isStaff
       ? [
-          { label: "스태프 직무", value: player.staffPosition ?? "—" },
-          { label: "코칭 경력", value: player.staffCareer ?? "—" },
-          { label: "담당 영역", value: player.staffNote ?? "—" },
+          { label: t("staffRole"), value: player.staffPosition ? L(player.staffPosition) : "—" },
+          { label: t("coachingCareer"), value: player.staffCareer ? L(player.staffCareer) : "—" },
+          { label: t("staffArea"), value: player.staffNote ?? "—" },
         ]
       : []),
-    { label: "카테고리", value: player.level === "PRO" ? "프로" : "아마추어" },
+    { label: t("category"), value: L(player.level === "PRO" ? "프로" : "아마추어") },
   ];
 
   const kind = isPlayer ? "PLAYER" : "STAFF";
@@ -143,7 +153,7 @@ export function PlayerProfileView({
   const gameHref = `/players${playerQueryString({ ...EMPTY_PLAYER_FILTERS, kind, game: player.gameTitle })}`;
   const positionHref = `/players${playerQueryString({ ...EMPTY_PLAYER_FILTERS, kind, game: player.gameTitle, position: crumbPosition })}`;
 
-  const specsHeading = isStaff ? (isPlayer ? "선수 · 스태프 정보" : "스태프 정보") : "선수 정보";
+  const specsHeading = isStaff ? (isPlayer ? t("specsBoth") : t("specsStaff")) : t("specsPlayer");
 
   return (
     <>
@@ -190,15 +200,15 @@ export function PlayerProfileView({
         <div className="relative mx-auto w-full max-w-[1280px] px-4 pb-7 pt-5 sm:px-6 sm:pb-9 sm:pt-6">
           <nav data-enter="0" className="mb-4 flex flex-wrap items-center gap-2 sm:mb-6 text-[13px] text-dim">
             <Link href="/players" className="text-dim transition-colors duration-200 ease-lfall hover:text-accent">
-              선수 찾기
+              {t("crumbPlayers")}
             </Link>
             <span>›</span>
             <Link href={gameHref} className="text-dim transition-colors duration-200 ease-lfall hover:text-accent">
-              {player.gameTitle}
+              {L(player.gameTitle)}
             </Link>
             <span>›</span>
             <Link href={positionHref} className="text-ink transition-colors duration-200 ease-lfall hover:text-accent">
-              {crumbPosition}
+              {L(crumbPosition)}
             </Link>
           </nav>
 
@@ -208,7 +218,7 @@ export function PlayerProfileView({
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={player.avatarUrl} alt="" className="h-full w-full object-cover" />
               ) : (
-                <EntityAvatar className="flex h-full w-full items-center justify-center text-[13px] text-dim" game={player.gameTitle} fallback="프로필 사진" />
+                <EntityAvatar className="flex h-full w-full items-center justify-center text-[13px] text-dim" game={player.gameTitle} fallback={t("photo")} />
               )}
             </div>
 
@@ -221,10 +231,10 @@ export function PlayerProfileView({
                       : "border border-hair bg-surface-2 text-dim"
                   }`}
                 >
-                  {player.level === "PRO" ? "프로" : "아마추어"}
+                  {L(player.level === "PRO" ? "프로" : "아마추어")}
                 </span>
                 <span className="inline-flex items-center rounded-badge bg-accent-soft px-2.5 py-1 text-[13px] font-semibold text-accent">
-                  {player.gameTitle}
+                  {L(player.gameTitle)}
                 </span>
                 {roles.map((r) => (
                   <span
@@ -235,7 +245,7 @@ export function PlayerProfileView({
                         : "bg-accent-soft text-accent"
                     }`}
                   >
-                    {r === "PLAYER" ? `선수 · ${player.position}` : `스태프 · ${player.staffPosition ?? "직무 미정"}`}
+                    {r === "PLAYER" ? t("badgePlayer", { pos: L(player.position) }) : t("badgeStaff", { role: player.staffPosition ? L(player.staffPosition) : t("roleUndecided") })}
                   </span>
                 ))}
                 <span
@@ -243,7 +253,7 @@ export function PlayerProfileView({
                     openToOffers ? "bg-accent-soft text-accent" : "border border-hair bg-surface-2 text-dim"
                   }`}
                 >
-                  {openToOffers ? "영입 제안 받는 중" : "제안 받지 않음"}
+                  {openToOffers ? t("offersOpen") : t("offersClosed")}
                 </span>
                 {/* 소속 클랜 — 누르면 클랜 프로필로 */}
                 {player.clan && (
@@ -253,7 +263,7 @@ export function PlayerProfileView({
                   >
                     <span className="tabular font-extrabold tracking-[.04em] text-dim">[{player.clan.tag}]</span>
                     {player.clan.name}
-                    <span className="text-dim">· {player.clan.role === "LEADER" ? "클랜장" : player.clan.role === "STAFF" ? "운영진" : "클랜원"}</span>
+                    <span className="text-dim">· {player.clan.role === "LEADER" ? t("clanLeader") : player.clan.role === "STAFF" ? t("clanStaff") : t("clanMember")}</span>
                   </Link>
                 )}
               </div>
@@ -298,9 +308,9 @@ export function PlayerProfileView({
             </section>
 
             <section className="rounded-card border border-hair bg-surface p-5 shadow-card dark:shadow-card-dark sm:p-6">
-              <h2 className="text-[17px] font-bold tracking-tight text-ink">소속 이력</h2>
+              <h2 className="text-[17px] font-bold tracking-tight text-ink">{t("historyTitle")}</h2>
               <p className="mb-[18px] mt-1 text-[13px] text-dim">
-                최근 순 · 총 {player.teamHistory.length}팀
+                {t("historySub", { count: player.teamHistory.length })}
               </p>
               <div className="grid">
                 {player.teamHistory.map((h, i) => (
@@ -328,15 +338,15 @@ export function PlayerProfileView({
                                 : "bg-accent-soft text-accent"
                             }`}
                           >
-                            {h.role}
+                            {L(h.role)}
                           </span>
                         )}
                         {h.current && (
                           <span className="rounded-badge bg-accent-soft px-[7px] py-0.5 text-[13px] font-semibold text-accent">
-                            현 소속
+                            {t("current")}
                           </span>
                         )}
-                        <span className="tabular ml-auto text-[13px] text-dim">{h.period}</span>
+                        <span className="tabular ml-auto text-[13px] text-dim">{L(h.period)}</span>
                       </div>
                       {h.note && <div className="mt-1 text-[13px] text-dim">{h.note}</div>}
                     </div>
@@ -346,8 +356,8 @@ export function PlayerProfileView({
             </section>
 
             <section className="rounded-card border border-hair bg-surface p-5 shadow-card dark:shadow-card-dark sm:p-6">
-              <h2 className="text-[17px] font-bold tracking-tight text-ink">주요 성적</h2>
-              <p className="mb-[18px] mt-1 text-[13px] text-dim">대회 · 소속 · 최종 순위</p>
+              <h2 className="text-[17px] font-bold tracking-tight text-ink">{t("awardsTitle")}</h2>
+              <p className="mb-[18px] mt-1 text-[13px] text-dim">{t("awardsSub")}</p>
               <div className="grid border-t border-hair">
                 {player.awards.map((a) => (
                   <div
@@ -372,8 +382,8 @@ export function PlayerProfileView({
             </section>
 
             <section className="rounded-card border border-hair bg-surface p-5 shadow-card dark:shadow-card-dark sm:p-6">
-              <h2 className="text-[17px] font-bold tracking-tight text-ink">하이라이트</h2>
-              <p className="mb-4 mt-1 text-[13px] text-dim">스카우트가 가장 먼저 보는 항목입니다.</p>
+              <h2 className="text-[17px] font-bold tracking-tight text-ink">{t("highlightTitle")}</h2>
+              <p className="mb-4 mt-1 text-[13px] text-dim">{t("highlightSub")}</p>
               <div className="grid gap-3">
                 <div className="aspect-video w-full overflow-hidden rounded-control border border-hair bg-surface-2">
                   {highlightThumb ? (
@@ -381,7 +391,7 @@ export function PlayerProfileView({
                     <img src={highlightThumb} alt="" className="h-full w-full object-cover" />
                   ) : (
                     <span className="flex h-full w-full items-center justify-center text-[13px] text-dim">
-                      하이라이트 썸네일
+                      {t("highlightThumb")}
                     </span>
                   )}
                 </div>
@@ -395,7 +405,7 @@ export function PlayerProfileView({
                       className="flex items-center gap-2.5 rounded-control border border-hair bg-bg px-3.5 py-3 transition-[border-color] duration-200 ease-lfall hover:border-accent-fill"
                     >
                       <span className="flex-none rounded-badge border border-hair bg-surface-2 px-2 py-[3px] text-[13px] font-semibold text-dim">
-                        {l.kind}
+                        {L(l.kind)}
                       </span>
                       <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-ink">
                         {l.label}
@@ -411,9 +421,9 @@ export function PlayerProfileView({
           <aside data-enter-rise="7" className="grid min-w-0 gap-4 lg:sticky lg:top-[88px]">
             {guest && (
               <section className="rounded-card border border-hair bg-surface p-5 shadow-card dark:shadow-card-dark">
-                <h2 className="text-[17px] font-bold text-ink">연락하기</h2>
+                <h2 className="text-[17px] font-bold text-ink">{t("contactTitle")}</h2>
                 <p className="mb-4 mt-2 text-[13px] leading-relaxed text-dim">
-                  연락 채널은 로그인한 사용자에게만 공개됩니다.
+                  {t("contactGuest")}
                 </p>
                 <div className="grid gap-2.5">
                   <div className="grid gap-2 rounded-control border border-hair bg-surface-2 p-3.5">
@@ -432,21 +442,20 @@ export function PlayerProfileView({
                         <rect x="4" y="11" width="16" height="10" rx="2" />
                         <path d="M8 11V8a4 4 0 0 1 8 0v3" />
                       </svg>
-                      <span className="text-[15px] font-bold text-ink">{managed ? "연락처 비공개" : "디스코드 비공개"}</span>
+                      <span className="text-[15px] font-bold text-ink">{managed ? t("contactHidden") : t("discordHidden")}</span>
                     </div>
                     <div className="text-sm leading-snug text-dim">
-                      무단 수집을 막기 위해 비로그인 상태에서는 내려주지 않습니다. 구단이든 선수든 로그인하면
-                      보입니다.
+                      {t("hiddenWhy")}
                     </div>
                   </div>
                   <Link
-                    href={`/login?next=/players/${player.playerId}`}
+                    href={`/login?next=${encodeURIComponent(localePath(`/players/${player.playerId}`, locale))}`}
                     className="flex items-center justify-center rounded-control bg-accent-fill px-3.5 py-3 text-[15px] font-bold text-accent-fill-ink transition-[filter] duration-200 ease-lfall hover:brightness-95"
                   >
-                    로그인하고 연락처 보기
+                    {t("loginToSee")}
                   </Link>
                   <p className="m-0 text-[13px] leading-snug text-dim">
-                    팀을 꾸리는 선수도 로그인하면 바로 연락할 수 있습니다.
+                    {t("loginHint")}
                   </p>
                 </div>
               </section>
@@ -454,11 +463,9 @@ export function PlayerProfileView({
 
             {!selfView && !guest && (
               <section className="rounded-card border border-hair bg-surface p-5 shadow-card dark:shadow-card-dark">
-                <h2 className="text-[17px] font-bold text-ink">연락하기</h2>
+                <h2 className="text-[17px] font-bold text-ink">{t("contactTitle")}</h2>
                 <p className="mb-4 mt-2 text-[13px] leading-relaxed text-dim">
-                  {openToOffers
-                    ? "아래 채널로 직접 연락하세요."
-                    : "이 선수는 현재 제안 받기를 닫아둔 상태입니다."}
+                  {openToOffers ? t("contactOpen") : t("contactClosed")}
                 </p>
                 {openToOffers && managed ? (
                   player.contact ? (
@@ -469,18 +476,18 @@ export function PlayerProfileView({
                         rel="noopener noreferrer nofollow"
                         className="flex items-center gap-2.5 rounded-control bg-accent-fill px-3.5 py-3 text-accent-fill-ink transition-[filter] duration-200 ease-lfall hover:brightness-95"
                       >
-                        <span className="min-w-0 flex-1 truncate text-[15px] font-bold">연락하러 가기</span>
+                        <span className="min-w-0 flex-1 truncate text-[15px] font-bold">{t("goContact")}</span>
                         <span className="flex-none text-[13px]">↗</span>
                       </a>
                     ) : (
                       <div className="rounded-control border border-hair px-3.5 py-3">
-                        <div className="text-[13px] text-dim">연락처</div>
+                        <div className="text-[13px] text-dim">{t("contact")}</div>
                         <div className="tabular mt-1 text-[15px] font-semibold text-ink [overflow-wrap:anywhere]">{player.contact}</div>
                       </div>
                     )
                   ) : (
                     <div className="rounded-control border border-hair bg-surface-2 p-3.5 text-[13px] leading-snug text-dim">
-                      등록된 연락처가 없어요. contact@lftall.com 으로 문의하면 전해 드려요.
+                      {t("noContact")}
                     </div>
                   )
                 ) : openToOffers ? (
@@ -490,20 +497,20 @@ export function PlayerProfileView({
                       className="flex items-center gap-2.5 rounded-control bg-accent-fill px-3.5 py-3 text-accent-fill-ink transition-[filter] duration-200 ease-lfall hover:brightness-95"
                     >
                       <DiscordMark />
-                      <span className="flex-1 text-[15px] font-bold">디스코드로 연락</span>
+                      <span className="flex-1 text-[15px] font-bold">{t("discordContact")}</span>
                     </a>
                     {player.discord && (
                       <div className="rounded-control border border-hair px-3.5 py-3">
-                        <div className="text-[13px] text-dim">디스코드</div>
+                        <div className="text-[13px] text-dim">{t("discord")}</div>
                         <div className="tabular mt-1 text-[15px] font-semibold text-ink">{player.discord}</div>
                       </div>
                     )}
                   </div>
                 ) : (
                   <div className="rounded-control border border-hair bg-surface-2 p-3.5">
-                    <div className="text-[15px] font-bold text-ink">지금은 영입 제안을 받지 않습니다</div>
+                    <div className="text-[15px] font-bold text-ink">{t("notTakingTitle")}</div>
                     <div className="mt-1.5 text-[13px] leading-snug text-dim">
-                      선수가 제안 받기를 다시 열면 연락 채널이 공개됩니다.
+                      {t("notTakingHint")}
                     </div>
                   </div>
                 )}
@@ -514,10 +521,10 @@ export function PlayerProfileView({
               <section className="rounded-card border border-accent-fill bg-surface p-5 shadow-card dark:shadow-card-dark">
                 <div className="flex items-center gap-2">
                   <span className="rounded-badge bg-accent-soft px-[7px] py-0.5 text-[13px] font-semibold text-accent">
-                    내 프로필
+                    {t("myProfile")}
                   </span>
                   <span className="text-sm text-dim">
-                    {openToOffers ? "영입 제안 받는 중" : "제안 받지 않음"}
+                    {openToOffers ? t("offersOpen") : t("offersClosed")}
                   </span>
                 </div>
                 <div className="mt-3.5 grid gap-2.5">
@@ -525,36 +532,36 @@ export function PlayerProfileView({
                     href="/me/profile"
                     className="inline-flex h-10 items-center rounded-control bg-accent-fill px-3.5 text-[15px] font-bold text-accent-fill-ink"
                   >
-                    프로필 수정
+                    {t("editProfile")}
                   </Link>
-                  <Toggle checked={openToOffers} onChange={(next) => void changeOffers(next)} label="영입 제안 받기" />
+                  <Toggle checked={openToOffers} onChange={(next) => void changeOffers(next)} label={t("offersToggle")} />
                 </div>
                 {offersError && <p className="mt-2 text-[13px] font-medium text-danger">{offersError}</p>}
                 <p className="mt-3.5 text-[13px] leading-snug text-dim">
-                  끄면 선수 찾기 목록에서 숨겨지고 연락 채널도 가려집니다.
+                  {t("offersToggleHint")}
                 </p>
               </section>
             )}
 
             <section className="rounded-card border border-hair bg-surface p-5 shadow-card dark:shadow-card-dark">
-              <h2 className="mb-3 text-[17px] font-bold text-ink">프로필 현황</h2>
+              <h2 className="mb-3 text-[17px] font-bold text-ink">{t("statsTitle")}</h2>
               <div className="flex items-baseline gap-2.5 rounded-control bg-surface-2 p-3.5">
                 <span className="tabular text-[26px] font-semibold text-ink">
-                  {player.views.toLocaleString("ko-KR")}
+                  {player.views.toLocaleString(locale === "en" ? "en-US" : "ko-KR")}
                 </span>
-                <span className="text-sm text-dim">조회수</span>
-                <span className="tabular ml-auto text-[13px] text-dim">{player.updatedAt.slice(0, 10)} 수정</span>
+                <span className="text-sm text-dim">{t("views")}</span>
+                <span className="tabular ml-auto text-[13px] text-dim">{t("updated", { date: formatFullDay(player.updatedAt, locale) })}</span>
               </div>
               <p className="mt-3 text-[13px] leading-snug text-dim">
                 {selfView
-                  ? "최근 30일 누적 조회수입니다. 하이라이트가 있는 프로필이 더 많이 열립니다."
-                  : "최근 30일 누적 조회수 — 활동이 활발한 선수입니다."}
+                  ? t("viewsSelf")
+                  : t("viewsOther")}
               </p>
             </section>
 
             {matches.length > 0 && (
               <section className="rounded-card border border-hair bg-surface p-5 shadow-card dark:shadow-card-dark">
-                <h2 className="mb-3 text-[17px] font-bold text-ink">맞는 공고</h2>
+                <h2 className="mb-3 text-[17px] font-bold text-ink">{t("matchesTitle")}</h2>
                 <div className="grid gap-2">
                   {matches.map((m) => {
                     const d = dday(m.deadline);
@@ -571,7 +578,7 @@ export function PlayerProfileView({
                           <span
                             className={`flex-none rounded-badge px-2 py-[3px] text-[13px] font-semibold ${ddayClass[d.tone]}`}
                           >
-                            {d.label}
+                            {L(d.label)}
                           </span>
                         </div>
                         <div className="mt-1 text-[13px] text-dim">{m.meta}</div>
@@ -589,13 +596,13 @@ export function PlayerProfileView({
           <section className="mt-10 border-t border-hair pt-7 sm:mt-12 sm:pt-8">
             <div className="mb-4 flex flex-wrap items-end gap-3">
               <div>
-                <h2 className="text-[22px] font-extrabold tracking-tight text-ink sm:text-[26px]">비슷한 선수</h2>
+                <h2 className="text-[22px] font-extrabold tracking-tight text-ink sm:text-[26px]">{t("similarTitle")}</h2>
                 <p className="mt-1.5 text-[15px] text-dim">
-                  {player.gameTitle} · {crumbPosition} 포지션의 다른 선수입니다.
+                  {t("similarSub", { game: L(player.gameTitle), pos: L(crumbPosition) })}
                 </p>
               </div>
               <Link href={positionHref} className="ml-auto text-[15px] font-semibold text-accent">
-                더 보기 →
+                {t("more")}
               </Link>
             </div>
             <div className="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr))]">
@@ -614,12 +621,12 @@ export function PlayerProfileView({
                           <strong className="truncate text-[17px] font-bold text-ink">{p.nickname}</strong>
                           {p.openToOffers && (
                             <span className="flex-none rounded-badge bg-accent-soft px-1.5 py-0.5 text-[13px] font-semibold text-accent">
-                              제안 받는 중
+                              {t("openBadge")}
                             </span>
                           )}
                         </div>
                         <div className="mt-0.5 truncate text-[13px] text-dim">
-                          {p.kind === "STAFF" ? `${p.position} · ${p.career} 경력` : `${positionWithSubs(p.position, p.subPositions)} · ${p.tier}`}
+                          {p.kind === "STAFF" ? t("staffLine", { role: L(p.position), career: L(p.career) }) : `${positionWithSubs(p.position, p.subPositions, L, (list) => t("subsWrap", { list }))} · ${L(p.tier)}`}
                         </div>
                       </div>
                     </div>
@@ -629,10 +636,10 @@ export function PlayerProfileView({
                           pro ? "bg-accent-fill text-accent-fill-ink" : "border border-hair bg-surface-2 text-dim"
                         }`}
                       >
-                        {pro ? "프로" : "아마추어"}
+                        {L(pro ? "프로" : "아마추어")}
                       </span>
                       <span className="inline-flex items-center rounded-badge border border-hair bg-surface-2 px-2.5 py-1 text-[13px] font-semibold text-dim">
-                        {p.region}
+                        {L(p.region)}
                       </span>
                     </div>
                   </Link>
