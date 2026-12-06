@@ -1,7 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { Link, usePlainPathname } from "@/i18n/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ThemeToggle } from "./ThemeToggle";
 import { Logo } from "./Logo";
@@ -11,34 +12,37 @@ import { readSession, useSessionUser } from "@/lib/session";
 import { getInboxCount, getMyClanRole, USE_MOCK } from "@/lib/api";
 import { setCount, useCount } from "@/lib/counts";
 
-const BASE_NAV = [
-  { href: "/postings", label: "공고" },
-  { href: "/players", label: "선수 찾기" },
-  { href: "/orgs", label: "구단 찾기" },
+// 메뉴 이름은 번역 파일(messages/*.json 의 "header")에서 가져옵니다 (L-1 영어 버전, #133)
+type T = ReturnType<typeof useTranslations<"header">>;
+
+const baseNav = (t: T) => [
+  { href: "/postings", label: t("postings") },
+  { href: "/players", label: t("players") },
+  { href: "/orgs", label: t("orgs") },
   // 대회 게시판 (#122)
-  { href: "/tournaments", label: "대회" },
+  { href: "/tournaments", label: t("tournaments") },
 ];
 
 type MenuItem = { href: string; label: string; sub?: string; exact?: boolean; badge?: number; login?: boolean; also?: string[]; group?: string };
 
 // 클랜 쪽 화면은 "클랜 ▾" 하나로 묶습니다 — 신청함도 여기 (대전 · 용병 · 가입 신청이 모이는 곳)
 // 그냥 클랜원은 관리 화면 대신 "내 클랜"(클랜 페이지 · 탈퇴) — 클랜장 · 운영진 · 클랜 없음은 "내 클랜 관리"
-const clanMenu = (pending: number, member: boolean): MenuItem[] => [
-  { href: "/clans", label: "클랜 둘러보기", sub: "찾기 · 랭킹 · 클랜원 모집", exact: true, also: ["/clans/ranking", "/clans/recruit"], group: "둘러보기" },
-  { href: "/clans/board", group: "내 활동", label: "대전 게시판", sub: "대전 · 승강전 신청 · 용병 구하기" },
-  { href: "/clans/war", label: "클랜대전", sub: "잡힌 경기 · 결과 입력 · 레이팅" },
-  { href: "/inbox", label: "신청함", sub: "받은 · 보낸 신청 수락 · 거절", badge: pending, login: true },
+const clanMenu = (t: T, pending: number, member: boolean): MenuItem[] => [
+  { href: "/clans", label: t("clanBrowse"), sub: t("clanBrowseSub"), exact: true, also: ["/clans/ranking", "/clans/recruit"], group: t("groupBrowse") },
+  { href: "/clans/board", group: t("groupMine"), label: t("clanBoard"), sub: t("clanBoardSub") },
+  { href: "/clans/war", label: t("clanWar"), sub: t("clanWarSub") },
+  { href: "/inbox", label: t("inbox"), sub: t("inboxSub"), badge: pending, login: true },
   member
-    ? { href: "/clans/me", label: "내 클랜", sub: "클랜 정보 · 탈퇴", login: true }
-    : { href: "/me/clan", label: "내 클랜 관리", sub: "클랜장 · 운영진", login: true },
+    ? { href: "/clans/me", label: t("myClan"), sub: t("myClanSub"), login: true }
+    : { href: "/me/clan", label: t("manageClan"), sub: t("manageClanSub"), login: true },
 ];
 // 구단으로 로그인하면 "구단 ▾" 이 생깁니다
-const ORG_MENU: MenuItem[] = [
-  { href: "/me/org", label: "구단 관리", sub: "내 공고 · 지원자", exact: true },
-  { href: "/postings/new", label: "공고 등록", sub: "선수 · 스태프 모집" },
-  { href: "/me/org/edit", label: "구단 정보 수정", sub: "소개 · 로고 · 인증" },
+const orgMenu = (t: T): MenuItem[] => [
+  { href: "/me/org", label: t("orgManage"), sub: t("orgManageSub"), exact: true },
+  { href: "/postings/new", label: t("orgNewPosting"), sub: t("orgNewPostingSub") },
+  { href: "/me/org/edit", label: t("orgEdit"), sub: t("orgEditSub") },
   // /orgs/me 는 화면(orgs/[id]/page.tsx)이 내 구단 주소로 보내 줍니다 (목업은 o1)
-  { href: "/orgs/me", label: "구단 페이지 보기", sub: "다른 사람에게 보이는 화면" },
+  { href: "/orgs/me", label: t("orgView"), sub: t("orgViewSub") },
 ];
 const isOn = (pathname: string, href: string, exact?: boolean, also: string[] = []) =>
   pathname === href || (!exact && pathname.startsWith(`${href}/`)) || also.some((a) => pathname === a || pathname.startsWith(`${a}/`));
@@ -80,6 +84,7 @@ function MenuList({ items, pathname }: { items: MenuItem[]; pathname: string }) 
 
 // 좁은 화면(1024px 미만): 메뉴를 ☰ 버튼 하나로 접고, 누르면 헤더 바로 아래로 펼칩니다
 function MobileMenu({ groups, pathname, dot }: { groups: { label?: string; items: MenuItem[] }[]; pathname: string; dot?: boolean }) {
+  const t = useTranslations("header");
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
 
@@ -100,7 +105,7 @@ function MobileMenu({ groups, pathname, dot }: { groups: { label?: string; items
     <div ref={wrap} className="lg:hidden">
       <button
         type="button"
-        aria-label={open ? "메뉴 닫기" : "메뉴 열기"}
+        aria-label={open ? t("menuClose") : t("menuOpen")}
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
         className={`relative inline-flex h-9 w-9 flex-none items-center justify-center rounded-control border text-ink transition-[border-color,background-color] duration-200 ease-lfall hover:border-accent-fill ${
@@ -111,7 +116,7 @@ function MobileMenu({ groups, pathname, dot }: { groups: { label?: string; items
           {open ? <path d="M6 6l12 12M18 6 6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
         </svg>
         {/* 받은 신청이 있으면 점 — 넓은 화면의 "클랜 ▾" 점과 같은 뜻 */}
-        {dot && !open && <span aria-label="새 신청" className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-accent-fill shadow-[0_0_0_2px_var(--bg)]" />}
+        {dot && !open && <span aria-label={t("newRequest")} className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-accent-fill shadow-[0_0_0_2px_var(--bg)]" />}
       </button>
       {/* 헤더(sticky)를 기준으로 화면 폭 전체에 펼칩니다 — 길면 메뉴 안에서만 스크롤 */}
       {open && (
@@ -135,6 +140,7 @@ function MobileMenu({ groups, pathname, dot }: { groups: { label?: string; items
 }
 
 function DropMenu({ label, items, pathname, dot }: { label: string; items: MenuItem[]; pathname: string; dot?: boolean }) {
+  const t = useTranslations("header");
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
   const active = items.some((m) => isOn(pathname, m.href, m.exact, m.also)) && !pathname.startsWith("/me/clan/new");
@@ -162,7 +168,7 @@ function DropMenu({ label, items, pathname, dot }: { label: string; items: MenuI
         className={`relative inline-flex items-center gap-1 text-[15px] transition-colors duration-200 ease-lfall ${active ? "font-semibold text-accent" : "font-medium text-dim hover:text-ink"}`}
       >
         {label}
-        {dot && <span aria-label="새 신청" className="h-[7px] w-[7px] rounded-full bg-accent-fill" />}
+        {dot && <span aria-label={t("newRequest")} className="h-[7px] w-[7px] rounded-full bg-accent-fill" />}
         <span aria-hidden className={`text-[13px] transition-transform duration-200 ease-lfall ${open ? "rotate-180" : ""}`}>
           ▾
         </span>
@@ -181,12 +187,15 @@ function DropMenu({ label, items, pathname, dot }: { label: string; items: MenuI
 }
 
 export function Header() {
-  const pathname = usePathname() ?? "/";
+  const t = useTranslations("header");
+  // 메뉴 "지금 여기" 비교는 /en 을 뗀 주소로, 로그인 후 돌아올 주소(next)는 /en 을 붙인 그대로
+  const pathname = usePlainPathname();
+  const fullPath = usePathname() ?? "/";
   const { user, ready } = useSessionUser();
   // 로그인 후 지금 보던 화면으로 돌아오게 — 로그인·가입 화면 자체와 홈(/)은 넘기지 않습니다
   // (홈에서 로그인하면 역할별 첫 화면으로: 구단 → 구단 관리, 주최자 → 대회 등, #127)
   const next =
-    pathname === "/" || pathname.startsWith("/login") || pathname.startsWith("/signup") ? "" : `?next=${encodeURIComponent(pathname)}`;
+    pathname === "/" || pathname.startsWith("/login") || pathname.startsWith("/signup") ? "" : `?next=${encodeURIComponent(fullPath)}`;
   // 답을 기다리는 받은 신청 수 — 신청함에서 처리하면 바로 줄어요
   const pending = useCount("inbox");
   const n = user ? pending : 0;
@@ -214,16 +223,18 @@ export function Header() {
       live = false;
     };
   }, [isPlayer]);
-  const clanItems = clanMenu(n, clanRole === "MEMBER").filter((m) => !m.login || user);
+  const clanItems = clanMenu(t, n, clanRole === "MEMBER").filter((m) => !m.login || user);
   // 좁은 화면의 접는 메뉴 — 기본 메뉴 · 구단 · 클랜 순서 (넓은 화면과 같은 항목)
-  const mobileGroups = [{ items: BASE_NAV }, ...(isOrg ? [{ label: "구단", items: ORG_MENU }] : []), { label: "클랜", items: clanItems }];
+  const BASE_NAV = baseNav(t);
+  const ORG_MENU = orgMenu(t);
+  const mobileGroups = [{ items: BASE_NAV }, ...(isOrg ? [{ label: t("org"), items: ORG_MENU }] : []), { label: t("clan"), items: clanItems }];
 
   return (
     <header className="sticky top-0 z-10 border-b border-hair bg-bg">
       {/* 본문과 같은 1280px 폭 안에 로고·메뉴를 둡니다 */}
       <div className="mx-auto flex w-full max-w-[1280px] items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:gap-4 lg:py-4">
         {/* data-site-logo: 홈 인트로가 끝날 때 로고가 날아와 앉는 자리 */}
-        <Link href="/" data-site-logo className="flex items-center no-underline" aria-label="LFTALL 홈">
+        <Link href="/" data-site-logo className="flex items-center no-underline" aria-label={t("home")}>
           <Logo size={20} />
         </Link>
 
@@ -241,8 +252,8 @@ export function Header() {
                 {m.label}
               </Link>
             ))}
-            {isOrg && <DropMenu label="구단" items={ORG_MENU} pathname={pathname} />}
-            <DropMenu label="클랜" items={clanItems} pathname={pathname} dot={n > 0} />
+            {isOrg && <DropMenu label={t("org")} items={ORG_MENU} pathname={pathname} />}
+            <DropMenu label={t("clan")} items={clanItems} pathname={pathname} dot={n > 0} />
           </div>
           {/* 알림 — 로그인했을 때만 */}
           {user && <NotificationBell />}
@@ -257,7 +268,7 @@ export function Header() {
               href={`/login${next}`}
               className="inline-flex h-9 items-center rounded-control bg-accent-fill px-3.5 text-[15px] font-semibold text-accent-fill-ink transition-[filter] duration-200 ease-lfall hover:brightness-95"
             >
-              로그인
+              {t("login")}
             </Link>
           )}
           <MobileMenu groups={mobileGroups} pathname={pathname} dot={n > 0} />

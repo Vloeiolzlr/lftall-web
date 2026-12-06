@@ -1,3 +1,8 @@
+import createNextIntlPlugin from "next-intl/plugin";
+
+// 화면 언어 (L-1 영어 버전, #133) — src/i18n/request.ts 를 찾아 씁니다
+const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
+
 /** @type {import('next').NextConfig} */
 
 // 서버 주소 (예: http://localhost:8080). 비어 있으면 목업 모드라 넘길 곳이 없어요.
@@ -22,7 +27,10 @@ const nextConfig = {
       "/clans/recruit/new", "/clans/recruit/:id/edit",
       "/clans/war/:path*", "/clans/board/:path*",
       "/admin/:path*",
-    ].map((source) => ({ source, headers: noindex }));
+    ]
+      // 영어 주소(/en/...)도 같은 화면은 검색에서 빼요 (L-1 #133). 관리자는 영어판이 없어요
+      .flatMap((source) => (source.startsWith("/admin") ? [source] : [source, `/en${source}`]))
+      .map((source) => ({ source, headers: noindex }));
   },
   async rewrites() {
     if (!API) return [];
@@ -33,4 +41,4 @@ const nextConfig = {
   },
 };
 
-export default nextConfig;
+export default withNextIntl(nextConfig);

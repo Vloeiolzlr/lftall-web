@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
+import { NextIntlClientProvider } from "next-intl";
+import { getLocale } from "next-intl/server";
 import "./globals.css";
 import { ThemeScript } from "@/components/ThemeScript";
 import { Footer } from "@/components/Footer";
@@ -53,12 +55,16 @@ export const metadata: Metadata = {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const pinned = await getPinnedNotice().catch(() => null);
+  // 화면 언어 — middleware 가 /en 주소면 "en" 을 알려 줘요 (L-1, #133)
+  const locale = await getLocale();
   return (
-    <html lang="ko" suppressHydrationWarning className={pretendard.variable}>
+    <html lang={locale} suppressHydrationWarning className={pretendard.variable}>
       <head>
         <ThemeScript />
       </head>
       <body className="flex min-h-screen flex-col font-sans">
+        {/* 번역 문구를 화면 컴포넌트(클라이언트)에도 넘겨 줍니다 — 서버의 번역 파일을 그대로 이어받아요 */}
+        <NextIntlClientProvider>
         {/* 사이트 정보 구조화 데이터 — AI 검색 · 구글용 (8-8 AEO) */}
         <SiteJsonLd />
         {/* 사이트 상단 띠 — 헤더 위 한 줄 (관리자 화면에서는 숨김) */}
@@ -74,6 +80,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         </HideOnAdmin>
         {/* 방문자 수 — 화면을 열 때마다 서버에 알림 (관리자 화면 · 목업 제외) */}
         <VisitBeacon />
+        </NextIntlClientProvider>
       </body>
     </html>
   );

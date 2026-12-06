@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { EN_PUBLIC } from "@/i18n/config";
 import { toPlainText } from "./rich-text";
 import { SITE_NAME } from "./site";
 
@@ -20,6 +21,13 @@ export function joinDot(...parts: (string | undefined | null | false)[]): string
   return parts.filter((p): p is string => !!p && p.trim() !== "").join(" · ");
 }
 
+/** 같은 화면의 언어별 주소 (hreflang) — 영어 공개(EN_PUBLIC) 뒤에만 넣어요 (L-1, #133).
+ *  검색 엔진이 /postings 와 /en/postings 를 "같은 글의 한국어 · 영어판"으로 알게 됩니다. */
+export function languageAlternates(path: string): Record<string, string> | undefined {
+  if (!EN_PUBLIC) return undefined;
+  return { ko: path, en: path === "/" ? "/en" : `/en${path}`, "x-default": path };
+}
+
 export function pageMeta(m: {
   /** 브라우저 탭 · 검색 결과 제목 (끝에 "· LFTALL" 까지 넣어서) */
   title: string;
@@ -36,7 +44,7 @@ export function pageMeta(m: {
   return {
     title: m.title,
     description: m.description,
-    alternates: { canonical: m.path },
+    alternates: { canonical: m.path, languages: languageAlternates(m.path) },
     openGraph: {
       type: "website",
       siteName: SITE_NAME,
