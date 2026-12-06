@@ -2436,6 +2436,92 @@
       "r3": "· Games set up via <b>Find opponent</b> run just like clan wars. Once accepted, they're scheduled under clan wars in progress, and ratings change with the result.",
       "r4": "· To recruit members, use <link>postings</link> or join requests on the clan page.",
       "r5": "· You can post games from today up to 2 weeks ahead, and posts come down after the game time. Applying sends a site alert and Discord DM to the other side, and Discord handles are shared only <b>once they accept</b>."
+    },
+    "w": {
+      "editTitle": "Edit post",
+      "editNote": "The type can't change. Requests you already got stay, and applicants get a \"post updated\" alert.",
+      "kind": "Type",
+      "clanOnly": "Only clan leaders and staff can post Find opponent or Need merc.",
+      "title": "Title",
+      "titlePh": {
+        "MATCH": "e.g. Looking for a Bo3 scrim opponent tonight",
+        "MERC_WANTED": "e.g. Need one support for a match at 9 PM today",
+        "MERC_OFFER": "e.g. Tank merc available · weekday evenings"
+      },
+      "pos": {
+        "MATCH": "Position (not needed for Find opponent)",
+        "MERC_WANTED": "Positions needed (tap again for more of the same)",
+        "MERC_OFFER": "My position"
+      },
+      "posN": "{pos} ×{n}",
+      "myTier": "My rank (from profile)",
+      "noTier": "Not set",
+      "pickPos": "Pick a position to see it",
+      "fixProfile": "Edit in profile →",
+      "rosterMatch": "Expected roster (5+)",
+      "rosterMerc": "Confirmed roster now (1+ excluding mercs)",
+      "rosterCount": "{n} · avg",
+      "rosterNote": "Nicknames, positions and ranks are shown in the post. You can set the actual roster after the match is arranged.",
+      "minTier": "Wanted merc rank (or higher)",
+      "date": "Date",
+      "time": "Time",
+      "format": "Format",
+      "body": "Details",
+      "bodyPh": "e.g. Skill level wanted, who hosts the lobby, voice channel",
+      "leagueClan": "Posted under our clan's league · only clans in the same league can request Find opponent, and games are recorded as clan wars",
+      "leaguePlayer": "Shown by my best rank ({tier})",
+      "saving": "Saving…",
+      "posting": "Posting…",
+      "save": "Save changes",
+      "post": "Post"
+    },
+    "ph": {
+      "OW2": {
+        "merc": "e.g. Mostly Ana/Kiriko, can use Discord voice",
+        "body": "e.g. Main heroes, available times, voice OK?"
+      },
+      "VAL": {
+        "merc": "e.g. Mostly Killjoy/Cypher, can use Discord voice",
+        "body": "e.g. Main agents, available times, voice OK?"
+      },
+      "LOL": {
+        "merc": "e.g. Mostly jungle, can use Discord voice",
+        "body": "e.g. Main champions, available times, voice OK?"
+      }
+    },
+    "a": {
+      "myTier": "My {pos} rank",
+      "mercTier": "Merc {pos} rank",
+      "title": {
+        "MATCH": "Request match",
+        "MERC_WANTED": "Apply as merc",
+        "MERC_OFFER": "Invite to play as merc"
+      },
+      "theirExpected": "Their expected roster",
+      "theirCurrent": "Their current roster",
+      "byClan": "Requesting clan",
+      "byPlayer": "Applicant",
+      "clanLink": "{rank} · clan page link",
+      "playerLink": "Rank by position · my profile link",
+      "sentWith": "Sent along",
+      "below": "Below the wanted rank ({tier}). You can still apply, but they may decline.",
+      "whichPos": "Which position are you applying for?",
+      "msg": "Message (optional)",
+      "msgPh": {
+        "MATCH": "e.g. We're mid-table Master too. We'll host the lobby!",
+        "MERC_OFFER": "e.g. Could you play tank with us in this Saturday's match?"
+      },
+      "discordNote": "Applying <b>shows your Discord to them</b>. They can DM you before accepting, and it's hidden again if you cancel or the post closes.",
+      "step1": "They get a <b>site alert</b> and a <b>Discord DM</b> saying \"New request\". Your Discord is included in the DM.",
+      "step2": "Their Discord is shown <b>once they accept</b>.",
+      "step3": "If declined or closed, it quietly changes to \"Closed\". You can cancel any time before they accept.",
+      "matchNote": "Once they accept, it's scheduled under <b>clan wars</b>. Rosters and results are entered there too, and ratings change with the result.",
+      "sending": "Sending…",
+      "send": {
+        "MATCH": "Send match request",
+        "MERC_WANTED": "Send merc application",
+        "MERC_OFFER": "Send offer"
+      }
     }
   }
 }

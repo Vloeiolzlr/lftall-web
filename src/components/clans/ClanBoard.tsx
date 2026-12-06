@@ -20,7 +20,6 @@ import {
   boardWhen,
   boardWhenText,
   dayDiff,
-  DOW,
   fromIso,
   isoOf,
   OW_BOARD,
@@ -32,6 +31,8 @@ import {
 } from "@/lib/clan-board";
 import { Dialog, Toast } from "@/components/ui/Dialog";
 import { TimePicker } from "@/components/ui/TimePicker";
+import { DOW_BY, MONTHS_EN } from "@/components/ui/DatePicker";
+import { shortDateLabel } from "@/components/ui/QuickDatePicker";
 import { LinkText } from "@/components/LinkText";
 
 type KindFilter = "ALL" | BoardKind;
@@ -170,6 +171,7 @@ function GameBoard({ initial, viewer, gameBar, onCount }: { initial: BoardPost[]
   const cfg = useContext(CfgCtx);
   const bt = useBoardText();
   const { t, L } = bt;
+  const tp = useTranslations("datePicker");
   const isClan = !!viewer.clan;
   const myRoster = viewer.clan?.roster ?? [];
   const myLeague = isClan ? viewer.clan!.league : cfg.tierLeague[viewer.bestTier.split(" ")[0]];
@@ -701,13 +703,13 @@ function GameBoard({ initial, viewer, gameBar, onCount }: { initial: BoardPost[]
 
       {/* ── 글쓰기 ── */}
       {writeOpen && (
-        <Dialog onClose={() => setWriteOpen(false)} maxWidth={560} label="글쓰기">
-          <h2 className="text-[17px] font-extrabold text-ink">{editId ? "글 수정" : "글쓰기"}</h2>
+        <Dialog onClose={() => setWriteOpen(false)} maxWidth={560} label={t("write")}>
+          <h2 className="text-[17px] font-extrabold text-ink">{editId ? t("w.editTitle") : t("write")}</h2>
           {editId && (
-            <p className="mt-1.5 text-[13px] text-dim">종류는 바꿀 수 없어요. 이미 받은 신청은 그대로 남고, 신청한 사람에게 &quot;글이 수정됐어요&quot; 알림이 가요.</p>
+            <p className="mt-1.5 text-[13px] text-dim">{t("w.editNote")}</p>
           )}
 
-          <span className={`${lbl} mt-4`}>종류</span>
+          <span className={`${lbl} mt-4`}>{t("w.kind")}</span>
           <div className="grid grid-cols-3 gap-1.5">
             {(Object.keys(BOARD_KIND) as BoardKind[]).map((v) => {
               const on = wK === v;
@@ -726,31 +728,31 @@ function GameBoard({ initial, viewer, gameBar, onCount }: { initial: BoardPost[]
                     on ? "border-accent-fill bg-accent-soft" : "border-hair bg-surface"
                   }`}
                 >
-                  <span className={`text-[15px] font-extrabold ${on ? "text-accent" : "text-ink"}`}>{BOARD_KIND[v].label}</span>
-                  <span className="text-[13px] leading-snug text-dim">{BOARD_KIND[v].sub}</span>
+                  <span className={`text-[15px] font-extrabold ${on ? "text-accent" : "text-ink"}`}>{bt.kind(v).label}</span>
+                  <span className="text-[13px] leading-snug text-dim">{bt.kind(v).sub}</span>
                 </button>
               );
             })}
           </div>
-          {!isClan && <p className="mt-1.5 text-[13px] text-dim">상대 구함 · 용병 구함은 클랜장·운영진만 쓸 수 있어요.</p>}
+          {!isClan && <p className="mt-1.5 text-[13px] text-dim">{t("w.clanOnly")}</p>}
 
           <label className="mt-3.5 block">
             <span className="mb-1.5 flex items-baseline gap-2">
-              <span className="text-[13px] font-semibold text-dim">제목</span>
+              <span className="text-[13px] font-semibold text-dim">{t("w.title")}</span>
               <span className="tabular ml-auto text-[13px] text-dim">{wTitle.length} / 40</span>
             </span>
             <input
               value={wTitle}
               onChange={(e) => setWTitle(e.target.value.slice(0, 40))}
               placeholder={
-                { MATCH: "예) 오늘 밤 3판 2선승 스크림 상대 구합니다", MERC_WANTED: "예) 오늘 21시 매치 힐러 한 명 구해요", MERC_OFFER: "예) 탱커 용병 가능해요 · 평일 저녁" }[wK]
+                t(`w.titlePh.${wK}`)
               }
               className={`${field} h-11 ${tried && !titleOk ? "border-danger" : "border-hair"}`}
             />
           </label>
 
           <span className={`${lbl} mt-3.5`}>
-            {wK === "MATCH" ? "포지션 (상대 구함은 필요 없어요)" : wK === "MERC_WANTED" ? "구하는 포지션 (같은 포지션 여러 명이면 여러 번 눌러요)" : "내 포지션"}
+            {t(`w.pos.${wK}`)}
           </span>
           <div className={`flex flex-wrap gap-1.5 ${wK === "MATCH" ? "opacity-40" : ""}`}>
             {cfg.positions.map((p) => {
@@ -766,7 +768,7 @@ function GameBoard({ initial, viewer, gameBar, onCount }: { initial: BoardPost[]
                     setWPos((xs) => (n >= 2 ? xs.filter((y) => y !== p) : [...xs, p]));
                   }}
                 >
-                  {n > 1 ? `${p} ${n}명` : p}
+                  {n > 1 ? t("w.posN", { pos: L(p), n }) : L(p)}
                 </Chip>
               );
             })}
@@ -774,10 +776,10 @@ function GameBoard({ initial, viewer, gameBar, onCount }: { initial: BoardPost[]
 
           {wK === "MERC_OFFER" && (
             <div className="tabular mt-3 flex flex-wrap items-center gap-2 rounded-control border border-hair bg-surface px-3 py-2.5 text-[15px]">
-              <span className="text-[13px] font-semibold text-dim">내 티어 (프로필 기준)</span>
-              <strong className="font-extrabold text-ink">{wPos[0] ? `${wPos[0]} · ${viewer.tiers[wPos[0]] ?? "미입력"}` : "포지션을 고르면 보여요"}</strong>
+              <span className="text-[13px] font-semibold text-dim">{t("w.myTier")}</span>
+              <strong className="font-extrabold text-ink">{wPos[0] ? `${L(wPos[0])} · ${viewer.tiers[wPos[0]] ? bt.tier(viewer.tiers[wPos[0]]!) : t("w.noTier")}` : t("w.pickPos")}</strong>
               <Link href="/me/profile" className="ml-auto text-[13px] font-bold text-accent">
-                프로필에서 고치기 →
+                {t("w.fixProfile")}
               </Link>
             </div>
           )}
@@ -785,9 +787,9 @@ function GameBoard({ initial, viewer, gameBar, onCount }: { initial: BoardPost[]
           {(wK === "MATCH" || wK === "MERC_WANTED") && (
             <>
               <span className="mb-1.5 mt-3.5 flex items-baseline gap-2">
-                <span className="text-[13px] font-semibold text-dim">{wK === "MATCH" ? "출전 예정 명단 (5명 이상)" : "지금 확정된 명단 (용병 빼고 1명 이상)"}</span>
+                <span className="text-[13px] font-semibold text-dim">{wK === "MATCH" ? t("w.rosterMatch") : t("w.rosterMerc")}</span>
                 <span className="tabular ml-auto text-[13px] text-dim">
-                  {wRoster.length}명 · 평균 <strong className="text-ink">{avgTier(pickedRoster, cfg)}</strong>
+                  {t("w.rosterCount", { n: wRoster.length })} <strong className="text-ink">{bt.tier(avgTier(pickedRoster, cfg))}</strong>
                 </span>
               </span>
               <div className="grid gap-1.5 [grid-template-columns:repeat(auto-fill,minmax(150px,1fr))]">
@@ -813,30 +815,30 @@ function GameBoard({ initial, viewer, gameBar, onCount }: { initial: BoardPost[]
                       </span>
                       <span className="truncate text-[15px] font-bold text-ink">{name}</span>
                       <span className="tabular text-[13px] text-dim">
-                        {p} · {tier}
+                        {L(p)} · {bt.tier(tier)}
                       </span>
                     </button>
                   );
                 })}
               </div>
-              <p className="mt-1.5 text-[13px] text-dim">글에 닉네임·포지션·티어가 공개돼요. 실제 출전 명단은 매치가 잡힌 뒤 다시 정할 수 있어요.</p>
+              <p className="mt-1.5 text-[13px] text-dim">{t("w.rosterNote")}</p>
             </>
           )}
 
           {wK === "MERC_WANTED" && (
             <>
-              <span className={`${lbl} mt-3.5`}>원하는 용병 티어 (이상)</span>
+              <span className={`${lbl} mt-3.5`}>{t("w.minTier")}</span>
               <div className="flex flex-wrap gap-1.5">
-                {cfg.minTiers.map((t) => (
-                  <Chip key={t} on={wMin === t} onClick={() => setWMin(t)}>
-                    {t}
+                {cfg.minTiers.map((mt) => (
+                  <Chip key={mt} on={wMin === mt} onClick={() => setWMin(mt)}>
+                    {bt.tier(mt)}
                   </Chip>
                 ))}
               </div>
             </>
           )}
 
-          <span className={`${lbl} mt-3.5`}>날짜</span>
+          <span className={`${lbl} mt-3.5`}>{t("w.date")}</span>
           <div className="flex flex-wrap items-center gap-1.5">
             {quick.map(([label, v]) => (
               <Chip
@@ -862,8 +864,8 @@ function GameBoard({ initial, viewer, gameBar, onCount }: { initial: BoardPost[]
                 <rect x="3" y="5" width="18" height="16" rx="2" />
                 <path d="M8 3v4M16 3v4M3 11h18" />
               </svg>
-              <span className="tabular">{isQuick ? "다른 날짜" : shortDate(wDate)}</span>
-              {!isQuick && <span className="tabular ml-0.5 text-[13px] font-semibold text-dim">{relDay(wDate)}</span>}
+              <span className="tabular">{isQuick ? tp("otherDate") : shortDateLabel(wDate, bt.locale)}</span>
+              {!isQuick && <span className="tabular ml-0.5 text-[13px] font-semibold text-dim">{tp("rel", { d: String(dayDiff(wDate, today)) })}</span>}
             </button>
           </div>
 
@@ -875,7 +877,7 @@ function GameBoard({ initial, viewer, gameBar, onCount }: { initial: BoardPost[]
               <div className="mb-2.5 flex items-center gap-2">
                 <button
                   type="button"
-                  aria-label="이전 달"
+                  aria-label={tp("prevMonth")}
                   disabled={calOffset <= 0}
                   onClick={() => setCalOffset((o) => o - 1)}
                   className="flex h-8 w-8 items-center justify-center rounded-control border border-hair text-[17px] text-ink hover:border-accent-fill disabled:opacity-35"
@@ -883,11 +885,11 @@ function GameBoard({ initial, viewer, gameBar, onCount }: { initial: BoardPost[]
                   ‹
                 </button>
                 <span className="tabular flex-1 text-center text-[15px] font-extrabold text-ink">
-                  {cy}년 {cm + 1}월
+                  {tp("month", { y: cy, m: cm + 1, month: MONTHS_EN[cm] })}
                 </span>
                 <button
                   type="button"
-                  aria-label="다음 달"
+                  aria-label={tp("nextMonth")}
                   disabled={calOffset >= lastOffset}
                   onClick={() => setCalOffset((o) => o + 1)}
                   className="flex h-8 w-8 items-center justify-center rounded-control border border-hair text-[17px] text-ink hover:border-accent-fill disabled:opacity-35"
@@ -896,7 +898,7 @@ function GameBoard({ initial, viewer, gameBar, onCount }: { initial: BoardPost[]
                 </button>
               </div>
               <div className="mb-1 grid grid-cols-7 gap-0.5">
-                {DOW.map((d, i) => (
+                {DOW_BY[bt.locale].map((d, i) => (
                   <span key={d} className={`text-center text-[13px] font-semibold ${i === 0 || i === 6 ? "text-accent" : "text-dim"}`}>
                     {d}
                   </span>
@@ -936,22 +938,22 @@ function GameBoard({ initial, viewer, gameBar, onCount }: { initial: BoardPost[]
               </div>
               <div className="tabular mt-3 flex items-center gap-2 border-t border-hair pt-2.5 text-[13px] text-dim">
                 <span className="block h-2 w-2 flex-none rounded-full shadow-[inset_0_0_0_1.5px_var(--accent-fill)]" />
-                오늘
-                <span className="ml-auto">오늘부터 2주 뒤까지 고를 수 있어요</span>
+                {tp("today")}
+                <span className="ml-auto">{tp("range", { from: "0", to: "14" })}</span>
               </div>
             </div>
           )}
 
-          <span className={`${lbl} mt-3.5`}>시간</span>
+          <span className={`${lbl} mt-3.5`}>{t("w.time")}</span>
           <TimePicker value={wTime} onChange={setWTime} />
 
           {wK !== "MERC_OFFER" && (
             <>
-              <span className={`${lbl} mt-3.5`}>방식</span>
+              <span className={`${lbl} mt-3.5`}>{t("w.format")}</span>
               <div className="flex flex-wrap gap-1.5">
                 {cfg.formats.map((f) => (
                   <Chip key={f} on={wFmt === f} onClick={() => setWFmt(f)}>
-                    {f}
+                    {L(f)}
                   </Chip>
                 ))}
               </div>
@@ -960,14 +962,14 @@ function GameBoard({ initial, viewer, gameBar, onCount }: { initial: BoardPost[]
 
           <label className="mt-3.5 block">
             <span className="mb-1.5 flex items-baseline gap-2">
-              <span className="text-[13px] font-semibold text-dim">내용</span>
+              <span className="text-[13px] font-semibold text-dim">{t("w.body")}</span>
               <span className="tabular ml-auto text-[13px] text-dim">{wBody.length} / 200</span>
             </span>
             <textarea
               value={wBody}
               onChange={(e) => setWBody(e.target.value.slice(0, 200))}
               rows={3}
-              placeholder={wK === "MERC_OFFER" ? cfg.ph.body : "예) 원하는 실력대, 방 만드는 쪽, 음성 채널"}
+              placeholder={wK === "MERC_OFFER" ? t(`ph.${cfg.code}.body`) : t("w.bodyPh")}
               className={`${field} block resize-y border-hair py-3 leading-relaxed`}
             />
           </label>
@@ -975,18 +977,17 @@ function GameBoard({ initial, viewer, gameBar, onCount }: { initial: BoardPost[]
 
           <div className="tabular mt-3.5 flex items-center gap-2 rounded-control bg-surface-2 px-3 py-2.5 text-[13px] text-ink">
             <span className="flex-none rounded-badge border border-hair bg-bg px-[7px] font-bold">
-              {myLeague}
-              {isClan ? " 리그" : ""}
+              {isClan ? t("leagueOf", { league: L(myLeague) }) : L(myLeague)}
             </span>
-            <span>{isClan ? "우리 클랜 리그로 올라가요 · 상대 구함은 같은 리그 클랜만 신청할 수 있고, 경기는 클랜대전으로 기록돼요" : `내 최고 티어(${viewer.bestTier}) 기준으로 표시돼요`}</span>
+            <span>{isClan ? t("w.leagueClan") : t("w.leaguePlayer", { tier: bt.tier(viewer.bestTier) })}</span>
           </div>
 
           <div className="mt-5 flex flex-wrap gap-2.5">
             <button type="button" disabled={busy} onClick={submitWrite} className={primary}>
-              {busy ? (editId ? "저장하는 중…" : "올리는 중…") : editId ? "변경사항 저장" : "올리기"}
+              {busy ? (editId ? t("w.saving") : t("w.posting")) : editId ? t("w.save") : t("w.post")}
             </button>
             <button type="button" onClick={() => setWriteOpen(false)} className={ghost}>
-              취소
+              {t("cancel")}
             </button>
           </div>
         </Dialog>
@@ -1023,8 +1024,10 @@ function ApplyModal({
   onClose: () => void;
 }) {
   const cfg = useContext(CfgCtx);
+  const bt = useBoardText();
+  const { t, L } = bt;
   const isClan = !!viewer.clan;
-  const k = BOARD_KIND[post.kind];
+  const k = bt.kind(post.kind);
   const opts = [...new Set(post.needs)];
   const roster = post.kind !== "MERC_OFFER" ? post.roster : undefined;
 
@@ -1034,7 +1037,7 @@ function ApplyModal({
     const p = aPos ?? opts[0];
     const mine = viewer.tiers[p] ?? viewer.bestTier;
     impact = {
-      label: `내 ${p} 티어`,
+      label: t("a.myTier", { pos: L(p) }),
       tier: mine,
       before: avgTier(roster, cfg),
       after: avgTier([...roster, [viewer.name, p, mine]], cfg),
@@ -1042,11 +1045,11 @@ function ApplyModal({
     };
   }
   if (post.kind === "MERC_OFFER" && post.mercTier) {
-    const [p, t] = post.mercTier;
-    impact = { label: `용병 ${p} 티어`, tier: t, before: avgTier(myRoster, cfg), after: avgTier([...myRoster, ["merc", p, t]], cfg), below: false };
+    const [p, mt] = post.mercTier;
+    impact = { label: t("a.mercTier", { pos: L(p) }), tier: mt, before: avgTier(myRoster, cfg), after: avgTier([...myRoster, ["merc", p, mt]], cfg), below: false };
   }
 
-  const title = { MATCH: "대전 신청", MERC_WANTED: "용병 신청", MERC_OFFER: "용병으로 함께하자고 제안" }[post.kind];
+  const title = t(`a.title.${post.kind}`);
   return (
     <Dialog onClose={onClose} maxWidth={520} label={title}>
       <h2 className="text-[17px] font-extrabold text-ink">{title}</h2>
@@ -1057,16 +1060,16 @@ function ApplyModal({
           <span className="min-w-0 truncate text-[15px] font-bold text-ink">{post.title}</span>
         </span>
         <span className="tabular text-[13px] text-dim">
-          {[post.when, post.meta, `${post.tag ? `[${post.tag}] ` : ""}${post.author}`].filter(Boolean).join(" · ")}
+          {[bt.when(post), bt.meta(post.meta), `${post.tag ? `[${post.tag}] ` : ""}${post.author}`].filter(Boolean).join(" · ")}
         </span>
       </div>
       {roster && roster.length > 0 && (
         <div className="mt-2">
-          <RosterBox title={post.kind === "MATCH" ? "상대 예상 출전 명단" : "상대 현재 명단"} roster={roster} />
+          <RosterBox title={post.kind === "MATCH" ? t("a.theirExpected") : t("a.theirCurrent")} roster={roster} />
         </div>
       )}
 
-      <span className={`${lbl} mt-4`}>{isClan ? "신청하는 클랜" : "신청하는 사람"}</span>
+      <span className={`${lbl} mt-4`}>{isClan ? t("a.byClan") : t("a.byPlayer")}</span>
       <div className="flex min-w-0 items-center gap-2.5 rounded-control border border-hair px-3 py-2.5">
         <span
           className={`block h-8 w-8 flex-none border border-hair bg-white bg-[length:72%] bg-center bg-no-repeat ${isClan ? "rounded-control" : "rounded-full"}`}
@@ -1074,36 +1077,36 @@ function ApplyModal({
         />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[15px] font-bold text-ink">{isClan ? `[${viewer.clan!.tag}] ${viewer.clan!.name}` : viewer.name}</span>
-          <span className="tabular block text-[13px] text-dim">{isClan ? `${viewer.clan!.rank} · 클랜 페이지 링크` : "포지션별 티어 · 내 프로필 링크"}</span>
+          <span className="tabular block text-[13px] text-dim">{isClan ? t("a.clanLink", { rank: bt.tier(viewer.clan!.rank) }) : t("a.playerLink")}</span>
         </span>
-        <span className="flex-none text-[13px] text-dim">함께 전달돼요</span>
+        <span className="flex-none text-[13px] text-dim">{t("a.sentWith")}</span>
       </div>
 
       {impact && (
         <div className="mt-3 grid gap-1.5 rounded-control bg-accent-soft px-3.5 py-3">
           <div className="tabular flex flex-wrap items-center gap-2 text-[15px] text-ink">
             <span className="text-[13px] font-bold text-dim">{impact.label}</span>
-            <strong className="font-extrabold">{impact.tier}</strong>
-            <span className="ml-auto text-[13px] text-dim">평균</span>
-            <span className="font-bold">{impact.before}</span>
+            <strong className="font-extrabold">{bt.tier(impact.tier)}</strong>
+            <span className="ml-auto text-[13px] text-dim">{t("avg")}</span>
+            <span className="font-bold">{bt.tier(impact.before)}</span>
             <span aria-hidden className="text-dim">
               →
             </span>
-            <strong className="font-extrabold text-accent">{impact.after}</strong>
+            <strong className="font-extrabold text-accent">{bt.tier(impact.after)}</strong>
           </div>
           {impact.below && (
-            <span className="text-[13px] font-semibold text-danger">원하는 티어({post.minTier})보다 낮아요. 신청은 할 수 있지만 거절될 수 있어요.</span>
+            <span className="text-[13px] font-semibold text-danger">{t("a.below", { tier: bt.tier(post.minTier ?? "") })}</span>
           )}
         </div>
       )}
 
       {post.kind === "MERC_WANTED" && (
         <>
-          <span className={`${lbl} mt-3.5`}>어느 포지션으로 신청할까요?</span>
+          <span className={`${lbl} mt-3.5`}>{t("a.whichPos")}</span>
           <div className="flex flex-wrap gap-1.5">
             {opts.map((o) => (
               <Chip key={o} size="lg" on={aPos === o} onClick={() => setAPos(o)}>
-                {o}
+                {L(o)}
               </Chip>
             ))}
           </div>
@@ -1112,7 +1115,7 @@ function ApplyModal({
 
       <label className="mt-3.5 block">
         <span className="mb-1.5 flex items-baseline gap-2">
-          <span className="text-[13px] font-semibold text-dim">한마디 (선택)</span>
+          <span className="text-[13px] font-semibold text-dim">{t("a.msg")}</span>
           <span className="tabular ml-auto text-[13px] text-dim">{aMsg.length} / 150</span>
         </span>
         <textarea
@@ -1120,11 +1123,7 @@ function ApplyModal({
           onChange={(e) => setAMsg(e.target.value.slice(0, 150))}
           rows={3}
           placeholder={
-            {
-              MATCH: "예) 저희도 마스터 중위권이에요. 방은 저희가 만들게요!",
-              MERC_WANTED: cfg.ph.merc,
-              MERC_OFFER: "예) 이번 주 토요일 매치에 탱커로 함께해 주실 수 있을까요?",
-            }[post.kind]
+            post.kind === "MERC_WANTED" ? t(`ph.${cfg.code}.merc`) : t(`a.msgPh.${post.kind}`)
           }
           className={`${field} block resize-y border-hair py-3 leading-relaxed`}
         />
@@ -1132,33 +1131,27 @@ function ApplyModal({
 
       <p className="mt-3.5 flex items-center gap-2 rounded-control bg-surface-2 px-3 py-2.5 text-[13px] leading-[1.55] text-ink">
         <span aria-hidden className="block h-[18px] w-[18px] flex-none rounded-[5px] bg-white bg-[length:80%] bg-center bg-no-repeat" style={{ backgroundImage: "url(/brand/discord.png)" }} />
-        <span>
-          신청하면 <strong>내 디스코드가 상대에게 보여요</strong>. 상대가 수락 전에도 DM으로 얘기할 수 있고, 취소하거나 마감되면 다시 가려져요.
-        </span>
+        <span>{t.rich("a.discordNote", { b: (c) => <strong>{c}</strong> })}</span>
       </p>
 
       <ol className="mt-3.5 grid list-decimal gap-1.5 rounded-control bg-surface-2 py-3 pl-8 pr-3.5 text-[13px] leading-[1.55] text-ink">
-        <li>
-          상대에게 <strong>사이트 알림</strong>과 <strong>디스코드 DM</strong>으로 &quot;새 신청이 왔어요&quot;가 가요. DM에 내 디스코드가 함께 담겨요.
-        </li>
-        <li>
-          상대의 디스코드는 <strong>수락하면</strong> 공개돼요.
-        </li>
-        <li>거절되거나 마감되면 조용히 &quot;마감됨&quot;으로만 바뀌어요. 수락 전에는 언제든 취소할 수 있어요.</li>
+        <li>{t.rich("a.step1", { b: (c) => <strong>{c}</strong> })}</li>
+        <li>{t.rich("a.step2", { b: (c) => <strong>{c}</strong> })}</li>
+        <li>{t("a.step3")}</li>
       </ol>
 
       {post.kind === "MATCH" && (
         <p className="mt-2.5 rounded-control bg-accent-soft px-3 py-2.5 text-[13px] leading-[1.55] text-ink">
-          상대가 수락하면 <strong>클랜대전</strong>에 일정으로 등록돼요. 출전 명단 · 결과 입력도 클랜대전에서 하고, 결과에 따라 레이팅이 바뀌어요.
+          {t.rich("a.matchNote", { b: (c) => <strong>{c}</strong> })}
         </p>
       )}
-      {error && <p className="mt-2.5 text-[13px] font-semibold text-danger">포지션을 골라 주세요.</p>}
+      {error && <p className="mt-2.5 text-[13px] font-semibold text-danger">{t("err.pos")}</p>}
       <div className="mt-5 flex flex-wrap gap-2.5">
         <button type="button" disabled={busy} onClick={onSubmit} className={primary} style={primaryShadow}>
-          {busy ? "보내는 중…" : { MATCH: "대전 신청 보내기", MERC_WANTED: "용병 신청 보내기", MERC_OFFER: "제안 보내기" }[post.kind]}
+          {busy ? t("a.sending") : t(`a.send.${post.kind}`)}
         </button>
         <button type="button" onClick={onClose} className={ghost}>
-          취소
+          {t("cancel")}
         </button>
       </div>
     </Dialog>
