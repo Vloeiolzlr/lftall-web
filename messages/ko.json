@@ -1936,5 +1936,55 @@
       "working": "처리 중…",
       "cancel": "취소"
     }
+  },
+  "report": {
+    "kind": {
+      "공고": "공고",
+      "프로필": "프로필",
+      "구단": "구단",
+      "모집": "모집"
+    },
+    "button": "이 {kind} 신고하기",
+    "reported": "신고 접수됨",
+    "title": "{kind} 신고",
+    "reasonLabel": "신고 사유",
+    "detailRequired": "자세한 내용 (필수)",
+    "detailOptional": "자세한 내용 (선택)",
+    "placeholder": "어떤 부분이 문제인지 적어 주시면 검토가 빨라집니다.",
+    "note": "신고자 정보는 작성자에게 공개되지 않습니다. 허위 신고가 반복되면 이용이 제한될 수 있습니다.",
+    "sending": "접수 중…",
+    "submit": "신고하기",
+    "cancel": "취소",
+    "err": {
+      "reason": "신고 사유를 골라 주세요.",
+      "otherText": "기타를 고르셨다면 내용을 5자 이상 적어 주세요.",
+      "failed": "접수하지 못했습니다. 잠시 후 다시 시도해 주세요."
+    },
+    "toast": {
+      "done": "신고가 접수되었습니다. 검토 결과는 알림으로 알려드려요",
+      "already": "이미 신고한 대상입니다. 검토 결과를 기다려 주세요"
+    }
+  },
+  "datePicker": {
+    "pick": "날짜 선택",
+    "prevMonth": "이전 달",
+    "nextMonth": "다음 달",
+    "month": "{y}년 {m}월",
+    "today": "오늘",
+    "clear": "비우기 · {label}",
+    "tomorrow": "내일",
+    "dayAfter": "모레",
+    "thisSat": "이번 토요일",
+    "otherDate": "다른 날짜",
+    "rel": "{d, select, 0 {오늘} 1 {내일} 2 {모레} other {{d}일 뒤}}",
+    "range": "{from, select, 0 {오늘} 1 {내일} other {{from}일 뒤}}부터 {to, select, 14 {2주} other {{to}일}} 뒤까지 고를 수 있어요",
+    "otherTime": "다른 시간",
+    "am": "오전",
+    "pm": "오후",
+    "hour": "시",
+    "minute": "분",
+    "picked": "고른 시간",
+    "time": "시각",
+    "removePhoto": "사진 빼기"
   }
 }

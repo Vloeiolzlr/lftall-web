@@ -1,11 +1,18 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import type { Locale } from "@/i18n/config";
 
 // 날짜 입력칸 — 칸을 누르면 달력이 펼쳐집니다 (공고 마감일 · 배너 노출 기간 · 공지 게시 기간 · 지원서 날짜 질문)
 // 값은 "YYYY-MM-DD", 비우면 "". 빠른 선택이 붙은 달력은 QuickDatePicker.
 
-const DOW = ["일", "월", "화", "수", "목", "금", "토"];
+/** 요일 · 달 이름 — 언어별 */
+export const DOW_BY: Record<Locale, string[]> = {
+  ko: ["일", "월", "화", "수", "목", "금", "토"],
+  en: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+};
+export const MONTHS_EN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const pad = (n: number) => String(n).padStart(2, "0");
 
 /** Date → "YYYY-MM-DD" (로컬 기준) */
@@ -17,9 +24,9 @@ export function localDay(iso: string) {
   const [y, m, d] = iso.split("-").map(Number);
   return new Date(y, m - 1, d);
 }
-const label = (iso: string) => {
+const label = (iso: string, locale: Locale) => {
   const d = localDay(iso);
-  return `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())} (${DOW[d.getDay()]})`;
+  return `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())} (${DOW_BY[locale][d.getDay()]})`;
 };
 
 export function DatePicker({
@@ -52,6 +59,9 @@ export function DatePicker({
   /** 값이 없을 때 처음 펼칠 달 (예: 생년월일은 "2005-01-01") — 기본 오늘 */
   startAt?: string;
 }) {
+  const t = useTranslations("datePicker");
+  const locale = useLocale() as Locale;
+  const DOW = DOW_BY[locale];
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
   const today = new Date();
@@ -113,7 +123,7 @@ export function DatePicker({
           <rect x="3" y="5" width="18" height="16" rx="2" />
           <path d="M8 3v4M16 3v4M3 11h18" />
         </svg>
-        <span className={`tabular min-w-0 flex-1 truncate ${value ? "font-semibold text-ink" : "text-dim"}`}>{value ? label(value) : placeholder ?? "날짜 선택"}</span>
+        <span className={`tabular min-w-0 flex-1 truncate ${value ? "font-semibold text-ink" : "text-dim"}`}>{value ? label(value, locale) : placeholder ?? t("pick")}</span>
         {hint && value && <span className="tabular flex-none text-[13px] font-semibold text-dim">{hint}</span>}
       </button>
 
@@ -125,7 +135,7 @@ export function DatePicker({
           <div className="mb-2.5 flex items-center gap-2">
             <button
               type="button"
-              aria-label="이전 달"
+              aria-label={t("prevMonth")}
               disabled={!canPrev}
               onClick={() => setView(new Date(y, m - 1, 1))}
               className="flex h-8 w-8 items-center justify-center rounded-control border border-hair text-[17px] text-ink hover:border-accent-fill disabled:opacity-35"
@@ -139,17 +149,17 @@ export function DatePicker({
                 onClick={() => setYears((v) => !v)}
                 className="tabular flex h-8 flex-1 items-center justify-center gap-1 rounded-control text-[15px] font-extrabold text-ink transition-colors duration-150 ease-lfall hover:bg-surface-2"
               >
-                {y}년 {m + 1}월
+                {t("month", { y, m: m + 1, month: MONTHS_EN[m] })}
                 <span className={`text-[13px] text-dim transition-transform duration-200 ease-lfall ${years ? "rotate-180" : ""}`}>▾</span>
               </button>
             ) : (
               <span className="tabular flex-1 text-center text-[15px] font-extrabold text-ink">
-                {y}년 {m + 1}월
+                {t("month", { y, m: m + 1, month: MONTHS_EN[m] })}
               </span>
             )}
             <button
               type="button"
-              aria-label="다음 달"
+              aria-label={t("nextMonth")}
               disabled={!canNext}
               onClick={() => setView(new Date(y, m + 1, 1))}
               className="flex h-8 w-8 items-center justify-center rounded-control border border-hair text-[17px] text-ink hover:border-accent-fill disabled:opacity-35"
@@ -231,7 +241,7 @@ export function DatePicker({
                 }}
                 className="text-[13px] font-bold text-accent"
               >
-                오늘
+                {t("today")}
               </button>
             )}
             {placeholder && value && (
@@ -243,7 +253,7 @@ export function DatePicker({
                 }}
                 className="ml-auto text-[13px] font-bold text-dim hover:text-danger"
               >
-                비우기 · {placeholder}
+                {t("clear", { label: placeholder })}
               </button>
             )}
           </div>

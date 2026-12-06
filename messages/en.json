@@ -1936,5 +1936,55 @@
       "working": "Working…",
       "cancel": "Cancel"
     }
+  },
+  "report": {
+    "kind": {
+      "공고": "posting",
+      "프로필": "profile",
+      "구단": "team",
+      "모집": "recruit post"
+    },
+    "button": "Report this {kind}",
+    "reported": "Report received",
+    "title": "Report {kind}",
+    "reasonLabel": "Reason",
+    "detailRequired": "Details (required)",
+    "detailOptional": "Details (optional)",
+    "placeholder": "Telling us what's wrong speeds up the review.",
+    "note": "Your identity isn't shown to the author. Repeated false reports may restrict your account.",
+    "sending": "Sending…",
+    "submit": "Report",
+    "cancel": "Cancel",
+    "err": {
+      "reason": "Please pick a reason.",
+      "otherText": "If you pick Other, please write at least 5 characters.",
+      "failed": "Couldn't send. Please try again shortly."
+    },
+    "toast": {
+      "done": "Report received. We'll notify you of the review result",
+      "already": "You've already reported this. Please wait for the review"
+    }
+  },
+  "datePicker": {
+    "pick": "Pick a date",
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month",
+    "month": "{month} {y}",
+    "today": "Today",
+    "clear": "Clear · {label}",
+    "tomorrow": "Tomorrow",
+    "dayAfter": "In 2 days",
+    "thisSat": "This Saturday",
+    "otherDate": "Other date",
+    "rel": "{d, select, 0 {today} 1 {tomorrow} other {in {d} days}}",
+    "range": "You can pick from {from, select, 0 {today} 1 {tomorrow} other {{from} days out}} up to {to, select, 14 {2 weeks} other {{to} days}} ahead",
+    "otherTime": "Other time",
+    "am": "AM",
+    "pm": "PM",
+    "hour": "Hour",
+    "minute": "Minute",
+    "picked": "Selected time",
+    "time": "Time",
+    "removePhoto": "Remove photo"
   }
 }
