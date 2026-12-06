@@ -1,6 +1,9 @@
 "use client";
 
-import Link from "next/link";
+import { useLocale, useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
+import { useLabel } from "@/i18n/labels";
+import type { Locale } from "@/i18n/config";
 import { ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   acceptClanWar,
@@ -18,6 +21,7 @@ import {
   withdrawClanWarRequest,
 } from "@/lib/api";
 import { readSession } from "@/lib/session";
+import { boardWhenText } from "@/lib/clan-board";
 import {
   CANCEL_REASONS,
   ClanWarData,
@@ -111,6 +115,11 @@ function TeamBoard({
   hot: Record<string, boolean>;
   onHot: (g: string, v: boolean) => void;
 }) {
+  const t = useTranslations("clanWar");
+  const L = useLabel();
+  const locale = useLocale() as Locale;
+  // 서버가 보내는 "10.09(목) 21:00" → 영어 화면이면 "10.09 (Thu) 21:00"
+  const W = (s?: string) => (!s || locale === "ko" ? s ?? "" : boardWhenText(s));
   const clan = { tag: clanTag, name: clanName, rating: team.rating, rank: team.rank, size: team.size, record: team.record };
   const { roster, opponents } = team;
   const LI = (r: number) => leagueIdx(r, team.leagues);
@@ -152,7 +161,7 @@ function TeamBoard({
     return i >= 0 ? i : LI(clan.rating);
   });
   const myLeague = team.leagues[myIdx][0];
-  const leagueBadge = placing ? `배치 중 ${team.placementPlayed}/${PLACEMENT_GAMES}` : myLeague;
+  const leagueBadge = placing ? t("placing", { n: team.placementPlayed, total: PLACEMENT_GAMES }) : L(myLeague);
   const active = matches.filter((m) => m.state !== "DONE");
   const list = useMemo(() => [...active].sort((a, b) => ORDER[a.state] - ORDER[b.state]), [active]);
   const sel = list.find((x) => x.id === selId) ?? list[0];
@@ -169,7 +178,7 @@ function TeamBoard({
       await fn();
     } catch (e) {
       // 서버 문구 그대로 (명단 조건 · 평균 티어 · 기한 지남 등)
-      say(e instanceof ApiError && e.message ? e.message : "처리하지 못했어요. 잠시 후 다시 시도해 주세요");
+      say(e instanceof ApiError && e.message ? e.message : t("failed"));
     } finally {
       setBusy(false);
     }
@@ -203,10 +212,10 @@ function TeamBoard({
     if (move) setMyIdx((i) => i + move);
     say(
       move > 0
-        ? `승강전 승리! ${team.leagues[myIdx + 1][0]} 리그로 올라갔어요 · 레이팅 ${fmtDelta(dd)}`
+        ? t("toast.promoUp", { league: L(team.leagues[myIdx + 1][0]), d: fmtDelta(dd) })
         : move < 0
-          ? `승강전 패배 · ${team.leagues[myIdx - 1][0]} 리그로 내려갔어요 · 레이팅 ${fmtDelta(dd)}`
-          : `결과가 확정됐어요 · 레이팅 ${fmtDelta(dd)}`
+          ? t("toast.promoDown", { league: L(team.leagues[myIdx - 1][0]), d: fmtDelta(dd) })
+          : t("toast.done", { d: fmtDelta(dd) })
     );
   };
 
@@ -260,28 +269,29 @@ function TeamBoard({
   let detail: ReactNode = null;
   if (sel) {
     const st = WAR_STATE[sel.state];
+    const n2 = (k: string, tone: "accent" | "neutral" | "danger"): [string, string, "accent" | "neutral" | "danger"] => [t(`n.${k}.t`), t(`n.${k}.b`), tone];
     const d = ratingDeltas(clan.rating, sel.oppRating, !!sel.promo);
     const ours = sel.ourReport;
     const theirs = sel.theirReport ? flip(sel.theirReport) : null;
     const notice: [string, string, "accent" | "neutral" | "danger"] | null = (
       {
-        INCOMING: ["48시간 안에 답해 주세요", "답이 없으면 자동으로 취소되고, 상대 클랜에 알림이 가요.", "neutral"],
-        SCHEDULED: sel.lineup ? null : ["출전 명단을 정해 주세요", "경기 1시간 전까지 정하지 않으면 최근 출전 명단이 자동으로 들어가요.", "accent"],
-        REPORT: ["경기가 끝났나요?", "경기 후 24시간 안에 결과를 입력해 주세요. 한쪽만 입력하면 48시간 뒤 그 결과로 확정돼요.", "accent"],
-        CONFIRM: ["상대가 결과를 먼저 입력했어요", `상대 입력: ${sel.opp} ${sel.theirReport} — 우리 기준 ${flip(sel.theirReport)}. 맞으면 확정, 다르면 우리 결과를 입력해 주세요.`, "accent"],
-        WAITING: ["상대 입력을 기다려요", "같은 결과를 입력하면 바로 확정돼요. 48시간 안에 입력하지 않으면 우리 결과로 확정돼요.", "neutral"],
+        INCOMING: n2("incoming", "neutral"),
+        SCHEDULED: sel.lineup ? null : n2("lineup", "accent"),
+        REPORT: n2("report", "accent"),
+        CONFIRM: [t("n.confirm.t"), t("n.confirm.b", { opp: sel.opp, theirs: sel.theirReport ?? "", ours: flip(sel.theirReport) }), "accent"],
+        WAITING: n2("waiting", "neutral"),
         DISPUTE: !sel.noShow
-          ? ["결과가 서로 달라 운영팀이 판정 중이에요", "양쪽이 올린 스크린샷을 보고 보통 2일 안에 판정해요. 판정 전까지 레이팅은 바뀌지 않아요.", "danger"]
+          ? n2("dispute", "danger")
           : sel.noShowBy === "THEIRS"
             ? sel.explained
-              ? ["소명을 보냈어요 · 운영팀이 판정 중이에요", "양쪽 증빙을 보고 판정해요. 판정 전까지 레이팅은 바뀌지 않아요.", "neutral"]
+              ? n2("explained", "neutral")
               : canExplain(sel)
-                ? ["상대가 노쇼로 신고했어요", `${sel.explainUntil ? `${warWhen(sel.explainUntil)}까지` : "24시간 안에"} 소명하지 않으면 상대 몰수승으로 처리돼요. 경기에 왔다면 대기실 · 디스코드 화면으로 소명해 주세요.`, "danger"]
-                : ["소명 기한이 지났어요", "곧 상대 몰수승으로 처리돼요.", "danger"]
+                ? [t("n.accused.t"), t("n.accused.b", { until: sel.explainUntil ? t("n.accused.until", { when: W(warWhen(sel.explainUntil)) }) : t("n.accused.in24") }), "danger"]
+                : n2("expired", "danger")
             : sel.explained
-              ? ["상대가 소명했어요 · 운영팀이 판정 중이에요", "양쪽 증빙을 보고 판정해요. 판정 전까지 레이팅은 바뀌지 않아요.", "danger"]
-              : ["노쇼 신고를 접수했어요", "상대가 24시간 안에 소명하지 않으면 몰수승으로 처리돼요. 소명하면 양쪽 증빙으로 운영팀이 판정하고, 그 전까지 레이팅은 바뀌지 않아요.", "danger"],
-        OUTGOING: ["상대 답을 기다려요", "48시간 안에 답이 없으면 자동으로 취소돼요.", "neutral"],
+              ? n2("theyExplained", "danger")
+              : n2("reported", "danger"),
+        OUTGOING: n2("outgoing", "neutral"),
         DONE: null,
       } as Record<WarState, [string, string, "accent" | "neutral" | "danger"] | null>
     )[sel.state];
@@ -299,57 +309,57 @@ function TeamBoard({
       ? null
       : req.type === "RESCHEDULE"
         ? req.by === "THEIRS"
-          ? ["상대가 일정 변경을 요청했어요", `${sel.when} → ${req.when}${req.note ? ` · “${req.note}”` : ""} — 24시간 안에 답이 없으면 원래 일정대로 진행돼요.`, true, "일정 바꾸기 동의"]
-          : ["일정 변경을 요청했어요 · 상대 답을 기다려요", `${sel.when} → ${req.when}. 상대가 동의하면 바뀌고, 그 전까지는 원래 일정이에요.`, false, ""]
+          ? [t("req.theirResched.t"), t("req.theirResched.b", { from: W(sel.when), to: W(req.when), note: req.note ? t("req.note", { note: req.note }) : "" }), true, t("req.agreeResched")]
+          : [t("req.myResched.t"), t("req.myResched.b", { from: W(sel.when), to: W(req.when) }), false, ""]
         : req.by === "THEIRS"
-          ? ["상대가 경기 취소를 요청했어요", `사유: ${req.note}. 동의하면 경기가 사라지고 레이팅 · 기록에 남지 않아요.`, true, "취소 동의"]
-          : ["경기 취소를 요청했어요 · 상대 답을 기다려요", `사유: ${req.note}. 24시간 안에 답이 없으면 원래 일정대로 진행돼요.`, false, ""];
+          ? [t("req.theirCancel.t"), t("req.theirCancel.b", { reason: L(req.note) }), true, t("req.agreeCancel")]
+          : [t("req.myCancel.t"), t("req.myCancel.b", { reason: L(req.note) }), false, ""];
     const answer = (ok: boolean) =>
       req &&
       run(async () => {
         await answerClanWarRequest(null, sel.id, ok);
-        if (!ok) return patch(sel.id, { req: undefined }, req.type === "CANCEL" ? "취소 요청을 거절했어요 · 원래 일정대로 진행해요" : "변경 요청을 거절했어요 · 원래 일정대로 진행해요");
-        if (req.type === "CANCEL") return remove(sel.id, "경기를 취소했어요 · 레이팅 · 기록에 남지 않아요");
-        patch(sel.id, { when: req.when ?? sel.when, req: undefined }, `일정을 ${req.when}로 바꿨어요 · 양쪽 디스코드에 다시 공지돼요`);
+        if (!ok) return patch(sel.id, { req: undefined }, req.type === "CANCEL" ? t("toast.cancelDeclined") : t("toast.reschedDeclined"));
+        if (req.type === "CANCEL") return remove(sel.id, t("toast.canceled"));
+        patch(sel.id, { when: req.when ?? sel.when, req: undefined }, t("toast.rescheduled", { when: W(req.when) }));
       });
 
     type Act = { label: string; run: () => void; kind?: "primary" | "danger" };
     const actions: Act[] = (
       {
         INCOMING: [
-          { label: "거절", run: () => run(async () => { await declineClanWar(null, sel.id); remove(sel.id, "매치 신청을 거절했어요"); }) },
-          { label: "다른 시간 제안", run: () => openEx("propose") },
-          { label: "수락", kind: "primary", run: () => run(async () => { await acceptClanWar(null, sel.id); patch(sel.id, { state: "SCHEDULED" }, "매치 신청을 수락했어요 · 양쪽 디스코드에 일정이 공지돼요"); }) },
+          { label: t("decline"), run: () => run(async () => { await declineClanWar(null, sel.id); remove(sel.id, t("toast.declined")); }) },
+          { label: t("act.propose"), run: () => openEx("propose") },
+          { label: t("act.accept"), kind: "primary", run: () => run(async () => { await acceptClanWar(null, sel.id); patch(sel.id, { state: "SCHEDULED" }, t("toast.accepted")); }) },
         ],
-        OUTGOING: [{ label: "신청 취소", kind: "danger", run: () => run(async () => { await cancelClanWar(null, sel.id); remove(sel.id, "매치 신청을 취소했어요"); }) }],
+        OUTGOING: [{ label: t("act.cancelRequest"), kind: "danger", run: () => run(async () => { await cancelClanWar(null, sel.id); remove(sel.id, t("toast.requestCanceled")); }) }],
         SCHEDULED: [
           ...(sel.req
             ? []
             : [
-                { label: "일정 취소", run: () => openEx("cancel") },
-                { label: "일정 바꾸기", run: () => openEx("propose") },
+                { label: t("act.cancelMatch"), run: () => openEx("cancel") },
+                { label: t("act.reschedule"), run: () => openEx("propose") },
               ]),
-          { label: sel.lineup ? "명단 수정" : "출전 명단 정하기", kind: "primary", run: () => { setPicks(sel.lineup ? [...sel.lineup] : []); setModal("lineup"); } },
+          { label: sel.lineup ? t("act.editLineup") : t("act.setLineup"), kind: "primary", run: () => { setPicks(sel.lineup ? [...sel.lineup] : []); setModal("lineup"); } },
         ],
         REPORT: [
-          { label: "상대가 안 왔어요 · 노쇼 신고", run: () => openEx("noshow") },
-          { label: "결과 입력", kind: "primary", run: () => { setRs(null); setRsError(false); setShots([]); setModal("result"); } },
+          { label: t("act.noShow"), run: () => openEx("noshow") },
+          { label: t("act.report"), kind: "primary", run: () => { setRs(null); setRsError(false); setShots([]); setModal("result"); } },
         ],
         CONFIRM: [
-          { label: "다르게 입력", run: () => { setRs(null); setRsError(false); setShots([]); setModal("result"); } },
-          { label: `${flip(sel.theirReport)} 맞아요`, kind: "primary", run: () => run(async () => { await reportClanWar(null, sel.id, flip(sel.theirReport)); finish(sel, flip(sel.theirReport)); }) },
+          { label: t("act.reportOther"), run: () => { setRs(null); setRsError(false); setShots([]); setModal("result"); } },
+          { label: t("act.confirmScore", { score: flip(sel.theirReport) }), kind: "primary", run: () => run(async () => { await reportClanWar(null, sel.id, flip(sel.theirReport)); finish(sel, flip(sel.theirReport)); }) },
         ],
         WAITING: [],
-        DISPUTE: canExplain(sel) ? [{ label: "소명하기", kind: "primary", run: () => openEx("explain") }] : [],
+        DISPUTE: canExplain(sel) ? [{ label: t("act.explain"), kind: "primary", run: () => openEx("explain") }] : [],
         DONE: [],
       } as Record<WarState, Act[]>
     )[sel.state];
     const actionNote =
-      { INCOMING: "수락하면 일정이 확정돼요", SCHEDULED: sel.lineup ? "명단 준비 완료" : "명단 미정", REPORT: "양쪽이 같은 결과를 입력하면 확정", CONFIRM: "확정되면 레이팅이 바로 바뀌어요", DISPUTE: "소명은 한 번만 보낼 수 있어요" }[
+      { INCOMING: t("note.INCOMING"), SCHEDULED: sel.lineup ? t("note.lineupReady") : t("note.lineupNone"), REPORT: t("note.REPORT"), CONFIRM: t("note.CONFIRM"), DISPUTE: t("note.DISPUTE") }[
         sel.state as string
       ] ?? "";
 
-    const WAR_STEPS = ["신청", "일정 확정", "경기 · 결과 입력", "결과 확인", "확정"];
+    const WAR_STEPS = [1, 2, 3, 4, 5].map((i) => t(`step.${i}`));
     const Side = ({ tag, name, sub }: { tag: string; name: string; sub: string }) => (
       <div className="grid justify-items-center gap-2 text-center">
         <TLogo size={56} radius="rounded-card" />
@@ -375,9 +385,9 @@ function TeamBoard({
           <Side tag={clan.tag} name={clan.name} sub={`${rating.toLocaleString("ko-KR")} · ${leagueBadge}`} />
           <div className="grid justify-items-center gap-1">
             <span className={`tabular text-[24px] font-extrabold tracking-[-0.02em] sm:text-[32px] ${ours ? "text-ink" : "text-dim"}`}>{ours || (sel.state === "CONFIRM" ? "? : ?" : "vs")}</span>
-            <span className={`rounded-badge px-2 py-0.5 text-[13px] font-extrabold ${st.cls}`}>{st.label}</span>
+            <span className={`rounded-badge px-2 py-0.5 text-[13px] font-extrabold ${st.cls}`}>{t(`state.${sel.state}`)}</span>
           </div>
-          <Side tag={sel.tag} name={sel.opp} sub={`${sel.oppRating.toLocaleString("ko-KR")} · ${LN(sel.oppRating)}`} />
+          <Side tag={sel.tag} name={sel.opp} sub={`${sel.oppRating.toLocaleString("ko-KR")} · ${L(LN(sel.oppRating))}`} />
         </div>
 
         <div className="grid gap-[22px] px-4 py-[22px] sm:px-6">
@@ -399,10 +409,10 @@ function TeamBoard({
 
           <dl className="tabular grid border-t border-hair [grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))]">
             {[
-              ["일시", sel.when],
-              ["방식", `${sel.format} · ${team.formats.find((f) => f[0] === sel.format)?.[1] ?? ""}`],
-              ["구분", sel.kind],
-              ["서버", `${team.game} · ${team.server}`],
+              [t("f.when"), W(sel.when)],
+              [t("f.format"), `${L(sel.format)} · ${L(team.formats.find((f) => f[0] === sel.format)?.[1] ?? "")}`],
+              [t("f.kind"), L(sel.kind)],
+              [t("f.server"), `${L(team.game)} · ${L(team.server)}`],
             ].map(([k, v]) => (
               <div key={k} className="flex gap-3 border-b border-hair py-[11px]">
                 <dt className="w-[72px] flex-none text-[13px] text-dim">{k}</dt>
@@ -417,20 +427,20 @@ function TeamBoard({
 
           {sel.promo && (
             <div className="flex items-center gap-2.5 rounded-control bg-surface-2 px-3.5 py-2.5">
-              <span className="flex-none rounded-badge bg-ink px-[7px] py-px text-[13px] font-extrabold text-bg">승강전</span>
+              <span className="flex-none rounded-badge bg-ink px-[7px] py-px text-[13px] font-extrabold text-bg">{t("promo")}</span>
               <span className="text-[13px] leading-relaxed text-ink">
-                {myLeague} 리그 {clan.rank}위 ↔ {LN(sel.oppRating)} 리그 최하위 · 레이팅 변화 1.5배
+                {t("promoLine", { league: L(myLeague), rank: clan.rank, opp: L(LN(sel.oppRating)) })}
               </span>
             </div>
           )}
 
           <div className="tabular grid grid-cols-2 gap-2">
             <div className="rounded-control bg-accent-soft px-3.5 py-3">
-              <div className="text-[13px] text-ink">이기면</div>
+              <div className="text-[13px] text-ink">{t("ifWin")}</div>
               <div className="mt-0.5 text-[20px] font-extrabold text-accent">{fmtDelta(d.win)}</div>
             </div>
             <div className="rounded-control bg-danger-soft px-3.5 py-3">
-              <div className="text-[13px] text-ink">지면</div>
+              <div className="text-[13px] text-ink">{t("ifLose")}</div>
               <div className="mt-0.5 text-[20px] font-extrabold text-danger">{fmtDelta(d.lose)}</div>
             </div>
           </div>
@@ -438,13 +448,13 @@ function TeamBoard({
           {sel.lineup && (
             <section>
               <div className="mb-2.5 flex items-baseline gap-2">
-                <h3 className="text-[17px] font-extrabold text-ink">출전 명단</h3>
-                <span className="text-[13px] text-dim">{sel.state === "SCHEDULED" ? "경기 1시간 전까지 바꿀 수 있어요" : "확정된 명단"}</span>
+                <h3 className="text-[17px] font-extrabold text-ink">{t("lineup")}</h3>
+                <span className="text-[13px] text-dim">{sel.state === "SCHEDULED" ? t("lineupEditable") : t("lineupFixed")}</span>
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {sel.lineup.map((n) => (
                   <span key={n} className="inline-flex items-center gap-1.5 rounded-control border border-hair bg-surface px-2.5 py-1.5 text-[15px] font-semibold text-ink">
-                    <span className="text-[13px] font-bold text-dim">{posOf(n)}</span>
+                    <span className="text-[13px] font-bold text-dim">{L(posOf(n))}</span>
                     {n}
                   </span>
                 ))}
@@ -454,15 +464,15 @@ function TeamBoard({
 
           {(sel.state === "DISPUTE" || sel.state === "WAITING" || sel.state === "CONFIRM") && (
             <section className="grid gap-2">
-              <h3 className="text-[17px] font-extrabold text-ink">입력된 결과</h3>
+              <h3 className="text-[17px] font-extrabold text-ink">{t("reported")}</h3>
               <div className="tabular grid grid-cols-2 gap-2">
                 <div className="rounded-control border border-hair bg-surface px-3.5 py-3">
-                  <div className="text-[13px] text-dim">우리 ({clan.tag})</div>
-                  <div className="mt-0.5 text-[20px] font-extrabold text-ink">{ours || "입력 전"}</div>
+                  <div className="text-[13px] text-dim">{t("ours", { tag: clan.tag })}</div>
+                  <div className="mt-0.5 text-[20px] font-extrabold text-ink">{ours || t("notYet")}</div>
                 </div>
                 <div className={`rounded-control border px-3.5 py-3 ${sel.state === "DISPUTE" ? "border-danger bg-danger-soft" : "border-hair bg-surface"}`}>
-                  <div className="text-[13px] text-dim">상대 ({sel.tag})</div>
-                  <div className={`mt-0.5 text-[20px] font-extrabold ${sel.state === "DISPUTE" ? "text-danger" : "text-ink"}`}>{theirs || "입력 전"}</div>
+                  <div className="text-[13px] text-dim">{t("theirs", { tag: sel.tag })}</div>
+                  <div className={`mt-0.5 text-[20px] font-extrabold ${sel.state === "DISPUTE" ? "text-danger" : "text-ink"}`}>{theirs || t("notYet")}</div>
                 </div>
               </div>
             </section>
@@ -484,7 +494,7 @@ function TeamBoard({
                       onClick={() => answer(false)}
                       className="inline-flex h-10 items-center rounded-control border border-hair bg-bg px-3.5 text-[15px] font-bold text-ink transition-[border-color,color] duration-200 ease-lfall hover:border-danger hover:text-danger"
                     >
-                      거절
+                      {t("decline")}
                     </button>
                     <button
                       type="button"
@@ -502,12 +512,12 @@ function TeamBoard({
                     onClick={() =>
                       run(async () => {
                         await withdrawClanWarRequest(null, sel.id);
-                        patch(sel.id, { req: undefined }, "요청을 철회했어요");
+                        patch(sel.id, { req: undefined }, t("toast.withdrawn"));
                       })
                     }
                     className="inline-flex h-10 items-center rounded-control border border-hair bg-bg px-3.5 text-[15px] font-bold text-ink transition-[border-color] duration-200 ease-lfall hover:border-accent-fill"
                   >
-                    요청 철회
+                    {t("withdraw")}
                   </button>
                 )}
               </div>
@@ -546,8 +556,8 @@ function TeamBoard({
   }
 
   const tabs: [Tab, string, string, boolean][] = [
-    ["active", "진행 중", String(active.length), active.some(todo)],
-    ["history", "기록", String(history.length), false],
+    ["active", t("tab.active"), String(active.length), active.some(todo)],
+    ["history", t("tab.history"), String(history.length), false],
   ];
 
   return (
@@ -560,47 +570,48 @@ function TeamBoard({
         />
         <div className="relative mx-auto w-full max-w-[1280px] px-4 pt-6 sm:px-6 sm:pt-8">
           <div className="flex flex-wrap items-end gap-4">
-            <div className="min-w-0 flex-1">
-              <h1 className="text-[26px] font-extrabold tracking-[-0.03em] text-ink sm:text-[32px]">클랜대전</h1>
-              <p className="mt-1.5 text-[15px] text-dim">대전 신청은 대전 게시판에서 해요. 잡힌 경기는 여기서 명단 · 결과를 입력하고, 결과에 따라 레이팅이 바뀌어요.</p>
+            {/* 기준 너비 280px — 좁은 화면에선 점수 카드가 아래 줄로 내려가요 (flex-1 이면 글이 한 단어씩 눌려요) */}
+            <div className="min-w-0 flex-[1_1_280px]">
+              <h1 className="text-[26px] font-extrabold tracking-[-0.03em] text-ink sm:text-[32px]">{t("title")}</h1>
+              <p className="mt-1.5 text-[15px] text-dim">{t("desc")}</p>
             </div>
             <div className="tabular flex items-center gap-3 rounded-card border border-hair px-3.5 py-2.5" style={{ background: "color-mix(in srgb, var(--surface) 80%, transparent)" }}>
               <TLogo />
               <div>
-                <div className="text-[13px] font-extrabold tracking-[.04em] text-dim">[{clan.tag}] {team.game} 팀 · {team.server}</div>
+                <div className="text-[13px] font-extrabold tracking-[.04em] text-dim">{t("teamLine", { tag: clan.tag, game: L(team.game), server: L(team.server) })}</div>
                 <div className="mt-0.5 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
                   <span className="text-[20px] font-extrabold text-ink">{rating.toLocaleString("ko-KR")}</span>
                   <span className="rounded-badge bg-accent-soft px-1.5 text-[13px] font-extrabold text-accent">{leagueBadge}</span>
                   <span className="text-[13px] text-dim">
-                    {placing ? "배치가 끝나면 리그 순위가 보여요" : `리그 ${clan.rank}위 / ${clan.size}`} · {clan.record}
+                    {placing ? t("placingRank") : t("rank", { rank: clan.rank, size: clan.size })} · {L(clan.record)}
                   </span>
                 </div>
               </div>
             </div>
           </div>
           <div className="mt-[18px] flex flex-wrap items-center gap-1.5">
-            <span className="mr-1 text-[13px] font-bold text-dim">팀</span>
-            {teams.map((t) => {
-              const on = game === t.game;
-              const dot = t.game === team.game ? hasTodo : !!hot[t.game];
+            <span className="mr-1 text-[13px] font-bold text-dim">{t("team")}</span>
+            {teams.map((tm) => {
+              const on = game === tm.game;
+              const dot = tm.game === team.game ? hasTodo : !!hot[tm.game];
               return (
                 <button
-                  key={t.game}
+                  key={tm.game}
                   type="button"
                   aria-pressed={on}
-                  onClick={() => !on && setGame(t.game)}
+                  onClick={() => !on && setGame(tm.game)}
                   className={`inline-flex h-10 items-center gap-2 rounded-control border py-0 pl-1.5 pr-3 text-[15px] font-bold transition-[border-color,background-color,color] duration-200 ease-lfall hover:border-accent-fill ${
                     on ? "border-accent-fill bg-accent-soft text-accent" : "border-hair text-ink"
                   }`}
                   style={on ? undefined : { background: "color-mix(in srgb, var(--surface) 80%, transparent)" }}
                 >
-                  <Logo src={t.logo} size={28} radius="rounded-md" />
-                  {t.game}
-                  {dot && <span aria-label="할 일 있음" className="h-[7px] w-[7px] rounded-full bg-accent-fill" />}
+                  <Logo src={tm.logo} size={28} radius="rounded-md" />
+                  {L(tm.game)}
+                  {dot && <span aria-label={t("hasTodo")} className="h-[7px] w-[7px] rounded-full bg-accent-fill" />}
                 </button>
               );
             })}
-            <span className="ml-2 text-[13px] text-dim">레이팅 · 리그 · 대전은 팀마다 따로예요</span>
+            <span className="ml-2 text-[13px] text-dim">{t("teamsNote")}</span>
           </div>
           <div role="tablist" className="mt-4 flex flex-wrap gap-5 sm:gap-6">
             {tabs.map(([v, label, count, hot]) => {
@@ -664,10 +675,10 @@ function TeamBoard({
                     }`}
                   >
                     <span className="flex items-center gap-1.5">
-                      <span className={`rounded-badge px-2 py-0.5 text-[13px] font-extrabold ${st.cls}`}>{st.label}</span>
-                      <span className="rounded-badge border border-hair px-1.5 text-[13px] font-semibold text-dim">{x.kind}</span>
-                      {x.promo && <span className="rounded-badge bg-ink px-1.5 text-[13px] font-extrabold text-bg">승강전</span>}
-                      {todo(x) && <span aria-label="내가 할 일" className="ml-auto h-2 w-2 rounded-full bg-accent-fill" />}
+                      <span className={`rounded-badge px-2 py-0.5 text-[13px] font-extrabold ${st.cls}`}>{t(`state.${x.state}`)}</span>
+                      <span className="rounded-badge border border-hair px-1.5 text-[13px] font-semibold text-dim">{L(x.kind)}</span>
+                      {x.promo && <span className="rounded-badge bg-ink px-1.5 text-[13px] font-extrabold text-bg">{t("promo")}</span>}
+                      {todo(x) && <span aria-label={t("myTodo")} className="ml-auto h-2 w-2 rounded-full bg-accent-fill" />}
                     </span>
                     <span className="flex min-w-0 items-center gap-1.5">
                       <span className="text-[13px] text-dim">vs</span>
@@ -675,16 +686,16 @@ function TeamBoard({
                       <span className="truncate text-[15px] font-bold text-ink">{x.opp}</span>
                     </span>
                     <span className="tabular text-[13px] text-dim">
-                      {x.when} · {x.format}
+                      {W(x.when)} · {L(x.format)}
                     </span>
                   </button>
                 );
               })}
               {list.length === 0 && (
                 <div className="rounded-card border border-dashed border-hair px-4 py-7 text-center">
-                  <div className="text-[15px] font-bold text-ink">진행 중인 대전이 없어요</div>
+                  <div className="text-[15px] font-bold text-ink">{t("noActive")}</div>
                   <Link href="/clans/board" className="mt-2.5 inline-block text-[13px] font-extrabold text-accent">
-                    대전 게시판에서 상대 찾기 →
+                    {t("findOpp")}
                   </Link>
                 </div>
               )}
@@ -695,8 +706,8 @@ function TeamBoard({
 
         {tab === "history" && history.length === 0 && (
           <div className="rounded-card border border-dashed border-hair px-4 py-9 text-center" style={{ animation: anim }}>
-            <div className="text-[17px] font-extrabold text-ink">아직 대전 기록이 없어요</div>
-            <p className="mt-1.5 text-[15px] text-dim">첫 클랜대전을 치르면 여기에 쌓여요.</p>
+            <div className="text-[17px] font-extrabold text-ink">{t("noHistory")}</div>
+            <p className="mt-1.5 text-[15px] text-dim">{t("noHistoryDesc")}</p>
           </div>
         )}
         {tab === "history" && history.length > 0 && (
@@ -712,15 +723,15 @@ function TeamBoard({
                     x.res === "W" ? "bg-accent-soft text-accent" : "bg-danger-soft text-danger"
                   }`}
                 >
-                  {x.res === "W" ? "승" : "패"}
+                  {x.res === "W" ? t("win") : t("lose")}
                 </span>
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span className="text-[13px] text-dim">vs</span>
                     <span className="tabular text-[13px] font-extrabold tracking-[.04em] text-dim">[{x.tag}]</span>
                     <span className="text-[15px] font-bold text-ink">{x.opp}</span>
-                    <span className="rounded-badge border border-hair px-1.5 text-[13px] font-semibold text-dim">{x.kind}</span>
-                    {x.judged && <span className="rounded-badge bg-surface-2 px-1.5 text-[13px] font-bold text-ink">운영팀 판정</span>}
+                    <span className="rounded-badge border border-hair px-1.5 text-[13px] font-semibold text-dim">{L(x.kind)}</span>
+                    {x.judged && <span className="rounded-badge bg-surface-2 px-1.5 text-[13px] font-bold text-ink">{t("judged")}</span>}
                   </div>
                   <div className="tabular mt-0.5 text-[13px] text-dim">{x.date}</div>
                 </div>

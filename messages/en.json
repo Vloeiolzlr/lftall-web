@@ -2523,5 +2523,180 @@
         "MERC_OFFER": "Send offer"
       }
     }
+  },
+  "clanWar": {
+    "metaTitle": "Clan wars · LFTALL",
+    "empty": {
+      "title": "No team to run clan wars",
+      "desc": "Only clan leaders, staff and game team captains can see clan wars. Clans under review can play once our team approves them.",
+      "board": "Go to the war board",
+      "create": "Create a clan"
+    },
+    "title": "Clan wars",
+    "desc": "Challenge other clans on the war board. Set lineups and report results for booked matches here; your rating changes with each result.",
+    "placing": "Placement {n}/{total}",
+    "teamLine": "[{tag}] {game} team · {server}",
+    "placingRank": "League rank shows after placement",
+    "rank": "League #{rank} / {size}",
+    "team": "Team",
+    "hasTodo": "Needs action",
+    "teamsNote": "Rating, league and wars are separate for each team",
+    "tab": {
+      "active": "Active",
+      "history": "History"
+    },
+    "myTodo": "Your turn",
+    "promo": "Promotion",
+    "noActive": "No active clan wars",
+    "findOpp": "Find an opponent on the war board →",
+    "noHistory": "No clan war history yet",
+    "noHistoryDesc": "Your results show up here after your first clan war.",
+    "win": "W",
+    "lose": "L",
+    "judged": "Staff decision",
+    "failed": "Couldn't do that. Please try again shortly.",
+    "state": {
+      "INCOMING": "Received",
+      "OUTGOING": "Awaiting reply",
+      "SCHEDULED": "Scheduled",
+      "REPORT": "Report result",
+      "CONFIRM": "Confirm result",
+      "WAITING": "Awaiting opponent",
+      "DISPUTE": "Under staff review",
+      "DONE": "Final"
+    },
+    "step": {
+      "1": "Request",
+      "2": "Scheduled",
+      "3": "Play · report",
+      "4": "Confirm",
+      "5": "Final"
+    },
+    "f": {
+      "when": "When",
+      "format": "Format",
+      "kind": "Type",
+      "server": "Server"
+    },
+    "promoLine": "{league} League #{rank} ↔ last place in {opp} League · rating change ×1.5",
+    "ifWin": "If you win",
+    "ifLose": "If you lose",
+    "lineup": "Lineup",
+    "lineupEditable": "You can change it until 1 hour before the match",
+    "lineupFixed": "Final lineup",
+    "reported": "Reported results",
+    "ours": "Us ({tag})",
+    "theirs": "Them ({tag})",
+    "notYet": "Not yet",
+    "decline": "Decline",
+    "withdraw": "Withdraw request",
+    "n": {
+      "incoming": {
+        "t": "Please reply within 48 hours",
+        "b": "Without a reply it's canceled automatically and the other clan is notified."
+      },
+      "lineup": {
+        "t": "Set your lineup",
+        "b": "If you don't set it 1 hour before the match, your most recent lineup is used."
+      },
+      "report": {
+        "t": "Is the match over?",
+        "b": "Report the result within 24 hours. If only one side reports, that result becomes final after 48 hours."
+      },
+      "confirm": {
+        "t": "The opponent reported first",
+        "b": "Their report: {opp} {theirs} — {ours} from our side. Confirm if it's right, or report our result if it's different."
+      },
+      "waiting": {
+        "t": "Waiting for the opponent",
+        "b": "If they report the same result it's final right away. If they don't report within 48 hours, our result becomes final."
+      },
+      "dispute": {
+        "t": "Results don't match · staff are reviewing",
+        "b": "We review both sides' screenshots, usually within 2 days. Ratings don't change until then."
+      },
+      "explained": {
+        "t": "Response sent · staff are reviewing",
+        "b": "We review both sides' evidence. Ratings don't change until then."
+      },
+      "accused": {
+        "t": "The opponent reported a no-show",
+        "b": "If you don't respond {until}, the opponent wins by forfeit. If you showed up, respond with screenshots of the lobby or Discord.",
+        "until": "by {when}",
+        "in24": "within 24 hours"
+      },
+      "expired": {
+        "t": "The response deadline has passed",
+        "b": "The opponent will win by forfeit shortly."
+      },
+      "theyExplained": {
+        "t": "The opponent responded · staff are reviewing",
+        "b": "We review both sides' evidence. Ratings don't change until then."
+      },
+      "reported": {
+        "t": "No-show report received",
+        "b": "If the opponent doesn't respond within 24 hours, you win by forfeit. If they respond, staff decide from both sides' evidence; ratings don't change until then."
+      },
+      "outgoing": {
+        "t": "Waiting for their reply",
+        "b": "It's canceled automatically if there's no reply within 48 hours."
+      }
+    },
+    "req": {
+      "note": " · “{note}”",
+      "theirResched": {
+        "t": "The opponent asked to reschedule",
+        "b": "{from} → {to}{note} — without a reply in 24 hours, the original time stays."
+      },
+      "agreeResched": "Accept new time",
+      "myResched": {
+        "t": "Reschedule requested · waiting for their reply",
+        "b": "{from} → {to}. It changes if they agree; until then the original time stands."
+      },
+      "theirCancel": {
+        "t": "The opponent asked to cancel",
+        "b": "Reason: {reason}. If you agree, the match is removed and won't count toward ratings or history."
+      },
+      "agreeCancel": "Agree to cancel",
+      "myCancel": {
+        "t": "Cancellation requested · waiting for their reply",
+        "b": "Reason: {reason}. Without a reply in 24 hours, the match goes ahead as planned."
+      }
+    },
+    "toast": {
+      "promoUp": "Promotion won! Moved up to {league} League · rating {d}",
+      "promoDown": "Promotion lost · moved down to {league} League · rating {d}",
+      "done": "Result is final · rating {d}",
+      "cancelDeclined": "Cancellation declined · the match goes ahead",
+      "reschedDeclined": "Reschedule declined · the original time stays",
+      "canceled": "Match canceled · it won't count toward ratings or history",
+      "rescheduled": "Moved to {when} · both Discords will be notified again",
+      "declined": "Match request declined",
+      "accepted": "Match request accepted · the schedule is posted to both Discords",
+      "requestCanceled": "Match request canceled",
+      "withdrawn": "Request withdrawn"
+    },
+    "act": {
+      "propose": "Suggest another time",
+      "accept": "Accept",
+      "cancelRequest": "Cancel request",
+      "cancelMatch": "Cancel match",
+      "reschedule": "Reschedule",
+      "editLineup": "Edit lineup",
+      "setLineup": "Set lineup",
+      "noShow": "They didn't show · report no-show",
+      "report": "Report result",
+      "reportOther": "Report differently",
+      "confirmScore": "{score} is correct",
+      "explain": "Respond"
+    },
+    "note": {
+      "INCOMING": "Accepting confirms the schedule",
+      "lineupReady": "Lineup ready",
+      "lineupNone": "No lineup yet",
+      "REPORT": "Final when both sides report the same result",
+      "CONFIRM": "Ratings change as soon as it's final",
+      "DISPUTE": "You can respond only once"
+    }
   }
 }

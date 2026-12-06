@@ -73,6 +73,21 @@ const EN: Record<string, string> = {
   // 클랜대전 종류
   매치: "Match",
   "시즌 리그": "Season league",
+  // 클랜대전 방식 설명 · 결과 단위 (서버 WarRules 그대로)
+  "1세트": "1 game",
+  "2세트 선승": "First to 2",
+  "3세트 선승": "First to 3",
+  "맵 1개": "1 map",
+  "맵 3개": "3 maps",
+  세트: "Game",
+  맵: "Map",
+  "탱커 1 · 딜러 2 · 힐러 2, 교체 선수는 2명까지예요.": "1 Tank · 2 Damage · 2 Support, up to 2 substitutes.",
+  "역할 상관없이 5명, 교체 선수는 2명까지예요. 역할(타격대·척후대·감시자·전략가)은 참고로만 보여요.": "Any 5 players, up to 2 substitutes. Roles (Duelist · Initiator · Sentinel · Controller) are for reference only.",
+  "탑 · 정글 · 미드 · 원딜 · 서포터 1명씩, 교체 선수는 2명까지예요.": "One each of Top · Jungle · Mid · Bot · Support, up to 2 substitutes.",
+  // 클랜대전 취소 사유
+  "인원 부족": "Not enough players",
+  "일정 겹침": "Schedule conflict",
+  "서버 · 기술 문제": "Server · technical issue",
   // 구단 소속 리그
   "1부": "Tier 1",
   "2부": "Tier 2",
@@ -162,6 +177,9 @@ export function labelOf(value: string | null | undefined, locale: Locale): strin
   if (pl) return `${EN[pl[1]] ?? pl[1]} League · Placement`;
   const wx = value.match(/^선수 · 대전 경험 (\d+)전$/);
   if (wx) return `Player · ${wx[1]} clan war${wx[1] === "1" ? "" : "s"}`;
+  // 클랜대전 전적 "18승 7패" → "18W 7L"
+  const wl = value.match(/^(\d+)승 (\d+)패$/);
+  if (wl) return `${wl[1]}W ${wl[2]}L`;
   // 클랜 리그 "마스터 리그" → "Master League"
   const lg = value.match(/^(.+) 리그$/);
   if (lg) return `${EN[lg[1]] ?? lg[1]} League`;
