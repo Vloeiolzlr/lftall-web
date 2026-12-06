@@ -775,5 +775,29 @@
     "confirmBody": "The post stays, but it shows as \"Canceled\" in the list. This can't be undone.",
     "processing": "Processing…",
     "close": "Close"
+  },
+  "notices": {
+    "metaTitle": "Notices · LFTALL",
+    "metaDescription": "LFTALL maintenance, updates, policy changes and events.",
+    "metaDetailTitle": "{title} · Notices · LFTALL",
+    "title": "Notices",
+    "subtitle": "Maintenance, updates and policy changes.",
+    "kindNav": "Notice type",
+    "pinned": "Pinned",
+    "newAria": "New",
+    "empty": "No notices of this type yet.",
+    "footnote": "N marks notices posted in the last 3 days. Important notices are also sent by email or Discord DM — choose how in Settings.",
+    "crumbAria": "Breadcrumb",
+    "pinnedNotice": "Pinned",
+    "postedOn": "Posted {date}",
+    "team": "LFTALL team",
+    "newer": "Newer",
+    "older": "Older",
+    "backToList": "Back to list",
+    "barAria": "Important notice",
+    "barMore": "Details →",
+    "barClose": "Close this notice",
+    "barClosed": "Notice closed · You can find it again in Notices",
+    "barUndo": "Undo"
   }
 }

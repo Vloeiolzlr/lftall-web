@@ -775,5 +775,29 @@
     "confirmBody": "글은 그대로 남고 목록에서 「대회 취소」로 보여요. 되돌릴 수 없어요.",
     "processing": "처리 중…",
     "close": "닫기"
+  },
+  "notices": {
+    "metaTitle": "공지사항 · LFTALL",
+    "metaDescription": "LFTALL 점검·업데이트·정책 변경·이벤트 소식.",
+    "metaDetailTitle": "{title} · 공지사항 · LFTALL",
+    "title": "공지사항",
+    "subtitle": "점검·업데이트·정책 변경 소식을 알려드려요.",
+    "kindNav": "공지 종류",
+    "pinned": "고정",
+    "newAria": "새 글",
+    "empty": "이 종류의 공지가 아직 없어요.",
+    "footnote": "새 글(N)은 게시 3일 이내 공지입니다. 중요한 공지는 이메일·디스코드 DM으로도 보내드려요 — 설정에서 받을 수단을 고를 수 있습니다.",
+    "crumbAria": "경로",
+    "pinnedNotice": "고정 공지",
+    "postedOn": "{date} 게시",
+    "team": "LFTALL 운영팀",
+    "newer": "다음 글",
+    "older": "이전 글",
+    "backToList": "목록으로",
+    "barAria": "중요 공지",
+    "barMore": "자세히 →",
+    "barClose": "이 공지 닫기",
+    "barClosed": "공지를 닫았어요 · 공지사항에서 언제든 다시 볼 수 있어요",
+    "barUndo": "되돌리기"
   }
 }
