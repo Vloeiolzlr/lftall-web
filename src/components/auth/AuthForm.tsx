@@ -102,6 +102,7 @@ export function AuthForm({ mode: initialMode = "login" }: { mode?: Mode }) {
   function switchMode(next: Mode) {
     setMode(next);
     setErrors({});
+    setServerError(null); // 로그인에서 난 서버 에러(비밀번호 틀림 등)가 가입 화면에 남지 않게
     setDone(null);
     resetCode();
   }
@@ -173,6 +174,8 @@ export function AuthForm({ mode: initialMode = "login" }: { mode?: Mode }) {
       if (!agree) e.agree = t("required");
     }
     setErrors(e);
+    // 입력을 고쳐 다시 누르면 지난 서버 에러는 지워요 (새 요청 결과로 다시 채움)
+    setServerError(null);
     if (Object.keys(e).length > 0) return;
 
     // 가입은 두 단계 — 입력 검사를 다 통과하면 코드 메일을 보내고 코드 칸을 열어요. 코드를 넣고 다시 누르면 가입
