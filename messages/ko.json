@@ -799,5 +799,22 @@
     "barClose": "이 공지 닫기",
     "barClosed": "공지를 닫았어요 · 공지사항에서 언제든 다시 볼 수 있어요",
     "barUndo": "되돌리기"
+  },
+  "about": {
+    "metaTitle": "LFTALL 소개 · 자주 묻는 질문",
+    "title": "LFTALL 소개",
+    "audience": "누가 쓰나요",
+    "faq": "자주 묻는 질문",
+    "discord": "공식 디스코드"
+  },
+  "gamePage": {
+    "linkRecruits": "{game} 클랜원 모집 글 전체",
+    "linkClans": "{game} 클랜 찾기",
+    "linkPostings": "{game} 구인공고 전체",
+    "linkPlayers": "{game} 선수 찾기",
+    "recruitsTitle": "{game} 클랜원 모집",
+    "recruitsEmpty": "지금 열린 모집 글이 없어요. 클랜장이라면 첫 모집 글을 올려 보세요.",
+    "postingsTitle": "{game} 팀 선수 구인공고",
+    "postingsEmpty": "지금 열린 공고가 없어요. 프로필을 올려 두면 구단이 먼저 연락할 수 있어요."
   }
 }

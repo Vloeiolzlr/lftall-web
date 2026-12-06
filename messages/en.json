@@ -799,5 +799,22 @@
     "barClose": "Close this notice",
     "barClosed": "Notice closed · You can find it again in Notices",
     "barUndo": "Undo"
+  },
+  "about": {
+    "metaTitle": "About LFTALL · FAQ",
+    "title": "About LFTALL",
+    "audience": "Who it's for",
+    "faq": "FAQ",
+    "discord": "Official Discord"
+  },
+  "gamePage": {
+    "linkRecruits": "All {game} clan recruiting",
+    "linkClans": "Find {game} clans",
+    "linkPostings": "All {game} jobs",
+    "linkPlayers": "Find {game} players",
+    "recruitsTitle": "{game} clan recruiting",
+    "recruitsEmpty": "No open recruiting posts right now. If you lead a clan, post the first one.",
+    "postingsTitle": "{game} team openings",
+    "postingsEmpty": "No open postings right now. Put up your profile and organizations can reach out first."
   }
 }

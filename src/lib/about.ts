@@ -84,3 +84,85 @@ export const FAQ: { q: string; a: string }[] = [
     a: `이메일 ${CONTACT_EMAIL} 또는 공식 디스코드(${DISCORD_INVITE_URL})로 문의해 주세요.`,
   },
 ];
+
+/* ── 영어 (L-2b #137) — /en/about 화면 · 영어 FAQPage 구조화 데이터. /llms.txt 는 한국어 그대로 ── */
+const ABOUT_SUMMARY_EN =
+  "LFTALL is an esports recruiting site that connects Overwatch 2, VALORANT and League of Legends players with organizations (teams) and clans.";
+
+export interface AboutCopy {
+  summary: string;
+  intro: string[];
+  audience: typeof ABOUT_AUDIENCE;
+  faq: typeof FAQ;
+}
+
+const ABOUT_EN: AboutCopy = {
+  summary: ABOUT_SUMMARY_EN,
+  intro: [
+    "From pro rosters to amateur teams and coaching staff such as head coaches, coaches and analysts, you can narrow your search by game, position and tier.",
+    "Players apply to postings with a single profile, and organizations post openings and manage applicants in one place. Clans recruit members and play clan wars against other clans.",
+    "Every feature is free.",
+  ],
+  audience: [
+    {
+      title: "Players looking for a team",
+      body: "Build a profile with your game, position, tier and gameplay clips, then apply to postings or get scouted by organizations.",
+      href: "/postings",
+      cta: "Browse jobs",
+    },
+    {
+      title: "Organizations looking for players and staff",
+      body: "Post player and coaching staff openings with your own application questions, so you don't need Google Forms. You can also search players directly.",
+      href: "/players",
+      cta: "Find players",
+    },
+    {
+      title: "Clans looking for members",
+      body: "Register your clan and recruit members. Challenge other clans to clan wars and climb the rankings for each game and server.",
+      href: "/clans",
+      cta: "Browse clans",
+    },
+  ],
+  faq: [
+    { q: "What is LFTALL?", a: `${ABOUT_SUMMARY_EN} Job postings, player search, team search, clan recruiting and clan wars are all in one place.` },
+    { q: "Is it free?", a: "Yes. Everything is free for players, organizations and clans, from signing up and posting to applying and clan wars." },
+    { q: "Which games are supported?", a: "Overwatch 2, VALORANT and League of Legends. PUBG: BATTLEGROUNDS is coming soon." },
+    {
+      q: "Where can I find Overwatch 2, VALORANT or LoL clans?",
+      a: "Go to Clan recruiting, filter by game, activities and requirements, and send a join request. Each game also has its own page that collects only that game's recruiting posts.",
+    },
+    {
+      q: "Are there pro team tryouts?",
+      a: "Yes. In Jobs you can filter pro or amateur, and Overwatch 2, VALORANT and League of Legends teams post player and coaching staff openings. Applying is free.",
+    },
+    {
+      q: "How do players find a team?",
+      a: "Sign up, fill in your profile with your game, position, tier and gameplay clip links, then apply to postings you like. Your profile works as your resume, so there's nothing else to prepare. Turn on \"Open to offers\" and organizations can reach out to you first.",
+    },
+    {
+      q: "How do organizations find players?",
+      a: "Sign up with an organization account and post player or coaching staff openings. Each posting can have its own application questions, so you don't need Google Forms, and you can review applicants and send results from your team page. You can also search for players who match your needs.",
+    },
+    {
+      q: "What is a verified organization?",
+      a: "An organization our team has confirmed is real by checking its documents. Verified organizations get a badge on their postings and team page.",
+    },
+    {
+      q: "What can clans do?",
+      a: "Register your clan and post recruiting posts. Challenge other clans to clan wars, record the results, and they count toward the rankings for each game and server.",
+    },
+    { q: "How do I hear about my application results?", a: "You get a notification on the site, and a Discord DM too if you connect Discord." },
+    { q: "How do I sign up?", a: "With email, Google or Discord. When you sign up you choose a player or organization account." },
+    {
+      q: "Who can see my contact details?",
+      a: "Your Discord and email are shown only to signed-in users, and only when \"Open to offers\" is on. When you apply to a posting, that organization can see your contact details so they can reach you. We never ask for phone numbers.",
+    },
+    { q: "How do I contact you?", a: `Email ${CONTACT_EMAIL} or join our official Discord (${DISCORD_INVITE_URL}).` },
+  ],
+};
+
+/** 화면 언어별 소개 문구 */
+export function aboutCopy(locale: "ko" | "en"): AboutCopy {
+  if (locale === "en") return ABOUT_EN;
+  return { summary: ABOUT_SUMMARY, intro: ABOUT_INTRO, audience: ABOUT_AUDIENCE, faq: FAQ };
+}
