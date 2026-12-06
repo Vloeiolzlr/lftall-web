@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { EN_PUBLIC } from "@/i18n/config";
+import { EN_PUBLIC, localePath, type Locale } from "@/i18n/config";
 import { toPlainText } from "./rich-text";
 import { SITE_NAME } from "./site";
 
@@ -40,16 +40,20 @@ export function pageMeta(m: {
   imageWide?: boolean;
   /** 검색에서 빼기 (덜 채운 선수 프로필 등) */
   noindex?: boolean;
+  /** 화면 언어 (L-2a #135) — path 는 한국어 주소로 넘기면 영어일 때 /en 을 붙여요 */
+  locale?: Locale;
 }): Metadata {
+  const locale = m.locale ?? "ko";
+  const url = localePath(m.path, locale);
   return {
     title: m.title,
     description: m.description,
-    alternates: { canonical: m.path, languages: languageAlternates(m.path) },
+    alternates: { canonical: url, languages: languageAlternates(m.path) },
     openGraph: {
       type: "website",
       siteName: SITE_NAME,
-      locale: "ko_KR",
-      url: m.path,
+      locale: locale === "en" ? "en_US" : "ko_KR",
+      url,
       title: m.title,
       description: m.description,
       images: m.image ? [{ url: m.image, alt: m.title }] : [DEFAULT_IMAGE],
