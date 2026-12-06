@@ -506,7 +506,8 @@
     "singleGame": "단일 게임",
     "record": "{wins}승 {losses}패",
     "emptyTitle": "조건에 맞는 클랜이 없어요",
-    "emptyHint": "필터를 바꾸거나 직접 클랜을 만들어 보세요."
+    "emptyHint": "필터를 바꾸거나 직접 클랜을 만들어 보세요.",
+    "metaRanking": "클랜 랭킹 · LFTALL"
   },
   "clan": {
     "metaTitle": "{clan} · 클랜 · LFTALL",
@@ -627,5 +628,25 @@
     "managedJoinHint": "클랜의 디스코드 · 카카오톡 오픈채팅으로 이동해요",
     "managedTitle": "운영자가 등록한 클랜이에요",
     "managedBody": "아직 LFTALL 에 가입하지 않은 클랜이라, 운영자가 클랜의 허락을 받고 대신 올렸어요. 클랜원 · 레이팅 · 클랜대전 기록은 없고, 가입은 \"가입하러 가기\"로 클랜에 직접 해 주세요. 클랜이 가입하면 이 페이지의 모집 글은 그 클랜으로 옮겨져요."
+  },
+  "recruits": {
+    "metaTitle": "클랜원 모집 — 옵치 · 발로 · 롤 클랜 구인 · LFTALL",
+    "metaDescription": "오버워치 2 · 발로란트 · 리그 오브 레전드 클랜원 모집 글 모음. 내전 · 클랜대전 · 스크림 · 친목 클랜을 활동과 조건으로 골라 가입하세요.",
+    "postedNow": "방금 등록",
+    "postedHours": "{n}시간 전 등록",
+    "postedDays": "{n}일 전 등록",
+    "game": "게임",
+    "all": "전체",
+    "server": "서버",
+    "activity": "활동",
+    "condition": "조건",
+    "searchPlaceholder": "클랜 · 제목 · 기타 게임으로 찾기",
+    "filters": "필터",
+    "write": "모집 글 쓰기",
+    "count": "{n}개",
+    "intro": "클랜 전체로 클랜원을 구하는 글이에요. 들어간 뒤 원하는 게임 팀에 합류해요.",
+    "always": "상시",
+    "emptyTitle": "조건에 맞는 모집 글이 없어요",
+    "emptyHint": "필터를 바꿔 보세요."
   }
 }

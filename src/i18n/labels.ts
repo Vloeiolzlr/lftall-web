@@ -52,6 +52,15 @@ const EN: Record<string, string> = {
   "3년 이상": "3+ years",
   "프로팀 경험": "Pro team experience",
   무경력: "No experience",
+  // 클랜원 모집 — 활동 · 가입 조건
+  내전: "In-house matches",
+  클랜대전: "Clan wars",
+  스크림: "Scrims",
+  대회: "Tournaments",
+  친목: "Social",
+  "디스코드 음성 필수": "Discord voice required",
+  성인: "Adults only",
+  "주 2회 이상 참여": "2+ times a week",
   // 클랜대전 종류
   매치: "Match",
   "시즌 리그": "Season league",

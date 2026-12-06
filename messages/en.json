@@ -506,7 +506,8 @@
     "singleGame": "Single game",
     "record": "{wins}W {losses}L",
     "emptyTitle": "No clans match these filters",
-    "emptyHint": "Change the filters or create your own clan."
+    "emptyHint": "Change the filters or create your own clan.",
+    "metaRanking": "Clan Ranking · LFTALL"
   },
   "clan": {
     "metaTitle": "{clan} · Clan · LFTALL",
@@ -627,5 +628,25 @@
     "managedJoinHint": "Takes you to the clan's Discord or KakaoTalk open chat",
     "managedTitle": "Posted by our team",
     "managedBody": "This clan hasn't joined LFTALL yet, so our team posted it on their behalf with their permission. There are no members, ratings or clan war records here. To join, use \"Go to join\" to contact the clan directly. Once the clan joins, its recruiting posts move to the clan."
+  },
+  "recruits": {
+    "metaTitle": "Clan Recruiting — Overwatch 2 · VALORANT · LoL Clans · LFTALL",
+    "metaDescription": "Overwatch 2, VALORANT and League of Legends clans looking for members. Pick in-house, clan war, scrim or social clans by activity and requirements.",
+    "postedNow": "Posted just now",
+    "postedHours": "Posted {n}h ago",
+    "postedDays": "Posted {n}d ago",
+    "game": "Game",
+    "all": "All",
+    "server": "Server",
+    "activity": "Activity",
+    "condition": "Requirements",
+    "searchPlaceholder": "Search by clan, title or other games",
+    "filters": "Filters",
+    "write": "Write a post",
+    "count": "{n} {n, plural, one {post} other {posts}}",
+    "intro": "Clans recruiting for the whole clan. After joining, you pick which game team to play on.",
+    "always": "Ongoing",
+    "emptyTitle": "No posts match these filters",
+    "emptyHint": "Try changing the filters."
   }
 }
