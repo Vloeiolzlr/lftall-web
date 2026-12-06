@@ -7,6 +7,10 @@
 // 클랜대전 신청은 게시판 상대 구함으로만 생기고 수락하면 바로 일정이 잡혀서, 신청함에는 따로 오지 않아요.
 import { GAME_CONFIG } from "./games";
 import { GameTitle } from "./types";
+import { labelOf } from "@/i18n/labels";
+import { formatWhen } from "@/i18n/format";
+
+type Lc = "ko" | "en";
 
 export type InboxBox = "received" | "sent";
 export type InboxKind = "MATCH" | "MERC" | "OFFER" | "JOIN";
@@ -57,6 +61,7 @@ export interface InboxItem {
   detail: InboxDetail;
 }
 
+/** label 은 한국어 — 영어 화면은 messages inbox.kind.* · inbox.status.* */
 export const INBOX_KIND: Record<InboxKind, { label: string; cls: string }> = {
   MATCH: { label: "대전", cls: "bg-accent-soft text-accent" },
   MERC: { label: "용병", cls: "bg-ink text-bg" },
@@ -79,17 +84,20 @@ export const gameLabel = (g?: string) => (g ? GAME_LABEL[g] ?? g : "");
 const DOW = ["일", "월", "화", "수", "목", "금", "토"];
 const p2 = (n: number) => String(n).padStart(2, "0");
 
-/** 신청 시각 "10.07 14:20" (내 컴퓨터 시간대) */
-export function inboxAt(iso: string): string {
+/** 신청 시각 "10.07 14:20" · "Oct 7 14:20" (내 컴퓨터 시간대) */
+export function inboxAt(iso: string, locale: Lc = "ko"): string {
   const d = new Date(iso);
   if (Number.isNaN(+d)) return iso;
-  return `${p2(d.getMonth() + 1)}.${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}`;
+  const hm = `${p2(d.getHours())}:${p2(d.getMinutes())}`;
+  if (locale === "en") return `${new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" }).format(d)} ${hm}`;
+  return `${p2(d.getMonth() + 1)}.${p2(d.getDate())} ${hm}`;
 }
 
-/** 경기 시각 "오늘 21:00" · "내일 21:00" · "10.11(토) 15:00" */
-export function matchWhen(iso: string, now = new Date()): string {
+/** 경기 시각 "오늘 21:00" · "내일 21:00" · "10.11(토) 15:00" (영어는 "Today 21:00" · "Oct 11 (Sat) 15:00") */
+export function matchWhen(iso: string, now = new Date(), locale: Lc = "ko"): string {
   const d = new Date(iso);
   if (Number.isNaN(+d)) return iso;
+  if (locale === "en") return formatWhen(d, "en", now);
   const day = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
   const diff = Math.round((day(d) - day(now)) / 86400000);
   const hm = `${p2(d.getHours())}:${p2(d.getMinutes())}`;
@@ -111,26 +119,56 @@ function tierBelow(game: string | undefined, a: string, b: string): boolean {
   return Number(ad || 0) > Number(bd || 0);
 }
 
+/** 영어 화면 문구 (L-3a #139) — 한국어는 아래 함수 안에 그대로 */
+const EN = {
+  league: (l: string) => `${l} league`,
+  clan: "Clan",
+  player: "Player",
+  joinRecruit: "Clan recruiting post · Join the whole clan",
+  join: "Clan join request",
+  joinTeam: (g: string) => ` · ${g} team`,
+  kind: { MATCH: "Looking for opponent", MERC: "Looking for mercenary", OFFER: "Mercenary offer" },
+  minTier: (t: string) => `${t}+ wanted`,
+  position: "Position",
+  tier: "Tier",
+  rosterMatch: "Expected roster",
+  roster: "Team roster",
+  people: (n: number) => `${n} ${n === 1 ? "player" : "players"}`,
+  leagueKey: "League",
+  promo: (l: string) => `${l} · Promotion`,
+  interest: "Games",
+  via: "Via",
+  viaRecruit: "Clan recruiting post",
+  below: (t: string) => `Below the wanted tier (${t}). You can still accept.`,
+};
+
 /** 상대 이름 아래 한 줄 — 선수면 포지션 · 티어, 클랜이면 게임 · 리그 */
-export function whoMeta(x: InboxItem): string {
+export function whoMeta(x: InboxItem, locale: Lc = "ko"): string {
   const d = x.detail;
-  const g = gameLabel(d.game);
-  if (x.tag) return [g, d.league ? `${d.league} 리그` : ""].filter(Boolean).join(" · ") || "클랜";
-  const pt = [d.position, d.tier].filter(Boolean).join(" ");
-  return ["선수", g, pt].filter(Boolean).join(" · ");
+  const L = (v?: string) => labelOf(v, locale);
+  const g = L(gameLabel(d.game));
+  const en = locale === "en";
+  if (x.tag) return [g, d.league ? (en ? EN.league(L(d.league)) : `${d.league} 리그`) : ""].filter(Boolean).join(" · ") || (en ? EN.clan : "클랜");
+  const pt = [L(d.position), L(d.tier)].filter(Boolean).join(" ");
+  return [en ? EN.player : "선수", g, pt].filter(Boolean).join(" · ");
 }
 
 /** 신청한 글 아래 한 줄 — 종류 · 경기 시각 · 방식 · 원하는 티어 */
-export function targetMeta(x: InboxItem): string {
+export function targetMeta(x: InboxItem, locale: Lc = "ko"): string {
   const d = x.detail;
-  if (x.kind === "JOIN") return x.recruitId ? "클랜원 모집 글 · 클랜 전체 가입 신청" : `클랜 가입 신청${d.game ? ` · ${gameLabel(d.game)} 팀` : ""}`;
-  const kind = { MATCH: "상대 구함", MERC: "용병 구함", OFFER: "용병 지원" }[x.kind];
+  const L = (v?: string) => labelOf(v, locale);
+  const en = locale === "en";
+  if (x.kind === "JOIN") {
+    if (en) return x.recruitId ? EN.joinRecruit : `${EN.join}${d.game ? EN.joinTeam(L(gameLabel(d.game))) : ""}`;
+    return x.recruitId ? "클랜원 모집 글 · 클랜 전체 가입 신청" : `클랜 가입 신청${d.game ? ` · ${gameLabel(d.game)} 팀` : ""}`;
+  }
+  const kind = en ? EN.kind[x.kind] : { MATCH: "상대 구함", MERC: "용병 구함", OFFER: "용병 지원" }[x.kind];
   return [
     kind,
-    gameLabel(d.game),
-    d.startsAt ? matchWhen(d.startsAt) : "",
-    d.format ?? "",
-    x.kind === "MERC" && d.minTier ? `원하는 티어 ${d.minTier} 이상` : "",
+    L(gameLabel(d.game)),
+    d.startsAt ? matchWhen(d.startsAt, new Date(), locale) : "",
+    L(d.format ?? ""),
+    x.kind === "MERC" && d.minTier ? (en ? EN.minTier(L(d.minTier)) : `원하는 티어 ${d.minTier} 이상`) : "",
   ]
     .filter(Boolean)
     .join(" · ");
@@ -139,23 +177,27 @@ export function targetMeta(x: InboxItem): string {
 export type InboxFact = [string, string, ("danger" | "accent")?];
 
 /** 상세 항목 [이름, 값, 강조] */
-export function inboxFacts(x: InboxItem): InboxFact[] {
+export function inboxFacts(x: InboxItem, locale: Lc = "ko"): InboxFact[] {
   const d = x.detail;
+  const L = (v?: string) => labelOf(v, locale);
+  const en = locale === "en";
   const out: InboxFact[] = [];
-  if (d.position) out.push(["포지션", d.position]);
-  if (d.tier) out.push(["티어", d.tier, x.kind === "MERC" && d.minTier && tierBelow(d.game, d.tier, d.minTier) ? "danger" : undefined]);
-  if (d.rosterSize != null) out.push([x.kind === "MATCH" ? "예상 명단" : "팀 명단", `${d.rosterSize}명`]);
-  if (d.league && x.kind === "MATCH") out.push(["리그", d.promo ? `${d.league} · 승강전` : d.league, d.promo ? "accent" : undefined]);
-  if (d.interestGames?.length) out.push(["관심 게임", d.interestGames.map(gameLabel).join(" · "), "accent"]);
-  if (x.recruitId) out.push(["신청 경로", "클랜원 모집 글"]);
+  if (d.position) out.push([en ? EN.position : "포지션", L(d.position)]);
+  if (d.tier) out.push([en ? EN.tier : "티어", L(d.tier), x.kind === "MERC" && d.minTier && tierBelow(d.game, d.tier, d.minTier) ? "danger" : undefined]);
+  if (d.rosterSize != null)
+    out.push([x.kind === "MATCH" ? (en ? EN.rosterMatch : "예상 명단") : en ? EN.roster : "팀 명단", en ? EN.people(d.rosterSize) : `${d.rosterSize}명`]);
+  if (d.league && x.kind === "MATCH")
+    out.push([en ? EN.leagueKey : "리그", d.promo ? (en ? EN.promo(L(d.league)) : `${d.league} · 승강전`) : L(d.league), d.promo ? "accent" : undefined]);
+  if (d.interestGames?.length) out.push([en ? EN.interest : "관심 게임", d.interestGames.map((g) => L(gameLabel(g))).join(" · "), "accent"]);
+  if (x.recruitId) out.push([en ? EN.via : "신청 경로", en ? EN.viaRecruit : "클랜원 모집 글"]);
   return out;
 }
 
 /** 받은 쪽 경고 — 원하는 티어보다 낮은 용병 신청 */
-export function inboxNote(x: InboxItem): string {
+export function inboxNote(x: InboxItem, locale: Lc = "ko"): string {
   const d = x.detail;
   if (x.box === "received" && x.kind === "MERC" && d.tier && d.minTier && tierBelow(d.game, d.tier, d.minTier))
-    return `원하는 티어(${d.minTier})보다 낮아요. 수락은 할 수 있어요.`;
+    return locale === "en" ? EN.below(labelOf(d.minTier, "en")) : `원하는 티어(${d.minTier})보다 낮아요. 수락은 할 수 있어요.`;
   return "";
 }
 

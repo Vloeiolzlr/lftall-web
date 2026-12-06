@@ -129,6 +129,10 @@ export function labelOf(value: string | null | undefined, locale: Locale): strin
   // 경력 "3년" · "경력 3년" · "3년 이상" → "3 yrs" · "3+ yrs"
   const y = value.match(/^(?:경력 )?(\d+)년( 이상)?$/);
   if (y) return `${y[1]}${y[2] ? "+" : ""} ${y[1] === "1" && !y[2] ? "yr" : "yrs"}`;
+  // 경기 방식 "5판 3선승" → "Bo5" · "단판" → "Bo1"
+  const bo = value.match(/^(\d+)판 \d+선승$/);
+  if (bo) return `Bo${bo[1]}`;
+  if (value === "단판") return "Bo1";
   // 창단 "2019년" → "2019"
   const yr = value.match(/^(\d{4})년$/);
   if (yr) return yr[1];
