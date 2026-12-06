@@ -111,7 +111,11 @@ export function matchesPlayerExcept(f: PlayerFilters, skip: (keyof PlayerFilters
     (!on("region") || f.region === "all" || p.region === f.region) &&
     (!on("levels") || f.levels.length === 0 || f.levels.includes(p.level)) &&
     (!on("openOnly") || !f.openOnly || p.openToOffers) &&
-    (!q || p.nickname.toLowerCase().includes(q) || (p.picks ?? "").toLowerCase().includes(q));
+    (!q ||
+      p.nickname.toLowerCase().includes(q) ||
+      (p.picks ?? "").toLowerCase().includes(q) ||
+      // 캐릭터 이름 (한국어 · 영어) 으로도 찾기 (#151)
+      (p.characters ?? []).some((c) => c.name.toLowerCase().includes(q) || c.nameEn.toLowerCase().includes(q)));
 }
 
 /** 비슷한 선수 — 같은 게임·포지션의 다른 사람 우선, 모자라면 같은 게임으로 채웁니다. 제안 받는 사람을 앞에 둡니다.

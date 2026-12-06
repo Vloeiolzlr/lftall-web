@@ -19,6 +19,7 @@ import { EntityAvatar } from "@/components/EntityAvatar";
 import { ROLE_RANKED, tierText } from "@/lib/postings";
 import { RichText } from "@/components/RichText";
 import { isContactLink } from "@/lib/admin-managed";
+import { CharacterChips, charactersOf } from "@/components/CharacterChips";
 
 export interface PlayerMatch {
   postingId: string;
@@ -100,6 +101,7 @@ export function PlayerProfileView({
   const posTier = (pos: string) => t("posTier", { pos: L(pos) });
 
   const roles = player.roles ?? ["PLAYER"];
+  const chars = charactersOf(player.gameTitle, player.characters, player.picks);
   const isPlayer = roles.includes("PLAYER");
   const isStaff = roles.includes("STAFF");
 
@@ -114,7 +116,8 @@ export function PlayerProfileView({
         ]
       : []),
     // 비워두면 노출하지 않습니다
-    ...(isPlayer && player.picks?.trim() ? [{ label: picksLabel, value: player.picks }] : []),
+    // 주요 캐릭터는 칩으로 (#151)
+    ...(isPlayer && chars.length ? [{ label: picksLabel, value: <CharacterChips list={chars} /> }] : []),
     ...(isStaff && player.staffNote?.trim() ? [{ label: t("staffDuties"), value: player.staffNote }] : []),
     ...(isStaff
       ? [{ label: t("staff"), value: [player.staffPosition ? L(player.staffPosition) : t("roleUndecided"), L(player.staffCareer)].filter(Boolean).join(" · ") }]

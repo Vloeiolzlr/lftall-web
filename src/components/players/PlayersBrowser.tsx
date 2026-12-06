@@ -21,6 +21,7 @@ import { SortTabs } from "@/components/ui/SortTabs";
 import { LATEST_SORTS } from "@/lib/list-sort";
 import { glow } from "@/lib/home";
 import { EntityAvatar } from "@/components/EntityAvatar";
+import { CharacterChips, charactersOf } from "@/components/CharacterChips";
 
 const ANIMS = ["lf-in-a", "lf-in-b", "lf-in-c"];
 
@@ -363,18 +364,28 @@ export function PlayersBrowser({
                 ))}
               </div>
 
-              <div className="mt-3.5 flex gap-4 border-t border-hair pt-3.5">
-                <div className="min-w-0">
+              <div className="mt-3.5 flex gap-3 border-t border-hair pt-3.5">
+                {/* 티어는 줄이지 않고, 남는 폭을 칩 칸이 씀 */}
+                <div className="max-w-[50%] flex-none">
                   <div className="text-[13px] text-dim">{p.kind === "STAFF" ? t("career") : t("currentTier")}</div>
                   <div className="mt-0.5 truncate text-[15px] font-semibold text-ink">{L(p.tier)}</div>
                 </div>
-                {/* 비워두면 이 칸을 접습니다 */}
-                {p.picks?.trim() && (
-                  <div className="min-w-0">
-                    <div className="text-[13px] text-dim">{picksLabel(p)}</div>
-                    <div className="mt-0.5 truncate text-[15px] font-semibold text-ink">{p.picks}</div>
-                  </div>
-                )}
+                {/* 비워두면 이 칸을 접습니다. 선수는 캐릭터 칩 (#151), 스태프는 주요 업무 글 */}
+                {p.kind === "STAFF"
+                  ? p.picks?.trim() && (
+                      <div className="min-w-0">
+                        <div className="text-[13px] text-dim">{picksLabel(p)}</div>
+                        <div className="mt-0.5 truncate text-[15px] font-semibold text-ink">{p.picks}</div>
+                      </div>
+                    )
+                  : charactersOf(p.gameTitle, p.characters, p.picks).length > 0 && (
+                      <div className="min-w-0 flex-1">
+                        <div className="text-[13px] text-dim">{picksLabel(p)}</div>
+                        <div className="mt-1">
+                          <CharacterChips small oneLine list={charactersOf(p.gameTitle, p.characters, p.picks)} />
+                        </div>
+                      </div>
+                    )}
               </div>
             </Link>
           ))}

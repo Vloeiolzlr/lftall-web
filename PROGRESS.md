@@ -147,6 +147,7 @@
 - [x] L-3c 클랜 · 대회 관리 화면 영어 (#143) — 클랜 만들기(로고 고르기) · 클랜 관리(클랜원 · 가입 신청 · 클랜 정보 · 모집 글 탭, 팀 추가) · 대전 게시판(목록 · 글쓰기 · 신청 창) · 클랜대전(목록 · 상세 · 명단 · 결과 · 일정 변경 · 취소 · 노쇼 신고 · 소명 창) · 클랜원 모집 글 쓰기 · 수정 · 대회 올리기 · 수정 · 내 대회 글. 묶음: clanForm · clanLogo · clanManage · recruitPanel · board · clanWar · recruitForm · tournamentForm · myTournaments. 서버가 한국어로 보내는 값(리그 · 방식 · 방식 설명 · 명단 조건 · 단위 · 취소 사유 · 전적 "18승 7패" · 대전 게시판 줄 "마스터 리그 3위" 등)은 서버에 그대로, 화면만 labels(정확한 값 + 규칙). 대전 게시판 · 클랜대전 날짜 "10.09(목) 21:00" 은 `boardWhenText()` 로 "(Thu)", `boardWhen(iso, now?, locale?)` · `discordAge(createdAt, now?, locale?)` 에 locale 인자. 디스코드 봇 초대 `clanBotInviteUrl(clanId, back)` 돌아올 주소가 `/en` 유지. 대회 서버 에러는 한국어 화면만 `TOURNAMENT_ERRORS`, 영어는 `ApiError` 영어 문구. 함께 고친 것: 클랜대전 머리 글이 좁은 화면에서 한 단어씩 눌리던 것(제목 칸 기준 너비 280px). 그대로 둔 것: 관리자 · 대신 올리기에서만 보이는 문구, 회원 · 운영자가 쓴 글(소개 · 메시지 · 반려 사유), 목업 데이터
 - [x] L-3d 이용약관 · 개인정보처리방침 영어판 (#145) — `src/lib/legal-en.ts` 의 `TERMS_EN` · `PRIVACY_EN` (섹션 id · 항목 수 · 표 칸이 한국어판과 같음, 시행일 `LEGAL_EFFECTIVE_EN`). `LegalPage` 는 `kind`(terms · privacy) 만 받는 서버 컴포넌트로 바꾸고 화면 문구는 legal 묶음. 영어 화면 맨 위에 "번역본이며 한국어 원문이 우선" 안내와 한국어 원문 링크(`KoreanOriginalLink` — 언어 쿠키를 ko 로 바꾸고 이동, 안 그러면 /en 으로 되돌아감). **약관을 고치면 legal.ts 와 legal-en.ts 를 같은 섹션 id 로 함께, 시행일도 둘 다.** 한국어 약관 문구 · 시행일은 그대로. (#145 머지 때 화면 연결 커밋이 빠져서 #147 첫 커밋으로 넣음)
 - [x] L-4 회원 언어 저장 (#147, 서버 lftall-api #161) — 이메일 가입 · 가입 코드 요청 · 소셜 가입에 지금 화면 언어 `locale` 을 보냄. 로그인한 회원이 KR/EN 버튼을 누르면 `PATCH /api/me/settings/locale` 로 알림 언어도 같이 바뀜 (관리자 · 로그아웃은 안 보냄, 실패해도 화면 언어는 바뀜). 설정 → 알림 받기 맨 아래 「알림 언어」 (한국어 / English, 화면 언어는 그대로). `AccountSettings.locale`. 영어 회원은 사이트 알림 · 디스코드 DM · 이메일 · 가입 코드 · 비밀번호 재설정 메일이 영어 (서버가 만듦), 회원 · 운영팀이 쓴 글은 그대로
+- [x] 주요 요원 · 영웅 · 챔피언 목록 선택 (#151, 서버 lftall-api #163) — 프로필 수정의 자유 입력을 `CharacterPicker` (검색창 + 칩, 최대 3개)로: 한글 · 영어 · 초성("ㅋㄹㅋ") 검색, 띄어쓰기 · 점 무시 (`lib/characters.ts › searchCharacters`), 오버워치 · 발로란트는 누르면 전체 목록 · LoL 은 글자를 쳐야 후보, ↑↓ Enter · Backspace · Esc, 게임을 바꾸면 비움. 저장은 `characters: id[]` (picks 는 안 보냄). 목록은 `characters.list(game)` = `GET /api/characters?game=`. 칩 표시 `CharacterChips` (영어 화면 nameEn): 선수 찾기 카드(한 줄, 좁으면 칩마다 …, 티어 칸은 안 줄임) · 프로필 상단 요약 · 미리보기. 선수 찾기 검색어에 캐릭터 이름(한 · 영) 포함. 목업은 `characters` 가 없어서 예전 picks 글을 목업 목록과 맞춰 칩으로(`charactersOf`). 관리자 「캐릭터 관리」 `/admin/characters` (`CharactersBoard`): 게임 탭 · 찾기 · 추가(한국어 · 영어 이름, id 는 서버가 영어 이름으로) · 삭제(확인) · 지운 것 보기 · 다시 추가, 409 `CHARACTER_EXISTS` 문구. `INVALID_CHARACTER` 영어 문구(api-errors). 스태프 「주요 업무」는 그대로 글
 ## 진행 중
 - (없음)
 
@@ -158,6 +159,6 @@
 - (없음)
 
 ## 마지막 작업
-- 날짜: 2026-12-06
-- 한 일: #147 L-4 회원 언어 저장 · 설정 「알림 언어」 + L-3d 약관 화면 연결
-- 남은 것: PR 머지 → Vercel 배포 확인 → /en/terms 영어 · 영어 가입 회원 알림 확인
+- 날짜: 2026-12-07
+- 한 일: #151 주요 요원 · 영웅 · 챔피언 검색창 + 칩 · 관리자 캐릭터 관리
+- 남은 것: PR 머지 → Vercel 배포 확인 → 운영에서 프로필 저장 · 선수 찾기 칩 확인. 그 뒤 서버에서 picks 표시용 빼기 (lftall-api)

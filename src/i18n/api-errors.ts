@@ -41,6 +41,7 @@ export const API_ERROR_EN: Record<string, string> = {
   NICKNAME_TAKEN: "This nickname is already taken.",
   NOT_PROFILE_OWNER: "You can only edit your own profile.",
   NOT_PLAYER: "Only player accounts can do this.",
+  INVALID_CHARACTER: "That character isn't in the list. Please pick again.",
   // 구단 · 공고 · 지원
   NOT_ORG: "Only organization accounts can do this.",
   NOT_ORG_OWNER: "You can only edit your own organization.",

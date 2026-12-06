@@ -1281,11 +1281,9 @@
     "picksOw": "주요 영웅",
     "picksVal": "주요 요원",
     "picksLol": "주요 챔피언",
-    "picksPhOw": "예: 라인하르트 · 시그마 · 자리야",
-    "picksPhVal": "예: 제트 · 레이나 · 요루",
-    "picksPhLol": "예: 비에고 · 자르반 4세 · 세주아니",
-    "picksHint": "최대 3개, 쉼표로 구분",
-    "picksNote": "선수 찾기 목록에서 이 줄이 함께 보입니다 — 플레이 스타일이 드러나는 픽으로 적어주세요.",
+    "picksSearchPh": "이름이나 초성으로 찾기 (예: ㅋㄹㅋ)",
+    "picksHint": "최대 3개, 목록에서 고르기",
+    "picksNote": "선수 찾기 목록에서 이 칩이 함께 보여요. 플레이 스타일이 드러나는 캐릭터로 골라 주세요.",
     "staff": "스태프 정보",
     "staffHint": "티어 대신 경력으로 평가됩니다",
     "staffPosition": "스태프 직무",
@@ -1379,6 +1377,15 @@
       "awards": "주요 성적은 연도 · 대회 · 팀 · 결과를 모두 채워 주세요",
       "saveFailed": "저장하지 못했어요. 잠시 후 다시 시도해 주세요"
     }
+  },
+  "characterPicker": {
+    "remove": "{name} 빼기",
+    "full": "3개를 다 골랐어요. 바꾸려면 ×로 빼 주세요",
+    "addMore": "더 고르기",
+    "loading": "목록을 불러오는 중…",
+    "loadError": "목록을 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.",
+    "typeToSearch": "이름을 입력하면 후보가 나와요",
+    "empty": "찾는 캐릭터가 없어요"
   },
   "richEditor": {
     "loading": "불러오는 중…",

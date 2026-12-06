@@ -3,7 +3,8 @@
 import { isRichEmpty } from "@/lib/rich-text";
 import { RichText } from "@/components/RichText";
 import { AwardRow, HistoryRow, LinkRow } from "./ProfileEditor";
-import { PostingKind, PostingLevel } from "@/lib/types";
+import { GameCharacter, PostingKind, PostingLevel } from "@/lib/types";
+import { CharacterChips } from "@/components/CharacterChips";
 import { EntityAvatar } from "@/components/EntityAvatar";
 import { useTranslations } from "next-intl";
 import { useLabel } from "@/i18n/labels";
@@ -43,7 +44,8 @@ export function ProfilePreviewModal({
   staffPosition: string;
   staffCareer: string;
   staffNote: string;
-  picks: string;
+  /** 주요 캐릭터 (#151) */
+  picks: GameCharacter[];
   level: PostingLevel;
   game: string;
   position: string;
@@ -103,7 +105,7 @@ export function ProfilePreviewModal({
           ...subTiers.map((x) => ({ label: pe("subTier", { pos: L(x.position) }), value: L(x.text) })),
         ]
       : []),
-    ...(roles.includes("PLAYER") && picks.trim() ? [{ label: picksLabel, value: picks }] : []),
+    ...(roles.includes("PLAYER") && picks.length ? [{ label: picksLabel, value: <CharacterChips small list={picks} /> }] : []),
     ...(roles.includes("STAFF") && staffNote.trim() ? [{ label: pe("duties"), value: staffNote }] : []),
     ...(roles.includes("STAFF")
       ? [{ label: pe("roleStaff"), value: `${staffPosition === "all" ? pe("staffUnset") : L(staffPosition)} · ${L(staffCareer)}` }]
