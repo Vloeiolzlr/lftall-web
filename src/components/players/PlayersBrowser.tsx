@@ -14,6 +14,8 @@ import {
   positionWithSubs,
 } from "@/lib/players";
 import { Select } from "@/components/ui/Select";
+import { SortTabs } from "@/components/ui/SortTabs";
+import { LATEST_SORTS } from "@/lib/list-sort";
 import { glow } from "@/lib/home";
 import { EntityAvatar } from "@/components/EntityAvatar";
 
@@ -53,7 +55,7 @@ export function PlayersBrowser({
 
   // 필터 조합이 바뀔 때마다 다른 keyframes 이름이 걸려야 등장 애니메이션이 재생됩니다
   const rowAnim = useMemo(() => {
-    const sig = [f.kind, f.game, f.position, f.tier, f.region, f.levels.join(","), f.openOnly, f.query].join("|");
+    const sig = [f.kind, f.game, f.position, f.tier, f.region, f.levels.join(","), f.openOnly, f.query, f.sort].join("|");
     let h = 0;
     for (let i = 0; i < sig.length; i++) h = (h * 31 + sig.charCodeAt(i)) % 9973;
     return ANIMS[h % ANIMS.length];
@@ -80,7 +82,7 @@ export function PlayersBrowser({
           : "주요 영웅";
 
   const reset = () => {
-    setF({ ...EMPTY_PLAYER_FILTERS, kind: f.kind });
+    setF({ ...EMPTY_PLAYER_FILTERS, kind: f.kind, sort: f.sort }); // 정렬은 그대로
     setWarnGame(false);
   };
 
@@ -293,6 +295,13 @@ export function PlayersBrowser({
                   필터 초기화
                 </button>
               )}
+              {/* 서버가 정렬해서 줌 — 바꾸면 주소 ?sort= 가 바뀌어 다시 받아 와요 (목업은 순서 그대로) */}
+              <SortTabs
+                className="ml-auto"
+                options={LATEST_SORTS}
+                value={f.sort ?? "default"}
+                onChange={(sort) => patch({ sort })}
+              />
             </div>
 
       {results.length > 0 ? (

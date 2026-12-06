@@ -4,6 +4,7 @@ import { mockPlayers } from "@/lib/mock-players";
 import { RawSearchParams } from "@/lib/postings";
 import { playerFiltersFromSearchParams } from "@/lib/players";
 import { pageMeta } from "@/lib/seo";
+import { sortParam } from "@/lib/list-sort";
 
 export const metadata = pageMeta({
   title: "선수 찾기 — 오버워치 2 · 발로란트 · 롤 선수 · LFTALL",
@@ -19,7 +20,7 @@ export default async function PlayersPage({
   searchParams: Promise<RawSearchParams>;
 }) {
   const filters = playerFiltersFromSearchParams(await searchParams);
-  const players = USE_MOCK ? mockPlayers : await playersApi.list();
+  const players = USE_MOCK ? mockPlayers : await playersApi.list(sortParam(filters.sort));
 
   return (
     <>

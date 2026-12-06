@@ -22,6 +22,8 @@ import {
 import { JobCard } from "@/components/JobCard";
 import { Button } from "@/components/ui/Button";
 import { Select } from "@/components/ui/Select";
+import { SortTabs } from "@/components/ui/SortTabs";
+import { DEADLINE_SORTS, sortLocal } from "@/lib/list-sort";
 import { BannerLayer } from "@/components/home/BannerLayer";
 import { Banner, glow, LIST_BANNER, LIST_BANNER_AFTER } from "@/lib/home";
 
@@ -66,14 +68,17 @@ export function PostingsBrowser({
     startTransition(() => router.replace(next, { scroll: false }));
   }, [f, pathname, router]);
 
-  const results = useMemo(
-    () => (serverFiltered ? [...postings].sort(byDeadline) : postings.filter(matchesExcept(f)).sort(byDeadline)),
-    [postings, f, serverFiltered]
-  );
+  // 서버 모드: 최신순 · 인기순은 서버가 준 순서 그대로, 기본은 마감 임박순. 목업은 화면에서 같은 순서로
+  const results = useMemo(() => {
+    const sorted = f.sort && f.sort !== "default";
+    if (serverFiltered) return sorted ? postings : [...postings].sort(byDeadline);
+    const base = postings.filter(matchesExcept(f)).sort(byDeadline);
+    return sortLocal(base, f.sort, (p) => p.createdAt, () => undefined);
+  }, [postings, f, serverFiltered]);
   const isStaff = f.kind === "STAFF";
   // 필터 조합이 바뀔 때마다 다른 keyframes 이름이 걸려야 등장 애니메이션이 재생됩니다
   const rowAnim = useMemo(() => {
-    const sig = [f.kind, f.level, f.game, f.position, f.region, f.types.join(","), f.includeClosed, f.query].join("|");
+    const sig = [f.kind, f.level, f.game, f.position, f.region, f.types.join(","), f.includeClosed, f.query, f.sort].join("|");
     let h = 0;
     for (let i = 0; i < sig.length; i++) h = (h * 31 + sig.charCodeAt(i)) % 9973;
     return ["lf-in-a", "lf-in-b", "lf-in-c"][h % 3];
@@ -99,7 +104,7 @@ export function PostingsBrowser({
   }, [postings, f, serverCounts]);
 
   const reset = () => {
-    setF(EMPTY_FILTERS);
+    setF({ ...EMPTY_FILTERS, sort: f.sort }); // 정렬은 필터가 아니라 그대로 둠
     setWarnGame(false);
   };
   const bannerAt = Math.min(LIST_BANNER_AFTER, results.length) - 1;
@@ -326,7 +331,13 @@ export function PostingsBrowser({
                   필터 초기화
                 </button>
               )}
-              <span className="ml-auto text-[13px] text-dim">{LEVELS.find((l) => l.value === f.level)?.desc}</span>
+              <SortTabs
+                className="ml-auto"
+                options={DEADLINE_SORTS}
+                value={f.sort ?? "default"}
+                onChange={(sort) => patch({ sort })}
+              />
+              <span className="w-full text-[13px] text-dim">{LEVELS.find((l) => l.value === f.level)?.desc}</span>
             </div>
 
             {error && (

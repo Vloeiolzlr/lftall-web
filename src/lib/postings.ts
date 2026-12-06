@@ -1,4 +1,5 @@
 import { GameTitle, JobPosting, PostingKind, PostingLevel } from "./types";
+import { SortKey, sortFromParam, sortParam } from "./list-sort";
 
 /** 공고의 모집 포지션 전부 — positions 가 없는 예전 응답 · 목업은 [position] (lftall-api #121) */
 export function postingPositions(p: Pick<JobPosting, "position" | "positions">): string[] {
@@ -64,6 +65,8 @@ export interface PostingFilters {
   region: string; // "all" | 지역
   types: string[];
   includeClosed: boolean;
+  /** 정렬 (#129) — 없으면 기본 = 마감 임박순 */
+  sort?: SortKey;
 }
 
 /** 서버 모드 탭 건수 — 구분(선수 · 스태프) · 레벨(전체 · 프로 · 아마추어) 탭을 눌렀을 때 나올 공고 수 */
@@ -108,6 +111,8 @@ export function toQueryString(f: PostingFilters) {
   if (f.types.length) qs.push(`type=${f.types.join(",")}`);
   if (f.includeClosed) qs.push("status=all");
   if (f.query.trim()) qs.push(`q=${encodeURIComponent(f.query.trim())}`);
+  const sort = sortParam(f.sort);
+  if (sort) qs.push(`sort=${sort}`);
   return qs.length ? `?${qs.join("&")}` : "";
 }
 
@@ -178,6 +183,7 @@ export function filtersFromSearchParams(sp: RawSearchParams): PostingFilters {
     region: one(sp.region) ?? "all",
     types: types ? types.split(",").filter(Boolean) : [],
     includeClosed: one(sp.status) === "all",
+    sort: sortFromParam(sp.sort),
   };
 }
 

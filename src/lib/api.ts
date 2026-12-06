@@ -329,7 +329,8 @@ export const postings = {
 export const players = {
   /** 선수 찾기 목록 — 필수 항목을 채우고 영입 제안을 켠 사람, 최근 수정순 최대 500줄.
    *  선수 · 스태프를 둘 다 고른 사람은 kind 별로 한 줄씩. 필터 · 탭 건수는 화면에서 (lftall-api #59) */
-  list: () => request<PlayerSummary[]>("/api/players"),
+  /** sort = "popular" 이면 인기순 (#129), 없으면 최신순 */
+  list: (sort?: string | null) => request<PlayerSummary[]>(sort ? `/api/players?sort=${sort}` : "/api/players"),
   /** id 자리에 "me" = 내 프로필 (로그인 필요, 없으면 401) */
   get: (id: string) => request<PlayerProfile>(`/api/players/${id}`),
   /** 본인 프로필 수정 (PLAYER 토큰) */
@@ -1707,9 +1708,10 @@ export async function closeRecruit(token: string | null, clanId: string, recruit
 }
 
 /** GET /api/recruits — 게시 중(OPEN)인 모집 글, 최근 등록 순. 필터는 화면에서 (서버는 ?game=&server=&act=&cond=&q=) */
-export async function getRecruits(): Promise<RecruitListItem[]> {
+export async function getRecruits(sort?: string | null): Promise<RecruitListItem[]> {
   if (USE_MOCK) return structuredClone(mockRecruitList);
-  return request<RecruitListItem[]>("/api/recruits");
+  // sort = "popular" 이면 인기순 (#129), 없으면 최근 등록 순
+  return request<RecruitListItem[]>(sort ? `/api/recruits?sort=${sort}` : "/api/recruits");
 }
 
 /** GET /api/recruits/{id} — 없거나 내려간 글이면 null */
@@ -1835,6 +1837,7 @@ export const tournaments = {
     if (f.badge) qs.set("badge", f.badge);
     if (f.game) qs.set("game", f.game);
     if (f.excludeClosed) qs.set("excludeClosed", "true");
+    if (f.sort && f.sort !== "default") qs.set("sort", f.sort);
     qs.set("page", String(page));
     qs.set("size", String(size));
     return request<Page<TournamentCard>>(`/api/tournaments?${qs}`);

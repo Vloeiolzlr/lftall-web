@@ -6,6 +6,8 @@ import { useState } from "react";
 import { tournaments } from "@/lib/api";
 import { BADGE_LABEL, GAME_LABEL, GAME_OF, gameNameOf, TournamentBadge, TournamentCard, TournamentFilter, TournamentGame, TOURNAMENT_GAMES } from "@/lib/tournaments";
 import { EntityAvatar } from "@/components/EntityAvatar";
+import { SortTabs } from "@/components/ui/SortTabs";
+import { DEADLINE_SORTS } from "@/lib/list-sort";
 import { ShareTournamentButton } from "./ShareTournamentButton";
 
 const EASE = "cubic-bezier(0.4,0,0.2,1)";
@@ -90,6 +92,7 @@ export function TournamentList({
     if (f.badge) qs.set("badge", f.badge);
     if (f.game) qs.set("game", f.game);
     if (f.excludeClosed) qs.set("open", "1");
+    if (f.sort && f.sort !== "default") qs.set("sort", f.sort);
     const s = qs.toString();
     router.replace(s ? `${pathname}?${s}` : pathname, { scroll: false });
   };
@@ -158,7 +161,10 @@ export function TournamentList({
         <div className="rounded-card border border-danger bg-danger-soft px-4 py-6 text-center text-[15px] font-semibold text-danger">{error}</div>
       ) : items.length > 0 ? (
         <>
-          <p className="tabular text-[13px] text-dim">{total}개</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="tabular text-[13px] text-dim">{total}개</p>
+            <SortTabs className="ml-auto" options={DEADLINE_SORTS} value={filter.sort ?? "default"} onChange={(sort) => go({ sort })} />
+          </div>
           <div className="overflow-hidden rounded-card border border-hair bg-surface">
             {items.map((t, i) => {
               const period = periodOf(t);

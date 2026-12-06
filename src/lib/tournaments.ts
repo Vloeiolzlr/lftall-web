@@ -1,6 +1,7 @@
 // 대회 게시판 — 타입 · 이름표 · 목업 (lftall-api #146, API.md ## 대회)
 // 시간은 서버와 같이 UTC ISO 8601 → 화면에서 보는 사람 시간대로 바꿔 보여요
 import type { GameTitle } from "./types";
+import { SortKey, sortLocal } from "./list-sort";
 
 /** 게임 코드 — ETC 면 gameName 에 게임 이름 (30자) */
 export type TournamentGame = "OW2" | "VAL" | "LOL" | "ETC";
@@ -111,6 +112,8 @@ export interface TournamentFilter {
   badge?: TournamentBadge;
   game?: TournamentGame;
   excludeClosed?: boolean;
+  /** 정렬 (#129) — 없으면 기본 = 마감 임박순, latest = 최근 등록순, popular = 인기순. 어떤 정렬이든 모집 중 먼저 */
+  sort?: SortKey;
   page?: number;
   size?: number;
 }
@@ -217,5 +220,7 @@ export function mockTournamentList(f: TournamentFilter = {}): TournamentCard[] {
     .map(toCard);
   const open = xs.filter((t) => !t.closed).sort((a, b) => a.signupEndsAt.localeCompare(b.signupEndsAt));
   const closed = xs.filter((t) => t.closed).sort((a, b) => b.signupEndsAt.localeCompare(a.signupEndsAt));
-  return [...open, ...closed];
+  // 목업은 조회수가 없어서 인기순도 최근 등록순으로
+  const by = (list: TournamentCard[]) => sortLocal(list, f.sort, (t) => t.createdAt, () => undefined);
+  return [...by(open), ...by(closed)];
 }
