@@ -139,10 +139,13 @@
 - [x] 소셜 첫 가입 회원 종류 고르기 (#127, 서버 lftall-api #154) — 구글 · 디스코드로 처음 오면 서버가 계정 대신 가입 대기(30분, 쿠키 `lftall_oauth_signup`)를 만들고 `/signup/social?next=` 로 보냄. 새 화면(`SocialSignupForm`, noindex): `auth.oauthSignupInfo()` 로 제공자 · 이메일 · 이름 · 처음 선택값을 받아 역할 카드 3개(선수 · 구단 · 주최자, `RoleOption` 공유) + 할 수 있는 것 · "역할은 직접 못 바꿔요" 안내, 선수는 닉네임(소셜 이름 미리 채움 · 30자) · 주 게임, 주최자는 주최 이름(50자), 구단은 「다음」 안내, 약관 · 만 14세 체크(이때가 약관 동의 시각) → `auth.oauthSignup` → 구단은 `/me/org/new`, 나머지는 next 또는 역할별 첫 화면. 404 `OAUTH_SIGNUP_EXPIRED` 면 「가입 시간이 지났어요」 + 다시 시작, `NICKNAME_TAKEN` 은 닉네임 칸. 로그인 · 가입 화면(`AuthForm`): 구단도 소셜 버튼 열림, 가입 화면에서 고른 역할을 `oauthUrl(provider, role)` 로 처음 선택값만 넘기고 소셜 역할 확인 창 없앰(이메일 가입 확인 창은 그대로), 안내 「처음이면 회원 종류를 고르고 약관에 동의하는 화면으로 이어져요.」. 배포 순서: 이 웹 먼저 → 서버 #154
 - [x] 목록 최신순 · 인기순 정렬 (#129, 서버 lftall-api #156) — 공통 정렬 버튼 `ui/SortTabs` (클랜 목록 정렬 버튼 모양) + `lib/list-sort.ts` (`SortKey` default · latest · popular, 기본은 주소 · 서버에 안 보냄). 구단 공고 · 대회: 마감 임박순(기본) · 최신순 · 인기순, 선수 · 클랜 모집: 최신순(기본) · 인기순. 주소 `?sort=` 로 남고 서버 `GET ...?sort=` 로 다시 받음 (선수 · 클랜 모집은 거르기만 화면에서), 필터 초기화해도 정렬은 그대로, 대회 「더 보기」도 같은 정렬. 인기순 = 서버 조회수 순 (대회는 #156 부터 셈). 목업은 조회수가 없어 인기순도 최근순(선수는 순서 그대로)
 - [x] 화면 에러 → 관리자 디스코드 #웹-에러 (#131, 서버 lftall-api #158) — `lib/error-page.ts` `useErrorPage(error, kind)` 가 `POST /api/client-errors { kind: PAGE|GLOBAL, message, digest, path }` 를 한 번 보냄 (error.tsx = PAGE, global-error.tsx = GLOBAL). 주소는 쿼리 뺌, 목업 모드 · 배포 직후 JS 조각 새로고침은 안 보냄, 실패해도 화면 영향 없음. 서버가 IP 당 10분 5건 · 같은 에러 10분에 한 번으로 묶음
+- [x] L-1 영어 버전 기반 (#133) — next-intl 4. 한국어는 주소 그대로, 영어는 `/en/...`. 화면 파일은 한 벌: `middleware.ts` 가 `/en/...` 을 같은 화면으로 rewrite 하고 헤더 `x-lftall-locale` 로 언어 전달 → `src/i18n/request.ts` 가 `messages/{ko,en}.json` 고름. 링크는 `@/i18n/navigation` 의 `Link` · `useLocaleRouter` (지금 언어 유지), 주소 비교는 `usePlainPathname()`. `/en/admin` 은 404 (관리자 한국어 고정). 헤더 · 푸터 문구 번역 (영어: Jobs · Players · Teams · Tournaments · My Team · Clans), 푸터 `LanguageSwitch` (쿠키 `lftall_locale` 1년). 공개 스위치 `src/i18n/config.ts › EN_PUBLIC = false` 동안: 운영에서 언어 버튼 · 첫 방문 자동 이동 없음, `/en` 전체 noindex, hreflang · sitemap 영어 주소 없음. 켜면: 첫 방문 때 브라우저 언어 1순위(없으면 Vercel 접속 나라)로 한 번 이동 + 쿠키 기억, 검색 봇은 제외, `pageMeta` · sitemap 에 hreflang
 ## 진행 중
 - (없음)
 
 ## 다음
+- L-2 공개 화면 영어 (홈 · 목록 · 상세 · about · 게임 페이지, 화면 링크 `next/link` → `@/i18n/navigation`, 날짜 · 시간 영어 표기, 상세 메타 언어별 canonical · og:locale) → 끝나면 `EN_PUBLIC = true`
+- L-3 로그인 · 가입 · 폼 · 내 정보 · 알림 영어 + 서버 에러 code → 영어 문구, 약관 · 개인정보 영어판("한국어 원문 우선")
 - 배포 뒤: Bing 웹마스터 도구 등록(구글 서치 콘솔에서 가져오기) · 사이트맵 제출 (#67)
 - 배포 뒤: ESLint 설정 · 봇이 클랜 초대 링크 자동 생성 · 팀장 변경 · 한 팀에서만 빼기 · 관리자 검색 · 비슷한 공고 서버 필터
 
@@ -151,5 +154,5 @@
 
 ## 마지막 작업
 - 날짜: 2026-12-06
-- 한 일: #131 화면 에러를 디스코드 #웹-에러 로 보고 (서버 #158 배포됨)
-- 남은 것: PR 머지 → Vercel 배포 확인 → 에러 화면 한 번 띄워 채널 확인
+- 한 일: #133 L-1 영어 버전 기반 (next-intl · /en 주소 · 헤더 · 푸터 영어 · 언어 버튼, 공개 스위치 꺼 둠)
+- 남은 것: PR 머지 → Vercel 배포 확인 (한국어 화면 그대로인지) → L-2 이슈

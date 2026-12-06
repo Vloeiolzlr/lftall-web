@@ -27,7 +27,10 @@ const nextConfig = {
       "/clans/recruit/new", "/clans/recruit/:id/edit",
       "/clans/war/:path*", "/clans/board/:path*",
       "/admin/:path*",
-    ].map((source) => ({ source, headers: noindex }));
+    ]
+      // 영어 주소(/en/...)도 같은 화면은 검색에서 빼요 (L-1 #133). 관리자는 영어판이 없어요
+      .flatMap((source) => (source.startsWith("/admin") ? [source] : [source, `/en${source}`]))
+      .map((source) => ({ source, headers: noindex }));
   },
   async rewrites() {
     if (!API) return [];

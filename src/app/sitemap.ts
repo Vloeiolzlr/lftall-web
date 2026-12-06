@@ -4,6 +4,7 @@ import { GAME_PAGES } from "@/lib/game-pages";
 import { EMPTY_ORG_FILTERS } from "@/lib/orgs";
 import { EMPTY_FILTERS } from "@/lib/postings";
 import { SITE_URL } from "@/lib/site";
+import { languageAlternates } from "@/lib/seo";
 
 // /sitemap.xml (8-7 SEO, #54) — 검색에 걸려도 되는 공개 화면만
 // 상세 주소는 서버 목록에서 받아요. 요청 때마다 새로 만들고(api.ts 는 캐시 안 씀), 서버가 안 되면 그 목록만 빼고 냅니다.
@@ -37,8 +38,18 @@ async function safe<T>(load: () => Promise<T[]>): Promise<T[]> {
   }
 }
 
+/** 주소 한 줄 — 영어 공개 뒤에는 영어판 주소도 같이 적어요 (hreflang, L-1 #133) */
+function entry(path: string): MetadataRoute.Sitemap[number] {
+  const langs = languageAlternates(path || "/");
+  const abs = (p: string) => `${SITE_URL}${p === "/" ? "" : p}`;
+  return {
+    url: `${SITE_URL}${path}`,
+    ...(langs ? { alternates: { languages: Object.fromEntries(Object.entries(langs).map(([k, v]) => [k, abs(v)])) } } : {}),
+  };
+}
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const fixed: MetadataRoute.Sitemap = STATIC_PATHS.map((p) => ({ url: `${SITE_URL}${p}` }));
+  const fixed: MetadataRoute.Sitemap = STATIC_PATHS.map(entry);
   // 목업 모드는 가짜 주소라 고정 화면만
   if (USE_MOCK) return fixed;
 
@@ -64,5 +75,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...notices.map((n) => `/notices/${n.noticeId}`),
     ...tournamentRows.map((t) => `/tournaments/${t.id}`),
   ];
-  return [...fixed, ...urls.map((p) => ({ url: `${SITE_URL}${p}` }))];
+  return [...fixed, ...urls.map(entry)];
 }
