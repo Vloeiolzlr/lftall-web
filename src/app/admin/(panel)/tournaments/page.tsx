@@ -12,13 +12,24 @@ export default async function AdminTournamentsPage({ searchParams }: { searchPar
   if (status === "TIPS") {
     const tips = await adminTournaments.tips(null, "OPEN");
     return (
-      <div className="grid gap-4">
-        <TournamentAdminTabs current="TIPS" />
-        <TournamentTipsAdminBoard initial={tips} />
-      </div>
+      <AdminTournamentsMain>
+        <div className="grid gap-4">
+          <TournamentAdminTabs current="TIPS" />
+          <TournamentTipsAdminBoard initial={tips} />
+        </div>
+      </AdminTournamentsMain>
     );
   }
   const tab = ADMIN_TOURNAMENT_TABS.some(([v]) => v === status) ? (status as AdminTournamentTab) : "PENDING";
   const items = await adminTournaments.list(null, tab);
-  return <TournamentsAdminBoard key={tab} tab={tab} initial={items} />;
+  return (
+    <AdminTournamentsMain>
+      <TournamentsAdminBoard key={tab} tab={tab} initial={items} />
+    </AdminTournamentsMain>
+  );
+}
+
+// 다른 관리 화면(공고 관리 등)과 같은 바깥 여백 · 최대 너비
+function AdminTournamentsMain({ children }: { children: React.ReactNode }) {
+  return <main className="w-full max-w-[1280px] px-4 pb-24 pt-5 sm:px-7 sm:pt-6">{children}</main>;
 }
