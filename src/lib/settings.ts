@@ -34,6 +34,8 @@ export type AccountSettings = {
   roleLabel: string;
   discord: DiscordLink;
   alerts: Record<string, AlertPref>;
+  /** 알림 · 디스코드 DM · 이메일 언어 (lftall-api #161). 가입 때 화면 언어, 로그인 중 언어 버튼 · 설정에서 바뀜 */
+  locale?: "ko" | "en";
 };
 
 // 이름 · 설명은 한국어 (관리자 화면도 씀) — 설정 화면은 messages settings.alerts.{역할}.{종류}
@@ -68,6 +70,7 @@ export function mockSettings(role: Exclude<UserRole, "ADMIN">, loginMethod: Logi
     loginMethod,
     email: isOrg ? "manager@t1.gg" : isHost ? "cup@weeklycup.gg" : "sora.tank@gmail.com",
     roleLabel: isOrg ? "구단 (T1 Overwatch 관리자)" : isHost ? "주최자" : "선수",
+    locale: "ko",
     discord:
       loginMethod === "DISCORD"
         ? { connected: true, displayName: isOrg ? "T1 Overwatch 매니저" : "Sora", handle: isOrg ? "@t1_ow_manager" : "@sora_tank", connectedAt: "2026-09-14" }

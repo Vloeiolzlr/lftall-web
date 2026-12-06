@@ -145,12 +145,12 @@
 - [x] L-3a 계정 화면 영어 (#139) — 로그인 · 회원가입(인증 코드 · 역할 확인 창) · 소셜 가입 역할 고르기 · 비밀번호 찾기 · 재설정 · 사용자 메뉴 · 알림 종 · 알림 페이지 · 신청함 · 설정 · 에러 · 404 화면. 묶음: auth · notifications · userMenu · inbox · settings · errorPage. 로그인 · 가입 후 이동, 로그아웃, 로그인 풀림 이동이 `/en` 유지(`localePath`). 비밀번호 규칙 `passwordIssue()` 가 "무엇이 틀렸는지"만 주고 문구는 messages. 알림 묶음은 `notificationGroup()` 이 key(today · yesterday · week · older), `notificationTime` · `lib/inbox.ts` 함수들에 locale 인자. 경기 방식 "5판 3선승" → "Bo5" (labels). `global-error.tsx` 는 언어 설정이 없어서 한국어 + 영어를 같이. **서버 에러 문구**: `src/i18n/api-errors.ts` (code → 영어, 관리자 전용 code 제외) — 영어 화면(`<html lang="en">`)이면 `ApiError` 가 영어로 바꾸고 모르는 code 는 서버 한국어 그대로, `fields` 는 "Please check this field." — **서버에 새 에러 code 를 만들면 여기에도 한 줄**. 함께 고친 버그: 로그인에서 난 서버 에러가 가입 탭으로 바꿔도 남던 것. 그대로 둔 것: 알림 제목 · 본문과 메일 · 디스코드 DM(서버가 한국어로 만듦 → L-4), 목업 안내 문구
 - [x] L-3b 프로필 · 구단 · 공고 · 지원 화면 영어 (#141) — 내 프로필 편집 · 프로필 미리보기 창 · 글 편집기(Tiptap) 툴바 · 구단 등록 · 수정 · 공고 쓰기 · 수정 · 복제 · 지원서 질문 편집 · 지원 창 · 지원서 답하기 · 지원자 관리 · 구단 관리(내 공고) · 신고 버튼 · 날짜 · 시간 고르기. 묶음: profileEditor · profilePreview · richEditor · orgForm · postingForm · questionsEditor · applyDialog · applicants · orgPostings · report · datePicker. 기본 지원서 질문은 `templateQuestions(locale)` 로 영어판, 공고 새 글 기본 블록 제목도 언어별. `questionErrors` · `answerErrors` 는 문구 함수를 받음(기본 한국어). 신고 사유 · 신고 대상은 서버에 한국어 그대로, 화면만 labels. 달력 요일 · 달 이름은 `DOW_BY` · `MONTHS_EN`, `shortDateLabel` · `timeLabel` 에 locale 인자(기본 ko). 함께 넣은 것: 지원서 질문 편집에서 단답 · 장문 · 날짜 질문의 "답 칸 미리보기". 그대로 둔 것: 관리자 · 대신 등록에서만 보이는 문구(관리자는 한국어), 회원이 쓴 글, 서버가 만드는 합격 · 불합격 알림(L-4), 클랜대전 화면 나머지(L-3c)
 - [x] L-3c 클랜 · 대회 관리 화면 영어 (#143) — 클랜 만들기(로고 고르기) · 클랜 관리(클랜원 · 가입 신청 · 클랜 정보 · 모집 글 탭, 팀 추가) · 대전 게시판(목록 · 글쓰기 · 신청 창) · 클랜대전(목록 · 상세 · 명단 · 결과 · 일정 변경 · 취소 · 노쇼 신고 · 소명 창) · 클랜원 모집 글 쓰기 · 수정 · 대회 올리기 · 수정 · 내 대회 글. 묶음: clanForm · clanLogo · clanManage · recruitPanel · board · clanWar · recruitForm · tournamentForm · myTournaments. 서버가 한국어로 보내는 값(리그 · 방식 · 방식 설명 · 명단 조건 · 단위 · 취소 사유 · 전적 "18승 7패" · 대전 게시판 줄 "마스터 리그 3위" 등)은 서버에 그대로, 화면만 labels(정확한 값 + 규칙). 대전 게시판 · 클랜대전 날짜 "10.09(목) 21:00" 은 `boardWhenText()` 로 "(Thu)", `boardWhen(iso, now?, locale?)` · `discordAge(createdAt, now?, locale?)` 에 locale 인자. 디스코드 봇 초대 `clanBotInviteUrl(clanId, back)` 돌아올 주소가 `/en` 유지. 대회 서버 에러는 한국어 화면만 `TOURNAMENT_ERRORS`, 영어는 `ApiError` 영어 문구. 함께 고친 것: 클랜대전 머리 글이 좁은 화면에서 한 단어씩 눌리던 것(제목 칸 기준 너비 280px). 그대로 둔 것: 관리자 · 대신 올리기에서만 보이는 문구, 회원 · 운영자가 쓴 글(소개 · 메시지 · 반려 사유), 목업 데이터
+- [x] L-3d 이용약관 · 개인정보처리방침 영어판 (#145) — `src/lib/legal-en.ts` 의 `TERMS_EN` · `PRIVACY_EN` (섹션 id · 항목 수 · 표 칸이 한국어판과 같음, 시행일 `LEGAL_EFFECTIVE_EN`). `LegalPage` 는 `kind`(terms · privacy) 만 받는 서버 컴포넌트로 바꾸고 화면 문구는 legal 묶음. 영어 화면 맨 위에 "번역본이며 한국어 원문이 우선" 안내와 한국어 원문 링크(`KoreanOriginalLink` — 언어 쿠키를 ko 로 바꾸고 이동, 안 그러면 /en 으로 되돌아감). **약관을 고치면 legal.ts 와 legal-en.ts 를 같은 섹션 id 로 함께, 시행일도 둘 다.** 한국어 약관 문구 · 시행일은 그대로. (#145 머지 때 화면 연결 커밋이 빠져서 #147 첫 커밋으로 넣음)
+- [x] L-4 회원 언어 저장 (#147, 서버 lftall-api #161) — 이메일 가입 · 가입 코드 요청 · 소셜 가입에 지금 화면 언어 `locale` 을 보냄. 로그인한 회원이 KR/EN 버튼을 누르면 `PATCH /api/me/settings/locale` 로 알림 언어도 같이 바뀜 (관리자 · 로그아웃은 안 보냄, 실패해도 화면 언어는 바뀜). 설정 → 알림 받기 맨 아래 「알림 언어」 (한국어 / English, 화면 언어는 그대로). `AccountSettings.locale`. 영어 회원은 사이트 알림 · 디스코드 DM · 이메일 · 가입 코드 · 비밀번호 재설정 메일이 영어 (서버가 만듦), 회원 · 운영팀이 쓴 글은 그대로
 ## 진행 중
 - (없음)
 
 ## 다음
-- L-3d 약관 · 개인정보 영어판("한국어 원문 우선")
-- L-4 회원 언어 저장 → 메일 · 디스코드 DM · 알림 문구 영어 (api + web)
 - 배포 뒤: Bing 웹마스터 도구 등록(구글 서치 콘솔에서 가져오기) · 사이트맵 제출 (#67)
 - 배포 뒤: ESLint 설정 · 봇이 클랜 초대 링크 자동 생성 · 팀장 변경 · 한 팀에서만 빼기 · 관리자 검색 · 비슷한 공고 서버 필터
 
@@ -159,5 +159,5 @@
 
 ## 마지막 작업
 - 날짜: 2026-12-06
-- 한 일: #143 L-3c 클랜 만들기 · 클랜 관리 · 대전 게시판 · 클랜대전 · 모집 글 쓰기 · 대회 올리기 · 내 대회 영어
-- 남은 것: PR 머지 → Vercel 배포 확인 → L-3d 이슈
+- 한 일: #147 L-4 회원 언어 저장 · 설정 「알림 언어」 + L-3d 약관 화면 연결
+- 남은 것: PR 머지 → Vercel 배포 확인 → /en/terms 영어 · 영어 가입 회원 알림 확인

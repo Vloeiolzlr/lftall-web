@@ -1145,6 +1145,9 @@
     "dmNeedsConnect": "Connect Discord to turn this on",
     "dmAfterConnect": "You can turn on Discord DM notifications after connecting Discord.",
     "connectShort": "Connect →",
+    "alertLang": "Notification language",
+    "alertLangDesc": "Site notifications, Discord DMs and emails come in this language. Text written by members or our team stays as written.",
+    "toastLang": "Notification language set to {lang}",
     "loginMethod": "Login method",
     "login": {
       "EMAIL": "Email",
@@ -2976,5 +2979,17 @@
     "sharedOn": "· Shared {date}",
     "viewPost": "View the post →",
     "reason": "Reason: {reason}"
+  },
+  "legal": {
+    "termsMeta": "Terms of Service · LFTALL",
+    "privacyMeta": "Privacy Policy · LFTALL",
+    "terms": "Terms of Service",
+    "privacy": "Privacy Policy",
+    "effective": "Effective {date}",
+    "view": "View {doc} →",
+    "toc": "Contents",
+    "appliesFrom": "This document applies from {date}.",
+    "notice": "This is an English translation for convenience. If it differs from the Korean original, the Korean original governs.",
+    "original": "Read the Korean original (한국어 원문)"
   }
 }

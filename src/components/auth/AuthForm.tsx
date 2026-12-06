@@ -126,7 +126,7 @@ export function AuthForm({ mode: initialMode = "login" }: { mode?: Mode }) {
     setServerError(null);
     setErrors((x) => ({ ...x, email: undefined, code: undefined }));
     try {
-      await auth.signupCode(email.trim());
+      await auth.signupCode(email.trim(), locale);
       setCodeSent(email.trim());
       setCooldown(RESEND_SECONDS);
       setCodeNotice(
@@ -224,6 +224,7 @@ export function AuthForm({ mode: initialMode = "login" }: { mode?: Mode }) {
             role,
             agreedToTerms: agree,
             emailCode: code.trim(),
+            locale, // 알림 · 메일 언어 = 지금 화면 언어 (#147)
             // ORG 는 계정만 먼저 만들고 구단 정보는 POST /api/orgs 로 따로 보냅니다
             ...(role === "PLAYER" ? { nickname, mainGameTitle: mainGame } : {}),
             ...(role === "HOST" ? { hostName: hostName.trim() } : {}),

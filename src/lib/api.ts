@@ -159,6 +159,8 @@ export interface SignupBody {
   agreedToTerms: boolean;
   /** 메일로 받은 6자리 — auth.signupCode 로 먼저 받음 (lftall-api #104) */
   emailCode?: string;
+  /** 가입할 때 화면 언어 — 알림 · DM · 이메일 언어로 저장 (lftall-api #161) */
+  locale?: "ko" | "en";
 }
 
 /** GET /api/auth/oauth/signup — 소셜 첫 가입 고르는 화면 미리 채우기 (lftall-api #154). role = 가입 화면에서 미리 고른 값 */
@@ -178,6 +180,8 @@ export interface OAuthSignupBody {
   gameTitles?: string[];
   hostName?: string;
   agreedToTerms: boolean;
+  /** 가입할 때 화면 언어 (lftall-api #161) */
+  locale?: "ko" | "en";
 }
 
 /** GET /api/auth/me — 쿠키 세션으로 지금 로그인한 사람 (토큰은 안 내려옴) */
@@ -193,10 +197,11 @@ export const auth = {
       method: "POST",
       body: JSON.stringify(emailCode ? { email, password, emailCode } : { email, password }),
     }),
-  /** 가입 인증 코드 메일 → 204 (10분 · 1회용). 409 EMAIL_TAKEN · 429 EMAIL_CODE_TOO_SOON (1분에 한 번) · EMAIL_CODE_LIMIT (하루 10번) */
-  signupCode: async (email: string): Promise<void> => {
+  /** 가입 인증 코드 메일 → 204 (10분 · 1회용). 409 EMAIL_TAKEN · 429 EMAIL_CODE_TOO_SOON (1분에 한 번) · EMAIL_CODE_LIMIT (하루 10번).
+   *  locale = 메일 언어 (지금 화면 언어, lftall-api #161) */
+  signupCode: async (email: string, locale?: "ko" | "en"): Promise<void> => {
     if (USE_MOCK) return;
-    await request<void>("/api/auth/signup/code", { method: "POST", body: JSON.stringify({ email }) });
+    await request<void>("/api/auth/signup/code", { method: "POST", body: JSON.stringify({ email, locale }) });
   },
   signup: (body: SignupBody) =>
     request<AuthTokens>("/api/auth/signup", { method: "POST", body: JSON.stringify(body) }),
@@ -436,6 +441,13 @@ export async function getMySettings(token: string | null, role: Exclude<UserRole
 export async function updateAlert(token: string | null, alertId: string, channel: AlertChannel, on: boolean) {
   if (USE_MOCK) return;
   await request<void>("/api/me/settings/alerts", { method: "PATCH", token, body: JSON.stringify({ alertId, channel, on }) });
+}
+
+/** PATCH /api/me/settings/locale { locale } → 204 — 알림 · 디스코드 DM · 이메일 언어 (lftall-api #161).
+ *  로그인한 채로 언어 버튼을 누르거나 설정의 「알림 언어」를 바꿀 때 */
+export async function updateMyLocale(token: string | null, locale: "ko" | "en") {
+  if (USE_MOCK) return;
+  await request<void>("/api/me/settings/locale", { method: "PATCH", token, body: JSON.stringify({ locale }) });
 }
 
 /** 디스코드 OAuth 시작 주소 — 서버가 state 를 만들고 디스코드로 보낸 뒤 {back}?discord=connected 로 돌려보냅니다 */

@@ -2,6 +2,9 @@
 // 한국어판을 고치면 여기도 같은 섹션 id 로 함께 고쳐 주세요.
 import type { LegalDoc } from "./legal";
 
+/** 시행일 영어 표기 — 한국어 LEGAL_EFFECTIVE 를 바꾸면 함께 바꿔 주세요 */
+export const LEGAL_EFFECTIVE_EN = "November 7, 2026";
+
 export const TERMS_EN: LegalDoc = {
   title: "Terms of Service",
   intro: "These terms set out the conditions for using LFTALL (the \"Service\") and the rights and obligations of members, teams and clans.",
