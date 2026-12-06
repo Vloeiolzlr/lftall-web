@@ -1,4 +1,7 @@
-import Link from "next/link";
+import { getLocale, getTranslations } from "next-intl/server";
+import type { Locale } from "@/i18n/config";
+import { labelOf } from "@/i18n/labels";
+import { Link } from "@/i18n/navigation";
 import { ClanProfile, divisionsOf } from "@/lib/clans";
 import { gameLogoOf } from "@/components/EntityAvatar";
 import { LinkText } from "@/components/LinkText";
@@ -23,7 +26,11 @@ function Avatar({ game, logo, className }: { game: string; logo?: string; classN
 
 /** 운영자가 대신 만든 미가입 클랜 (lftall-api #112) — 클랜원 · 레이팅 · 리그 · 대전 기록 없이 소개와 "가입하러 가기"만.
  *  사이트 안 가입 신청은 서버가 409 EXTERNAL_JOIN_ONLY 로 막아요 */
-export function ManagedClanView({ clan }: { clan: ClanProfile }) {
+export async function ManagedClanView({ clan }: { clan: ClanProfile }) {
+  // 문구는 messages/*.json 의 "clan" (L-2b 영어 버전, #137)
+  const t = await getTranslations("clan");
+  const locale = (await getLocale()) as Locale;
+  const L = (v: string) => labelOf(v, locale);
   const divisions = divisionsOf(clan);
   const postingId = clan.recruiting.open ? clan.recruiting.postingId : undefined;
   return (
@@ -35,12 +42,12 @@ export function ManagedClanView({ clan }: { clan: ClanProfile }) {
           style={{ background: "radial-gradient(45% 120% at 6% 0%, color-mix(in oklch, var(--accent-fill) 14%, transparent), transparent 70%)" }}
         />
         <div className="relative mx-auto w-full max-w-[1280px] px-4 pb-7 pt-6 sm:px-6 sm:pt-8">
-          <nav aria-label="경로" className="flex gap-1.5 text-[13px] text-dim">
+          <nav aria-label={t("crumbLabel")} className="flex gap-1.5 text-[13px] text-dim">
             <Link href="/clans" className="hover:text-ink">
-              클랜
+              {t("crumbClan")}
             </Link>
             <span aria-hidden>›</span>
-            <span>{divisions.length > 1 ? `종합 · 게임 ${divisions.length}개` : `${divisions[0].game} · ${divisions[0].server}`}</span>
+            <span>{divisions.length > 1 ? t("crumbAll", { n: divisions.length }) : `${L(divisions[0].game)} · ${divisions[0].server}`}</span>
           </nav>
           <div className="mt-4 flex flex-wrap items-start gap-4 sm:gap-5">
             <Avatar game={divisions[0].game} logo={clan.logoUrl} className="h-16 w-16 rounded-card bg-[length:70%] shadow-card sm:h-24 sm:w-24 dark:shadow-card-dark" />
@@ -50,11 +57,11 @@ export function ManagedClanView({ clan }: { clan: ClanProfile }) {
                 <h1 className="text-[26px] font-extrabold tracking-[-0.03em] text-ink sm:text-[32px]">{clan.name}</h1>
               </div>
               <div className="mt-2.5 flex flex-wrap gap-1.5">
-                <span className="rounded-badge bg-surface-2 px-2 py-0.5 text-[13px] font-semibold text-ink">클랜</span>
+                <span className="rounded-badge bg-surface-2 px-2 py-0.5 text-[13px] font-semibold text-ink">{t("crumbClan")}</span>
                 {divisions.map((d) => (
                   <span key={d.game} className="tabular inline-flex items-center gap-[5px] rounded-badge border border-hair py-px pl-[3px] pr-2 text-[13px] font-semibold text-dim">
                     <Avatar game={d.game} className="h-4 w-4 rounded bg-[length:78%]" />
-                    {d.game} · {d.server}
+                    {L(d.game)} · {d.server}
                   </span>
                 ))}
               </div>
@@ -68,15 +75,15 @@ export function ManagedClanView({ clan }: { clan: ClanProfile }) {
             <div className="grid w-full flex-none justify-items-start gap-2 sm:w-auto sm:min-w-[220px] sm:justify-items-end">
               {clan.externalJoinUrl && (
                 <a href={clan.externalJoinUrl} target="_blank" rel="noopener noreferrer" className={primary} style={primaryShadow}>
-                  가입하러 가기 ↗
+                  {t("managedJoin")} ↗
                 </a>
               )}
               {postingId && (
                 <Link href={`/clans/recruit/${postingId}`} className={ghost}>
-                  모집 글 보기
+                  {t("managedRecruit")}
                 </Link>
               )}
-              <span className="text-[13px] text-dim">클랜의 디스코드 · 카카오톡 오픈채팅으로 이동해요</span>
+              <span className="text-[13px] text-dim">{t("managedJoinHint")}</span>
             </div>
           </div>
         </div>
@@ -84,10 +91,9 @@ export function ManagedClanView({ clan }: { clan: ClanProfile }) {
 
       <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 pb-24 pt-6 sm:px-6 sm:pt-7">
         <section className="grid max-w-[760px] gap-2 rounded-card border border-hair bg-surface p-5 shadow-card dark:shadow-card-dark">
-          <h2 className="text-[17px] font-extrabold tracking-[-0.02em] text-ink">운영자가 등록한 클랜이에요</h2>
+          <h2 className="text-[17px] font-extrabold tracking-[-0.02em] text-ink">{t("managedTitle")}</h2>
           <p className="text-[15px] leading-[1.7] text-dim [text-wrap:pretty]">
-            아직 LFTALL 에 가입하지 않은 클랜이라, 운영자가 클랜의 허락을 받고 대신 올렸어요. 클랜원 · 레이팅 · 클랜대전 기록은 없고, 가입은 &quot;가입하러 가기&quot;로 클랜에 직접
-            해 주세요. 클랜이 가입하면 이 페이지의 모집 글은 그 클랜으로 옮겨져요.
+            {t("managedBody")}
           </p>
         </section>
       </main>

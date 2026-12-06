@@ -2,6 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { localePath, type Locale } from "@/i18n/config";
+import { useLabel } from "@/i18n/labels";
 import { ApiError, tournaments } from "@/lib/api";
 import { readSession } from "@/lib/session";
 import { GAME_LABEL, TIP_MEMO_MAX, TournamentGame, TOURNAMENT_ERRORS, TOURNAMENT_GAMES } from "@/lib/tournaments";
@@ -16,6 +19,11 @@ const chipCls = (on: boolean) =>
 
 /** 「대회 공유하기」 — 원문 링크만 남기면 운영팀이 확인하고 글로 올려요 (#150). 비로그인은 로그인으로 */
 export function ShareTournamentButton({ onShared }: { onShared?: () => void }) {
+  // 문구는 messages/*.json 의 "tournamentShare" (L-2b 영어 버전, #137). 서버 에러 문구는 L-3
+  const t = useTranslations("tournamentShare");
+  const L = useLabel();
+  const locale = useLocale() as Locale;
+  const toLogin = () => router.push(localePath(`/login?next=${encodeURIComponent(window.location.pathname)}`, locale));
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [url, setUrl] = useState("");
@@ -27,7 +35,7 @@ export function ShareTournamentButton({ onShared }: { onShared?: () => void }) {
 
   const start = () => {
     if (!readSession()) {
-      router.push(`/login?next=${encodeURIComponent(window.location.pathname)}`);
+      toLogin();
       return;
     }
     setUrl("");
@@ -40,22 +48,22 @@ export function ShareTournamentButton({ onShared }: { onShared?: () => void }) {
   const send = async () => {
     const u = url.trim();
     if (!/^https:\/\/\S+\.\S+/i.test(u)) {
-      setError("대회 원문 링크를 https:// 로 시작하는 주소로 넣어 주세요.");
+      setError(t("errUrl"));
       return;
     }
     setBusy(true);
     try {
       await tournaments.share(readSession()?.accessToken ?? null, { sourceUrl: u, game: game ?? undefined, memo: memo.trim() || undefined });
       setOpen(false);
-      setToast("공유해 주셔서 고마워요. 운영팀이 확인하고 알림으로 알려 드려요");
+      setToast(t("toastSent"));
       setTimeout(() => setToast(null), 2600);
       onShared?.();
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) {
-        router.push(`/login?next=${encodeURIComponent(window.location.pathname)}`);
+        toLogin();
         return;
       }
-      setError(e instanceof ApiError ? TOURNAMENT_ERRORS[e.code ?? ""] ?? e.message : "보내지 못했어요. 잠시 후 다시 시도해 주세요.");
+      setError(e instanceof ApiError ? TOURNAMENT_ERRORS[e.code ?? ""] ?? e.message : t("errSend"));
     } finally {
       setBusy(false);
     }
@@ -68,18 +76,18 @@ export function ShareTournamentButton({ onShared }: { onShared?: () => void }) {
         onClick={start}
         className="inline-flex h-10 items-center rounded-control border border-hair bg-bg px-3.5 text-[15px] font-bold text-ink transition-[border-color] duration-200 ease-lfall hover:border-accent-fill"
       >
-        대회 공유하기
+        {t("button")}
       </button>
 
       {open && (
-        <Dialog onClose={() => !busy && setOpen(false)} label="대회 공유하기">
-          <h2 className="text-[17px] font-extrabold tracking-[-0.02em] text-ink">대회 공유하기</h2>
+        <Dialog onClose={() => !busy && setOpen(false)} label={t("button")}>
+          <h2 className="text-[17px] font-extrabold tracking-[-0.02em] text-ink">{t("button")}</h2>
           <p className="mt-1.5 text-[13px] leading-normal text-dim [text-wrap:pretty]">
-            알고 있는 대회의 원문 링크만 남겨 주세요. 운영팀이 확인하고 글로 올려 드려요. 직접 자세히 쓰고 싶다면 「대회 올리기」를 써 주세요.
+            {t("intro")}
           </p>
 
           <label className="mt-4 block">
-            <span className="mb-1.5 block text-[13px] font-semibold text-dim">대회 원문 링크 (필수)</span>
+            <span className="mb-1.5 block text-[13px] font-semibold text-dim">{t("url")}</span>
             <input
               type="url"
               inputMode="url"
@@ -95,13 +103,13 @@ export function ShareTournamentButton({ onShared }: { onShared?: () => void }) {
           </label>
 
           <div className="mt-4">
-            <span className="mb-1.5 block text-[13px] font-semibold text-dim">게임 (선택)</span>
-            <div role="radiogroup" aria-label="게임" className="flex flex-wrap gap-1.5">
+            <span className="mb-1.5 block text-[13px] font-semibold text-dim">{t("game")}</span>
+            <div role="radiogroup" aria-label={t("gameLabel")} className="flex flex-wrap gap-1.5">
               {TOURNAMENT_GAMES.map((g) => {
                 const on = game === g;
                 return (
                   <button key={g} type="button" role="radio" aria-checked={on} onClick={() => setGame(on ? null : g)} className={chipCls(on)}>
-                    {GAME_LABEL[g]}
+                    {L(GAME_LABEL[g])}
                   </button>
                 );
               })}
@@ -110,7 +118,7 @@ export function ShareTournamentButton({ onShared }: { onShared?: () => void }) {
 
           <label className="mt-4 block">
             <span className="mb-1.5 flex items-baseline gap-2">
-              <span className="text-[13px] font-semibold text-dim">운영팀에 남길 말 (선택)</span>
+              <span className="text-[13px] font-semibold text-dim">{t("memo")}</span>
               <span className="tabular ml-auto text-[13px] text-dim">
                 {memo.length} / {TIP_MEMO_MAX}
               </span>
@@ -120,7 +128,7 @@ export function ShareTournamentButton({ onShared }: { onShared?: () => void }) {
               onChange={(e) => setMemo(e.target.value.slice(0, TIP_MEMO_MAX))}
               rows={3}
               maxLength={TIP_MEMO_MAX}
-              placeholder="어디서 봤는지, 신청 마감일 등"
+              placeholder={t("memoPlaceholder")}
               className={`${field} block resize-y py-3 leading-relaxed`}
             />
           </label>
@@ -133,14 +141,14 @@ export function ShareTournamentButton({ onShared }: { onShared?: () => void }) {
               onClick={send}
               className="inline-flex h-11 items-center rounded-control bg-accent-fill px-5 text-[15px] font-extrabold text-accent-fill-ink transition-[filter] duration-200 ease-lfall hover:brightness-90 disabled:opacity-60"
             >
-              {busy ? "보내는 중…" : "공유하기"}
+              {busy ? t("sending") : t("send")}
             </button>
             <button
               type="button"
               onClick={() => setOpen(false)}
               className="inline-flex h-11 items-center rounded-control border border-hair px-[18px] text-[15px] font-bold text-ink transition-[border-color,background-color] duration-200 ease-lfall hover:border-accent-fill hover:bg-surface-2"
             >
-              취소
+              {t("cancel")}
             </button>
           </div>
         </Dialog>

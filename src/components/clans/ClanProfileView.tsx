@@ -1,9 +1,13 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { localePath, type Locale } from "@/i18n/config";
+import { formatAgo } from "@/i18n/format";
+import { useLabel } from "@/i18n/labels";
+import { Link } from "@/i18n/navigation";
 import { ApiError, USE_MOCK, cancelClanJoinRequest, decideClanJoinRequest, discordConnectUrl, leaveClan, linkDiscord, sendClanJoinRequest } from "@/lib/api";
-import { agoLabel, CLAN_ROLE_LABEL, dayLabel, inviteHref, ClanDivision, ClanMember, ClanProfile, ClanRole, ClanViewer, DivisionRecruit, divisionsOf, JoinRequest } from "@/lib/clans";
+import { agoLabel, dayLabel, inviteHref, ClanDivision, ClanMember, ClanProfile, ClanRole, ClanViewer, DivisionRecruit, divisionsOf, JoinRequest } from "@/lib/clans";
 import { GAME_CONFIG } from "@/lib/games";
 import { GameTitle } from "@/lib/types";
 import { gameLogoOf } from "@/components/EntityAvatar";
@@ -58,6 +62,12 @@ export function ClanProfileView({
   /** 내 프로필 — games 에 게임별 [포지션, 티어] 가 있으면 가입 신청에 미리 채웁니다 */
   me?: { position?: string; tier?: string; discord?: string; games?: Partial<Record<GameTitle, [string, string]>> };
 }) {
+  // 문구는 messages/*.json 의 "clan" (L-2b 영어 버전, #137). 게임 · 포지션 · 티어는 labels.ts
+  const t = useTranslations("clan");
+  const L = useLabel();
+  const locale = useLocale() as Locale;
+  const num = (n: number) => n.toLocaleString(locale === "en" ? "en-US" : "ko-KR");
+  const wl = (w: number, l: number) => t("record", { w, l });
   // ── 게임 팀 ── "ALL" 이면 클랜 전체
   const divisions = divisionsOf(clan);
   const recOf = (d: ClanDivision): DivisionRecruit =>
@@ -127,13 +137,13 @@ export function ClanProfileView({
     };
   }, []);
 
-  const say = (t: string) => {
+  const say = (msg: string) => {
     clearTimeout(toastT.current);
-    setToast(t);
+    setToast(msg);
     toastT.current = setTimeout(() => setToast(null), 2400);
   };
 
-  const tierAtLeast = (t: string, g: GameTitle = joinGame, min = jrec.minTier) => GAME_CONFIG[g].tiers.indexOf(t) >= GAME_CONFIG[g].tiers.indexOf(min);
+  const tierAtLeast = (tier: string, g: GameTitle = joinGame, min = jrec.minTier) => GAME_CONFIG[g].tiers.indexOf(tier) >= GAME_CONFIG[g].tiers.indexOf(min);
   const teamMembers = useMemo(() => (div ? members.filter((m) => gamesOf(m).includes(div.game)) : members), [members, div]); // eslint-disable-line react-hooks/exhaustive-deps
   const filtered = useMemo(() => teamMembers.filter((m) => pos === "ALL" || (div && ptOf(m, div.game)[0] === pos)), [teamMembers, pos, div]); // eslint-disable-line react-hooks/exhaustive-deps
   const anim = `${tick % 2 ? "lf-in-b" : "lf-in-a"} .3s ${EASE} both`;
@@ -148,7 +158,7 @@ export function ClanProfileView({
       await decideClanJoinRequest(null, clan.clanId, r.requestId, ok);
     } catch (e) {
       // 409 ALREADY_IN_CLAN_GAME · REQUEST_NOT_PENDING 등은 서버 문구 그대로
-      say(errText(e, "처리하지 못했어요. 잠시 후 다시 시도해 주세요"));
+      say(errText(e, t("errDecide")));
       return;
     }
     setLeaving(r.requestId);
@@ -161,7 +171,7 @@ export function ClanProfileView({
           ...xs,
           { playerId: r.playerId, nickname: r.nickname, role: "MEMBER", position: r.position, tier: r.tier, matches: 0, joinedAt: new Date().toISOString(), isNew: true, games: { [r.game ?? clan.game]: [r.position, r.tier] } },
         ]);
-      say(ok ? `${r.nickname}님을 클랜원으로 받았어요 · 디스코드 초대 링크를 보냈어요` : `${r.nickname}님의 신청을 거절했어요`);
+      say(ok ? t("toastAccepted", { name: r.nickname }) : t("toastRejected", { name: r.nickname }));
     }, 220);
   };
 
@@ -179,7 +189,7 @@ export function ClanProfileView({
       setDiscord(handle);
       setDcJustLinked(true);
     } catch {
-      say("디스코드를 연결하지 못했어요. 다시 시도해 주세요");
+      say(t("errDiscord"));
     } finally {
       setDcLinking(false);
     }
@@ -196,10 +206,10 @@ export function ClanProfileView({
       await sendClanJoinRequest(null, clan.clanId, { game: joinGame, position: joinPos, tier: joinTier, message: joinMsg.trim() });
       setJoinOpen(false);
       setPending(true);
-      say("가입 신청을 보냈어요 · 클랜장이 확인하면 알려드릴게요");
+      say(t("toastSent"));
     } catch (e) {
       // 409 ALREADY_IN_CLAN_GAME · JOIN_REQUEST_PENDING · TEAM_NOT_RECRUITING · DISCORD_NOT_LINKED 등
-      say(errText(e, "신청을 보내지 못했어요. 이미 다른 클랜에 있거나 대기 중인 신청이 있는지 확인해 주세요"));
+      say(errText(e, t("errSend")));
     } finally {
       setBusy(false);
     }
@@ -208,11 +218,11 @@ export function ClanProfileView({
     try {
       await cancelClanJoinRequest(null, clan.clanId);
     } catch (e) {
-      say(errText(e, "신청을 취소하지 못했어요. 잠시 후 다시 시도해 주세요"));
+      say(errText(e, t("errCancel")));
       return;
     }
     setPending(false);
-    say("가입 신청을 취소했어요");
+    say(t("toastCanceled"));
   };
 
   const leave = async () => {
@@ -222,35 +232,35 @@ export function ClanProfileView({
     } catch (e) {
       setBusy(false);
       setLeaveOpen(false);
-      say(errText(e, "탈퇴하지 못했어요. 잠시 후 다시 시도해 주세요"));
+      say(errText(e, t("errLeave")));
       return;
     }
     setLeaveOpen(false);
-    say(`[${clan.tag}] ${clan.name}에서 탈퇴했어요`);
+    say(t("toastLeft", { clan: `[${clan.tag}] ${clan.name}` }));
     // 보는 사람 · 상단 메뉴가 바뀌므로 새로 읽습니다 (목업은 그대로)
-    if (!USE_MOCK) setTimeout(() => window.location.assign(`/clans/${clan.clanId}`), 900);
+    if (!USE_MOCK) setTimeout(() => window.location.assign(localePath(`/clans/${clan.clanId}`, locale)), 900);
     else setBusy(false);
   };
 
   const ctaNote =
     viewer === "guest"
-      ? "선수 프로필이 있어야 신청할 수 있어요"
+      ? t("noteGuest")
       : viewer === "org"
-        ? "선수 계정만 클랜에 가입할 수 있어요"
+        ? t("noteOrg")
       : isLeader
-        ? myRole === "STAFF" ? "운영진" : "클랜장"
+        ? myRole === "STAFF" ? t("roleSTAFF") : t("roleLEADER")
         : isMember
-          ? "디스코드 · 내전 일정은 클랜 관리에서"
+          ? t("noteMember")
           : pending
-            ? "클랜장이 확인하면 알림으로 알려드려요"
+            ? t("notePending")
             : anyOpen
-              ? `모집 중 팀 ${divisions.filter((d) => recOf(d).open).length}개 · 팀을 골라 신청해요`
-              : "클랜이 모집을 열면 신청할 수 있어요";
+              ? t("noteOpen", { n: divisions.filter((d) => recOf(d).open).length })
+              : t("noteClosed");
 
   const pickTab = (v: Tab) => {
     if (v === tab) return;
     setTab(v);
-    setTick((t) => t + 1);
+    setTick((x) => x + 1);
   };
 
   return (
@@ -266,11 +276,11 @@ export function ClanProfileView({
           }}
         />
         <div className="relative mx-auto w-full max-w-[1280px] px-4 pb-7 pt-6 sm:px-6 sm:pt-8">
-          <nav aria-label="경로" className="flex gap-1.5 text-[13px] text-dim">
-            <span>클랜</span>
+          <nav aria-label={t("crumbLabel")} className="flex gap-1.5 text-[13px] text-dim">
+            <span>{t("crumbClan")}</span>
             <span aria-hidden>›</span>
             <span>
-              {div ? `${div.game} · ${div.server}` : `종합 · 게임 ${divisions.length}개`}
+              {div ? `${L(div.game)} · ${div.server}` : t("crumbAll", { n: divisions.length })}
             </span>
           </nav>
           <div className="mt-4 flex flex-wrap items-start gap-4 sm:gap-5">
@@ -279,17 +289,17 @@ export function ClanProfileView({
               <div className="flex flex-wrap items-center gap-2.5">
                 <span className="tabular text-[17px] font-extrabold tracking-[.04em] text-dim">[{clan.tag}]</span>
                 <h1 className="text-[26px] font-extrabold tracking-[-0.03em] text-ink sm:text-[32px]">{clan.name}</h1>
-                {clan.verified && <span className="rounded-badge bg-accent-soft px-[9px] py-[3px] text-[13px] font-bold text-accent">인증 클랜</span>}
+                {clan.verified && <span className="rounded-badge bg-accent-soft px-[9px] py-[3px] text-[13px] font-bold text-accent">{t("verified")}</span>}
               </div>
               <div className="mt-2.5 flex flex-wrap gap-1.5">
-                <span className="rounded-badge bg-surface-2 px-2 py-0.5 text-[13px] font-semibold text-ink">클랜</span>
+                <span className="rounded-badge bg-surface-2 px-2 py-0.5 text-[13px] font-semibold text-ink">{t("crumbClan")}</span>
                 {divisions.map((d) => (
                   <span key={d.game} className="tabular inline-flex items-center gap-[5px] rounded-badge border border-hair py-px pl-[3px] pr-2 text-[13px] font-semibold text-dim">
                     <Avatar game={d.game} className="h-4 w-4 rounded bg-[length:78%]" />
-                    {d.game} · {d.server}
+                    {L(d.game)} · {d.server}
                   </span>
                 ))}
-                <span className="tabular rounded-badge border border-hair px-2 py-px text-[13px] font-semibold text-dim">{clan.foundedYear}년 창단</span>
+                <span className="tabular rounded-badge border border-hair px-2 py-px text-[13px] font-semibold text-dim">{t("foundedBadge", { year: clan.foundedYear })}</span>
               </div>
               <p className="mt-3 max-w-[640px] text-[15px] leading-[1.65] text-ink [text-wrap:pretty]">
                 <LinkText text={clan.intro} />
@@ -298,12 +308,12 @@ export function ClanProfileView({
 
             <div className="grid w-full flex-none justify-items-start gap-2 sm:w-auto sm:min-w-[220px] sm:justify-items-end">
               {viewer === "guest" && (
-                <Link href={`/login?next=${encodeURIComponent(`/clans/${clan.clanId}`)}`} className={primary} style={primaryShadow}>
-                  로그인하고 가입 신청
+                <Link href={`/login?next=${encodeURIComponent(localePath(`/clans/${clan.clanId}`, locale))}`} className={primary} style={primaryShadow}>
+                  {t("loginToJoin")}
                 </Link>
               )}
               {viewer === "player" && !pending && !anyOpen && (
-                <span className="inline-flex h-[46px] items-center rounded-control border border-hair px-4 text-[15px] font-extrabold text-dim">지금은 모집하지 않아요</span>
+                <span className="inline-flex h-[46px] items-center rounded-control border border-hair px-4 text-[15px] font-extrabold text-dim">{t("notRecruiting")}</span>
               )}
               {viewer === "player" && !pending && anyOpen && (
                 <button
@@ -316,26 +326,26 @@ export function ClanProfileView({
                   className={primary}
                   style={primaryShadow}
                 >
-                  가입 신청
+                  {t("join")}
                 </button>
               )}
               {viewer === "player" && pending && (
                 <div className="flex items-center gap-2.5" style={{ animation: `lf-in-a .3s ${EASE} both` }}>
                   <span className="inline-flex h-[46px] items-center gap-2 rounded-control border border-accent-fill bg-accent-soft px-4 text-[15px] font-extrabold text-accent">
                     <span className="h-2 w-2 rounded-full bg-accent-fill" />
-                    가입 신청 대기 중
+                    {t("pending")}
                   </span>
                   <button type="button" onClick={cancel} className="text-[13px] font-bold text-dim transition-colors duration-200 hover:text-danger">
-                    신청 취소
+                    {t("cancelRequest")}
                   </button>
                 </div>
               )}
               {viewer === "member" && (
-                <span className="inline-flex h-[46px] items-center rounded-control border border-hair px-4 text-[15px] font-extrabold text-ink">클랜원</span>
+                <span className="inline-flex h-[46px] items-center rounded-control border border-hair px-4 text-[15px] font-extrabold text-ink">{t("roleMEMBER")}</span>
               )}
               {isLeader && (
                 <Link href="/me/clan" className={`${primary} gap-2`}>
-                  클랜 관리
+                  {t("manage")}
                   {requests.length > 0 && (
                     <span className="tabular rounded-full bg-accent-fill-ink px-[7px] py-px text-[13px] font-extrabold text-accent-fill">{requests.length}</span>
                   )}
@@ -343,13 +353,13 @@ export function ClanProfileView({
               )}
               {canLeave && (
                 <button type="button" onClick={() => setLeaveOpen(true)} className="text-[13px] font-bold text-dim transition-colors duration-200 hover:text-danger">
-                  클랜 탈퇴
+                  {t("leave")}
                 </button>
               )}
               {viewer === "player" && !pending && !discord && (
                 <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-ink">
                   <DiscordIcon size={16} />
-                  디스코드 연결이 필요해요
+                  {t("needDiscord")}
                 </span>
               )}
               <span className="text-[13px] text-dim">{ctaNote}</span>
@@ -358,7 +368,7 @@ export function ClanProfileView({
 
           {/* 팀 — 고르면 통계 · 클랜원 · 대전 기록 · 모집 카드가 그 팀으로 바뀝니다 */}
           <div className="mt-6 flex flex-wrap items-center gap-1.5">
-            <span className="mr-1 text-[13px] font-bold text-dim">팀</span>
+            <span className="mr-1 text-[13px] font-bold text-dim">{t("team")}</span>
             {(["ALL", ...divisions.map((d) => d.game)] as ("ALL" | GameTitle)[]).map((k) => {
               const on = team === k;
               const d = k === "ALL" ? null : divisions.find((x) => x.game === k)!;
@@ -371,7 +381,7 @@ export function ClanProfileView({
                     if (on) return;
                     setTeam(k);
                     setPos("ALL");
-                    setTick((t) => t + 1);
+                    setTick((x) => x + 1);
                   }}
                   className={`inline-flex h-10 items-center gap-2 rounded-control border text-[15px] font-bold transition-[border-color,background-color,color] duration-200 ease-lfall hover:border-accent-fill ${
                     k === "ALL" ? "px-3.5" : "pl-1.5 pr-3"
@@ -379,8 +389,8 @@ export function ClanProfileView({
                   style={on ? undefined : statBg}
                 >
                   {d && <Avatar game={d.game} className="h-7 w-7 rounded-md bg-[length:78%]" />}
-                  {k === "ALL" ? "전체" : k}
-                  {d && recOf(d).open && <span aria-label="모집 중" className="h-[7px] w-[7px] rounded-full bg-accent-fill" />}
+                  {k === "ALL" ? t("all") : L(k)}
+                  {d && recOf(d).open && <span aria-label={t("recruiting")} className="h-[7px] w-[7px] rounded-full bg-accent-fill" />}
                 </button>
               );
             })}
@@ -389,16 +399,16 @@ export function ClanProfileView({
           <div key={`stats-${team}`} className="tabular mt-3 grid gap-2.5 [grid-template-columns:repeat(auto-fit,minmax(150px,1fr))]" style={{ animation: anim }}>
             {(div
               ? [
-                  { k: "레이팅", v: div.rating.toLocaleString("ko-KR"), badge: div.league ?? undefined },
-                  { k: `${div.server} 순위`, v: div.rank ? String(div.rank.value) : "—", sub: div.rank ? ` / ${div.rank.of}` : "" },
-                  { k: "클랜대전", v: `${div.record?.w ?? 0}승 ${div.record?.l ?? 0}패` },
-                  { k: "팀 클랜원", v: `${teamMembers.length}명` },
+                  { k: t("statRating"), v: num(div.rating), badge: div.league ? L(div.league) : undefined },
+                  { k: t("statRank", { server: div.server }), v: div.rank ? String(div.rank.value) : "—", sub: div.rank ? ` / ${div.rank.of}` : "" },
+                  { k: t("statWars"), v: wl(div.record?.w ?? 0, div.record?.l ?? 0) },
+                  { k: t("statTeamMembers"), v: t("people", { n: teamMembers.length }) },
                 ]
               : [
-                  { k: "게임 팀", v: `${divisions.length}개` },
-                  { k: "클랜원", v: `${members.length}명` },
-                  { k: "클랜대전", v: `${divisions.reduce((a, d) => a + (d.record?.w ?? 0), 0)}승 ${divisions.reduce((a, d) => a + (d.record?.l ?? 0), 0)}패`, sub: " 전 팀" },
-                  { k: "창단", v: `${clan.foundedYear}년` },
+                  { k: t("statTeams"), v: String(divisions.length) },
+                  { k: t("statMembers"), v: t("people", { n: members.length }) },
+                  { k: t("statWars"), v: wl(divisions.reduce((a, d) => a + (d.record?.w ?? 0), 0), divisions.reduce((a, d) => a + (d.record?.l ?? 0), 0)), sub: ` ${t("allTeams")}` },
+                  { k: t("statFounded"), v: String(clan.foundedYear) },
                 ]
             ).map((x: { k: string; v: string; sub?: string; badge?: string }) => (
               <div key={x.k} className={statCard} style={statBg}>
@@ -423,30 +433,30 @@ export function ClanProfileView({
                     onClick={() => {
                       setTeam(d.game);
                       setPos("ALL");
-                      setTick((t) => t + 1);
+                      setTick((x) => x + 1);
                     }}
                     className="grid gap-2.5 rounded-card border border-hair bg-bg px-4 py-3.5 text-left transition-[border-color,transform] duration-200 ease-lfall hover:-translate-y-0.5 hover:border-accent-fill"
                   >
                     <span className="flex items-center gap-2.5">
                       <Avatar game={d.game} className="h-10 w-10 rounded-control bg-[length:78%]" />
                       <span className="min-w-0 flex-1">
-                        <span className="block text-[17px] font-extrabold text-ink">{d.game} 팀</span>
+                        <span className="block text-[17px] font-extrabold text-ink">{t("teamName", { game: L(d.game) })}</span>
                         <span className="tabular block text-[13px] text-dim">
-                          {d.server} 서버 · 팀장 {members.find((m) => m.playerId === d.leadId)?.nickname ?? "—"}
+                          {t("teamSub", { server: d.server, lead: members.find((m) => m.playerId === d.leadId)?.nickname ?? "—" })}
                         </span>
                       </span>
-                      <span className={`flex-none rounded-badge px-2 py-0.5 text-[13px] font-bold ${r.open ? "bg-accent-soft text-accent" : "bg-surface-2 text-dim"}`}>{r.open ? "모집 중" : "모집 안 함"}</span>
+                      <span className={`flex-none rounded-badge px-2 py-0.5 text-[13px] font-bold ${r.open ? "bg-accent-soft text-accent" : "bg-surface-2 text-dim"}`}>{r.open ? t("recruiting") : t("notRecruitingShort")}</span>
                     </span>
                     <span className="tabular flex flex-wrap items-baseline gap-x-3.5 gap-y-1.5 text-[13px] text-dim">
                       <span>
-                        레이팅 <strong className="text-[15px] font-extrabold text-ink">{d.rating.toLocaleString("ko-KR")}</strong>
+                        {t.rich("ratingRich", { rating: num(d.rating), b: (chunks) => <strong className="text-[15px] font-extrabold text-ink">{chunks}</strong> })}
                       </span>
-                      <span className="rounded-badge bg-surface-2 px-1.5 font-bold text-ink">{d.league}</span>
+                      <span className="rounded-badge bg-surface-2 px-1.5 font-bold text-ink">{L(d.league)}</span>
                       <span>
-                        {d.record?.w ?? 0}승 {d.record?.l ?? 0}패
+                        {wl(d.record?.w ?? 0, d.record?.l ?? 0)}
                       </span>
-                      <span>클랜원 {members.filter((m) => gamesOf(m).includes(d.game)).length}명</span>
-                      <span className="ml-auto font-bold text-accent">보기 →</span>
+                      <span>{t("membersLine", { n: members.filter((m) => gamesOf(m).includes(d.game)).length })}</span>
+                      <span className="ml-auto font-bold text-accent">{t("view")}</span>
                     </span>
                   </button>
                 );
@@ -461,9 +471,9 @@ export function ClanProfileView({
           <div role="tablist" className="relative flex gap-5 border-b border-hair sm:gap-6">
             {(
               [
-                ["members", "클랜원", teamMembers.length],
-                ["matches", "대전 기록", div ? (div.record?.w ?? 0) + (div.record?.l ?? 0) : clan.record.w + clan.record.l],
-                ["about", "소개", null],
+                ["members", t("tabMembers"), teamMembers.length],
+                ["matches", t("tabMatches"), div ? (div.record?.w ?? 0) + (div.record?.l ?? 0) : clan.record.w + clan.record.l],
+                ["about", t("tabAbout"), null],
               ] as const
             ).map(([v, label, count]) => {
               const on = tab === v;
@@ -501,9 +511,9 @@ export function ClanProfileView({
                     style={{ background: "color-mix(in srgb, var(--accent-fill) 4%, var(--bg))" }}
                   >
                     <div className="mb-3 flex flex-wrap items-baseline gap-2">
-                      <h2 className="text-[17px] font-extrabold text-ink">가입 신청</h2>
-                      <span className="tabular text-[13px] font-bold text-accent">{requests.length}건 대기</span>
-                      <span className="ml-auto text-[13px] text-dim">클랜장·운영진에게만 보여요 · 승인하면 디스코드 초대 링크가 DM으로 가요</span>
+                      <h2 className="text-[17px] font-extrabold text-ink">{t("requestsTitle")}</h2>
+                      <span className="tabular text-[13px] font-bold text-accent">{t("requestsWaiting", { n: requests.length })}</span>
+                      <span className="ml-auto text-[13px] text-dim">{t("requestsHint")}</span>
                     </div>
                     <div className="grid gap-2">
                       {requests.map((r) => {
@@ -522,10 +532,10 @@ export function ClanProfileView({
                                 <Link href={`/players/${r.playerId}`} className="text-[15px] font-bold text-ink hover:text-accent">
                                   {r.nickname}
                                 </Link>
-                                <span className="rounded-badge border border-hair px-[7px] py-px text-[13px] font-semibold text-dim">{rg} 팀</span>
-                                <span className="rounded-badge bg-surface-2 px-[7px] py-px text-[13px] font-semibold text-ink">{r.position}</span>
-                                <span className={`tabular rounded-badge px-[7px] py-px text-[13px] font-bold ${ok ? "bg-accent-soft text-accent" : "bg-danger-soft text-danger"}`}>{r.tier}</span>
-                                <span className="tabular text-[13px] text-dim">{agoLabel(r.when)}</span>
+                                <span className="rounded-badge border border-hair px-[7px] py-px text-[13px] font-semibold text-dim">{t("teamName", { game: L(rg) })}</span>
+                                <span className="rounded-badge bg-surface-2 px-[7px] py-px text-[13px] font-semibold text-ink">{L(r.position)}</span>
+                                <span className={`tabular rounded-badge px-[7px] py-px text-[13px] font-bold ${ok ? "bg-accent-soft text-accent" : "bg-danger-soft text-danger"}`}>{L(r.tier)}</span>
+                                <span className="tabular text-[13px] text-dim">{locale === "ko" ? agoLabel(r.when) : formatAgo(r.when, locale)}</span>
                               </div>
                               <p className="mt-1 truncate text-[13px] text-ink">&ldquo;{r.message}&rdquo;</p>
                             </div>
@@ -536,7 +546,7 @@ export function ClanProfileView({
                                 onClick={() => decide(r, false)}
                                 className="inline-flex h-[34px] items-center rounded-control border border-hair px-3 text-[13px] font-bold text-ink transition-[border-color,color] duration-200 ease-lfall hover:border-danger hover:text-danger"
                               >
-                                거절
+                                {t("reject")}
                               </button>
                               <button
                                 type="button"
@@ -544,7 +554,7 @@ export function ClanProfileView({
                                 onClick={() => decide(r, true)}
                                 className="inline-flex h-[34px] items-center rounded-control bg-accent-fill px-3.5 text-[13px] font-extrabold text-accent-fill-ink transition-[filter] duration-200 ease-lfall hover:brightness-95"
                               >
-                                승인
+                                {t("approve")}
                               </button>
                             </div>
                           </div>
@@ -566,12 +576,12 @@ export function ClanProfileView({
                         onClick={() => {
                           if (!on) {
                             setPos(v);
-                            setTick((t) => t + 1);
+                            setTick((x) => x + 1);
                           }
                         }}
                         className={`inline-flex h-8 items-center gap-1.5 rounded-control border px-3 text-[13px] font-semibold transition-[border-color,background-color,color] duration-200 ease-lfall ${chip(on)}`}
                       >
-                        {v === "ALL" ? "전체" : v}
+                        {v === "ALL" ? t("all") : L(v)}
                         <span className="tabular font-bold opacity-80">{teamMembers.filter((m) => v === "ALL" || ptOf(m, div.game)[0] === v).length}</span>
                       </button>
                     );
@@ -585,7 +595,7 @@ export function ClanProfileView({
                   return (
                     <section key={role} className="grid gap-2">
                       <div className="flex items-baseline gap-2">
-                        <h3 className="text-[15px] font-extrabold text-ink">{CLAN_ROLE_LABEL[role]}</h3>
+                        <h3 className="text-[15px] font-extrabold text-ink">{t(`role${role}`)}</h3>
                         <span className="tabular text-[13px] text-dim">{list.length}</span>
                       </div>
                       <div className="grid gap-2 [grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr))]">
@@ -602,9 +612,9 @@ export function ClanProfileView({
                                 <span className="min-w-0 truncate text-[15px] font-bold text-ink">{m.nickname}</span>
                                 {m.isNew && <span className="flex-none rounded-badge bg-accent-fill px-1.5 text-[13px] font-extrabold text-accent-fill-ink">NEW</span>}
                               </span>
-                              <span className="tabular mt-0.5 block text-[13px] text-dim">{div ? ptOf(m, div.game).join(" · ") : gamesOf(m).join(" · ")}</span>
+                              <span className="tabular mt-0.5 block text-[13px] text-dim">{div ? ptOf(m, div.game).map((x) => L(x)).join(" · ") : gamesOf(m).map((x) => L(x)).join(" · ")}</span>
                             </span>
-                            <span className="tabular flex-none text-[13px] text-dim">{m.matches}전</span>
+                            <span className="tabular flex-none text-[13px] text-dim">{t("matchesCount", { n: m.matches })}</span>
                           </Link>
                         ))}
                       </div>
@@ -616,8 +626,8 @@ export function ClanProfileView({
 
             {tab === "matches" && shownMatches.length === 0 && (
               <div className="rounded-card border border-dashed border-hair px-4 py-9 text-center">
-                <div className="text-[17px] font-extrabold text-ink">아직 대전 기록이 없어요</div>
-                <p className="mt-1.5 text-[15px] text-dim">{div ? `${div.game} 팀은 ` : ""}첫 클랜대전을 치르면 기록이 쌓여요.</p>
+                <div className="text-[17px] font-extrabold text-ink">{t("noMatches")}</div>
+                <p className="mt-1.5 text-[15px] text-dim">{div ? t("noMatchesHintTeam", { game: L(div.game) }) : t("noMatchesHint")}</p>
               </div>
             )}
             {tab === "matches" && shownMatches.length > 0 && (
@@ -626,7 +636,7 @@ export function ClanProfileView({
                   {shownMatches.map((x, i) => {
                     const w = x.result === "W";
                     // 전체 보기에서 팀이 여럿이면 어느 팀 경기인지 같이 보여 줌
-                    const sub = [dayLabel(x.date), !div && divisions.length > 1 ? x.game ?? clan.game : null, x.note].filter(Boolean).join(" · ");
+                    const sub = [dayLabel(x.date), !div && divisions.length > 1 ? L(x.game ?? clan.game) : null, x.note].filter(Boolean).join(" · ");
                     return (
                       <div
                         key={x.matchId}
@@ -636,14 +646,14 @@ export function ClanProfileView({
                         <span
                           className={`flex h-9 w-9 items-center justify-center rounded-control text-[15px] font-extrabold ${w ? "bg-accent-soft text-accent" : "bg-danger-soft text-danger"}`}
                         >
-                          {w ? "승" : "패"}
+                          {w ? t("win") : t("loss")}
                         </span>
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-1.5">
                             <span className="text-[13px] text-dim">vs</span>
                             <span className="tabular text-[13px] font-extrabold tracking-[.04em] text-dim">[{x.opponent.tag}]</span>
                             <span className="text-[15px] font-bold text-ink">{x.opponent.name}</span>
-                            <span className="rounded-badge border border-hair px-1.5 text-[13px] font-semibold text-dim">{x.kind}</span>
+                            <span className="rounded-badge border border-hair px-1.5 text-[13px] font-semibold text-dim">{L(x.kind)}</span>
                           </div>
                           <div className="tabular mt-0.5 text-[13px] text-dim">{sub}</div>
                         </div>
@@ -655,7 +665,7 @@ export function ClanProfileView({
                     );
                   })}
                 </div>
-                <p className="text-[13px] text-dim">양쪽 클랜장이 입력한 결과가 같을 때만 기록돼요. 레이팅은 상대 레이팅에 따라 오르내립니다(Elo).</p>
+                <p className="text-[13px] text-dim">{t("matchesNote")}</p>
               </>
             )}
 
@@ -667,16 +677,16 @@ export function ClanProfileView({
                 <dl className="grid border-t border-hair [grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))]">
                   {(
                     [
-                      ["정기 활동", clan.schedule, false],
-                      ["음성 채널", clan.voice, false],
-                      ["클랜장", clan.leaderName, false],
-                      ["디스코드", isMember ? clan.discordInvite || "클랜장이 아직 초대 링크를 등록하지 않았어요" : "가입하면 보여요", isMember && !!clan.discordInvite],
+                      ["schedule", clan.schedule, false],
+                      ["voice", clan.voice, false],
+                      ["leader", clan.leaderName, false],
+                      ["discord", isMember ? clan.discordInvite || t("noInvite") : t("discordAfterJoin"), isMember && !!clan.discordInvite],
                     ] as const
                   ).map(([k, v, hl]) => (
                     <div key={k} className="flex gap-3 border-b border-hair py-3">
-                      <dt className="w-[84px] flex-none text-[13px] text-dim">{k}</dt>
-                      <dd className={`min-w-0 break-all text-[15px] font-semibold ${hl ? "text-accent" : k === "디스코드" ? "text-dim" : "text-ink"}`}>
-                        {k === "디스코드" && hl ? (
+                      <dt className="w-[84px] flex-none text-[13px] text-dim">{t(`about_${k}`)}</dt>
+                      <dd className={`min-w-0 break-all text-[15px] font-semibold ${hl ? "text-accent" : k === "discord" ? "text-dim" : "text-ink"}`}>
+                        {k === "discord" && hl ? (
                           <a href={inviteHref(v)} target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">
                             {v}
                           </a>
@@ -696,27 +706,27 @@ export function ClanProfileView({
         <aside className={`grid gap-3 ${wide ? "sticky top-[88px]" : ""}`}>
           <section className="grid gap-3.5 rounded-card border border-hair bg-surface p-5 shadow-card dark:shadow-card-dark">
             <div className="flex items-center gap-2">
-              <h2 className="text-[17px] font-extrabold text-ink">{asideDiv.game} 팀 모집</h2>
+              <h2 className="text-[17px] font-extrabold text-ink">{t("asideTitle", { game: L(asideDiv.game) })}</h2>
               <span className={`ml-auto rounded-badge px-2 py-0.5 text-[13px] font-bold ${asideRec.open ? "bg-accent-soft text-accent" : "bg-surface-2 text-dim"}`}>
-                {asideRec.open ? "모집 중" : "모집 안 함"}
+                {asideRec.open ? t("recruiting") : t("notRecruitingShort")}
               </span>
             </div>
             <dl className="grid gap-2.5">
               <div className="grid gap-1.5">
-                <dt className="text-[13px] text-dim">찾는 포지션</dt>
+                <dt className="text-[13px] text-dim">{t("wantPositions")}</dt>
                 <dd className="flex flex-wrap gap-1.5">
                   {asideRec.want.map((p) => (
                     <span key={p} className="rounded-badge bg-surface-2 px-[9px] py-0.5 text-[13px] font-bold text-ink">
-                      {p}
+                      {L(p)}
                     </span>
                   ))}
                 </dd>
               </div>
               {(
                 [
-                  ["최소 티어", asideRec.minTier],
-                  ["가입 방식", "신청 → 클랜장 승인"],
-                  ["응답", clan.recruiting.response],
+                  [t("minTier"), L(asideRec.minTier)],
+                  [t("joinMethod"), t("joinMethodValue")],
+                  [t("response"), clan.recruiting.response],
                 ] as const
               ).map(([k, v]) => (
                 <div key={k} className="flex gap-3">
@@ -730,24 +740,24 @@ export function ClanProfileView({
                 href={`/clans/recruit/${clan.recruiting.postingId}`}
                 className="inline-flex h-10 items-center justify-center rounded-control border border-hair text-[15px] font-bold text-ink transition-[border-color,background-color] duration-200 ease-lfall hover:border-accent-fill hover:bg-surface-2"
               >
-                클랜원 모집 글 보기
+                {t("viewRecruit")}
               </Link>
             )}
           </section>
           <p className="px-1 text-[13px] leading-relaxed text-dim">
-            게임마다 클랜 한 곳에만 들어갈 수 있어요. 같은 클랜이라면 여러 팀에 함께 들어갈 수 있어요.
+            {t("oneClanRule")}
           </p>
         </aside>
       </main>
 
       {joinOpen && (
-        <Dialog onClose={() => setJoinOpen(false)} maxWidth={520} label="가입 신청">
+        <Dialog onClose={() => setJoinOpen(false)} maxWidth={520} label={t("join")}>
           <h2 className="text-[17px] font-extrabold text-ink">
-            [{clan.tag}] {clan.name} 가입 신청
+            {t("dialogTitle", { clan: `[${clan.tag}] ${clan.name}` })}
           </h2>
-          <p className="mt-1.5 text-[13px] text-dim">내 프로필의 {joinGame} 정보로 채웠어요. 이번 신청에서만 바꿀 수 있어요.</p>
+          <p className="mt-1.5 text-[13px] text-dim">{t("dialogSub", { game: L(joinGame) })}</p>
 
-          <span className="mb-1.5 mt-4 block text-[13px] font-semibold text-dim">들어갈 팀</span>
+          <span className="mb-1.5 mt-4 block text-[13px] font-semibold text-dim">{t("pickTeam")}</span>
           <div className="grid gap-1.5">
             {divisions.map((d) => {
               const r = recOf(d);
@@ -765,8 +775,8 @@ export function ClanProfileView({
                 >
                   <Avatar game={d.game} className="h-8 w-8 rounded-md bg-[length:78%]" />
                   <span className="min-w-0 flex-1">
-                    <span className="block text-[15px] font-bold text-ink">{d.game} 팀</span>
-                    <span className="tabular block text-[13px] text-dim">{r.open ? `모집 중 · ${r.want.join(" · ")} · ${r.minTier} 이상` : "지금은 모집하지 않아요"}</span>
+                    <span className="block text-[15px] font-bold text-ink">{t("teamName", { game: L(d.game) })}</span>
+                    <span className="tabular block text-[13px] text-dim">{r.open ? t("teamOpenLine", { want: r.want.map((x) => L(x)).join(" · "), tier: L(r.minTier) }) : t("notRecruiting")}</span>
                   </span>
                 </button>
               );
@@ -781,9 +791,9 @@ export function ClanProfileView({
               <div className="flex items-start gap-3">
                 <DiscordIcon size={36} />
                 <div className="min-w-0">
-                  <strong className="block text-[15px] font-extrabold text-ink">디스코드를 연결해야 신청할 수 있어요</strong>
+                  <strong className="block text-[15px] font-extrabold text-ink">{t("dcNeedTitle")}</strong>
                   <span className="mt-1 block text-[13px] leading-relaxed text-ink">
-                    클랜 내전·스크림은 디스코드 서버에서 해요. 연결해 두면 승인되는 순간 서버 초대와 클랜원 역할이 자동으로 들어가요.
+                    {t("dcNeedBody")}
                   </span>
                 </div>
               </div>
@@ -794,16 +804,16 @@ export function ClanProfileView({
                   className="inline-flex h-[42px] items-center gap-2 rounded-control bg-[#5865F2] px-[18px] text-[15px] font-extrabold text-white transition-[filter] duration-200 ease-lfall hover:brightness-110"
                 >
                   <DiscordIcon size={22} ring />
-                  디스코드 연결
+                  {t("dcConnect")}
                 </button>
-                <span className="text-[13px] text-dim">새 창에서 승인하면 이 창으로 돌아와요 · 이름·아이디만 받아요</span>
+                <span className="text-[13px] text-dim">{t("dcConnectHint")}</span>
               </div>
             </div>
           )}
           {dcLinking && (
             <div className="mt-4 flex items-center gap-3 rounded-card border border-hair bg-surface p-4">
               <span aria-hidden className="block h-5 w-5 flex-none animate-spin rounded-full border-2 border-hair border-t-[#5865F2]" />
-              <span className="text-[15px] font-semibold text-ink">디스코드 연결을 기다리는 중…</span>
+              <span className="text-[15px] font-semibold text-ink">{t("dcWaiting")}</span>
             </div>
           )}
           {discord && (
@@ -813,16 +823,16 @@ export function ClanProfileView({
             >
               <DiscordIcon size={24} />
               <span className="tabular min-w-0 flex-1 truncate text-[13px] text-ink">
-                <strong className="font-extrabold">{discord}</strong> 으로 초대를 받아요
+                {t.rich("dcInviteTo", { id: discord, b: (chunks) => <strong className="font-extrabold">{chunks}</strong> })}
               </span>
-              {dcJustLinked && <span className="flex-none text-[13px] font-extrabold text-accent">연결됨 ✓</span>}
+              {dcJustLinked && <span className="flex-none text-[13px] font-extrabold text-accent">{t("dcLinked")}</span>}
             </div>
           )}
 
           {/* 디스코드를 연결하기 전에는 입력을 잠가 둡니다 */}
           <div aria-disabled={!discord} className={`transition-opacity duration-[250ms] ease-lfall ${discord ? "" : "pointer-events-none opacity-40"}`}>
 
-          <span className="mb-1.5 mt-[18px] block text-[13px] font-semibold text-dim">포지션</span>
+          <span className="mb-1.5 mt-[18px] block text-[13px] font-semibold text-dim">{t("position")}</span>
           <div className="flex flex-wrap gap-1.5">
             {positions.map((p) => (
               <button
@@ -832,23 +842,23 @@ export function ClanProfileView({
                 onClick={() => setJoinPos(p)}
                 className={`inline-flex h-[38px] items-center gap-1.5 rounded-control border px-3.5 text-[15px] font-semibold transition-[border-color,background-color,color] duration-200 ease-lfall ${chip(joinPos === p)}`}
               >
-                {p}
-                {clan.recruiting.positions.includes(p) && <span className="text-[13px] font-bold text-accent">모집 중</span>}
+                {L(p)}
+                {clan.recruiting.positions.includes(p) && <span className="text-[13px] font-bold text-accent">{t("recruiting")}</span>}
               </button>
             ))}
           </div>
 
-          <span className="mb-1.5 mt-4 block text-[13px] font-semibold text-dim">현재 티어</span>
+          <span className="mb-1.5 mt-4 block text-[13px] font-semibold text-dim">{t("currentTier")}</span>
           <div className="flex flex-wrap gap-1.5">
-            {tiers.map((t) => (
+            {tiers.map((tier) => (
               <button
-                key={t}
+                key={tier}
                 type="button"
-                aria-pressed={joinTier === t}
-                onClick={() => setJoinTier(t)}
-                className={`inline-flex h-[34px] items-center rounded-control border px-[11px] text-[13px] font-bold transition-[border-color,background-color,color] duration-200 ease-lfall ${chip(joinTier === t)}`}
+                aria-pressed={joinTier === tier}
+                onClick={() => setJoinTier(tier)}
+                className={`inline-flex h-[34px] items-center rounded-control border px-[11px] text-[13px] font-bold transition-[border-color,background-color,color] duration-200 ease-lfall ${chip(joinTier === tier)}`}
               >
-                {t}
+                {L(tier)}
               </button>
             ))}
           </div>
@@ -857,16 +867,16 @@ export function ClanProfileView({
             <span className={`flex-none text-[15px] font-extrabold ${tierOk && posWanted ? "text-accent" : "text-ink"}`}>{tierOk && posWanted ? "✓" : "!"}</span>
             <span className="text-[13px] leading-relaxed text-ink">
               {!tierOk
-                ? `이 클랜은 ${clan.recruiting.minTier} 이상을 찾고 있어요. 신청은 보낼 수 있지만 거절될 수 있어요.`
+                ? t("warnTier", { tier: L(clan.recruiting.minTier) })
                 : !posWanted
-                  ? `${joinPos}는 지금 모집 중인 포지션이 아니에요. 신청은 보낼 수 있어요.`
-                  : "모집 조건(포지션 · 최소 티어)에 맞아요."}
+                  ? t("warnPosition", { pos: L(joinPos) })
+                  : t("fitOk")}
             </span>
           </div>
 
           <label className="mt-4 block">
             <span className="mb-1.5 flex items-baseline gap-2">
-              <span className="text-[13px] font-semibold text-dim">클랜장에게 한마디</span>
+              <span className="text-[13px] font-semibold text-dim">{t("message")}</span>
               <span className="tabular ml-auto text-[13px] text-dim">{joinMsg.length} / 200</span>
             </span>
             <textarea
@@ -874,23 +884,23 @@ export function ClanProfileView({
               onChange={(e) => setJoinMsg(e.target.value.slice(0, 200))}
               rows={4}
               maxLength={200}
-              placeholder="예) 화·목 21시 내전 참여 가능해요. 메인 라인하르트, 서브 윈스턴입니다."
+              placeholder={t("messagePlaceholder")}
               className={`block w-full resize-y rounded-control border bg-surface p-3 text-[15px] leading-relaxed text-ink outline-none transition-[border-color,box-shadow] duration-200 ease-lfall placeholder:text-dim focus:border-accent-fill focus:shadow-[0_0_0_3px_var(--accent-soft)] ${
                 tried && !msgOk ? "border-danger" : "border-hair"
               }`}
             />
           </label>
-          {tried && !msgOk && <p className="mt-1.5 text-[13px] font-semibold text-danger">한마디를 10자 이상 남겨 주세요.</p>}
+          {tried && !msgOk && <p className="mt-1.5 text-[13px] font-semibold text-danger">{t("messageTooShort")}</p>}
 
           <p className="mt-3.5 flex items-center gap-2 rounded-control bg-surface-2 px-3 py-2.5 text-[13px] leading-[1.55] text-ink">
             <span aria-hidden className="block h-[18px] w-[18px] flex-none rounded-[5px] bg-white bg-[length:80%] bg-center bg-no-repeat" style={{ backgroundImage: "url(/brand/discord.png)" }} />
             <span>
-              신청하면 <strong>내 디스코드가 클랜장·운영진에게 보여요</strong>. 승인 전에 DM으로 먼저 얘기할 수 있고, 취소하면 다시 가려져요.
+              {t.rich("dcVisible", { b: (chunks) => <strong>{chunks}</strong> })}
             </span>
           </p>
           <div className="mt-3.5 grid gap-1 text-[13px] leading-relaxed text-dim">
-            <span>· 클랜장이 승인하면 디스코드 서버 초대 링크가 DM으로 와요</span>
-            <span>· 내 프로필(닉네임·포지션·티어·전적)이 클랜장에게 보여요</span>
+            <span>· {t("after1")}</span>
+            <span>· {t("after2")}</span>
           </div>
           </div>
 
@@ -902,24 +912,24 @@ export function ClanProfileView({
               className={`${primary} disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:brightness-100`}
               style={primaryShadow}
             >
-              {busy ? "보내는 중…" : "신청 보내기"}
+              {busy ? t("sending") : t("send")}
             </button>
             <button type="button" onClick={() => setJoinOpen(false)} className={ghost}>
-              취소
+              {t("cancel")}
             </button>
           </div>
         </Dialog>
       )}
 
       {leaveOpen && (
-        <Dialog onClose={() => !busy && setLeaveOpen(false)} maxWidth={440} label="클랜 탈퇴">
+        <Dialog onClose={() => !busy && setLeaveOpen(false)} maxWidth={440} label={t("leave")}>
           <h2 className="text-[17px] font-extrabold text-ink">
-            [{clan.tag}] {clan.name}에서 탈퇴할까요?
+            {t("leaveTitle", { clan: `[${clan.tag}] ${clan.name}` })}
           </h2>
           <p className="mt-2 text-[15px] leading-relaxed text-ink">
-            모든 게임 팀 명단에서 빠지고, 디스코드 클랜원 역할도 회수돼요. 팀장이었다면 그 팀 팀장은 클랜장이 맡아요.
+            {t("leaveBody")}
           </p>
-          <p className="mt-1.5 text-[13px] text-dim">다시 들어오려면 가입 신청을 새로 보내야 해요.</p>
+          <p className="mt-1.5 text-[13px] text-dim">{t("leaveHint")}</p>
           <div className="mt-5 flex flex-wrap gap-2.5">
             <button
               type="button"
@@ -927,10 +937,10 @@ export function ClanProfileView({
               onClick={leave}
               className="inline-flex h-[46px] items-center rounded-control bg-danger px-[22px] text-[15px] font-extrabold text-white transition-[filter] duration-200 ease-lfall hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-45"
             >
-              {busy ? "처리 중…" : "탈퇴하기"}
+              {busy ? t("processing") : t("leaveConfirm")}
             </button>
             <button type="button" disabled={busy} onClick={() => setLeaveOpen(false)} className={ghost}>
-              취소
+              {t("cancel")}
             </button>
           </div>
         </Dialog>

@@ -1,8 +1,11 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { localePath, type Locale } from "@/i18n/config";
+import { useLabel } from "@/i18n/labels";
+import { Link, usePlainPathname } from "@/i18n/navigation";
 import { tournaments } from "@/lib/api";
 import { BADGE_LABEL, GAME_LABEL, GAME_OF, gameNameOf, TournamentBadge, TournamentCard, TournamentFilter, TournamentGame, TOURNAMENT_GAMES } from "@/lib/tournaments";
 import { EntityAvatar } from "@/components/EntityAvatar";
@@ -16,18 +19,21 @@ const chipCls = (on: boolean) =>
     on ? "border-accent-fill bg-accent-soft text-accent" : "border-hair bg-bg text-ink"
   }`;
 
-const BADGES: ["ALL" | TournamentBadge, string][] = [
-  ["ALL", "전체"],
-  ["HOST", BADGE_LABEL.HOST],
-  ["REPORT", BADGE_LABEL.REPORT],
-];
+// "ALL" 이름은 messages "tournaments.all", 나머지는 BADGE_LABEL → labels.ts
+const BADGES: ("ALL" | TournamentBadge)[] = ["ALL", "HOST", "REPORT"];
 
-/** ISO → 보는 사람 시간대 "12.07 (토) 23:59" */
-export function shortDate(iso: string, withTime = false) {
+/** ISO → 보는 사람 시간대 "12.07 (토) 23:59" · 영어 "Dec 7 (Sat) 23:59" */
+export function shortDate(iso: string, withTime = false, locale: Locale = "ko") {
   const d = new Date(iso);
   const p = (x: number) => String(x).padStart(2, "0");
+  const time = withTime ? ` ${p(d.getHours())}:${p(d.getMinutes())}` : "";
+  if (locale === "en") {
+    const md = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" }).format(d);
+    const dow = new Intl.DateTimeFormat("en-US", { weekday: "short" }).format(d);
+    return `${md} (${dow})${time}`;
+  }
   const day = "일월화수목금토"[d.getDay()];
-  return `${p(d.getMonth() + 1)}.${p(d.getDate())} (${day})${withTime ? ` ${p(d.getHours())}:${p(d.getMinutes())}` : ""}`;
+  return `${p(d.getMonth() + 1)}.${p(d.getDate())} (${day})${time}`;
 }
 
 /** 신청 마감까지 남은 날 (보는 사람 날짜 기준) — 오늘이면 0 */
@@ -38,28 +44,32 @@ export function daysLeft(iso: string) {
 }
 
 /** 대회 일정 "12.15 (화) ~ 12.16 (수)" — 없으면 null */
-export function periodOf(t: { startsAt?: string; endsAt?: string }) {
+export function periodOf(t: { startsAt?: string; endsAt?: string }, locale: Locale = "ko") {
   if (!t.startsAt && !t.endsAt) return null;
-  if (t.startsAt && t.endsAt) return `${shortDate(t.startsAt)} ~ ${shortDate(t.endsAt)}`;
-  return t.startsAt ? `${shortDate(t.startsAt)} 시작` : `${shortDate(t.endsAt!)} 종료`;
+  const s = (v: string) => shortDate(v, false, locale);
+  if (t.startsAt && t.endsAt) return `${s(t.startsAt)} ~ ${s(t.endsAt)}`;
+  if (locale === "en") return t.startsAt ? `Starts ${s(t.startsAt)}` : `Ends ${s(t.endsAt!)}`;
+  return t.startsAt ? `${s(t.startsAt)} 시작` : `${s(t.endsAt!)} 종료`;
 }
 
 /** 마감 칸 — 취소 > 마감 > D-n */
 export function DeadlineTag({ t }: { t: Pick<TournamentCard, "signupEndsAt" | "closed" | "canceled"> }) {
-  if (t.canceled) return <span className="rounded-badge bg-surface-2 px-2 py-0.5 text-[13px] font-extrabold text-dim">대회 취소</span>;
-  if (t.closed) return <span className="rounded-badge bg-surface-2 px-2 py-0.5 text-[13px] font-extrabold text-dim">마감</span>;
+  const tr = useTranslations("tournaments");
+  if (t.canceled) return <span className="rounded-badge bg-surface-2 px-2 py-0.5 text-[13px] font-extrabold text-dim">{tr("canceled")}</span>;
+  if (t.closed) return <span className="rounded-badge bg-surface-2 px-2 py-0.5 text-[13px] font-extrabold text-dim">{tr("closed")}</span>;
   const d = daysLeft(t.signupEndsAt);
   return (
     <span className={`tabular rounded-badge px-2 py-0.5 text-[13px] font-extrabold ${d <= 3 ? "bg-danger-soft text-danger" : "bg-surface-2 text-ink"}`}>
-      {d <= 0 ? "오늘 마감" : `D-${d}`}
+      {d <= 0 ? tr("closesToday") : `D-${d}`}
     </span>
   );
 }
 
 export function BadgeTag({ badge }: { badge: TournamentBadge }) {
+  const L = useLabel();
   return (
     <span className={`flex-none rounded-badge px-2 py-px text-[13px] font-bold ${badge === "HOST" ? "bg-accent-soft text-accent" : "border border-hair bg-bg text-dim"}`}>
-      {BADGE_LABEL[badge]}
+      {L(BADGE_LABEL[badge])}
     </span>
   );
 }
@@ -78,8 +88,12 @@ export function TournamentList({
   error: string | null;
   pageSize: number;
 }) {
+  // 문구는 messages/*.json 의 "tournaments" (L-2b 영어 버전, #137)
+  const tr = useTranslations("tournaments");
+  const L = useLabel();
+  const locale = useLocale() as Locale;
   const router = useRouter();
-  const pathname = usePathname();
+  const pathname = usePlainPathname();
   const [items, setItems] = useState(initial);
   const [page, setPage] = useState(0);
   const [loading, setLoading] = useState(false);
@@ -94,7 +108,7 @@ export function TournamentList({
     if (f.excludeClosed) qs.set("open", "1");
     if (f.sort && f.sort !== "default") qs.set("sort", f.sort);
     const s = qs.toString();
-    router.replace(s ? `${pathname}?${s}` : pathname, { scroll: false });
+    router.replace(localePath(s ? `${pathname}?${s}` : pathname, locale), { scroll: false });
   };
 
   const more = async () => {
@@ -115,8 +129,8 @@ export function TournamentList({
     <main className="mx-auto grid w-full max-w-[1280px] content-start gap-4 px-4 pb-24 pt-5 sm:px-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-[26px] font-extrabold tracking-[-0.03em] text-ink sm:text-[32px]">대회</h1>
-          <p className="mt-1 text-[15px] text-dim">참가 신청은 각 대회의 원문 · 신청 링크에서 해요. 운영팀이 원문을 확인한 글만 보여요.</p>
+          <h1 className="text-[26px] font-extrabold tracking-[-0.03em] text-ink sm:text-[32px]">{tr("title")}</h1>
+          <p className="mt-1 text-[15px] text-dim">{tr("description")}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <ShareTournamentButton />
@@ -124,35 +138,35 @@ export function TournamentList({
             href="/tournaments/new"
             className="inline-flex h-10 items-center rounded-control border border-accent-fill bg-accent-soft px-3.5 text-[15px] font-bold text-accent transition-[filter] duration-200 ease-lfall hover:brightness-[.97]"
           >
-            + 대회 올리기
+            + {tr("post")}
           </Link>
         </div>
       </div>
 
       <div className="grid gap-2.5">
         <div className="flex flex-wrap items-center gap-1.5">
-          {BADGES.map(([v, l]) => {
+          {BADGES.map((v) => {
             const on = (filter.badge ?? "ALL") === v;
             return (
               <button key={v} type="button" aria-pressed={on} onClick={() => !on && go({ badge: v === "ALL" ? undefined : v })} className={chipCls(on)}>
-                {l}
+                {v === "ALL" ? tr("all") : L(BADGE_LABEL[v])}
               </button>
             );
           })}
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="mr-1 text-[13px] font-bold text-dim">게임</span>
+          <span className="mr-1 text-[13px] font-bold text-dim">{tr("game")}</span>
           {(["ALL", ...TOURNAMENT_GAMES] as ("ALL" | TournamentGame)[]).map((v) => {
             const on = (filter.game ?? "ALL") === v;
             return (
               <button key={v} type="button" aria-pressed={on} onClick={() => !on && go({ game: v === "ALL" ? undefined : v })} className={chipCls(on)}>
-                {v === "ALL" ? "전체" : GAME_LABEL[v]}
+                {v === "ALL" ? tr("all") : L(GAME_LABEL[v])}
               </button>
             );
           })}
           <label className="ml-auto flex cursor-pointer items-center gap-2 text-[15px] font-semibold text-ink">
             <input type="checkbox" checked={!!filter.excludeClosed} onChange={(e) => go({ excludeClosed: e.target.checked })} className="h-4 w-4 accent-accent-fill" />
-            마감 제외
+            {tr("hideClosed")}
           </label>
         </div>
       </div>
@@ -162,12 +176,12 @@ export function TournamentList({
       ) : items.length > 0 ? (
         <>
           <div className="flex flex-wrap items-center gap-2">
-            <p className="tabular text-[13px] text-dim">{total}개</p>
+            <p className="tabular text-[13px] text-dim">{tr("count", { n: total })}</p>
             <SortTabs className="ml-auto" options={DEADLINE_SORTS} value={filter.sort ?? "default"} onChange={(sort) => go({ sort })} />
           </div>
           <div className="overflow-hidden rounded-card border border-hair bg-surface">
             {items.map((t, i) => {
-              const period = periodOf(t);
+              const period = periodOf(t, locale);
               return (
                 <Link
                   key={t.id}
@@ -178,19 +192,19 @@ export function TournamentList({
                   <EntityAvatar
                     src={t.posterUrl}
                     game={t.game === "ETC" ? undefined : GAME_OF[t.game]}
-                    fallback={gameNameOf(t).slice(0, 2)}
+                    fallback={L(gameNameOf(t)).slice(0, 2)}
                     className="flex h-14 w-14 flex-none items-center justify-center overflow-hidden rounded-control border border-hair bg-bg text-[13px] font-black text-accent max-sm:hidden"
                   />
                   <div className="min-w-0 flex-1">
                     <div className="flex min-w-0 items-center gap-1.5 text-[13px]">
                       <BadgeTag badge={t.badge} />
-                      <span className="min-w-0 truncate font-bold text-ink">{gameNameOf(t)}</span>
+                      <span className="min-w-0 truncate font-bold text-ink">{L(gameNameOf(t))}</span>
                       <span className="min-w-0 truncate text-dim">· {t.hostName}</span>
                     </div>
                     <div className="mt-[3px] truncate text-[17px] font-extrabold tracking-[-0.01em] text-ink">{t.title}</div>
                     <div className="tabular mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[13px] text-dim">
-                      <span>신청 마감 {shortDate(t.signupEndsAt, true)}</span>
-                      {period && <span>대회 {period}</span>}
+                      <span>{tr("signupEnds", { date: shortDate(t.signupEndsAt, true, locale) })}</span>
+                      {period && <span>{tr("dates", { period })}</span>}
                       {t.prize && <span className="min-w-0 truncate">{t.prize}</span>}
                     </div>
                   </div>
@@ -209,16 +223,16 @@ export function TournamentList({
                 onClick={more}
                 className="inline-flex h-10 items-center rounded-control border border-hair bg-bg px-4 text-[15px] font-bold text-ink transition-[border-color] duration-200 ease-lfall hover:border-accent-fill disabled:opacity-60"
               >
-                {loading ? "불러오는 중…" : "더 보기"}
+                {loading ? tr("loading") : tr("more")}
               </button>
-              {moreError && <p className="text-[13px] text-danger">더 불러오지 못했어요. 다시 눌러 주세요.</p>}
+              {moreError && <p className="text-[13px] text-danger">{tr("moreError")}</p>}
             </div>
           )}
         </>
       ) : (
         <div className="rounded-card border border-dashed border-hair px-4 py-10 text-center">
-          <div className="text-[17px] font-extrabold text-ink">조건에 맞는 대회가 없어요</div>
-          <p className="mt-1.5 text-[15px] text-dim">필터를 바꾸거나, 알고 있는 대회를 올리거나 링크로 공유해 주세요.</p>
+          <div className="text-[17px] font-extrabold text-ink">{tr("emptyTitle")}</div>
+          <p className="mt-1.5 text-[15px] text-dim">{tr("emptyHint")}</p>
         </div>
       )}
     </main>

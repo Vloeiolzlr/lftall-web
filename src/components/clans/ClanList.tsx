@@ -1,9 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import type { Locale } from "@/i18n/config";
+import { useLabel } from "@/i18n/labels";
+import { Link } from "@/i18n/navigation";
 import {
-  activeAgo,
   GAME_LOGO,
   LIST_GAMES,
   LIST_LEAGUES,
@@ -21,11 +23,8 @@ import { EntityAvatar } from "@/components/EntityAvatar";
 import { SortKey } from "@/lib/list-sort";
 
 const EASE = "cubic-bezier(0.4,0,0.2,1)";
-const SORTS: [ListSort, string][] = [
-  ["rating", "레이팅 순"],
-  ["active", "최근 활동 순"],
-  ["members", "클랜원 순"],
-];
+// 정렬 이름은 messages "clans" 의 sort_rating · sort_active · sort_members
+const SORTS: ListSort[] = ["rating", "active", "members"];
 const chipCls = (on: boolean) =>
   `inline-flex h-8 items-center rounded-control border px-3 text-[13px] font-semibold transition-[border-color,background-color,color] duration-200 ease-lfall hover:border-accent-fill ${
     on ? "border-accent-fill bg-accent-soft text-accent" : "border-hair bg-bg text-ink"
@@ -33,11 +32,18 @@ const chipCls = (on: boolean) =>
 const logoStyle = (g: ListGame) => ({ backgroundImage: `url(${GAME_LOGO[g]})` });
 
 type Row =
-  | { head: true; label: string; range: string; n: number }
+  | { head: true; label: string; range: "" | "top" | "start" | "placing"; n: number }
   | { head: false; clan: ListClan; team: ListTeam; rank: string; top: boolean; zone: "up" | "down" | null };
 
 /** page="ranking": 게임 · 서버 · 리그를 하나씩 골라 순위표만 봅니다 (전체 없음) */
 export function ClanList({ clans, page = "find", recruits = [], recruitSort = "default", canWrite = false }: { clans: ListClan[]; page?: "find" | "ranking" | "recruit"; recruits?: RecruitListItem[]; recruitSort?: SortKey; canWrite?: boolean }) {
+  // 문구는 messages/*.json 의 "clans" (L-2b 영어 버전, #137). 리그 이름(티어) · 게임은 labels.ts
+  const t = useTranslations("clans");
+  const tr = t; // 팀 줄(ts.map((t) => …)) 안에서는 t 가 팀이라 tr 로 불러요
+  const L = useLabel();
+  const locale = useLocale() as Locale;
+  const num = (n: number) => n.toLocaleString(locale === "en" ? "en-US" : "ko-KR");
+  const activeAgo = (h: number) => (h < 1 ? t("activeNow") : h < 24 ? t("activeHours", { n: h }) : t("activeDays", { n: Math.floor(h / 24) }));
   const isRanking = page === "ranking";
   const isRecruit = page === "recruit";
   const [game, setGame] = useState<"ALL" | ListGame>(isRanking ? LIST_GAMES[0] : "ALL");
@@ -61,7 +67,7 @@ export function ClanList({ clans, page = "find", recruits = [], recruitSort = "d
   // 랭킹은 리그를 하나만 — 고르지 않았으면 그 게임 최상위 리그
   const lgNames = g ? LIST_LEAGUES[g].map(([n]) => n) : [];
   const league = isRanking ? (lgNames.includes(leagueSel) ? leagueSel : lgNames[lgNames.length - 1]) : leagueSel;
-  const bump = () => setTick((t) => t + 1);
+  const bump = () => setTick((x) => x + 1);
   const anim = `${tick % 2 ? "lf-in-b" : "lf-in-a"} .3s ${EASE} both`;
   const mode = isRanking ? "board" : g ? view : "cards";
 
@@ -98,7 +104,7 @@ export function ClanList({ clans, page = "find", recruits = [], recruitSort = "d
       if (!inL.length) return;
       const top = i === 0;
       const bottom = i === leagues.length - 1;
-      out.push({ head: true, label: `${name} 리그`, range: top ? " · 최상위 리그" : bottom ? " · 시작 리그" : "", n: inL.length });
+      out.push({ head: true, label: name, range: top ? "top" : bottom ? "start" : "", n: inL.length });
       // 리그마다 1위부터 — 10팀 이상인 리그만 1위 승격 도전 · 최하위 강등권
       const zoned = inL.length >= ZONE_MIN_TEAMS;
       inL.forEach((x, k) => {
@@ -109,7 +115,7 @@ export function ClanList({ clans, page = "find", recruits = [], recruitSort = "d
     const placing = ts.filter((x) => x.team.placing);
     if (placing.length) {
       if (!isRanking) {
-        out.push({ head: true, label: "배치 중", range: " · 5경기 후 리그 배정", n: placing.length });
+        out.push({ head: true, label: "", range: "placing", n: placing.length });
         placing.forEach((x) => out.push({ head: false, ...x, rank: "—", top: false, zone: null }));
       }
     }
@@ -133,9 +139,9 @@ export function ClanList({ clans, page = "find", recruits = [], recruitSort = "d
               <div role="tablist" className="mb-3.5 flex gap-4 sm:gap-5">
                 {(
                   [
-                    ["find", "클랜 찾기", "/clans"],
-                    ["ranking", "클랜 랭킹", "/clans/ranking"],
-                    ["recruit", "클랜원 모집", "/clans/recruit"],
+                    ["find", t("tabFind"), "/clans"],
+                    ["ranking", t("tabRanking"), "/clans/ranking"],
+                    ["recruit", t("tabRecruit"), "/clans/recruit"],
                   ] as const
                 ).map(([v, label, href]) => {
                   const on = page === v;
@@ -156,13 +162,9 @@ export function ClanList({ clans, page = "find", recruits = [], recruitSort = "d
                   );
                 })}
               </div>
-              <h1 className="text-[26px] font-extrabold sm:text-[32px] tracking-[-0.03em] text-ink">{isRecruit ? "클랜원 모집" : isRanking ? "클랜 랭킹" : "클랜 찾기"}</h1>
+              <h1 className="text-[26px] font-extrabold sm:text-[32px] tracking-[-0.03em] text-ink">{isRecruit ? t("tabRecruit") : isRanking ? t("tabRanking") : t("tabFind")}</h1>
               <p className="mt-2 text-[15px] text-dim [text-wrap:pretty]">
-                {isRecruit
-                  ? "클랜원을 구하는 클랜의 모집 글이에요. 활동 내용 · 가입 조건을 보고 마음에 드는 클랜에 가입 신청하세요."
-                  : isRanking
-                  ? "게임마다 골드 리그부터 최상위 리그까지, 리그 안에서 레이팅 순으로 보여요."
-                  : "운영팀 인증을 받은 클랜만 보여요. 게임을 고르면 그 게임 팀의 레이팅과 순위로 볼 수 있어요."}
+                {isRecruit ? t("descRecruit") : isRanking ? t("descRanking") : t("descFind")}
               </p>
             </div>
             <Link
@@ -170,13 +172,13 @@ export function ClanList({ clans, page = "find", recruits = [], recruitSort = "d
               className="inline-flex h-[46px] items-center rounded-control bg-accent-fill px-[22px] text-[15px] font-extrabold text-accent-fill-ink transition-[filter] duration-200 ease-lfall hover:brightness-95"
               style={{ boxShadow: "0 0 0 1px var(--accent-fill), 0 8px 24px color-mix(in srgb, var(--accent-fill) 30%, transparent)" }}
             >
-              클랜 만들기
+              {t("create")}
             </Link>
           </div>
 
           {!isRecruit && (
           <div className="mt-[22px] flex flex-wrap items-center gap-1.5">
-            <span className="mr-1 text-[13px] font-bold text-dim">게임</span>
+            <span className="mr-1 text-[13px] font-bold text-dim">{t("game")}</span>
             {(isRanking ? LIST_GAMES : (["ALL", ...LIST_GAMES] as const)).map((v) => {
               const on = game === v;
               const n = clans.filter((c) => c.teams.some((t) => v === "ALL" || t.game === v)).length;
@@ -198,7 +200,7 @@ export function ClanList({ clans, page = "find", recruits = [], recruitSort = "d
                   style={on ? undefined : { background: "color-mix(in srgb, var(--surface) 80%, transparent)" }}
                 >
                   {v !== "ALL" && <span className="block h-7 w-7 flex-none rounded-md border border-hair bg-white bg-[length:78%] bg-center bg-no-repeat" style={logoStyle(v)} />}
-                  {v === "ALL" ? "전체" : v}
+                  {v === "ALL" ? t("all") : L(v)}
                   <span className="tabular text-[13px] font-bold opacity-80">{n}</span>
                 </button>
               );
@@ -222,7 +224,7 @@ export function ClanList({ clans, page = "find", recruits = [], recruitSort = "d
                 type="search"
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
-                placeholder="클랜 이름 · 태그로 찾기"
+                placeholder={t("searchPlaceholder")}
                 className="h-[42px] w-full rounded-control border border-hair bg-surface pl-[34px] pr-3 text-[15px] text-ink outline-none transition-[border-color,box-shadow] duration-200 ease-lfall placeholder:text-dim focus:border-accent-fill focus:shadow-[0_0_0_3px_var(--accent-soft)]"
               />
             </label>
@@ -236,8 +238,8 @@ export function ClanList({ clans, page = "find", recruits = [], recruitSort = "d
                 />
                 {(
                   [
-                    ["cards", "카드"],
-                    ["board", "순위표"],
+                    ["cards", t("viewCards")],
+                    ["board", t("viewBoard")],
                   ] as const
                 ).map(([v, label]) => (
                   <button
@@ -260,7 +262,7 @@ export function ClanList({ clans, page = "find", recruits = [], recruitSort = "d
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="mr-0.5 text-[13px] font-semibold text-dim">서버</span>
+            <span className="mr-0.5 text-[13px] font-semibold text-dim">{t("server")}</span>
             {(isRanking ? LIST_SERVERS : (["ALL", ...LIST_SERVERS] as const)).map((v) => (
               <button
                 key={v}
@@ -274,13 +276,13 @@ export function ClanList({ clans, page = "find", recruits = [], recruitSort = "d
                 }}
                 className={`tabular ${chipCls(server === v)}`}
               >
-                {v === "ALL" ? "전체" : v}
+                {v === "ALL" ? t("all") : v}
               </button>
             ))}
             {g && (
               <>
-                <span className="ml-3 mr-0.5 text-[13px] font-semibold text-dim">리그</span>
-                {[...(isRanking ? [] : [["ALL", "전체"]]), ...LIST_LEAGUES[g].map(([n]) => [n, n])].map(([v, label]) => (
+                <span className="ml-3 mr-0.5 text-[13px] font-semibold text-dim">{t("league")}</span>
+                {[...(isRanking ? [] : [["ALL", t("all")]]), ...LIST_LEAGUES[g].map(([n]) => [n, L(n)])].map(([v, label]) => (
                   <button
                     key={v}
                     type="button"
@@ -299,7 +301,7 @@ export function ClanList({ clans, page = "find", recruits = [], recruitSort = "d
               </>
             )}
             <span className="ml-auto flex flex-wrap items-center gap-1.5">
-              {SORTS.map(([v, label]) => (
+              {SORTS.map((v) => (
                 <button
                   key={v}
                   type="button"
@@ -314,10 +316,10 @@ export function ClanList({ clans, page = "find", recruits = [], recruitSort = "d
                     sort === v ? "bg-surface-2 text-ink" : "text-dim"
                   }`}
                 >
-                  {label}
+                  {t(`sort_${v}`)}
                 </button>
               ))}
-              <span className="tabular text-[13px] text-dim">{list.length}개</span>
+              <span className="tabular text-[13px] text-dim">{t("count", { n: list.length })}</span>
             </span>
           </div>
         </div>
@@ -325,16 +327,16 @@ export function ClanList({ clans, page = "find", recruits = [], recruitSort = "d
         {isRanking && (
           <div className="grid gap-2.5 [grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))]" style={{ animation: anim }}>
             <div className="grid gap-1 rounded-card border border-hair bg-surface px-4 py-3.5">
-              <strong className="text-[15px] font-extrabold text-ink">리그 안에서만 대전해요</strong>
-              <span className="text-[13px] leading-[1.55] text-dim">배치 경기 5번으로 리그가 정해지고, 그 뒤로는 같은 리그 클랜과만 클랜대전을 할 수 있어요.</span>
+              <strong className="text-[15px] font-extrabold text-ink">{t("rule1Title")}</strong>
+              <span className="text-[13px] leading-[1.55] text-dim">{t("rule1Body")}</span>
             </div>
             <div className="grid gap-1 rounded-card border border-accent-fill bg-accent-soft px-4 py-3.5">
-              <strong className="text-[15px] font-extrabold text-accent">1위 · 승격 도전</strong>
-              <span className="text-[13px] leading-[1.55] text-ink">위 리그 최하위 팀과 승강전을 할 수 있어요. 이기면 두 클랜의 리그가 서로 바뀌어요. 리그에 {ZONE_MIN_TEAMS}팀 이상 있을 때만 열려요.</span>
+              <strong className="text-[15px] font-extrabold text-accent">{t("rule2Title")}</strong>
+              <span className="text-[13px] leading-[1.55] text-ink">{t("rule2Body", { n: ZONE_MIN_TEAMS })}</span>
             </div>
             <div className="grid gap-1 rounded-card border border-hair bg-surface px-4 py-3.5">
-              <strong className="text-[15px] font-extrabold text-ink">최하위 · 강등권</strong>
-              <span className="text-[13px] leading-[1.55] text-dim">아래 리그 1위의 승강전 신청을 받아요. 레이팅만으로는 리그가 바뀌지 않아요. 리그에 {ZONE_MIN_TEAMS}팀 이상 있을 때만 적용돼요.</span>
+              <strong className="text-[15px] font-extrabold text-ink">{t("rule3Title")}</strong>
+              <span className="text-[13px] leading-[1.55] text-dim">{t("rule3Body", { n: ZONE_MIN_TEAMS })}</span>
             </div>
           </div>
         )}
@@ -361,7 +363,7 @@ export function ClanList({ clans, page = "find", recruits = [], recruitSort = "d
                       <div className="flex min-w-0 items-center gap-1.5">
                         <span className="tabular flex-none text-[13px] font-extrabold tracking-[.04em] text-dim">[{c.tag}]</span>
                         <span className="truncate text-[17px] font-extrabold tracking-[-0.01em] text-ink">{c.name}</span>
-                        {!c.managed && <span className="flex-none rounded-badge bg-accent-soft px-[7px] py-px text-[13px] font-bold text-accent">인증</span>}
+                        {!c.managed && <span className="flex-none rounded-badge bg-accent-soft px-[7px] py-px text-[13px] font-bold text-accent">{t("verified")}</span>}
                       </div>
                       <p className="mt-1 line-clamp-2 text-[15px] leading-normal text-dim">{c.intro}</p>
                     </div>
@@ -372,20 +374,20 @@ export function ClanList({ clans, page = "find", recruits = [], recruitSort = "d
                         <span className="block h-7 w-7 flex-none rounded-md border border-hair bg-white bg-[length:78%] bg-center bg-no-repeat" style={logoStyle(t.game)} />
                         <span className="min-w-0 flex-1">
                           <span className="flex items-center gap-1.5">
-                            <span className="text-[15px] font-bold text-ink">{t.game}</span>
+                            <span className="text-[15px] font-bold text-ink">{L(t.game)}</span>
                             <span className="tabular text-[13px] text-dim">{t.server}</span>
                           </span>
                           {!c.managed && (
                             <span className="tabular block text-[13px] text-dim">
                               {t.placing
-                                ? `배치 ${t.wins + t.losses} / 5경기`
-                                : `레이팅 ${t.rating.toLocaleString("ko-KR")} · ${t.wins}승 ${t.losses}패${t.want ? " · 모집 중" : ""}`}
+                                ? tr("placingGames", { n: t.wins + t.losses })
+                                : `${tr("ratingLine", { rating: num(t.rating), wins: t.wins, losses: t.losses })}${t.want ? ` · ${tr("recruiting")}` : ""}`}
                             </span>
                           )}
                         </span>
                         {(t.placing || t.league) && (
                           <span className="flex-none rounded-badge bg-surface-2 px-[7px] py-px text-[13px] font-bold text-ink">
-                            {t.placing ? "배치 중" : t.league}
+                            {t.placing ? tr("placing") : L(t.league)}
                           </span>
                         )}
                       </div>
@@ -393,11 +395,11 @@ export function ClanList({ clans, page = "find", recruits = [], recruitSort = "d
                   </div>
                   <div className="mt-auto flex flex-wrap items-center gap-x-2.5 gap-y-1.5 border-t border-hair pt-3 text-[13px] text-dim">
                     {c.managed ? (
-                      <span>가입은 클랜 링크로</span>
+                      <span>{t("joinViaLink")}</span>
                     ) : (
                       <>
                         <span className="tabular">
-                          클랜원 <strong className="font-extrabold text-ink">{c.members}</strong>명
+                          {t.rich("members", { n: c.members, b: (chunks) => <strong className="font-extrabold text-ink">{chunks}</strong> })}
                         </span>
                         <span className="tabular">{activeAgo(c.activeHours)}</span>
                       </>
@@ -405,8 +407,8 @@ export function ClanList({ clans, page = "find", recruits = [], recruitSort = "d
                     {wants.length > 0 && (
                       <span className="ml-auto inline-flex flex-wrap items-center gap-1">
                         <span className="h-[7px] w-[7px] rounded-full bg-accent-fill" />
-                        <span className="font-bold text-accent">모집 중</span>
-                        <span className="text-ink">{wants.join(" · ")}</span>
+                        <span className="font-bold text-accent">{t("recruiting")}</span>
+                        <span className="text-ink">{wants.map((w) => L(w)).join(" · ")}</span>
                       </span>
                     )}
                   </div>
@@ -419,23 +421,24 @@ export function ClanList({ clans, page = "find", recruits = [], recruitSort = "d
         {mode === "board" && list.length > 0 && (
           <div className="overflow-hidden rounded-card border border-hair bg-surface" style={{ animation: anim }}>
             <div className={`grid items-center gap-2 border-b border-hair bg-surface-2 px-3 py-2.5 sm:gap-3 sm:px-4 text-[13px] font-bold text-dim ${cols}`}>
-              <span>순위</span>
-              <span>클랜</span>
-              <span>레이팅</span>
+              <span>{t("colRank")}</span>
+              <span>{t("colClan")}</span>
+              <span>{t("colRating")}</span>
               {wide && (
                 <>
-                  <span>전적</span>
-                  <span>클랜원</span>
+                  <span>{t("colRecord")}</span>
+                  <span>{t("colMembers")}</span>
                 </>
               )}
-              <span className="text-right">모집</span>
+              <span className="text-right">{t("colRecruit")}</span>
             </div>
             {rows.map((r, i) =>
               r.head ? (
-                <div key={`h-${r.label}`} className={`flex items-center gap-2 bg-bg px-3 pb-1.5 pt-2.5 sm:px-4 ${i ? "border-t border-hair" : ""}`}>
-                  <span className="rounded-badge bg-accent-soft px-2 py-0.5 text-[13px] font-extrabold text-accent">{r.label}</span>
+                <div key={`h-${r.label || r.range}`} className={`flex items-center gap-2 bg-bg px-3 pb-1.5 pt-2.5 sm:px-4 ${i ? "border-t border-hair" : ""}`}>
+                  <span className="rounded-badge bg-accent-soft px-2 py-0.5 text-[13px] font-extrabold text-accent">{r.range === "placing" ? t("placing") : t("leagueName", { name: L(r.label) })}</span>
                   <span className="tabular text-[13px] text-dim">
-                    {r.n}팀{r.range}
+                    {t("teams", { n: r.n })}
+                    {r.range && ` · ${t(`range_${r.range}`)}`}
                   </span>
                 </div>
               ) : (
@@ -460,25 +463,25 @@ export function ClanList({ clans, page = "find", recruits = [], recruitSort = "d
                           <span
                             className={`flex-none rounded-badge px-[7px] py-px text-[13px] font-extrabold ${r.zone === "up" ? "bg-accent-soft text-accent" : "bg-danger-soft text-danger"}`}
                           >
-                            {r.zone === "up" ? "승격 도전" : "강등권"}
+                            {r.zone === "up" ? t("zoneUp") : t("zoneDown")}
                           </span>
                         )}
                       </span>
                       <span className="block text-[13px] text-dim">
-                        {r.team.server} · {r.clan.teams.length > 1 ? "종합 클랜" : "단일 게임"}
+                        {r.team.server} · {r.clan.teams.length > 1 ? t("multiGame") : t("singleGame")}
                       </span>
                     </span>
                   </span>
-                  <span className="text-[15px] font-extrabold text-ink sm:text-[17px]">{r.team.placing ? "배치 중" : r.team.rating.toLocaleString("ko-KR")}</span>
+                  <span className="text-[15px] font-extrabold text-ink sm:text-[17px]">{r.team.placing ? t("placing") : num(r.team.rating)}</span>
                   {wide && (
                     <>
                       <span className="text-[13px] text-dim">
-                        {r.team.wins}승 {r.team.losses}패
+                        {t("record", { wins: r.team.wins, losses: r.team.losses })}
                       </span>
-                      <span className="text-[13px] text-dim">{r.clan.members}명</span>
+                      <span className="text-[13px] text-dim">{t("membersShort", { n: r.clan.members })}</span>
                     </>
                   )}
-                  <span className={`justify-self-end text-[13px] font-bold ${r.team.want ? "text-accent" : "text-dim"}`}>{r.team.want ? "모집 중" : "—"}</span>
+                  <span className={`justify-self-end text-[13px] font-bold ${r.team.want ? "text-accent" : "text-dim"}`}>{r.team.want ? t("recruiting") : "—"}</span>
                 </Link>
               )
             )}
@@ -487,8 +490,8 @@ export function ClanList({ clans, page = "find", recruits = [], recruitSort = "d
 
         {list.length === 0 && (
           <div className="rounded-card border border-dashed border-hair px-4 py-10 text-center">
-            <div className="text-[17px] font-extrabold text-ink">조건에 맞는 클랜이 없어요</div>
-            <p className="mt-1.5 text-[15px] text-dim">필터를 바꾸거나 직접 클랜을 만들어 보세요.</p>
+            <div className="text-[17px] font-extrabold text-ink">{t("emptyTitle")}</div>
+            <p className="mt-1.5 text-[15px] text-dim">{t("emptyHint")}</p>
           </div>
         )}
       </main>

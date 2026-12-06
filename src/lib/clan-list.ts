@@ -54,7 +54,6 @@ export interface ListClan {
   logoUrl?: string;
 }
 
-export const activeAgo = (h: number) => (h < 1 ? "방금 활동" : h < 24 ? `${h}시간 전 활동` : `${Math.floor(h / 24)}일 전 활동`);
 
 const T = (game: ListGame, server: ListServer, rating: number, wins: number, losses: number, want: string[] | null = null, placing = false, league?: string): ListTeam => ({
   game, server, rating, wins, losses, want, placing, league: league ?? leagueOf(game, rating),

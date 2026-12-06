@@ -39,6 +39,13 @@ export function isNewNotice(n: Notice, today = new Date()) {
   return (+t - +new Date(y, m - 1, d)) / 86400000 <= 3;
 }
 export const dotDate = (iso: string) => iso.replaceAll("-", ".");
+/** 게시일 — 한국어 "2026.12.06" · 영어 "Dec 6, 2026" (YYYY-MM-DD 는 보는 사람 시간대의 그날로) */
+export function noticeDay(iso: string, locale: "ko" | "en" = "ko"): string {
+  if (locale === "ko") return dotDate(iso);
+  const d = new Date(iso.length === 10 ? `${iso}T00:00:00` : iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" }).format(d);
+}
 export const noticeOrder = (a: Notice, b: Notice) => Number(b.pinned) - Number(a.pinned) || b.publishedAt.localeCompare(a.publishedAt);
 
 /* ── 닫은 상단 띠 — 공지 ID + 수정 시각으로 기억 (내용이 바뀌면 다시 뜸) ── */

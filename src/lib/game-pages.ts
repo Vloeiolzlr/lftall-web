@@ -18,6 +18,8 @@ export interface GamePage {
   heading: string;
   /** 제목 아래 소개 문단 */
   intro: string[];
+  /** 영어 화면 문구 (L-2b #137) */
+  en: { aliases: string[]; title: string; description: string; heading: string; intro: string[] };
 }
 
 export const GAME_PAGES: GamePage[] = [
@@ -33,6 +35,17 @@ export const GAME_PAGES: GamePage[] = [
       "옵치 클랜을 찾거나 클랜원을 모집하고 싶다면 여기서 시작하세요. 탱커 · 딜러 · 힐러 포지션과 티어로 나에게 맞는 오버워치 2 클랜을 찾을 수 있어요.",
       "오버워치 2 프로팀 · 아마추어 팀의 선수 · 코치 · 스태프 구인공고도 모여 있어요. 프로필을 올려 두면 구단이 먼저 연락할 수 있어요. 모든 기능은 무료예요.",
     ],
+    en: {
+      aliases: ["OW2", "Overwatch"],
+      title: "Overwatch 2 Clans · Team Tryouts & Player Recruiting · LFTALL",
+      description:
+        "Find Overwatch 2 clans, clan recruiting posts and pro or amateur team openings in one place. Search by Tank, DPS or Support and tier, and apply for free.",
+      heading: "Overwatch 2 clans and team recruiting",
+      intro: [
+        "Looking for an Overwatch 2 clan or recruiting members? Start here. Find the right clan by Tank, DPS or Support role and tier.",
+        "Overwatch 2 pro and amateur teams post player, coach and staff openings here too. Put up your profile and organizations can reach out first. Every feature is free.",
+      ],
+    },
   },
   {
     slug: "valorant",
@@ -46,6 +59,17 @@ export const GAME_PAGES: GamePage[] = [
       "발로 클랜을 찾거나 클랜원을 모집하고 싶다면 여기서 시작하세요. 타격대 · 척후대 · 감시자 · 전략가 역할과 티어로 나에게 맞는 발로란트 클랜을 찾을 수 있어요.",
       "발로란트 프로팀 · 아마추어 팀의 선수 · 코치 · 스태프 구인공고도 모여 있어요. 프로필을 올려 두면 구단이 먼저 연락할 수 있어요. 모든 기능은 무료예요.",
     ],
+    en: {
+      aliases: ["VALO", "Valorant"],
+      title: "VALORANT Clans · Team Tryouts & Player Recruiting · LFTALL",
+      description:
+        "Find VALORANT clans, clan recruiting posts and pro or amateur team openings in one place. Search by Duelist, Initiator, Sentinel or Controller and tier, and apply for free.",
+      heading: "VALORANT clans and team recruiting",
+      intro: [
+        "Looking for a VALORANT clan or recruiting members? Start here. Find the right clan by Duelist, Initiator, Sentinel or Controller role and tier.",
+        "VALORANT pro and amateur teams post player, coach and staff openings here too. Put up your profile and organizations can reach out first. Every feature is free.",
+      ],
+    },
   },
   {
     slug: "lol",
@@ -59,10 +83,25 @@ export const GAME_PAGES: GamePage[] = [
       "롤 클랜을 찾거나 클랜원을 모집하고 싶다면 여기서 시작하세요. 탑 · 정글 · 미드 · 원딜 · 서포터 라인과 티어로 나에게 맞는 리그오브레전드 클랜을 찾을 수 있어요.",
       "리그 오브 레전드 프로팀 · 아마추어 팀의 선수 · 코치 · 스태프 구인공고도 모여 있어요. 프로필을 올려 두면 구단이 먼저 연락할 수 있어요. 모든 기능은 무료예요.",
     ],
+    en: {
+      aliases: ["LoL", "League"],
+      title: "League of Legends Clans · Team Tryouts & Player Recruiting · LFTALL",
+      description:
+        "Find League of Legends clans, clan recruiting posts and pro or amateur team openings in one place. Search by Top, Jungle, Mid, ADC or Support and tier, and apply for free.",
+      heading: "League of Legends clans and team recruiting",
+      intro: [
+        "Looking for a LoL clan or recruiting members? Start here. Find the right clan by Top, Jungle, Mid, ADC or Support lane and tier.",
+        "League of Legends pro and amateur teams post player, coach and staff openings here too. Put up your profile and organizations can reach out first. Every feature is free.",
+      ],
+    },
   },
 ];
 
 export const gamePageOf = (slug: string) => GAME_PAGES.find((p) => p.slug === slug);
+/** 화면 언어별 문구 — 영어면 en 을, 한국어면 원래 문구를 */
+export function gamePageCopy(p: GamePage, locale: "ko" | "en") {
+  return locale === "en" ? p.en : { aliases: p.aliases, title: p.title, description: p.description, heading: p.heading, intro: p.intro };
+}
 /** 게임 이름 → /games/{slug} (게임 배지 · 링크용) */
 export const gamePagePath = (game: GameTitle) => {
   const p = GAME_PAGES.find((x) => x.game === game);
