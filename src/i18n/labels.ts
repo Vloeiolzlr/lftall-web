@@ -68,6 +68,10 @@ const EN: Record<string, string> = {
   마감: "Closed",
   상시모집: "Always open",
   "모집 중": "Open",
+  // 목록 정렬
+  "마감 임박순": "Closing soon",
+  최신순: "Newest",
+  인기순: "Popular",
   // 공지 종류
   점검: "Maintenance",
   업데이트: "Update",
