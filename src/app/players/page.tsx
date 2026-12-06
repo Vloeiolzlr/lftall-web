@@ -5,12 +5,14 @@ import { RawSearchParams } from "@/lib/postings";
 import { playerFiltersFromSearchParams } from "@/lib/players";
 import { pageMeta } from "@/lib/seo";
 import { sortParam } from "@/lib/list-sort";
+import { getLocale, getTranslations } from "next-intl/server";
+import type { Locale } from "@/i18n/config";
 
-export const metadata = pageMeta({
-  title: "선수 찾기 — 오버워치 2 · 발로란트 · 롤 선수 · LFTALL",
-  description: "팀을 찾는 오버워치 2 · 발로란트 · 리그 오브 레전드 선수 프로필. 포지션 · 티어 · 지역으로 찾아 팀에 맞는 선수에게 연락하세요.",
-  path: "/players",
-});
+// 문구는 messages/*.json 의 "players" (L-2a 영어 버전, #135)
+export async function generateMetadata() {
+  const t = await getTranslations("players");
+  return pageMeta({ title: t("metaTitle"), description: t("metaDescription"), path: "/players", locale: (await getLocale()) as Locale });
+}
 
 // 필터의 단일 소스는 URL 쿼리스트링입니다.
 // 서버 GET /api/players 는 목록 전체(최대 500줄)를 주고, 거르기 · 탭 건수는 목업과 똑같이 화면에서 합니다.

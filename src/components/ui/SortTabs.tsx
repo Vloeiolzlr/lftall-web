@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { useLabel } from "@/i18n/labels";
 import { SortKey } from "@/lib/list-sort";
 
 /** 목록 정렬 버튼 (클랜 목록 정렬 버튼과 같은 모양) — 선수 · 구단 공고 · 클랜 모집 · 대회 */
@@ -14,8 +16,10 @@ export function SortTabs({
   onChange: (v: SortKey) => void;
   className?: string;
 }) {
+  const t = useTranslations("common");
+  const L = useLabel();
   return (
-    <span role="group" aria-label="정렬" className={`flex flex-wrap items-center gap-1 ${className}`}>
+    <span role="group" aria-label={t("sort")} className={`flex flex-wrap items-center gap-1 ${className}`}>
       {options.map(([v, label]) => (
         <button
           key={v}
@@ -26,7 +30,7 @@ export function SortTabs({
             value === v ? "bg-surface-2 text-ink" : "text-dim"
           }`}
         >
-          {label}
+          {L(label)}
         </button>
       ))}
     </span>

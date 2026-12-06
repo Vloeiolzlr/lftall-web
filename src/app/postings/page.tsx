@@ -4,12 +4,14 @@ import { PostingCounts, RawSearchParams, filtersFromSearchParams, matchesExcept 
 import { mockPostings } from "@/lib/mock-data";
 import { JobPosting } from "@/lib/types";
 import { pageMeta } from "@/lib/seo";
+import { getLocale, getTranslations } from "next-intl/server";
+import type { Locale } from "@/i18n/config";
 
-export const metadata = pageMeta({
-  title: "구인공고 — 오버워치 2 · 발로란트 · 롤 프로팀 선수 모집 · LFTALL",
-  description: "오버워치 2 · 발로란트 · 리그 오브 레전드 프로팀 · 아마추어 팀의 선수 · 코치 · 분석가 · 매니저 구인공고. 포지션 · 티어 · 지역으로 찾고 무료로 지원하세요.",
-  path: "/postings",
-});
+// 문구는 messages/*.json 의 "postings" (L-2a 영어 버전, #135)
+export async function generateMetadata() {
+  const t = await getTranslations("postings");
+  return pageMeta({ title: t("metaTitle"), description: t("metaDescription"), path: "/postings", locale: (await getLocale()) as Locale });
+}
 
 // 서버는 한 번에 50개까지 줍니다 (lftall-api MAX_PAGE_SIZE). 화면에 페이지 넘기기가 없어 첫 50개만 보여요.
 const PAGE_SIZE = 50;
@@ -59,7 +61,7 @@ export default async function PostingsPage({
       items = [];
       total = 0;
       serverFiltered = true;
-      error = e instanceof Error ? e.message : "공고를 불러오지 못했습니다.";
+      error = e instanceof Error ? e.message : (await getTranslations("postings"))("loadError");
     }
   }
 

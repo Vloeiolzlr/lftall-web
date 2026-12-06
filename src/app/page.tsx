@@ -1,4 +1,7 @@
-import Link from "next/link";
+import { getLocale, getTranslations } from "next-intl/server";
+import type { Locale } from "@/i18n/config";
+import { labelOf } from "@/i18n/labels";
+import { Link } from "@/i18n/navigation";
 import { JobCard } from "@/components/JobCard";
 import { BandCarousel } from "@/components/home/BandCarousel";
 import { GameRail } from "@/components/home/GameRail";
@@ -15,11 +18,17 @@ import { JobPosting } from "@/lib/types";
 import { pageMeta } from "@/lib/seo";
 import { SITE_DESCRIPTION } from "@/lib/site";
 
-export const metadata = pageMeta({
-  title: "LFTALL — 오버워치 2 · 발로란트 · 롤 클랜 · 프로팀 구인구직",
-  description: SITE_DESCRIPTION,
-  path: "/",
-});
+// 문구는 messages/*.json 의 "home" (L-2a 영어 버전, #135)
+export async function generateMetadata() {
+  const locale = (await getLocale()) as Locale;
+  const t = await getTranslations("home");
+  return pageMeta({
+    title: t("metaTitle"),
+    description: locale === "ko" ? SITE_DESCRIPTION : t("metaDescription"),
+    path: "/",
+    locale,
+  });
+}
 
 // 마감 임박 · 스태프 채용은 GET /api/postings 에서 받습니다.
 // 서버 목록은 열린 공고만, 마감 가까운 순(상시모집은 뒤)이라 앞에서 몇 개만 받아 7일 안의 것만 남깁니다.
@@ -57,6 +66,9 @@ async function homePostings(): Promise<{ urgent: JobPosting[]; staff: JobPosting
 }
 
 export default async function HomePage() {
+  const locale = (await getLocale()) as Locale;
+  const t = await getTranslations("home");
+  const L = (v: string) => labelOf(v, locale);
   // 배너는 관리자 › 배너 관리에서 노출 중인 것 (없으면 기본 배너)
   const [notices, heroSlides, bandBanners, { urgent, staff }] = await Promise.all([
     getPublicNotices().catch(() => []),
@@ -81,25 +93,25 @@ export default async function HomePage() {
         <div className="relative mx-auto grid w-full max-w-[1280px] items-center gap-8 px-4 py-10 sm:px-6 lg:gap-10 lg:py-16 [grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr))]">
           <div>
             <span data-hero-in="0" className="inline-flex items-center rounded-badge bg-accent-soft px-2.5 py-1 text-[13px] font-semibold text-accent">
-              e스포츠 커리어 플랫폼
+              {t("badge")}
             </span>
             <h1 data-hero-in="1" className="mt-[18px] text-[30px] font-extrabold sm:text-[38px] lg:text-[44px] leading-[1.18] tracking-[-0.035em] text-ink [text-wrap:pretty]">
-              팀을 찾는 선수와
+              {t("heroLine1")}
               <br />
-              선수를 찾는 팀, 여기서 만납니다
+              {t("heroLine2")}
             </h1>
             <p data-hero-in="2" className="mt-4 max-w-[520px] text-[15px] leading-relaxed sm:text-[17px] text-dim">
-              프로 로스터부터 아마추어 클럽, 코칭스태프 채용까지 — 게임과 포지션으로 정확하게 좁혀보세요.
+              {t("heroDesc")}
             </p>
 
             <div data-hero-group="3" className="mt-7 flex flex-wrap gap-2.5">
               {HERO_GAMES.map((g) => (
                 <Link key={g} href={linkFor({ game: g })} className="inline-flex h-11 items-center rounded-control border border-hair px-4 text-[15px] font-semibold text-ink transition-[border-color] duration-200 ease-lfall hover:border-accent-fill" style={GLASS}>
-                  {g}
+                  {L(g)}
                 </Link>
               ))}
               <Link href="/postings" className="inline-flex h-11 items-center rounded-control border border-hair px-4 text-[15px] font-semibold text-ink transition-[border-color] duration-200 ease-lfall hover:border-accent-fill" style={GLASS}>
-                전체 게임
+                {t("allGames")}
               </Link>
             </div>
 
@@ -109,14 +121,14 @@ export default async function HomePage() {
                 className="inline-flex h-12 items-center rounded-control bg-accent-fill px-[22px] text-[15px] font-bold text-accent-fill-ink transition-[filter] duration-200 ease-lfall hover:brightness-95"
                 style={{ boxShadow: ACCENT_CTA_SHADOW }}
               >
-                공고 둘러보기
+                {t("browse")}
               </Link>
               <Link
                 href="/postings/new"
                 className="inline-flex h-12 items-center rounded-control border border-hair px-[22px] text-[15px] font-semibold text-ink transition-[border-color] duration-200 ease-lfall hover:border-accent-fill"
                 style={GLASS}
               >
-                공고 등록하기
+                {t("postJob")}
               </Link>
             </div>
           </div>
@@ -138,11 +150,11 @@ export default async function HomePage() {
         <section className="mx-auto w-full max-w-[1280px] px-4 py-10 sm:px-6 sm:py-12">
           <div data-reveal className="mb-4 flex flex-wrap items-end gap-3">
             <div>
-              <h2 className="text-[22px] font-extrabold tracking-tight sm:text-[26px] text-ink">마감 임박 공고</h2>
-              <p className="mt-1.5 text-[15px] text-dim">7일 안에 마감되는 모집입니다.</p>
+              <h2 className="text-[22px] font-extrabold tracking-tight sm:text-[26px] text-ink">{t("urgentTitle")}</h2>
+              <p className="mt-1.5 text-[15px] text-dim">{t("urgentDesc")}</p>
             </div>
             <Link href="/postings" className="ml-auto text-[15px] font-semibold text-accent">
-              전체 보기 →
+              {t("seeAll")}
             </Link>
           </div>
           <div data-reveal-group className="overflow-hidden rounded-card border border-hair bg-surface shadow-card dark:shadow-card-dark">
@@ -150,61 +162,59 @@ export default async function HomePage() {
               <JobCard key={p.postingId} posting={p} />
             ))}
             {urgent.length === 0 && (
-              <p className="px-6 py-10 text-center text-[15px] text-dim">7일 안에 마감되는 공고가 없어요.</p>
+              <p className="px-6 py-10 text-center text-[15px] text-dim">{t("urgentEmpty")}</p>
             )}
           </div>
         </section>
 
         <section className="border-y border-hair bg-surface">
           <div className="mx-auto w-full max-w-[1280px] px-4 py-10 sm:px-6 sm:py-12">
-          <h2 data-reveal className="mb-4 text-[22px] font-extrabold tracking-tight sm:text-[26px] text-ink">이렇게 진행됩니다</h2>
+          <h2 data-reveal className="mb-4 text-[22px] font-extrabold tracking-tight sm:text-[26px] text-ink">{t("howTitle")}</h2>
           <div data-reveal-group className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(280px,1fr))]">
             <div className="rounded-card border border-hair bg-bg p-6 shadow-card dark:shadow-card-dark">
               <span className="inline-flex items-center rounded-badge bg-accent-fill px-2.5 py-1 text-[13px] font-semibold text-accent-fill-ink">
-                선수 · 스태프
+                {t("playerBadge")}
               </span>
-              <h3 className="mt-3.5 text-[17px] font-bold tracking-tight text-ink">프로필 하나로 지원을 끝냅니다</h3>
+              <h3 className="mt-3.5 text-[17px] font-bold tracking-tight text-ink">{t("playerTitle")}</h3>
               <p className="mt-2 text-[15px] leading-relaxed text-dim">
-                티어·주요 챔피언·수상 이력·팀 이력을 한 번 적어두면 구단이 먼저 찾아옵니다. 선수와 코칭스태프를
-                겸해도 한 프로필에 담을 수 있습니다.
+                {t("playerDesc")}
               </p>
               <div className="mt-[18px] flex gap-2.5">
                 <Link
                   href="/me/profile"
                   className="inline-flex h-10 items-center rounded-control bg-accent-fill px-4 text-[15px] font-semibold text-accent-fill-ink transition-[filter] duration-200 ease-lfall hover:brightness-95"
                 >
-                  프로필 만들기
+                  {t("createProfile")}
                 </Link>
                 <Link
                   href={USE_MOCK ? "/players/pl-204" : "/players"}
                   className="inline-flex h-10 items-center rounded-control border border-hair bg-bg px-4 text-[15px] font-semibold text-ink transition-[border-color] duration-200 ease-lfall hover:border-accent-fill"
                 >
-                  예시 보기
+                  {t("example")}
                 </Link>
               </div>
             </div>
 
             <div className="rounded-card border border-hair bg-bg p-6 shadow-card dark:shadow-card-dark">
               <span className="inline-flex items-center rounded-badge bg-accent-fill px-2.5 py-1 text-[13px] font-semibold text-accent-fill-ink">
-                구단
+                {t("orgBadge")}
               </span>
-              <h3 className="mt-3.5 text-[17px] font-bold tracking-tight text-ink">필요한 포지션만 정확히 모읍니다</h3>
+              <h3 className="mt-3.5 text-[17px] font-bold tracking-tight text-ink">{t("orgTitle")}</h3>
               <p className="mt-2 text-[15px] leading-relaxed text-dim">
-                게임·포지션·요구 티어를 지정해 공고를 올리면 조건에 맞는 지원만 들어옵니다. 감독·코치·분석가 등
-                스태프 채용도 같은 흐름입니다.
+                {t("orgDesc")}
               </p>
               <div className="mt-[18px] flex gap-2.5">
                 <Link
                   href="/postings/new"
                   className="inline-flex h-10 items-center rounded-control bg-accent-fill px-4 text-[15px] font-semibold text-accent-fill-ink transition-[filter] duration-200 ease-lfall hover:brightness-95"
                 >
-                  공고 등록
+                  {t("orgPost")}
                 </Link>
                 <Link
                   href="/me/org"
                   className="inline-flex h-10 items-center rounded-control border border-hair bg-bg px-4 text-[15px] font-semibold text-ink transition-[border-color] duration-200 ease-lfall hover:border-accent-fill"
                 >
-                  구단 관리
+                  {t("orgManage")}
                 </Link>
               </div>
             </div>
@@ -215,11 +225,11 @@ export default async function HomePage() {
         <section className="mx-auto w-full max-w-[1280px] px-4 py-10 sm:px-6 sm:py-12">
           <div data-reveal className="mb-4 flex flex-wrap items-end gap-3">
             <div>
-              <h2 className="text-[22px] font-extrabold tracking-tight sm:text-[26px] text-ink">코칭스태프 채용</h2>
-              <p className="mt-1.5 text-[15px] text-dim">감독 · 코치 · 분석가 · 매니저 모집입니다.</p>
+              <h2 className="text-[22px] font-extrabold tracking-tight sm:text-[26px] text-ink">{t("staffTitle")}</h2>
+              <p className="mt-1.5 text-[15px] text-dim">{t("staffDesc")}</p>
             </div>
             <Link href={linkFor({ kind: "STAFF" })} className="ml-auto text-[15px] font-semibold text-accent">
-              스태프 공고 전체 →
+              {t("staffAll")}
             </Link>
           </div>
           <div data-reveal-group className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(280px,1fr))]">
@@ -233,7 +243,7 @@ export default async function HomePage() {
                   <strong className="text-[17px] font-bold text-ink">{p.title}</strong>
                   {p.org.verified && (
                     <span className="flex-none rounded-badge bg-accent-soft px-1.5 py-0.5 text-[13px] font-semibold text-accent">
-                      인증
+                      {t("verified")}
                     </span>
                   )}
                 </div>
@@ -246,20 +256,20 @@ export default async function HomePage() {
                         : "border border-hair bg-surface-2 text-dim"
                     }`}
                   >
-                    {p.level === "PRO" ? "프로" : "아마추어"}
+                    {L(p.level === "PRO" ? "프로" : "아마추어")}
                   </span>
                   <span className="inline-flex items-center rounded-badge bg-accent-soft px-2.5 py-1 text-[13px] font-semibold text-accent">
-                    {p.gameTitle}
+                    {L(p.gameTitle)}
                   </span>
                   <span className="inline-flex items-center rounded-badge border border-hair bg-surface-2 px-2.5 py-1 text-[13px] font-semibold text-dim">
-                    {p.position}
+                    {L(p.position)}
                   </span>
                 </div>
               </Link>
             ))}
             {staff.length === 0 && (
               <p className="rounded-card border border-hair bg-surface px-6 py-10 text-center text-[15px] text-dim">
-                지금 모집 중인 스태프 공고가 없어요.
+                {t("staffEmpty")}
               </p>
             )}
           </div>
@@ -276,9 +286,9 @@ export default async function HomePage() {
             <div className="relative flex flex-wrap items-center gap-6 p-6 sm:p-10">
               <div className="min-w-[min(100%,260px)] flex-1">
                 <h2 className="text-[22px] font-extrabold tracking-tight sm:text-[26px] text-ink [text-wrap:pretty]">
-                  다음 시즌 로스터, 지금 시작하세요
+                  {t("ctaTitle")}
                 </h2>
-                <p className="mt-2 text-[15px] leading-relaxed text-dim">선수는 프로필 하나로, 구단은 공고 하나로 시작합니다.</p>
+                <p className="mt-2 text-[15px] leading-relaxed text-dim">{t("ctaDesc")}</p>
               </div>
               <div className="flex flex-wrap gap-3">
                 <Link
@@ -286,13 +296,13 @@ export default async function HomePage() {
                   className="inline-flex h-12 items-center rounded-control bg-accent-fill px-[22px] text-[15px] font-bold text-accent-fill-ink transition-[filter] duration-200 ease-lfall hover:brightness-95"
                   style={{ boxShadow: ACCENT_CTA_SHADOW }}
                 >
-                  프로필 만들기
+                  {t("createProfile")}
                 </Link>
                 <Link
                   href="/me/org/new"
                   className="inline-flex h-12 items-center rounded-control border border-hair bg-bg px-[22px] text-[15px] font-semibold text-ink transition-[border-color,background-color] duration-200 ease-lfall hover:border-accent-fill hover:bg-surface-2"
                 >
-                  구단으로 시작하기
+                  {t("startOrg")}
                 </Link>
               </div>
             </div>

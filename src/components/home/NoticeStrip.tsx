@@ -1,6 +1,8 @@
 "use client";
 
-import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { useLabel } from "@/i18n/labels";
+import { Link } from "@/i18n/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { dotDate, isDismissed, isNewNotice, Notice, NOTICE_DISMISS_EVENT, NOTICE_KIND } from "@/lib/notices";
 
@@ -9,6 +11,8 @@ const ROTATE_MS = 5000;
 // 홈 한 줄 공지 — 띠 배너 아래. 최신 3개가 5초마다 넘어갑니다.
 // 상단 띠에 떠 있는 고정 공지는 빼고, 사용자가 상단 띠를 닫았으면 그 공지도 넣습니다.
 export function NoticeStrip({ notices }: { notices: Notice[] }) {
+  const t = useTranslations("home");
+  const L = useLabel();
   const [barShown, setBarShown] = useState(true);
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -39,7 +43,7 @@ export function NoticeStrip({ notices }: { notices: Notice[] }) {
   const kind = NOTICE_KIND[n.kind];
 
   return (
-    <section aria-label="공지사항" className="mx-auto w-full max-w-[1280px] px-4 pt-4 sm:px-6">
+    <section aria-label={t("notices")} className="mx-auto w-full max-w-[1280px] px-4 pt-4 sm:px-6">
       <div
         onMouseEnter={() => setPaused(true)}
         onMouseLeave={() => setPaused(false)}
@@ -47,7 +51,7 @@ export function NoticeStrip({ notices }: { notices: Notice[] }) {
         onBlur={() => setPaused(false)}
         className="flex h-12 min-w-0 items-center gap-3 rounded-control border border-hair bg-surface pl-4 pr-2"
       >
-        <strong className="flex-none text-[15px] font-extrabold text-ink">공지</strong>
+        <strong className="flex-none text-[15px] font-extrabold text-ink">{t("notice")}</strong>
         <span aria-hidden className="h-4 w-px flex-none bg-[var(--border)]" />
         <div className="relative h-6 min-w-0 flex-1 overflow-hidden" aria-live="polite">
           <Link
@@ -56,9 +60,9 @@ export function NoticeStrip({ notices }: { notices: Notice[] }) {
             className="absolute inset-0 flex min-w-0 items-center gap-2"
             style={{ animation: "lf-in-a .35s cubic-bezier(0.4,0,0.2,1) both" }}
           >
-            <span className={`flex-none rounded-badge px-[7px] py-px text-[13px] font-bold ${kind.cls}`}>{kind.label}</span>
+            <span className={`flex-none rounded-badge px-[7px] py-px text-[13px] font-bold ${kind.cls}`}>{L(kind.label)}</span>
             <span className="min-w-0 truncate text-[15px] font-semibold text-ink">{n.title}</span>
-            {isNewNotice(n) && <span aria-label="새 글" className="h-1.5 w-1.5 flex-none rounded-full bg-accent-fill" />}
+            {isNewNotice(n) && <span aria-label={t("newPost")} className="h-1.5 w-1.5 flex-none rounded-full bg-accent-fill" />}
             <span className="tabular flex-none text-[13px] text-dim max-sm:hidden">{dotDate(n.publishedAt).slice(5)}</span>
           </Link>
         </div>
@@ -71,7 +75,7 @@ export function NoticeStrip({ notices }: { notices: Notice[] }) {
           href="/notices"
           className="inline-flex h-8 flex-none items-center rounded-control px-2.5 text-[13px] font-bold text-accent transition-[background-color] duration-200 ease-lfall hover:bg-accent-soft"
         >
-          전체 보기 →
+          {t("seeAll")}
         </Link>
       </div>
     </section>

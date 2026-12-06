@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { Banner } from "@/lib/home";
 import { BannerLayer } from "./BannerLayer";
@@ -10,6 +11,7 @@ const arrow =
   "pointer-events-none absolute top-1/2 z-[5] inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-[rgba(10,12,15,.55)] text-[17px] text-[#f1f3f5] opacity-0 transition-[background-color,opacity] duration-200 ease-lfall hover:bg-[rgba(10,12,15,.8)] group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100";
 
 export function BandCarousel({ banners }: { banners: Banner[] }) {
+  const t = useTranslations("home");
   const [idx, setIdx] = useState(0);
 
   // 수동으로 넘기면 idx 가 바뀌어 타이머가 처음부터 다시 셉니다.
@@ -27,10 +29,10 @@ export function BandCarousel({ banners }: { banners: Banner[] }) {
       {banners.map((b, i) => (
         <BannerLayer key={i} banner={b} active={i === idx} mobile />
       ))}
-      <button type="button" aria-label="이전 배너" onClick={() => go(-1)} className={`${arrow} left-3.5`}>
+      <button type="button" aria-label={t("prevBanner")} onClick={() => go(-1)} className={`${arrow} left-3.5`}>
         ‹
       </button>
-      <button type="button" aria-label="다음 배너" onClick={() => go(1)} className={`${arrow} right-3.5`}>
+      <button type="button" aria-label={t("nextBanner")} onClick={() => go(1)} className={`${arrow} right-3.5`}>
         ›
       </button>
       <span className="tabular absolute bottom-3 right-[60px] z-[5] opacity-0 transition-opacity duration-200 ease-lfall group-hover:opacity-100 group-focus-within:opacity-100 rounded-badge bg-[rgba(10,12,15,.55)] px-2 py-0.5 text-[13px] font-semibold text-[#f1f3f5]">

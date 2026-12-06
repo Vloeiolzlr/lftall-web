@@ -5,19 +5,28 @@ import { mockOrgProfile, mockOrgPostings } from "@/lib/mock-org-profile";
 import { JobPosting, OrgProfile } from "@/lib/types";
 import { joinDot, pageMeta, snippet } from "@/lib/seo";
 import type { Metadata } from "next";
+import { getLocale, getTranslations } from "next-intl/server";
+import { localePath, type Locale } from "@/i18n/config";
+import { labelOf } from "@/i18n/labels";
+import { orgAreaLabel } from "@/lib/orgs";
 
 /** 검색 · 공유 미리보기 — 구단 이름 · 게임 · 프로/아마추어 · 지역 · 소개. 디스코드 · 이메일은 넣지 않아요 */
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
-  if (id === "me") return { title: "내 구단 · LFTALL", robots: { index: false } };
+  // 문구는 messages/*.json 의 "org" (L-2a 영어 버전, #135)
+  const t = await getTranslations("org");
+  const locale = (await getLocale()) as Locale;
+  const L = (v?: string | null) => labelOf(v, locale);
+  if (id === "me") return { title: t("metaMine"), robots: { index: false } };
   // 화면 본문과 같은 요청이라 Next 가 한 번만 부릅니다
   const o = USE_MOCK ? (id === mockOrgProfile.orgId ? mockOrgProfile : null) : await orgs.get(id).catch(() => null);
-  if (!o) return { title: "구단 프로필 · LFTALL" };
+  if (!o) return { title: t("metaFallback") };
   return pageMeta({
-    title: `${o.name} · 구단 · LFTALL`,
-    description: joinDot(o.gameTitle, o.level === "PRO" ? "프로" : "아마추어", o.region, snippet(o.intro, 100)),
+    title: t("metaTitle", { name: o.name }),
+    description: joinDot(L(o.gameTitle), L(o.level === "PRO" ? "프로" : "아마추어"), L(orgAreaLabel(o.region)), snippet(o.intro, 100)),
     path: `/orgs/${o.orgId}`,
     image: o.logoUrl,
+    locale,
   });
 }
 
@@ -45,9 +54,10 @@ export default async function OrgPage({ params }: { params: Promise<{ id: string
     const myOrgId = who?.role === "ORG" ? (await orgs.me("").catch(() => null))?.orgId : undefined;
 
     if (id === "me") {
-      if (!who) redirect("/login?next=/orgs/me");
+      const locale = (await getLocale()) as Locale;
+      if (!who) redirect(localePath(`/login?next=${encodeURIComponent(localePath("/orgs/me", locale))}`, locale));
       if (!myOrgId) notFound();
-      redirect(`/orgs/${myOrgId}`);
+      redirect(localePath(`/orgs/${myOrgId}`, locale));
     }
 
     try {

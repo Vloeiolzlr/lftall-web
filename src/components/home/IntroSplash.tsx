@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { CSSProperties, ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { INTRO_END_EVENT } from "./ScrollReveal";
 import { INTRO_FLY_EVENT } from "./HeroEntrance";
@@ -22,6 +23,7 @@ export const INTRO_SCRIPT = `(function(){try{document.documentElement.setAttribu
 type Phase = "play" | "fly" | "done";
 
 export function IntroSplash() {
+  const t = useTranslations("home");
   const [phase, setPhase] = useState<Phase>("play");
   const [fly, setFly] = useState({ x: 0, y: 0, s: 1 });
   const logoRef = useRef<HTMLSpanElement>(null);
@@ -85,8 +87,8 @@ export function IntroSplash() {
           style={{ animation: "lfm-hint 1.5s both" }}
         >
           {/* 휴대폰 · 태블릿(마우스 없음)은 「누르면」 안내 */}
-          <span className="[@media(hover:none)]:hidden">클릭하거나 아무 키나 누르면 건너뜁니다</span>
-          <span className="hidden [@media(hover:none)]:inline">화면을 누르면 건너뜁니다</span>
+          <span className="[@media(hover:none)]:hidden">{t("skipClick")}</span>
+          <span className="hidden [@media(hover:none)]:inline">{t("skipTap")}</span>
         </span>
       </div>
 

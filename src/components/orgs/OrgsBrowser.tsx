@@ -1,7 +1,10 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
+import { useLocale, useTranslations } from "next-intl";
+import { localePath, type Locale } from "@/i18n/config";
+import { useLabel } from "@/i18n/labels";
+import { Link, usePlainPathname } from "@/i18n/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { PostingLevel } from "@/lib/types";
 import { OrgListFilters, OrgListItem, Page, orgs as orgsApi } from "@/lib/api";
@@ -29,8 +32,12 @@ export function OrgsBrowser({
   /** 첫 페이지를 서버에서 못 받았을 때 — 빈 목록 대신 오류 문구 */
   initialFailed?: boolean;
 }) {
+  // 문구는 messages/*.json 의 "orgs" (L-2a 영어 버전, #135)
+  const t = useTranslations("orgs");
+  const L = useLabel();
+  const locale = useLocale() as Locale;
   const router = useRouter();
-  const pathname = usePathname();
+  const pathname = usePlainPathname();
   const [, startTransition] = useTransition();
   const [f, setF] = useState<OrgListFilters>(initialFilters);
   const [items, setItems] = useState(initialPage.content);
@@ -48,7 +55,7 @@ export function OrgsBrowser({
     if (key === lastKey.current) return;
     lastKey.current = key;
     const id = ++reqId.current;
-    const t = setTimeout(async () => {
+    const timer = setTimeout(async () => {
       setLoading(true);
       setFailed(false);
       try {
@@ -63,7 +70,7 @@ export function OrgsBrowser({
         if (id === reqId.current) setLoading(false);
       }
     }, f.q !== "" ? 250 : 0);
-    return () => clearTimeout(t);
+    return () => clearTimeout(timer);
   }, [f]);
 
   async function more() {
@@ -88,7 +95,7 @@ export function OrgsBrowser({
   // 필터 → URL (공유 · 뒤로가기). 선수 찾기와 같은 방식
   useEffect(() => {
     const qs = orgSearchParams(f).toString();
-    const next = qs ? `${pathname}?${qs}` : pathname;
+    const next = localePath(qs ? `${pathname}?${qs}` : pathname, locale);
     if (next === window.location.pathname + window.location.search) return;
     startTransition(() => router.replace(next, { scroll: false }));
   }, [f, pathname, router]);
@@ -117,16 +124,16 @@ export function OrgsBrowser({
         <div className="relative mx-auto w-full max-w-[1280px] px-4 pb-6 pt-7 sm:px-6 sm:pb-9 sm:pt-10">
           <div className="flex flex-wrap items-end gap-4">
             <div className="min-w-0 flex-[1_1_320px]">
-              <span className="inline-flex items-center rounded-badge bg-accent-soft px-2.5 py-1 text-[13px] font-semibold text-accent">프로 · 아마추어 구단</span>
-              <h1 className="mt-3 text-[26px] font-extrabold sm:text-[32px] tracking-tighter text-ink">구단 찾기</h1>
-              <p className="mt-1.5 text-[15px] text-dim [text-wrap:pretty]">게임과 레벨로 좁혀 보세요. 지금 모집 중인 공고가 많은 구단부터 보여드려요.</p>
+              <span className="inline-flex items-center rounded-badge bg-accent-soft px-2.5 py-1 text-[13px] font-semibold text-accent">{t("eyebrow")}</span>
+              <h1 className="mt-3 text-[26px] font-extrabold sm:text-[32px] tracking-tighter text-ink">{t("title")}</h1>
+              <p className="mt-1.5 text-[15px] text-dim [text-wrap:pretty]">{t("description")}</p>
             </div>
             <Link
               href="/me/org/new"
               className="inline-flex h-11 items-center whitespace-nowrap rounded-control bg-accent-fill px-[18px] text-[15px] font-bold text-accent-fill-ink transition-[filter] duration-200 ease-lfall hover:brightness-95"
               style={{ boxShadow: "0 0 0 1px var(--accent-fill), 0 8px 24px color-mix(in srgb, var(--accent-fill) 30%, transparent)" }}
             >
-              구단 등록
+              {t("register")}
             </Link>
           </div>
         </div>
@@ -137,16 +144,16 @@ export function OrgsBrowser({
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-6">
           <aside className="grid gap-5 rounded-card border border-hair bg-surface p-[18px] shadow-card dark:shadow-card-dark lg:sticky lg:top-[88px] lg:w-[248px] lg:flex-none">
             <div className="flex items-center gap-2">
-              <strong className="text-[17px] font-bold text-ink">필터</strong>
+              <strong className="text-[17px] font-bold text-ink">{t("filters")}</strong>
               {hasFilters && (
                 <button type="button" onClick={reset} className="ml-auto text-[13px] font-semibold text-accent">
-                  초기화
+                  {t("reset")}
                 </button>
               )}
             </div>
 
             <div>
-              <div className="mb-2 text-[13px] font-bold tracking-[0.02em] text-dim">게임</div>
+              <div className="mb-2 text-[13px] font-bold tracking-[0.02em] text-dim">{t("game")}</div>
               <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4 lg:grid-cols-1">
                 {(["all", ...ORG_GAMES] as OrgListFilters["game"][]).map((g) => {
                   const on = f.game === g;
@@ -167,7 +174,7 @@ export function OrgsBrowser({
                           <img src={logo} alt="" className="h-full w-full object-contain p-[11%]" />
                         </span>
                       )}
-                      <span className="min-w-0 flex-1 truncate">{g === "all" ? "전체" : g}</span>
+                      <span className="min-w-0 flex-1 truncate">{g === "all" ? t("allGames") : L(g)}</span>
                     </button>
                   );
                 })}
@@ -175,7 +182,7 @@ export function OrgsBrowser({
             </div>
 
             <div>
-              <div className="mb-2 text-[13px] font-bold tracking-[0.02em] text-dim">레벨</div>
+              <div className="mb-2 text-[13px] font-bold tracking-[0.02em] text-dim">{t("level")}</div>
               <div className="relative grid grid-cols-3 gap-1 rounded-control bg-surface-2 p-1">
                 <span
                   aria-hidden
@@ -192,7 +199,7 @@ export function OrgsBrowser({
                       f.level === v ? "text-ink" : "text-dim"
                     }`}
                   >
-                    {label}
+                    {L(label)}
                   </button>
                 ))}
               </div>
@@ -200,9 +207,9 @@ export function OrgsBrowser({
 
             <div className="flex gap-2 border-t border-hair pt-3.5 text-[13px] leading-[1.55] text-dim">
               <span aria-hidden className="inline-flex h-[18px] flex-none items-center rounded-badge bg-accent-soft px-1.5 text-[12px] font-bold text-accent">
-                인증
+                {t("verified")}
               </span>
-              <span>사업자 · 리그 소속을 운영팀이 확인한 구단이에요.</span>
+              <span>{t("verifiedHint")}</span>
             </div>
           </aside>
 
@@ -216,26 +223,26 @@ export function OrgsBrowser({
                 type="search"
                 value={f.q}
                 onChange={(e) => patch({ q: e.target.value.slice(0, 40) })}
-                placeholder="구단 이름으로 검색"
+                placeholder={t("searchPlaceholder")}
                 className="h-10 w-full rounded-control border border-hair bg-surface pl-9 pr-3 text-[15px] text-ink outline-none transition-[border-color,box-shadow] duration-200 ease-lfall placeholder:text-dim hover:border-accent-fill focus:border-accent-fill focus:shadow-[0_0_0_3px_var(--accent-soft)]"
               />
             </label>
             <div className="mb-3 flex flex-wrap items-baseline gap-2.5">
               <span className="text-[15px] text-dim">
-                총 <strong className="tabular text-ink">{total}</strong>곳
+                {t.rich("total", { count: total, b: (chunks) => <strong className="tabular text-ink">{chunks}</strong> })}
               </span>
-              <span className="text-[13px] text-dim">· 모집 중인 공고 많은 순</span>
-              {loading && <span className="text-[13px] text-dim">불러오는 중…</span>}
+              <span className="text-[13px] text-dim">· {t("order")}</span>
+              {loading && <span className="text-[13px] text-dim">{t("loading")}</span>}
               {hasFilters && (
                 <button type="button" onClick={reset} className="ml-auto text-[15px] font-semibold text-accent underline">
-                  필터 초기화
+                  {t("resetFilters")}
                 </button>
               )}
             </div>
 
             {failed && (
               <div role="alert" className="mb-3 rounded-control border border-danger bg-danger-soft px-4 py-3 text-[15px] font-semibold text-danger">
-                구단 목록을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.
+                {t("loadError")}
               </div>
             )}
             {items.length === 0 && !loading && !failed ? (
@@ -246,14 +253,14 @@ export function OrgsBrowser({
                     <path d="m20 20-3.5-3.5" />
                   </svg>
                 </span>
-                <div className="text-[17px] font-bold text-ink">조건에 맞는 구단이 없습니다</div>
-                <p className="text-[15px] text-dim">게임이나 레벨을 바꾸거나 검색어를 줄여 보세요.</p>
+                <div className="text-[17px] font-bold text-ink">{t("emptyTitle")}</div>
+                <p className="text-[15px] text-dim">{t("emptyHint")}</p>
                 <button
                   type="button"
                   onClick={reset}
                   className="mt-1.5 inline-flex h-10 items-center rounded-control bg-accent-fill px-4 text-[15px] font-bold text-accent-fill-ink transition-[filter] duration-200 ease-lfall hover:brightness-95"
                 >
-                  필터 초기화
+                  {t("resetFilters")}
                 </button>
               </div>
             ) : (
@@ -277,20 +284,20 @@ export function OrgsBrowser({
                           <div className="flex min-w-0 items-center gap-1.5">
                             <span className="min-w-0 truncate text-[17px] font-bold tracking-[-0.01em] text-ink">{o.name}</span>
                             {o.verified && (
-                              <span title="운영팀 인증 구단" className="inline-flex flex-none items-center gap-[3px] rounded-badge bg-accent-soft px-[7px] py-0.5 text-[13px] font-bold text-accent">
+                              <span title={t("verifiedTitle")} className="inline-flex flex-none items-center gap-[3px] rounded-badge bg-accent-soft px-[7px] py-0.5 text-[13px] font-bold text-accent">
                                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                                   <path d="M20 6 9 17l-5-5" />
                                 </svg>
-                                인증
+                                {t("verified")}
                               </span>
                             )}
                           </div>
                           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                             <span className={`inline-flex items-center rounded-badge px-2 py-0.5 text-[13px] font-bold ${o.level === "PRO" ? "bg-ink text-bg" : "bg-surface-2 text-ink"}`}>
-                              {o.level === "PRO" ? "프로" : "아마추어"}
+                              {L(o.level === "PRO" ? "프로" : "아마추어")}
                             </span>
-                            <span className="inline-flex items-center rounded-badge border border-hair px-2 py-px text-[13px] font-semibold text-dim">{o.region}</span>
-                            {!o.verified && !o.managed && <span className="text-[13px] text-dim">미인증</span>}
+                            <span className="inline-flex items-center rounded-badge border border-hair px-2 py-px text-[13px] font-semibold text-dim">{L(o.region)}</span>
+                            {!o.verified && !o.managed && <span className="text-[13px] text-dim">{t("unverified")}</span>}
                           </div>
                         </div>
                       </div>
@@ -302,7 +309,7 @@ export function OrgsBrowser({
                               {/* eslint-disable-next-line @next/next/no-img-element */}
                               <img src={gameLogoOf(g)} alt="" className="h-full w-full object-contain p-[10%]" />
                             </span>
-                            {g}
+                            {L(g)}
                           </span>
                         ))}
                       </div>
@@ -312,11 +319,11 @@ export function OrgsBrowser({
                           <>
                             <span className="h-[7px] w-[7px] flex-none rounded-full bg-accent-fill" />
                             <span className="text-[15px] font-semibold text-ink">
-                              모집 중인 공고 <strong className="tabular text-accent">{o.openPostings}</strong>건
+                              {t.rich("openPostings", { count: o.openPostings, b: (chunks) => <strong className="tabular text-accent">{chunks}</strong> })}
                             </span>
                           </>
                         ) : (
-                          <span className="text-[15px] text-dim">모집 중인 공고 없음</span>
+                          <span className="text-[15px] text-dim">{t("noOpenPostings")}</span>
                         )}
                         <span aria-hidden className="ml-auto text-[15px] text-dim">
                           →
@@ -335,9 +342,9 @@ export function OrgsBrowser({
                       onClick={() => void more()}
                       className="inline-flex h-11 items-center gap-1.5 rounded-control border border-hair bg-surface px-5 text-[15px] font-bold text-ink transition-[border-color,background-color] duration-200 ease-lfall hover:border-accent-fill hover:bg-surface-2"
                     >
-                      {loading ? "불러오는 중…" : "더 보기"}
+                      {loading ? t("loading") : t("more")}
                       <span className="tabular text-[13px] font-semibold text-dim">
-                        {Math.min(rest, ORG_PAGE_SIZE)}곳 더 · 남은 {rest}곳
+                        {t("moreCount", { next: Math.min(rest, ORG_PAGE_SIZE), rest })}
                       </span>
                     </button>
                   </div>

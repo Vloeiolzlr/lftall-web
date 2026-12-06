@@ -1,8 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useState, useTransition } from "react";
-import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
+import { useLocale, useTranslations } from "next-intl";
+import { localePath, type Locale } from "@/i18n/config";
+import { useLabel } from "@/i18n/labels";
+import { Link, usePlainPathname } from "@/i18n/navigation";
 import { GameTitle, JobPosting, PostingKind, PostingLevel } from "@/lib/types";
 import {
   EMPLOYMENT_TYPES,
@@ -47,8 +50,12 @@ export function PostingsBrowser({
   /** 목록 중간 배너 (page.tsx 가 GET /api/banners?slot=list 에서 하나 골라 줌) */
   listBanner?: Banner;
 }) {
+  const t = useTranslations("postings");
+  const L = useLabel();
+  const locale = useLocale() as Locale;
   const router = useRouter();
-  const pathname = usePathname();
+  // /en 을 뗀 주소 — 필터를 바꿀 때 지금 언어 주소로 다시 붙여요 (L-2a #135)
+  const pathname = usePlainPathname();
   const [pending, startTransition] = useTransition();
   const [f, setF] = useState<PostingFilters>(initialFilters);
   const [warnGame, setWarnGame] = useState(false);
@@ -63,10 +70,10 @@ export function PostingsBrowser({
   // 필터 → URL. 서버 필터링 모드에서는 이 이동이 곧 재조회입니다.
   useEffect(() => {
     const qs = toSearchParams(f).toString();
-    const next = qs ? `${pathname}?${qs}` : pathname;
+    const next = localePath(qs ? `${pathname}?${qs}` : pathname, locale);
     if (next === window.location.pathname + window.location.search) return;
     startTransition(() => router.replace(next, { scroll: false }));
-  }, [f, pathname, router]);
+  }, [f, pathname, router, locale]);
 
   // 서버 모드: 최신순 · 인기순은 서버가 준 순서 그대로, 기본은 마감 임박순. 목업은 화면에서 같은 순서로
   const results = useMemo(() => {
@@ -87,7 +94,7 @@ export function PostingsBrowser({
   const positions = isStaff ? STAFF_POSITIONS : f.game === "all" ? [] : POSITIONS[f.game as GameTitle];
   const kindCounts = (["PLAYER", "STAFF"] as PostingKind[]).map((k) => ({
     value: k,
-    label: k === "PLAYER" ? "선수" : "스태프",
+    label: k === "PLAYER" ? t("kindPlayer") : t("kindStaff"),
     count: serverCounts
       ? serverCounts.kind[k]
       : postings.filter(matchesExcept(f, ["kind"])).filter((p) => (p.kind ?? "PLAYER") === k).length,
@@ -122,10 +129,10 @@ export function PostingsBrowser({
           <div className="mb-5 flex flex-wrap items-end gap-4 sm:mb-7">
             <div>
               <span className="inline-flex items-center rounded-badge bg-accent-soft px-2.5 py-1 text-[13px] font-semibold text-accent">
-                {isStaff ? "코칭스태프 채용" : "선수 모집"}
+                {isStaff ? t("badgeStaff") : t("badgePlayer")}
               </span>
-              <h1 className="mt-3 text-[26px] font-extrabold sm:text-[32px] tracking-tighter text-ink">구인공고</h1>
-              <p className="mt-1.5 text-[15px] text-dim">게임·포지션·지역·고용형태로 좁혀보세요.</p>
+              <h1 className="mt-3 text-[26px] font-extrabold sm:text-[32px] tracking-tighter text-ink">{t("title")}</h1>
+              <p className="mt-1.5 text-[15px] text-dim">{t("subtitle")}</p>
             </div>
             <Link
               href="/postings/new"
@@ -135,7 +142,7 @@ export function PostingsBrowser({
                   "0 0 0 1px var(--accent-fill), 0 8px 24px color-mix(in srgb, var(--accent-fill) 30%, transparent)",
               }}
             >
-              공고 등록
+              {t("post")}
             </Link>
           </div>
 
@@ -151,7 +158,7 @@ export function PostingsBrowser({
                     active ? "font-bold text-accent" : "font-medium text-dim"
                   }`}
                 >
-                  {l.label}
+                  {L(l.label)}
                   <span
                     className={`tabular rounded-badge px-1.5 py-0.5 text-[13px] font-semibold transition-colors duration-200 ease-lfall ${
                       active ? "bg-accent-soft text-accent" : "bg-surface-2 text-dim"
@@ -180,27 +187,27 @@ export function PostingsBrowser({
             aria-expanded={filtersOpen}
             className="flex h-11 items-center gap-2 rounded-control border border-hair bg-surface px-4 text-[15px] font-semibold text-ink lg:hidden"
           >
-            필터
+            {t("filter")}
             {hasActiveFilters(f) && (
-              <span className="rounded-badge bg-accent-soft px-1.5 py-0.5 text-[12px] font-semibold text-accent">적용 중</span>
+              <span className="rounded-badge bg-accent-soft px-1.5 py-0.5 text-[12px] font-semibold text-accent">{t("filterOn")}</span>
             )}
-            <span className="ml-auto text-[13px] text-dim">{filtersOpen ? "접기 ▲" : "펼치기 ▼"}</span>
+            <span className="ml-auto text-[13px] text-dim">{filtersOpen ? t("collapse") : t("expand")}</span>
           </button>
           {/* z-20: 스크롤해도 붙어 있는 사이드바의 드롭다운이 목록 위로 열리도록 */}
           <aside
             className={`${filtersOpen ? "grid" : "hidden"} relative z-20 gap-5 lg:sticky lg:top-[88px] lg:grid lg:w-[248px] lg:flex-none rounded-card border border-hair bg-surface p-[18px] shadow-card dark:shadow-card-dark`}
           >
             <div className="flex items-center gap-2">
-              <strong className="text-[17px] font-bold text-ink">필터</strong>
+              <strong className="text-[17px] font-bold text-ink">{t("filter")}</strong>
               {hasActiveFilters(f) && (
                 <button type="button" onClick={reset} className="ml-auto text-[13px] font-semibold text-accent">
-                  초기화
+                  {t("reset")}
                 </button>
               )}
             </div>
 
             <div>
-              <div className="mb-2 text-[13px] font-bold tracking-[0.02em] text-dim">구분</div>
+              <div className="mb-2 text-[13px] font-bold tracking-[0.02em] text-dim">{t("kind")}</div>
               {/* 선수 / 스태프 — 요구 조건 축이 다르므로 포지션 위에 둡니다 */}
               <div className="relative flex gap-1 rounded-control bg-surface-2 p-1">
                 <span
@@ -228,7 +235,7 @@ export function PostingsBrowser({
 
             <div className="grid gap-3.5">
               <div className="grid gap-1.5">
-                <span className="text-[13px] font-semibold text-dim">게임</span>
+                <span className="text-[13px] font-semibold text-dim">{t("game")}</span>
                 <Select
                   id="game"
                   value={f.game}
@@ -236,12 +243,12 @@ export function PostingsBrowser({
                   accentWhenDirty
                   surface
                   onChange={(v) => patch({ game: v as "all" | GameTitle, position: "all" })}
-                  options={[{ value: "all", label: "게임 전체" }, ...GAMES.map((g) => ({ value: g, label: g }))]}
+                  options={[{ value: "all", label: t("gameAll") }, ...GAMES.map((g) => ({ value: g, label: L(g) }))]}
                 />
               </div>
               {/* 게임 미선택이면 열리지 않고 경고를 띄웁니다 — 포지션 세트가 타이틀마다 다르기 때문입니다. */}
               <div className="grid gap-1.5">
-                <span className="text-[13px] font-semibold text-dim">{isStaff ? "직무" : "포지션"}</span>
+                <span className="text-[13px] font-semibold text-dim">{isStaff ? t("role") : t("position")}</span>
                 <Select
                   id="position"
                   value={f.position}
@@ -253,19 +260,19 @@ export function PostingsBrowser({
                   onLockedClick={() => setWarnGame(true)}
                   onChange={(v) => patch({ position: v })}
                   options={[
-                    { value: "all", label: isStaff ? "직무 전체" : "포지션 전체" },
-                    ...positions.map((p) => ({ value: p, label: p })),
+                    { value: "all", label: isStaff ? t("roleAll") : t("positionAll") },
+                    ...positions.map((p) => ({ value: p, label: L(p) })),
                   ]}
                 />
               </div>
               {warnGame && (
                 <div className="flex items-center gap-2 rounded-control border border-danger bg-danger-soft px-3 py-2.5">
                   <span className="flex-none text-[13px] font-semibold text-danger">!</span>
-                  <span className="text-[13px] font-medium text-danger">게임을 먼저 선택해주세요</span>
+                  <span className="text-[13px] font-medium text-danger">{t("pickGameFirst")}</span>
                 </div>
               )}
               <div className="grid gap-1.5">
-                <span className="text-[13px] font-semibold text-dim">지역</span>
+                <span className="text-[13px] font-semibold text-dim">{t("region")}</span>
                 <Select
                   id="region"
                   value={f.region}
@@ -273,26 +280,26 @@ export function PostingsBrowser({
                   accentWhenDirty
                   surface
                   onChange={(v) => patch({ region: v })}
-                  options={[{ value: "all", label: "지역 전체" }, ...REGIONS.map((r) => ({ value: r, label: r }))]}
+                  options={[{ value: "all", label: t("regionAll") }, ...REGIONS.map((r) => ({ value: r, label: L(r) }))]}
                 />
               </div>
             </div>
 
             <div className="border-t border-hair pt-4">
-              <div className="mb-2 text-[13px] font-bold tracking-[0.02em] text-dim">고용형태</div>
+              <div className="mb-2 text-[13px] font-bold tracking-[0.02em] text-dim">{t("employment")}</div>
               <div className="flex flex-wrap gap-1.5">
-                {EMPLOYMENT_TYPES.map((t) => {
-                  const on = f.types.includes(t);
+                {EMPLOYMENT_TYPES.map((et) => {
+                  const on = f.types.includes(et);
                   return (
                     <button
-                      key={t}
+                      key={et}
                       type="button"
-                      onClick={() => patch({ types: on ? f.types.filter((x) => x !== t) : [...f.types, t] })}
+                      onClick={() => patch({ types: on ? f.types.filter((x) => x !== et) : [...f.types, et] })}
                       className={`inline-flex h-[34px] items-center whitespace-nowrap rounded-control border px-3 text-[15px] font-semibold transition-[border-color,background-color] duration-200 ease-lfall ${
                         on ? "border-accent-fill bg-accent-soft text-accent" : "border-hair bg-surface text-ink hover:border-accent-fill"
                       }`}
                     >
-                      {t}
+                      {L(et)}
                     </button>
                   );
                 })}
@@ -307,7 +314,7 @@ export function PostingsBrowser({
                   onChange={(e) => patch({ includeClosed: e.target.checked })}
                   className="h-4 w-4 accent-accent-fill"
                 />
-                마감된 공고 포함
+                {t("includeClosed")}
               </label>
             </div>
           </aside>
@@ -317,18 +324,18 @@ export function PostingsBrowser({
               type="search"
               value={f.query}
               onChange={(e) => patch({ query: e.target.value })}
-              placeholder="공고 제목, 구단 이름으로 검색"
+              placeholder={t("searchPlaceholder")}
               className="mb-3 h-10 w-full rounded-control border border-hair bg-surface px-3 text-[15px] text-ink transition-[border-color] duration-200 ease-lfall hover:border-accent-fill"
             />
 
             <div className="mb-3 flex flex-wrap items-baseline gap-2.5">
               <span className="text-[15px] text-dim">
-                총 <strong className="tabular text-ink">{total ?? results.length}</strong>건
+                {t.rich("total", { count: total ?? results.length, b: (chunks) => <strong className="tabular text-ink">{chunks}</strong> })}
               </span>
-              {pending && <span className="text-[13px] text-dim">불러오는 중…</span>}
+              {pending && <span className="text-[13px] text-dim">{t("loading")}</span>}
               {hasActiveFilters(f) && (
                 <button type="button" onClick={reset} className="text-[15px] font-semibold text-accent underline">
-                  필터 초기화
+                  {t("resetFilters")}
                 </button>
               )}
               <SortTabs
@@ -337,7 +344,7 @@ export function PostingsBrowser({
                 value={f.sort ?? "default"}
                 onChange={(sort) => patch({ sort })}
               />
-              <span className="w-full text-[13px] text-dim">{LEVELS.find((l) => l.value === f.level)?.desc}</span>
+              <span className="w-full text-[13px] text-dim">{t(`level${f.level}Desc` as "levelallDesc")}</span>
             </div>
 
             {error && (
@@ -377,18 +384,18 @@ export function PostingsBrowser({
                 <span className="inline-flex rounded-badge border border-hair bg-surface-2 px-2.5 py-1 text-[13px] font-semibold text-dim">
                   0 RESULTS
                 </span>
-                <h2 className="mt-4 text-[22px] font-bold text-ink sm:text-[26px]">조건에 맞는 공고가 없습니다</h2>
+                <h2 className="mt-4 text-[22px] font-bold text-ink sm:text-[26px]">{t("emptyTitle")}</h2>
                 <p className="mx-auto mt-2 max-w-[44ch] text-[15px] leading-relaxed text-dim">
                   {f.query.trim()
-                    ? `“${f.query.trim()}” 검색 결과가 없습니다. 다른 키워드로 찾거나 필터를 넓혀보세요.`
-                    : "선택한 게임 타이틀·포지션·지역 조합에 등록된 공고가 아직 없습니다. 조건을 저장하면 새 공고가 올라올 때 알려드립니다."}
+                    ? t("emptyQuery", { query: f.query.trim() })
+                    : t("emptyFilters")}
                 </p>
                 <div className="mt-6 flex flex-wrap justify-center gap-2.5">
                   <Button onClick={reset} className="h-10">
-                    필터 초기화
+                    {t("resetFilters")}
                   </Button>
                   <Button variant="ghost" className="h-10">
-                    이 조건으로 알림 받기
+                    {t("notify")}
                   </Button>
                 </div>
               </div>
