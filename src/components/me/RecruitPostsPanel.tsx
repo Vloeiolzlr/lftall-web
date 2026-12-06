@@ -1,15 +1,17 @@
 "use client";
 
-import Link from "next/link";
+import { useLocale, useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
 import { useState } from "react";
 import { ApiError, closeRecruit, deleteRecruit } from "@/lib/api";
 import { readSession } from "@/lib/session";
 import { MyRecruitRow, RecruitStatus } from "@/lib/clan-recruit";
 
-const ST: Record<RecruitStatus, [string, string]> = {
-  OPEN: ["게시 중", "bg-accent-soft text-accent"],
-  DRAFT: ["임시저장", "bg-surface-2 text-ink"],
-  CLOSED: ["마감", "bg-surface-2 text-dim"],
+/** 상태 배지 색 — 이름은 messages recruitPanel.status.* */
+const ST: Record<RecruitStatus, string> = {
+  OPEN: "bg-accent-soft text-accent",
+  DRAFT: "bg-surface-2 text-ink",
+  CLOSED: "bg-surface-2 text-dim",
 };
 const dLeftOf = (closesAt: string | null) => {
   if (!closesAt) return null;
@@ -25,7 +27,9 @@ const md = (iso: string) => {
 const btn = "inline-flex h-[34px] items-center rounded-control border border-hair px-3 text-[13px] font-bold transition-[border-color,color] duration-200 ease-lfall";
 
 /** 클랜 관리 · 모집 글 탭 — 클랜 전체 단위 모집 글 (게시 중 · 임시저장 · 마감) */
-export function RecruitPostsPanel({ clanId, initial, onGoRequests, say }: { clanId: string; initial: MyRecruitRow[]; onGoRequests: () => void; say: (t: string) => void }) {
+export function RecruitPostsPanel({ clanId, initial, onGoRequests, say }: { clanId: string; initial: MyRecruitRow[]; onGoRequests: () => void; say: (msg: string) => void }) {
+  const t = useTranslations("recruitPanel");
+  const locale = useLocale();
   const [rows, setRows] = useState(initial);
   const [busy, setBusy] = useState<string | null>(null);
   const token = () => readSession()?.accessToken ?? null;
@@ -36,7 +40,7 @@ export function RecruitPostsPanel({ clanId, initial, onGoRequests, say }: { clan
       await fn();
       say(ok);
     } catch (e) {
-      say(e instanceof ApiError ? e.message : "처리하지 못했어요. 잠시 후 다시 시도해 주세요");
+      say(e instanceof ApiError ? e.message : t("failed"));
     } finally {
       setBusy(null);
     }
@@ -45,12 +49,12 @@ export function RecruitPostsPanel({ clanId, initial, onGoRequests, say }: { clan
   return (
     <div className="grid max-w-[900px] gap-3">
       <div className="flex flex-wrap items-center gap-2.5">
-        <p className="text-[15px] text-dim">클랜 전체로 클랜원을 구하는 글이에요. 게시 중인 글은 클랜원 모집 목록과 클랜 페이지에 보여요.</p>
+        <p className="text-[15px] text-dim">{t("intro")}</p>
         <Link
           href="/clans/recruit/new"
           className="ml-auto inline-flex h-10 items-center rounded-control border border-accent-fill bg-accent-soft px-3.5 text-[15px] font-bold text-accent transition-[filter] duration-200 ease-lfall hover:brightness-[.97]"
         >
-          + 모집 글 쓰기
+          {t("write")}
         </Link>
       </div>
       <div className="overflow-hidden rounded-card border border-hair bg-surface">
@@ -61,13 +65,13 @@ export function RecruitPostsPanel({ clanId, initial, onGoRequests, say }: { clan
             <div key={p.recruitId} className={`flex flex-wrap items-center gap-3 px-4 py-3.5 ${i ? "border-t border-hair" : ""}`}>
               <div className="min-w-0 flex-[1_1_320px]">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className={`rounded-badge px-2 py-0.5 text-[13px] font-extrabold ${ST[p.status][1]}`}>{ST[p.status][0]}</span>
+                  <span className={`rounded-badge px-2 py-0.5 text-[13px] font-extrabold ${ST[p.status]}`}>{t(`status.${p.status}`)}</span>
                   {p.status === "OPEN" && (
-                    <span className={`tabular rounded-badge px-2 py-0.5 text-[13px] font-extrabold ${soon ? "bg-danger-soft text-danger" : "bg-surface-2 text-ink"}`}>{dLeft === null ? "상시" : `D-${dLeft}`}</span>
+                    <span className={`tabular rounded-badge px-2 py-0.5 text-[13px] font-extrabold ${soon ? "bg-danger-soft text-danger" : "bg-surface-2 text-ink"}`}>{dLeft === null ? t("always") : `D-${dLeft}`}</span>
                   )}
                   <span className="tabular text-[13px] text-dim">
-                    {md(p.at)} {p.status === "DRAFT" ? "저장" : p.status === "CLOSED" ? "마감" : "등록"}
-                    {p.views ? ` · 조회 ${p.views.toLocaleString("ko-KR")}` : ""}
+                    {t(`at.${p.status}`, { date: md(p.at) })}
+                    {p.views ? t("views", { n: p.views.toLocaleString(locale === "en" ? "en-US" : "ko-KR") }) : ""}
                   </span>
                 </div>
                 <Link href={`/clans/recruit/${p.recruitId}`} className="mt-1 block truncate text-[17px] font-extrabold tracking-[-0.01em] text-ink hover:text-accent">
@@ -76,14 +80,14 @@ export function RecruitPostsPanel({ clanId, initial, onGoRequests, say }: { clan
               </div>
               {p.joinCount > 0 && (
                 <button type="button" onClick={onGoRequests} className="tabular inline-flex h-[34px] items-center rounded-control bg-accent-fill px-3 text-[13px] font-extrabold text-accent-fill-ink">
-                  가입 신청 {p.joinCount}
+                  {t("joins", { n: p.joinCount })}
                 </button>
               )}
               <div className="flex gap-1.5">
                 {/* 마감된 글은 서버가 수정을 막아요 (409 RECRUIT_CLOSED) */}
                 {p.status !== "CLOSED" && (
                   <Link href={`/clans/recruit/${p.recruitId}/edit`} className={`${btn} text-ink hover:border-accent-fill`}>
-                    {p.status === "DRAFT" ? "이어 쓰기" : "수정"}
+                    {p.status === "DRAFT" ? t("continue") : t("edit")}
                   </Link>
                 )}
                 {p.status === "OPEN" && (
@@ -94,11 +98,11 @@ export function RecruitPostsPanel({ clanId, initial, onGoRequests, say }: { clan
                       run(p.recruitId, async () => {
                         await closeRecruit(token(), clanId, p.recruitId);
                         setRows((xs) => xs.map((x) => (x.recruitId === p.recruitId ? { ...x, status: "CLOSED", at: new Date().toISOString() } : x)));
-                      }, "모집 글을 마감했어요")
+                      }, t("closed"))
                     }
                     className={`${btn} text-ink hover:border-accent-fill disabled:opacity-45`}
                   >
-                    먼저 마감
+                    {t("closeNow")}
                   </button>
                 )}
                 <button
@@ -108,11 +112,11 @@ export function RecruitPostsPanel({ clanId, initial, onGoRequests, say }: { clan
                     run(p.recruitId, async () => {
                       await deleteRecruit(token(), clanId, p.recruitId);
                       setRows((xs) => xs.filter((x) => x.recruitId !== p.recruitId));
-                    }, "모집 글을 삭제했어요")
+                    }, t("deleted"))
                   }
                   className={`${btn} text-dim hover:border-danger hover:text-danger disabled:opacity-45`}
                 >
-                  삭제
+                  {t("delete")}
                 </button>
               </div>
             </div>
@@ -120,8 +124,8 @@ export function RecruitPostsPanel({ clanId, initial, onGoRequests, say }: { clan
         })}
         {rows.length === 0 && (
           <div className="px-4 py-9 text-center">
-            <div className="text-[17px] font-extrabold text-ink">모집 글이 없어요</div>
-            <p className="mt-1.5 text-[15px] text-dim">모집 글을 올리면 클랜원 모집 목록에 보여요.</p>
+            <div className="text-[17px] font-extrabold text-ink">{t("empty")}</div>
+            <p className="mt-1.5 text-[15px] text-dim">{t("emptyNote")}</p>
           </div>
         )}
       </div>

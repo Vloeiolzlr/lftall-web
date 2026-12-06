@@ -1,9 +1,14 @@
 import { redirect } from "next/navigation";
+import { getLocale, getTranslations } from "next-intl/server";
+import { localePath, type Locale } from "@/i18n/config";
 import { FormTitleBand } from "@/components/FormTitleBand";
 import { ClanOnboardingForm } from "@/components/me/ClanOnboardingForm";
 import { ApiError, USE_MOCK, auth, getMyClanRole } from "@/lib/api";
 
-export const metadata = { title: "팀 등록 · LFTALL" };
+export async function generateMetadata() {
+  const t = await getTranslations("clanForm.page");
+  return { title: t("metaTitle") };
+}
 
 const RESULTS = ["pass", "fewMembers", "notAdmin"] as const;
 
@@ -14,17 +19,19 @@ const RESULTS = ["pass", "fewMembers", "notAdmin"] as const;
 //       봇 초대에서 돌아오면 ?discord=invited (또는 ?discord=error&code=…)
 export default async function NewClanPage({ searchParams }: { searchParams: Promise<{ discord?: string; code?: string }> }) {
   const { discord, code } = await searchParams;
+  const locale = (await getLocale()) as Locale;
+  const t = await getTranslations("clanForm.page");
   const mock = USE_MOCK ? RESULTS.find((r) => r === discord) : undefined;
 
   let invite: { ok: true } | { ok: false; code: string } | undefined;
   if (!USE_MOCK) {
     const who = await auth.me().catch((e: unknown) => {
-      if (e instanceof ApiError && e.status === 401) redirect("/login?next=/me/clan/new");
+      if (e instanceof ApiError && e.status === 401) redirect(localePath(`/login?next=${encodeURIComponent(localePath("/me/clan/new", locale))}`, locale));
       throw e;
     });
-    if (who.role === "ORG") redirect("/me/org/new");
+    if (who.role === "ORG") redirect(localePath("/me/org/new", locale));
     const role = await getMyClanRole(null);
-    if (role === "LEADER" || role === "STAFF") redirect("/me/clan");
+    if (role === "LEADER" || role === "STAFF") redirect(localePath("/me/clan", locale));
     if (discord === "invited") invite = { ok: true };
     else if (discord === "error") invite = { ok: false, code: code ?? "" };
   }
@@ -32,8 +39,8 @@ export default async function NewClanPage({ searchParams }: { searchParams: Prom
   return (
     <>
       <FormTitleBand>
-        <h1 className="text-[26px] font-extrabold tracking-tighter text-ink sm:text-[32px]">팀 등록</h1>
-        <p className="mt-1.5 text-[15px] leading-relaxed text-dim">구단·클랜을 등록하면 공고를 올리고 선수를 모을 수 있어요.</p>
+        <h1 className="text-[26px] font-extrabold tracking-tighter text-ink sm:text-[32px]">{t("title")}</h1>
+        <p className="mt-1.5 text-[15px] leading-relaxed text-dim">{t("desc")}</p>
       </FormTitleBand>
       <main className="mx-auto w-full max-w-[1280px] px-4 pb-24 pt-7 sm:px-6">
         <ClanOnboardingForm mockDiscord={mock} invite={invite} />

@@ -39,6 +39,7 @@ export interface BoardPost {
   promo?: boolean;
 }
 
+/** 글 종류 — 한국어 문구 (영어는 messages board.kind.*) */
 export const BOARD_KIND: Record<BoardKind, { label: string; cls: string; cta: string; sub: string }> = {
   MATCH: { label: "상대 구함", cls: "bg-accent-soft text-accent", cta: "대전 신청", sub: "스크림·매치 상대" },
   MERC_WANTED: { label: "용병 구함", cls: "bg-ink text-bg", cta: "용병 신청", sub: "오늘 빈 자리 채우기" },
@@ -235,14 +236,27 @@ export interface BoardGameData {
 const DOW2 = ["일", "월", "화", "수", "목", "금", "토"];
 const p2 = (n: number) => String(n).padStart(2, "0");
 
-/** ISO → "오늘 21:00" · "내일 21:00" · "10.11(토) 15:00" (내 컴퓨터 시간대) */
-export function boardWhen(iso: string, now = new Date()): string {
+const DOW_EN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+/** ISO → "오늘 21:00" · "내일 21:00" · "10.11(토) 15:00" (내 컴퓨터 시간대) · 영어 "Today 21:00" · "10.11 (Sat) 15:00" */
+export function boardWhen(iso: string, now = new Date(), locale: "ko" | "en" = "ko"): string {
   const d = new Date(iso);
   if (Number.isNaN(+d)) return iso;
   const day = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
   const n = Math.round((day(d) - day(now)) / 86400000);
   const hm = `${p2(d.getHours())}:${p2(d.getMinutes())}`;
+  if (locale === "en") return n === 0 ? `Today ${hm}` : n === 1 ? `Tomorrow ${hm}` : `${p2(d.getMonth() + 1)}.${p2(d.getDate())} (${DOW_EN[d.getDay()]}) ${hm}`;
   return n === 0 ? `오늘 ${hm}` : n === 1 ? `내일 ${hm}` : `${p2(d.getMonth() + 1)}.${p2(d.getDate())}(${DOW2[d.getDay()]}) ${hm}`;
+}
+
+/** 목업 · 화면에서 만든 일시 글자("오늘 21:00" · "평일 19:00 ~ 24:00" · "10.11(토) 15:00") → 영어 */
+export function boardWhenText(s: string): string {
+  return s
+    .replace(/^오늘 /, "Today ")
+    .replace(/^내일 /, "Tomorrow ")
+    .replace(/^모레 /, "In 2 days ")
+    .replace(/^평일 /, "Weekdays ")
+    .replace(/^주말 /, "Weekends ")
+    .replace(/\(([일월화수목금토])\)/, (_, d: string) => ` (${DOW_EN[DOW2.indexOf(d)]})`);
 }
 
 /** 게시판 글 · 보는 사람 · 게임 칸 — 서버가 보내는 그대로의 모양 */
