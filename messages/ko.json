@@ -1094,5 +1094,137 @@
     "nfMeta": "페이지를 찾을 수 없음 · LFTALL",
     "nfTitle": "찾는 페이지가 없어요",
     "nfBody": "주소가 바뀌었거나, 마감·삭제된 공고일 수 있습니다. 홈에서 다시 시작해 보세요."
+  },
+  "settings": {
+    "metaTitle": "설정 · LFTALL",
+    "title": "설정",
+    "subtitle": "알림을 어디로 받을지 정하고, 디스코드 계정을 연결합니다. 바꾼 설정은 바로 저장됩니다.",
+    "navAria": "설정 메뉴",
+    "secDiscord": "디스코드 연결",
+    "secAlerts": "알림 받기",
+    "secAccount": "계정",
+    "noSettings": "이 계정에는 설정 화면이 없습니다.",
+    "loadFailed": "설정을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.",
+    "toastConnected": "디스코드를 연결했습니다",
+    "toastDisconnected": "디스코드 연결을 해제했습니다",
+    "connectFirst": "디스코드를 먼저 연결해 주세요",
+    "toastOn": "{label} · {channel} 알림을 켰습니다",
+    "toastOff": "{label} · {channel} 알림을 껐습니다",
+    "saveFailed": "저장하지 못했습니다. 잠시 후 다시 시도해 주세요",
+    "actionFailed": "처리하지 못했습니다. 잠시 후 다시 시도해 주세요",
+    "discordError": {
+      "DISCORD_TAKEN": "다른 회원이 이미 연결한 디스코드 계정입니다",
+      "DISCORD_CANCELED": "디스코드 연결을 취소했습니다",
+      "DISCORD_STATE": "연결 시간이 지났습니다. 다시 시도해 주세요",
+      "DISCORD_FAILED": "디스코드 연결에 실패했습니다. 잠시 후 다시 시도해 주세요"
+    },
+    "connected": "연결됨",
+    "notConnected": "미연결",
+    "discordLead": {
+      "PLAYER": "지원한 공고가 바뀌면 LFTALL 봇이 디스코드 DM으로 알려드립니다. 구단이 연락할 때 쓰는 공개 프로필의 디스코드 연락처도 이 계정으로 표시됩니다.",
+      "ORG": "지원자가 생기면 LFTALL 봇이 디스코드 DM으로 바로 알려드립니다. 지원자에게 디스코드로 연락할 때도 이 계정이 쓰입니다.",
+      "HOST": "대회 글이 승인 · 반려되면 LFTALL 봇이 디스코드 DM으로 알려드립니다."
+    },
+    "connectedOn": "{date} 연결",
+    "cantDisconnect": "디스코드로 로그인한 계정은 연결을 해제할 수 없습니다",
+    "disconnect": "연결 해제",
+    "noAccount": "연결된 계정이 없습니다",
+    "connectHint": {
+      "PLAYER": "연결하면 지원한 공고 소식을 디스코드 DM으로 바로 받습니다.",
+      "ORG": "연결하면 새 지원 소식을 디스코드 DM으로 바로 받습니다.",
+      "HOST": "연결하면 대회 글 소식을 디스코드 DM으로 바로 받습니다."
+    },
+    "connect": "디스코드 연결하기",
+    "seeNotifications": "받은 알림 보기 →",
+    "alertsLead": "알림 종류마다 이메일 · 디스코드 DM 을 켜고 끌 수 있어요. 둘 다 꺼도 <b>사이트 알림(헤더 종)</b>에는 항상 남아요.",
+    "colAlert": "알림",
+    "email": "이메일",
+    "dm": "디스코드 DM",
+    "switchEmail": "{label} 이메일 알림",
+    "switchDm": "{label} 디스코드 DM 알림",
+    "dmNeedsConnect": "디스코드를 연결하면 켤 수 있습니다",
+    "dmAfterConnect": "디스코드 DM 알림은 디스코드를 연결한 뒤에 켤 수 있습니다.",
+    "connectShort": "연결하기 →",
+    "loginMethod": "로그인 방식",
+    "login": {
+      "EMAIL": "이메일",
+      "GOOGLE": "구글",
+      "DISCORD": "디스코드"
+    },
+    "role": "역할",
+    "roleName": {
+      "PLAYER": "선수",
+      "ORG": "구단",
+      "HOST": "주최자"
+    },
+    "roleWrong": "역할이 잘못됐나요? <mail>contact@lftall.com</mail> 으로 가입한 이메일과 바꿀 역할을 알려 주세요.",
+    "leaveTitle": "회원 탈퇴",
+    "leaveHint": {
+      "PLAYER": "탈퇴하면 프로필과 지원 내역이 삭제되고 되돌릴 수 없습니다.",
+      "ORG": "구단 계정을 지우면 등록한 공고와 지원 내역이 함께 삭제됩니다.",
+      "HOST": "탈퇴하면 계정 정보가 삭제되고 되돌릴 수 없습니다. 올린 대회 글은 남습니다."
+    },
+    "leave": "탈퇴하기",
+    "confirmLeave": "정말 탈퇴할까요?",
+    "confirmDisconnect": "디스코드 연결을 해제할까요?",
+    "confirmLeaveBody": {
+      "PLAYER": "프로필과 지원 내역이 모두 삭제되며 되돌릴 수 없습니다.",
+      "ORG": "구단 정보, 등록한 공고, 받은 지원이 모두 삭제되며 되돌릴 수 없습니다.",
+      "HOST": "계정 정보가 삭제되며 되돌릴 수 없습니다. 올린 대회 글은 게시판에 남습니다."
+    },
+    "confirmDisconnectBody": "해제하면 디스코드 DM 알림이 모두 꺼지고, 공개 프로필의 디스코드 연락처도 숨겨집니다.",
+    "cancel": "취소",
+    "alerts": {
+      "PLAYER": {
+        "APPLY": {
+          "label": "받은 신청",
+          "desc": "내 글 · 내 클랜에 대전 · 용병 · 가입 신청이 오면 알려드려요. (클랜장 · 운영진 · 글쓴이)"
+        },
+        "RESULT": {
+          "label": "신청 결과",
+          "desc": "내가 보낸 신청이 수락되거나 마감되면 알려드려요."
+        },
+        "WAR": {
+          "label": "클랜대전",
+          "desc": "경기 확정 · 결과 입력 요청 · 확정 · 분쟁 판정을 알려드려요."
+        },
+        "POSTING": {
+          "label": "공고 · 지원",
+          "desc": "지원한 공고의 결과(합격 · 마감)와 공고 변경을 알려드려요."
+        },
+        "NOTICE": {
+          "label": "서비스 공지",
+          "desc": "점검, 약관 변경 같은 중요한 안내만 보내요."
+        },
+        "REPORT": {
+          "label": "신고 결과",
+          "desc": "내가 한 신고가 처리되면 알려드려요."
+        }
+      },
+      "ORG": {
+        "POSTING": {
+          "label": "공고 · 지원",
+          "desc": "내 공고에 새 지원자가 생기거나 마감 3일 전이 되면 알려드려요."
+        },
+        "NOTICE": {
+          "label": "서비스 공지",
+          "desc": "점검, 약관 변경 같은 중요한 안내만 보내요."
+        },
+        "REPORT": {
+          "label": "신고 결과",
+          "desc": "내가 한 신고가 처리되면 알려드려요."
+        }
+      },
+      "HOST": {
+        "NOTICE": {
+          "label": "서비스 공지",
+          "desc": "점검, 약관 변경 같은 중요한 안내와 내 대회 글 승인 소식을 보내요."
+        },
+        "REPORT": {
+          "label": "신고 결과",
+          "desc": "내가 한 신고가 처리되면 알려드려요."
+        }
+      }
+    }
   }
 }

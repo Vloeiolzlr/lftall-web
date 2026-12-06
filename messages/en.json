@@ -1094,5 +1094,137 @@
     "nfMeta": "Page not found · LFTALL",
     "nfTitle": "We can't find that page",
     "nfBody": "The address may have changed, or the posting may be closed or deleted. Start again from home."
+  },
+  "settings": {
+    "metaTitle": "Settings · LFTALL",
+    "title": "Settings",
+    "subtitle": "Choose where you get notifications and connect your Discord account. Changes save right away.",
+    "navAria": "Settings menu",
+    "secDiscord": "Discord",
+    "secAlerts": "Notifications",
+    "secAccount": "Account",
+    "noSettings": "This account has no settings page.",
+    "loadFailed": "Couldn't load your settings. Please try again in a moment.",
+    "toastConnected": "Discord connected",
+    "toastDisconnected": "Discord disconnected",
+    "connectFirst": "Connect Discord first",
+    "toastOn": "{label} · {channel} on",
+    "toastOff": "{label} · {channel} off",
+    "saveFailed": "Couldn't save. Please try again in a moment",
+    "actionFailed": "Couldn't do that. Please try again in a moment",
+    "discordError": {
+      "DISCORD_TAKEN": "This Discord account is already connected to another member",
+      "DISCORD_CANCELED": "Discord connection canceled",
+      "DISCORD_STATE": "The connection timed out. Please try again",
+      "DISCORD_FAILED": "Couldn't connect Discord. Please try again in a moment"
+    },
+    "connected": "Connected",
+    "notConnected": "Not connected",
+    "discordLead": {
+      "PLAYER": "The LFTALL bot DMs you on Discord when a posting you applied to changes. The Discord contact on your public profile, used by organizations to reach you, also comes from this account.",
+      "ORG": "The LFTALL bot DMs you on Discord as soon as someone applies. This account is also used when you contact applicants on Discord.",
+      "HOST": "The LFTALL bot DMs you on Discord when your tournament post is approved or rejected."
+    },
+    "connectedOn": "connected {date}",
+    "cantDisconnect": "Accounts that log in with Discord can't disconnect it",
+    "disconnect": "Disconnect",
+    "noAccount": "No account connected",
+    "connectHint": {
+      "PLAYER": "Connect to get updates on postings you applied to by Discord DM.",
+      "ORG": "Connect to get new applicant alerts by Discord DM.",
+      "HOST": "Connect to get tournament post updates by Discord DM."
+    },
+    "connect": "Connect Discord",
+    "seeNotifications": "See notifications →",
+    "alertsLead": "Turn email and Discord DM on or off for each type. Even with both off, everything still shows up in <b>site notifications (the bell)</b>.",
+    "colAlert": "Type",
+    "email": "Email",
+    "dm": "Discord DM",
+    "switchEmail": "{label} email notifications",
+    "switchDm": "{label} Discord DM notifications",
+    "dmNeedsConnect": "Connect Discord to turn this on",
+    "dmAfterConnect": "You can turn on Discord DM notifications after connecting Discord.",
+    "connectShort": "Connect →",
+    "loginMethod": "Login method",
+    "login": {
+      "EMAIL": "Email",
+      "GOOGLE": "Google",
+      "DISCORD": "Discord"
+    },
+    "role": "Role",
+    "roleName": {
+      "PLAYER": "Player",
+      "ORG": "Organization",
+      "HOST": "Host"
+    },
+    "roleWrong": "Wrong role? Email <mail>contact@lftall.com</mail> with your account email and the role you need.",
+    "leaveTitle": "Delete account",
+    "leaveHint": {
+      "PLAYER": "Your profile and applications are deleted and can't be restored.",
+      "ORG": "Deleting your organization account also deletes your postings and applications.",
+      "HOST": "Your account info is deleted and can't be restored. Your tournament posts stay."
+    },
+    "leave": "Delete account",
+    "confirmLeave": "Delete your account?",
+    "confirmDisconnect": "Disconnect Discord?",
+    "confirmLeaveBody": {
+      "PLAYER": "Your profile and applications will all be deleted. This can't be undone.",
+      "ORG": "Your organization info, postings and applications will all be deleted. This can't be undone.",
+      "HOST": "Your account info will be deleted. This can't be undone. Your tournament posts stay on the board."
+    },
+    "confirmDisconnectBody": "All Discord DM notifications will be turned off, and the Discord contact on your public profile will be hidden.",
+    "cancel": "Cancel",
+    "alerts": {
+      "PLAYER": {
+        "APPLY": {
+          "label": "Requests",
+          "desc": "When match, mercenary or join requests come to your posts or your clan. (Clan leaders, officers and post authors)"
+        },
+        "RESULT": {
+          "label": "Request results",
+          "desc": "When a request you sent is accepted or closed."
+        },
+        "WAR": {
+          "label": "Clan wars",
+          "desc": "Match confirmed, result entry requests, confirmations and dispute rulings."
+        },
+        "POSTING": {
+          "label": "Jobs · Applications",
+          "desc": "Results of postings you applied to (accepted · closed) and posting changes."
+        },
+        "NOTICE": {
+          "label": "Service notices",
+          "desc": "Only important notices like maintenance or terms changes."
+        },
+        "REPORT": {
+          "label": "Report results",
+          "desc": "When a report you made is handled."
+        }
+      },
+      "ORG": {
+        "POSTING": {
+          "label": "Jobs · Applications",
+          "desc": "When someone applies to your posting, or 3 days before it closes."
+        },
+        "NOTICE": {
+          "label": "Service notices",
+          "desc": "Only important notices like maintenance or terms changes."
+        },
+        "REPORT": {
+          "label": "Report results",
+          "desc": "When a report you made is handled."
+        }
+      },
+      "HOST": {
+        "NOTICE": {
+          "label": "Service notices",
+          "desc": "Important notices like maintenance or terms changes, and approvals of your tournament posts."
+        },
+        "REPORT": {
+          "label": "Report results",
+          "desc": "When a report you made is handled."
+        }
+      }
+    }
   }
 }

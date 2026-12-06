@@ -3,10 +3,10 @@ import { UserRole } from "./types";
 export type AlertChannel = "email" | "dm";
 export type LoginMethod = "EMAIL" | "GOOGLE" | "DISCORD";
 
-/** 계정 칸의 로그인 방식 이름 */
+/** 계정 칸의 로그인 방식 이름 (한국어 — 설정 화면은 messages settings.login.*) */
 export const LOGIN_LABEL: Record<LoginMethod, string> = { EMAIL: "이메일", GOOGLE: "구글", DISCORD: "디스코드" };
 
-/** 디스코드 연결에서 돌아올 때 ?discord=error&code= 의 code → 안내 문구 */
+/** 디스코드 연결에서 돌아올 때 ?discord=error&code= 의 code → 안내 문구 (설정 화면은 messages settings.discordError.*) */
 export const DISCORD_ERROR: Record<string, string> = {
   DISCORD_TAKEN: "다른 회원이 이미 연결한 디스코드 계정입니다",
   DISCORD_CANCELED: "디스코드 연결을 취소했습니다",
@@ -36,6 +36,7 @@ export type AccountSettings = {
   alerts: Record<string, AlertPref>;
 };
 
+// 이름 · 설명은 한국어 (관리자 화면도 씀) — 설정 화면은 messages settings.alerts.{역할}.{종류}
 // 알림 스위치 = 알림 종류(src/lib/notifications.ts 의 NotificationKind)와 같은 id.
 // 사이트 알림은 스위치와 상관없이 항상 쌓이고, 여기서는 이메일 · 디스코드 DM 만 켜고 끕니다.
 export const ALERTS: Record<Exclude<UserRole, "ADMIN">, AlertDef[]> = {
