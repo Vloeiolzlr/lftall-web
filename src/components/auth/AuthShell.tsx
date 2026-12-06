@@ -1,5 +1,7 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
+import { getLocale, getTranslations } from "next-intl/server";
+import { localePath, type Locale } from "@/i18n/config";
 import { ApiError, USE_MOCK, auth } from "@/lib/api";
 import { Badge } from "@/components/ui/Badge";
 import { AuthForm } from "@/components/auth/AuthForm";
@@ -21,11 +23,13 @@ async function redirectIfLoggedIn(next?: string) {
   });
   if (!who) return;
   const safe = next && next.startsWith("/") && !next.startsWith("//") ? next : null;
-  redirect(safe ?? (who.role === "ORG" ? "/me/org" : who.role === "ADMIN" ? "/admin" : "/postings"));
+  const locale = (await getLocale()) as Locale;
+  redirect(safe ?? localePath(who.role === "ORG" ? "/me/org" : who.role === "ADMIN" ? "/admin" : "/postings", locale));
 }
 
 export async function AuthShell({ mode, next }: { mode: "login" | "signup"; next?: string }) {
   await redirectIfLoggedIn(next);
+  const t = await getTranslations("auth");
   return (
     <>
       <div className="relative flex flex-1 flex-col overflow-hidden bg-bg">
@@ -49,21 +53,20 @@ export async function AuthShell({ mode, next }: { mode: "login" | "signup"; next
                 <span className="text-[40px] font-light tracking-[-0.02em]">ALL</span>
               </span>
               <div className="mt-7" style={slideIn(70)}>
-                <Badge tone="accent">e스포츠 커리어 플랫폼</Badge>
+                <Badge tone="accent">{t("shellBadge")}</Badge>
               </div>
               <h1 style={slideIn(140)} className="mt-3.5 text-[44px] font-extrabold leading-[1.18] tracking-tighter text-ink [text-wrap:pretty]">
-                프로필이 곧 이력서인
+                {t("shellTitle1")}
                 <br />
-                e스포츠 채용
+                {t("shellTitle2")}
               </h1>
               <p style={slideIn(210)} className="mt-4 max-w-[44ch] text-[17px] leading-relaxed text-dim [text-wrap:pretty]">
-                게임·포지션·티어로 선수와 구단을 직접 잇습니다. 가입할 때 고른 역할이 이후 모든 화면의 권한을
-                결정합니다.
+                {t("shellBody")}
               </p>
             </div>
             <div className="grid gap-3">
-              <RoleNote delay={300} tone="neutral" label="PLAYER" desc="프로필을 이력서처럼 관리하고, 조건에 맞는 공고를 검색·지원합니다." />
-              <RoleNote delay={370} tone="accent" label="ORG" desc="구단 정보를 등록하고 공고를 올려 선수를 영입합니다." />
+              <RoleNote delay={300} tone="neutral" label="PLAYER" desc={t("shellPlayer")} />
+              <RoleNote delay={370} tone="accent" label="ORG" desc={t("shellOrg")} />
             </div>
           </section>
 
