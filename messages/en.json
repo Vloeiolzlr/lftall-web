@@ -956,5 +956,69 @@
     "newPw2": "Confirm new password",
     "changing": "Changing…",
     "resetSubmit": "Change password"
+  },
+  "notifications": {
+    "metaTitle": "Notifications · LFTALL",
+    "title": "Notifications",
+    "subtitle": "Requests, results, clan wars and notices in one place. Notifications sent by Discord DM show up here too.",
+    "settings": "Notification settings",
+    "kind": {
+      "APPLY": "Requests",
+      "RESULT": "Request results",
+      "WAR": "Clan wars",
+      "POSTING": "Jobs · Applications",
+      "NOTICE": "Notices",
+      "REPORT": "Report results"
+    },
+    "tile": {
+      "APPLY": "REQ",
+      "RESULT": "RES",
+      "WAR": "WAR",
+      "POSTING": "JOB",
+      "NOTICE": "INFO",
+      "REPORT": "RPT"
+    },
+    "group": {
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "week": "This week",
+      "older": "Earlier"
+    },
+    "all": "All",
+    "unread": "Unread",
+    "new": "New",
+    "newCount": "{n} new",
+    "bellAriaNew": "Notifications · {n} new",
+    "readAll": "Mark all read",
+    "markRead": "Mark read",
+    "dmSent": "Also sent by Discord DM",
+    "bellEmpty": "No new notifications",
+    "seeAll": "See all notifications →",
+    "loading": "Loading…",
+    "more": "Load older notifications",
+    "emptyUnread": "No unread notifications",
+    "empty": "No notifications",
+    "keep": "Notifications are kept for 90 days.",
+    "whereTitle": "Where",
+    "whereBody": "Site notifications always arrive. Turn Discord DM and email on or off for each type in <link>Settings → Notifications</link>. We only send notices that really matter."
+  },
+  "userMenu": {
+    "aria": "My menu · {name}",
+    "newDot": "New updates",
+    "rolePlayer": "Player",
+    "roleOrg": "Org",
+    "roleHost": "Host",
+    "orgManage": "Manage team",
+    "newApplicants": "{n} new",
+    "newPosting": "Post a job",
+    "orgEdit": "Edit team info",
+    "myTournaments": "My tournaments",
+    "notices": "Notices",
+    "newPosts": "{n} new",
+    "settings": "Settings",
+    "newTournament": "Post a tournament",
+    "myProfile": "My profile",
+    "publicProfile": "View public profile",
+    "logout": "Log out"
   }
 }

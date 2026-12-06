@@ -956,5 +956,69 @@
     "newPw2": "새 비밀번호 확인",
     "changing": "바꾸는 중…",
     "resetSubmit": "비밀번호 바꾸기"
+  },
+  "notifications": {
+    "metaTitle": "알림 · LFTALL",
+    "title": "알림",
+    "subtitle": "신청 · 결과 · 클랜대전 · 공지를 한곳에서 봐요. 디스코드 DM으로 받은 알림도 여기 똑같이 남아요.",
+    "settings": "알림 설정",
+    "kind": {
+      "APPLY": "받은 신청",
+      "RESULT": "신청 결과",
+      "WAR": "클랜대전",
+      "POSTING": "공고 · 지원",
+      "NOTICE": "공지",
+      "REPORT": "신고 결과"
+    },
+    "tile": {
+      "APPLY": "신청",
+      "RESULT": "결과",
+      "WAR": "대전",
+      "POSTING": "공고",
+      "NOTICE": "공지",
+      "REPORT": "신고"
+    },
+    "group": {
+      "today": "오늘",
+      "yesterday": "어제",
+      "week": "이번 주",
+      "older": "이전"
+    },
+    "all": "전체",
+    "unread": "안 읽음",
+    "new": "새 알림",
+    "newCount": "새 알림 {n}",
+    "bellAriaNew": "알림 · 새 알림 {n}개",
+    "readAll": "모두 읽음",
+    "markRead": "읽음",
+    "dmSent": "디스코드 DM으로도 보냈어요",
+    "bellEmpty": "새 알림이 없어요",
+    "seeAll": "전체 알림 보기 →",
+    "loading": "불러오는 중…",
+    "more": "이전 알림 더 보기",
+    "emptyUnread": "안 읽은 알림이 없어요",
+    "empty": "알림이 없어요",
+    "keep": "알림은 90일 동안 보관돼요.",
+    "whereTitle": "받는 곳",
+    "whereBody": "사이트 알림은 항상 와요. 디스코드 DM · 이메일은 <link>설정 → 알림</link>에서 종류마다 켜고 끌 수 있어요. 공지는 꼭 알려야 하는 것만 보내요."
+  },
+  "userMenu": {
+    "aria": "내 메뉴 · {name}",
+    "newDot": "새 소식",
+    "rolePlayer": "선수",
+    "roleOrg": "구단",
+    "roleHost": "주최자",
+    "orgManage": "구단 관리",
+    "newApplicants": "새 지원 {n}",
+    "newPosting": "공고 등록",
+    "orgEdit": "구단 정보 수정",
+    "myTournaments": "내 대회 글",
+    "notices": "공지사항",
+    "newPosts": "새 글 {n}",
+    "settings": "설정",
+    "newTournament": "대회 올리기",
+    "myProfile": "내 프로필",
+    "publicProfile": "공개 프로필 보기",
+    "logout": "로그아웃"
   }
 }

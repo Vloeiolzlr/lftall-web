@@ -19,6 +19,7 @@ export interface AppNotification {
   unread: boolean;
 }
 
+/** 종류 — label · tile 은 한국어 (영어 화면은 messages notifications.kind.* · tile.*) */
 export const NOTIFICATION_KIND: Record<NotificationKind, { label: string; tile: string; cls: string }> = {
   APPLY: { label: "받은 신청", tile: "신청", cls: "bg-accent-fill text-accent-fill-ink" },
   RESULT: { label: "신청 결과", tile: "결과", cls: "bg-accent-soft text-accent" },
@@ -32,19 +33,21 @@ const pad = (n: number) => String(n).padStart(2, "0");
 const dayStart = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
 export const daysAgo = (iso: string, now = new Date()) => Math.round((dayStart(now) - dayStart(new Date(iso))) / 86400000);
 
-/** 14:20 · 어제 22:41 · 3일 전 · 10.02 */
-export function notificationTime(iso: string, now = new Date()) {
+/** 14:20 · 어제 22:41 · 3일 전 · 10.02 / 14:20 · Yesterday 22:41 · 3d ago · Oct 2 */
+export function notificationTime(iso: string, now = new Date(), locale: "ko" | "en" = "ko") {
   const d = new Date(iso);
   const n = daysAgo(iso, now);
   const hm = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  const ko = locale === "ko";
   if (n <= 0) return hm;
-  if (n === 1) return `어제 ${hm}`;
-  if (n <= 7) return `${n}일 전`;
-  return `${pad(d.getMonth() + 1)}.${pad(d.getDate())}`;
+  if (n === 1) return ko ? `어제 ${hm}` : `Yesterday ${hm}`;
+  if (n <= 7) return ko ? `${n}일 전` : `${n}d ago`;
+  return ko ? `${pad(d.getMonth() + 1)}.${pad(d.getDate())}` : new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" }).format(d);
 }
-export const notificationGroup = (iso: string, now = new Date()) => {
+/** 묶음 — 화면 문구는 messages notifications.group.* */
+export const notificationGroup = (iso: string, now = new Date()): "today" | "yesterday" | "week" | "older" => {
   const n = daysAgo(iso, now);
-  return n <= 0 ? "오늘" : n === 1 ? "어제" : n <= 7 ? "이번 주" : "이전";
+  return n <= 0 ? "today" : n === 1 ? "yesterday" : n <= 7 ? "week" : "older";
 };
 
 // 목업 — 지금 시각 기준으로 만들어 오늘 · 어제 · 이번 주가 늘 채워져 보이게 합니다
