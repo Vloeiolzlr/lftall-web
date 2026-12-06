@@ -706,5 +706,42 @@
     "sending": "Sending…",
     "send": "Send request",
     "cancel": "Cancel"
+  },
+  "tournaments": {
+    "metaTitle": "Tournaments — Overwatch 2 · VALORANT · LoL Amateur Tournaments · LFTALL",
+    "metaDescription": "Amateur, college and community tournaments for Overwatch 2, VALORANT, League of Legends and more. Check signup deadlines, prizes and requirements, then sign up via the original link.",
+    "loadError": "Couldn't load tournaments. Please try again in a moment.",
+    "canceled": "Canceled",
+    "closed": "Closed",
+    "closesToday": "Closes today",
+    "title": "Tournaments",
+    "description": "Sign up through each tournament's original link. Only posts our team has checked against the source are listed.",
+    "post": "Post a tournament",
+    "all": "All",
+    "game": "Game",
+    "hideClosed": "Hide closed",
+    "count": "{n} {n, plural, one {tournament} other {tournaments}}",
+    "signupEnds": "Signup closes {date}",
+    "dates": "Event {period}",
+    "loading": "Loading…",
+    "more": "Load more",
+    "moreError": "Couldn't load more. Please tap again.",
+    "emptyTitle": "No tournaments match these filters",
+    "emptyHint": "Change the filters, or post or share a tournament you know about."
+  },
+  "tournamentShare": {
+    "button": "Share a tournament",
+    "intro": "Just leave the original link to a tournament you know about. Our team will check it and post it. To write the details yourself, use \"Post a tournament\".",
+    "errUrl": "Please enter the original link starting with https://",
+    "toastSent": "Thanks for sharing! We'll check it and send you a notification.",
+    "errSend": "Couldn't send it. Please try again in a moment.",
+    "url": "Original link (required)",
+    "game": "Game (optional)",
+    "gameLabel": "Game",
+    "memo": "Note for our team (optional)",
+    "memoPlaceholder": "Where you saw it, signup deadline, etc.",
+    "sending": "Sending…",
+    "send": "Share",
+    "cancel": "Cancel"
   }
 }

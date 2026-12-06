@@ -52,6 +52,9 @@ const EN: Record<string, string> = {
   "3년 이상": "3+ years",
   "프로팀 경험": "Pro team experience",
   무경력: "No experience",
+  // 대회 글 배지
+  "주최자 등록": "Posted by host",
+  "회원 등록": "Posted by member",
   // 클랜원 모집 — 활동 · 가입 조건
   내전: "In-house matches",
   클랜대전: "Clan wars",
