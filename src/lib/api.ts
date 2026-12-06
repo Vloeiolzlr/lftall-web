@@ -3,7 +3,7 @@
 // 값이 있으면 next.config.mjs 가 /api · /oauth2 를 그 서버로 넘깁니다(프록시).
 // 그래서 요청은 항상 같은 주소(/api/...)로 보내고, 로그인 쿠키도 같은 주소에 저장됩니다.
 import { API_ERROR_EN, FIELD_ERROR_EN, isEnglishPage } from "@/i18n/api-errors";
-import { ApplyAnswer, GameTitle, JobPosting, JobPostingDetail, OrgProfile, PlayerProfile, PlayerSummary, PostingLevel, UserRole } from "./types";
+import { ApplyAnswer, GameCharacter, GameTitle, JobPosting, JobPostingDetail, OrgProfile, PlayerProfile, PlayerSummary, PostingLevel, UserRole } from "./types";
 import { mockOrgList } from "./mock-org-list";
 import { PostingFilters, toQueryString } from "./postings";
 import { AccountSettings, AlertChannel, mockSettings } from "./settings";
@@ -13,6 +13,7 @@ import { mockVerifications, VerifyRequest } from "./admin-verify";
 import { mockReports, ReportCase, ReportKind, SuspendDays } from "./admin-reports";
 import { Member, MemberProfile, MemberProfileEdit, MemberRole, mockMembers, SuspendLen } from "./admin-members";
 import { mockPlayer } from "./mock-player";
+import { mockCharacters } from "./characters";
 import { mockOrgProfile } from "./mock-org-profile";
 import { AdminPosting, mockAdminPostings } from "./admin-postings";
 import { AdminBanner, BannerMap, BannerSlotId, mockBanners } from "./admin-banners";
@@ -1944,5 +1945,50 @@ export const adminTournaments = {
   closeTip: async (token: string | null, id: string, reason: string): Promise<void> => {
     if (USE_MOCK) return;
     await request<void>(`/api/admin/tournament-tips/${id}/close`, { method: "POST", token, body: JSON.stringify({ reason }) });
+  },
+};
+
+/* ─────────── 게임 캐릭터 (lftall-api #163) — 주요 요원 · 영웅 · 챔피언 고르기 · 관리자 캐릭터 관리 ─────────── */
+
+/** 목업에서 관리자가 지운 캐릭터 (새로고침하면 처음으로) */
+const mockDeleted = new Set<string>();
+const mockAdded: Record<string, GameCharacter[]> = {};
+const mockAll = (game: GameTitle) => [...mockCharacters(game), ...(mockAdded[game] ?? [])];
+
+export const characters = {
+  /** GET /api/characters?game= — 고를 수 있는 것 (지운 것 빼고, 가나다순). 로그인 없이 */
+  list: async (game: GameTitle): Promise<GameCharacter[]> => {
+    if (USE_MOCK) return mockAll(game).filter((c) => !mockDeleted.has(`${game}/${c.id}`));
+    return request<GameCharacter[]>(`/api/characters?game=${encodeURIComponent(game)}`);
+  },
+  /** GET /api/admin/characters?game= — 지운 것도 (deleted: true) */
+  adminList: async (token: string | null, game: GameTitle): Promise<GameCharacter[]> => {
+    if (USE_MOCK) return mockAll(game).map((c) => (mockDeleted.has(`${game}/${c.id}`) ? { ...c, deleted: true } : c));
+    return request<GameCharacter[]>(`/api/admin/characters?game=${encodeURIComponent(game)}`, { token });
+  },
+  /** POST /api/admin/characters { game, name, nameEn, id? } → 201. 지운 id 면 되살림, 같은 이름은 409 CHARACTER_EXISTS */
+  add: async (token: string | null, game: GameTitle, name: string, nameEn: string, id?: string): Promise<GameCharacter> => {
+    if (USE_MOCK) {
+      const slug = id || nameEn.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+      const exists = mockAll(game).find((c) => c.id === slug || c.name === name);
+      if (exists && !mockDeleted.has(`${game}/${exists.id}`)) throw new ApiError(409, "이미 목록에 있는 캐릭터입니다", "CHARACTER_EXISTS");
+      mockDeleted.delete(`${game}/${slug}`);
+      const c = { id: slug, name, nameEn };
+      if (!exists) mockAdded[game] = [...(mockAdded[game] ?? []), c];
+      return c;
+    }
+    return request<GameCharacter>("/api/admin/characters", {
+      method: "POST",
+      token,
+      body: JSON.stringify({ game, name, nameEn, id: id || undefined }),
+    });
+  },
+  /** DELETE /api/admin/characters/{game}/{id} → 204. 목록에서 빠지고 자동 갱신도 안 살림 */
+  remove: async (token: string | null, game: GameTitle, id: string): Promise<void> => {
+    if (USE_MOCK) {
+      mockDeleted.add(`${game}/${id}`);
+      return;
+    }
+    await request<void>(`/api/admin/characters/${encodeURIComponent(game)}/${id}`, { method: "DELETE", token });
   },
 };

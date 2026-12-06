@@ -6,6 +6,15 @@ export type HostRole = "HOST";
 export type UserRole = OrgRole | PlayerRole | HostRole | "ADMIN";
 
 export type GameTitle = "오버워치 2" | "발로란트" | "리그 오브 레전드";
+
+/** 게임 캐릭터 (영웅 · 요원 · 챔피언) — GET /api/characters?game= 한 개 (lftall-api #163).
+ *  id 는 영어 소문자 ("kiriko", "kay-o"), 영어 화면은 nameEn. deleted 는 관리자 목록에서만 */
+export interface GameCharacter {
+  id: string;
+  name: string;
+  nameEn: string;
+  deleted?: boolean;
+}
 export type PostingLevel = "PRO" | "AMATEUR";
 /** 인게임 선수 공고와 스태프(감독·코치·분석가·매니저) 공고를 구분합니다. */
 export type PostingKind = "PLAYER" | "STAFF";
@@ -79,8 +88,10 @@ export interface PlayerProfile {
   staffPosition?: string;
   staffCareer?: string;
   staffNote?: string;
-  /** 주요 챔피언 · 요원 · 영웅 (선수 역할, 선택 입력 — 비우면 노출하지 않습니다) */
+  /** 예전 표시용 "키리코 · 아나" — 화면은 characters 를 씀 (lftall-api #163) */
   picks?: string;
+  /** 주요 챔피언 · 요원 · 영웅 — 게임 목록에서 최대 3개 고른 것 (lftall-api #163, 없으면 []) */
+  characters?: GameCharacter[];
   peakTier?: string;
   level: PostingLevel;
   region: string;
@@ -207,6 +218,8 @@ export interface PlayerSummary {
   career: string;
   /** 주요 챔피언 · 요원 · 영웅 / 스태프는 주요 업무 (선택) */
   picks?: string;
+  /** 주요 챔피언 · 요원 · 영웅 칩 — 선수 줄만 (lftall-api #163) */
+  characters?: GameCharacter[];
   openToOffers: boolean;
   /** 프로필 사진 — 없으면 게임 로고 (lftall-api #92) */
   avatarUrl?: string;
