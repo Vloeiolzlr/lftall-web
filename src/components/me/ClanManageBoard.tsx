@@ -731,8 +731,8 @@ export function ClanManageBoard({
           {tab === "requests" && (
             <>
               <div className="flex flex-wrap items-center gap-2.5">
-                <span className="text-[15px] font-bold text-ink">대기 중 {deptRequests.length}건</span>
-                <span className="text-[13px] text-dim">신청자가 들어갈 팀을 골라서 보내요 · 7일 동안 답이 없으면 자동으로 거절돼요 · 승인하면 디스코드 서버 초대와 그 팀 역할이 자동으로 들어가요</span>
+                <span className="text-[15px] font-bold text-ink">{t("req.waiting", { n: deptRequests.length })}</span>
+                <span className="text-[13px] text-dim">{t("req.note")}</span>
               </div>
               {deptRequests.length ? (
                 <div className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr))]">
@@ -754,7 +754,7 @@ export function ClanManageBoard({
                               {r.nickname}
                             </Link>
                             <div className="tabular mt-0.5 text-[13px] text-dim">
-                              {agoLabel(r.when)} · 클랜대전 {r.warMatches > 0 ? `${r.warMatches}전` : "경험 없음"}
+                              {ago(r.when)} · {r.warMatches > 0 ? t("req.wars", { n: r.warMatches }) : t("req.noWars")}
                             </div>
                           </div>
                           <span
@@ -762,16 +762,16 @@ export function ClanManageBoard({
                               tOk && pOk ? "bg-accent-soft text-accent" : !tOk ? "bg-danger-soft text-danger" : "bg-surface-2 text-ink"
                             }`}
                           >
-                            {tOk && pOk ? "조건 맞음" : !tOk ? "티어 미달" : "모집 외 포지션"}
+                            {tOk && pOk ? t("req.fit") : !tOk ? t("req.belowTier") : t("req.otherPos")}
                           </span>
                         </div>
                         <div className="flex flex-wrap gap-1.5">
                           <span className="inline-flex items-center gap-[5px] rounded-badge bg-surface-2 py-px pl-[3px] pr-2 text-[13px] font-bold text-ink">
                             <Avatar game={g} className="h-4 w-4 rounded bg-[length:78%]" />
-                            {g} 팀
+                            {t("teamOf", { game: L(g) })}
                           </span>
-                          <span className={`rounded-badge px-2 py-0.5 text-[13px] font-bold ${pOk ? "bg-accent-soft text-accent" : "bg-surface-2 text-ink"}`}>{r.position}</span>
-                          <span className={`tabular rounded-badge px-2 py-0.5 text-[13px] font-bold ${tOk ? "bg-accent-soft text-accent" : "bg-danger-soft text-danger"}`}>{r.tier}</span>
+                          <span className={`rounded-badge px-2 py-0.5 text-[13px] font-bold ${pOk ? "bg-accent-soft text-accent" : "bg-surface-2 text-ink"}`}>{L(r.position)}</span>
+                          <span className={`tabular rounded-badge px-2 py-0.5 text-[13px] font-bold ${tOk ? "bg-accent-soft text-accent" : "bg-danger-soft text-danger"}`}>{L(r.tier)}</span>
                           <span className="inline-flex items-center gap-[5px] rounded-badge border border-hair px-2 py-px text-[13px] font-semibold text-dim">
                             <span aria-hidden className="block h-3.5 w-3.5 rounded-full bg-[#5865F2] bg-cover bg-center" style={{ backgroundImage: "url(/brand/discord.png)" }} />
                             {r.discord}
@@ -785,7 +785,7 @@ export function ClanManageBoard({
                             onClick={() => decide(r, false)}
                             className="inline-flex h-10 flex-1 items-center justify-center rounded-control border border-hair text-[15px] font-bold text-ink transition-[border-color,color] duration-200 ease-lfall hover:border-danger hover:text-danger"
                           >
-                            거절
+                            {t("req.decline")}
                           </button>
                           <button
                             type="button"
@@ -793,7 +793,7 @@ export function ClanManageBoard({
                             onClick={() => decide(r, true)}
                             className="inline-flex h-10 flex-1 items-center justify-center rounded-control bg-accent-fill text-[15px] font-extrabold text-accent-fill-ink transition-[filter] duration-200 ease-lfall hover:brightness-95"
                           >
-                            승인
+                            {t("req.accept")}
                           </button>
                         </div>
                       </article>
@@ -802,8 +802,8 @@ export function ClanManageBoard({
                 </div>
               ) : (
                 <div className="rounded-card border border-dashed border-hair px-4 py-10 text-center">
-                  <div className="text-[17px] font-extrabold text-ink">대기 중인 신청이 없어요</div>
-                  <p className="mt-1.5 text-[15px] text-dim">모집 글을 올리면 가입 신청이 여기로 와요.</p>
+                  <div className="text-[17px] font-extrabold text-ink">{t("req.empty")}</div>
+                  <p className="mt-1.5 text-[15px] text-dim">{t("req.emptyNote")}</p>
                 </div>
               )}
             </>
@@ -824,14 +824,14 @@ export function ClanManageBoard({
           {tab === "info" && isLeader && (
             <div className="grid max-w-[760px] gap-4">
               <section className={`${card} grid gap-4 p-4 sm:p-6`}>
-                <h2 className="text-[17px] font-extrabold text-ink">기본 정보</h2>
+                <h2 className="text-[17px] font-extrabold text-ink">{t("info.basics")}</h2>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_140px]">
                   <label className="block">
-                    <span className="mb-1.5 block text-[15px] font-semibold text-ink">클랜 이름</span>
+                    <span className="mb-1.5 block text-[15px] font-semibold text-ink">{t("info.name")}</span>
                     <input value={draft.name} onChange={(e) => set({ name: e.target.value })} maxLength={24} className={input} />
                   </label>
                   <label className="block">
-                    <span className="mb-1.5 block text-[15px] font-semibold text-ink">태그</span>
+                    <span className="mb-1.5 block text-[15px] font-semibold text-ink">{t("info.tag")}</span>
                     <input
                       value={draft.tag}
                       onChange={(e) => set({ tag: e.target.value.replace(/[^A-Za-z0-9]/g, "").toUpperCase().slice(0, 5) })}
@@ -841,17 +841,17 @@ export function ClanManageBoard({
                   </label>
                 </div>
                 <p className={`-mt-2 text-[13px] ${renamed ? "text-ink" : "text-dim"}`}>
-                  {renamed ? "이름·태그는 한 달에 한 번 바꿀 수 있어요 · 저장하면 다음 변경은 한 달 뒤부터" : "이름·태그는 한 달에 한 번 바꿀 수 있어요 · 지금 바꿀 수 있어요"}
+                  {renamed ? t("info.renamed") : t("info.canRename")}
                 </p>
                 <label className="block">
                   <span className="mb-1.5 flex items-baseline gap-2">
-                    <span className="text-[15px] font-semibold text-ink">한 줄 소개</span>
+                    <span className="text-[15px] font-semibold text-ink">{t("info.intro")}</span>
                     <span className="tabular ml-auto text-[13px] text-dim">{draft.intro.length} / 60</span>
                   </span>
                   <input value={draft.intro} onChange={(e) => set({ intro: e.target.value.slice(0, 60) })} className={input} />
                 </label>
                 <label className="block">
-                  <span className="mb-1.5 block text-[15px] font-semibold text-ink">정기 활동</span>
+                  <span className="mb-1.5 block text-[15px] font-semibold text-ink">{t("info.schedule")}</span>
                   <input value={draft.schedule} onChange={(e) => set({ schedule: e.target.value })} maxLength={40} className={input} />
                 </label>
                 {/* 로고는 고르면 바로 올라가고, 저장해야 클랜에 반영돼요 ("" = 지움) */}
@@ -860,43 +860,43 @@ export function ClanManageBoard({
                   onChange={(url) => set({ logoUrl: url ?? "" })}
                   game={clan.game}
                   tag={saved.tag}
-                  hint="정사각형 512px 이상 · PNG · JPG · WEBP 5MB 이하. 저장하면 클랜 찾기 · 클랜 페이지 · 모집 글에 보여요."
+                  hint={t("info.logoHint")}
                 />
               </section>
 
               <section className={`${card} grid gap-3 p-4 sm:p-6`}>
-                <h2 className="text-[17px] font-extrabold text-ink">디스코드 서버</h2>
+                <h2 className="text-[17px] font-extrabold text-ink">{t("info.discord")}</h2>
                 <div className="flex flex-wrap items-center gap-3 rounded-card border border-hair bg-bg px-4 py-3.5">
                   <span className="flex h-11 w-11 flex-none items-center justify-center rounded-[14px] bg-[#5865F2] text-[15px] font-extrabold text-white">
                     {(bot?.name ?? saved.name).replace(/[^A-Za-z]/g, "").slice(0, 2).toUpperCase() || "DC"}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <div className="text-[15px] font-extrabold text-ink">{bot?.name ?? (bot === undefined ? "확인하는 중…" : "디스코드 서버")}</div>
+                    <div className="text-[15px] font-extrabold text-ink">{bot?.name ?? (bot === undefined ? t("info.checking") : t("info.discord"))}</div>
                     <div className="tabular mt-0.5 text-[13px] text-dim">
                       {bot === undefined
-                        ? "봇 상태를 확인하고 있어요"
+                        ? t("info.botChecking")
                         : bot === null
-                          ? "봇 상태를 불러오지 못했어요"
+                          ? t("info.botFailed")
                           : bot.botPresent
-                            ? `봇 연결됨 · 멤버 ${bot.members ?? 0}명 · 클랜원 역할 자동 관리 중`
-                            : "봇이 서버에 없어요 · 가입 승인 역할 · 대전 알림 · 팀 추가 신청이 멈춰요"}
+                            ? t("info.botOk", { n: bot.members ?? 0 })
+                            : t("info.botMissing")}
                     </div>
                   </div>
-                  {bot && bot.botPresent && <span className="flex-none rounded-badge bg-accent-soft px-2 py-0.5 text-[13px] font-bold text-accent">정상</span>}
+                  {bot && bot.botPresent && <span className="flex-none rounded-badge bg-accent-soft px-2 py-0.5 text-[13px] font-bold text-accent">{t("info.ok")}</span>}
                   {bot && !bot.botPresent && (
                     <button
                       type="button"
-                      onClick={() => !USE_MOCK && window.location.assign(clanBotInviteUrl(clan.clanId))}
+                      onClick={() => !USE_MOCK && window.location.assign(clanBotInviteUrl(clan.clanId, localePath("/me/clan", locale)))}
                       className="inline-flex h-10 flex-none items-center rounded-control bg-accent-fill px-3.5 text-[15px] font-extrabold text-accent-fill-ink transition-[filter] duration-200 ease-lfall hover:brightness-95"
                     >
-                      봇 다시 초대
+                      {t("reinvite")}
                     </button>
                   )}
                 </div>
                 <label className="block">
                   <span className="mb-1.5 flex items-baseline gap-2">
-                    <span className="text-[15px] font-semibold text-ink">초대 링크</span>
-                    <span className="text-[13px] text-dim">클랜원에게만 보여요</span>
+                    <span className="text-[15px] font-semibold text-ink">{t("info.inviteLink")}</span>
+                    <span className="text-[13px] text-dim">{t("info.membersOnly")}</span>
                   </span>
                   <input
                     value={draft.discordInvite}
@@ -907,21 +907,21 @@ export function ClanManageBoard({
                   />
                 </label>
                 <span className="text-[13px] text-dim">
-                  디스코드 서버 설정 → 초대 → &ldquo;만료 기간 없음&rdquo;으로 만든 링크를 넣어 주세요. 비우고 저장하면 지워져요. 서버를 바꾸려면 운영팀 확인을 다시 받아야 해요.
+                  {t("info.inviteNote")}
                 </span>
               </section>
 
               <section className="flex flex-wrap items-center gap-3 rounded-card border border-danger bg-danger-soft px-4 py-[18px] sm:px-6">
                 <div className="min-w-[200px] flex-1">
-                  <strong className="block text-[15px] font-extrabold text-danger">클랜 해체</strong>
-                  <span className="mt-0.5 block text-[13px] text-ink">클랜원이 모두 탈퇴 처리되고 순위표에서 빠져요. 대전 기록은 상대 클랜 기록에 남아요.</span>
+                  <strong className="block text-[15px] font-extrabold text-danger">{t("info.disband")}</strong>
+                  <span className="mt-0.5 block text-[13px] text-ink">{t("info.disbandNote")}</span>
                 </div>
                 <button
                   type="button"
                   onClick={() => ask("disband")}
                   className="inline-flex h-10 items-center rounded-control border border-danger bg-bg px-3.5 text-[15px] font-bold text-danger transition-[background-color,color] duration-200 ease-lfall hover:bg-danger hover:text-white"
                 >
-                  해체하기
+                  {t("info.disbandBtn")}
                 </button>
               </section>
             </div>
@@ -932,7 +932,7 @@ export function ClanManageBoard({
       {showSaveBar && (
         <div className="fixed inset-x-0 bottom-0 z-30 border-t border-hair bg-surface shadow-[0_-8px_24px_rgba(16,16,16,.08)]" style={{ animation: `lf-in-a .25s ${EASE} both` }}>
           <div className="mx-auto flex w-full max-w-[1280px] flex-wrap items-center gap-2.5 px-4 py-3 sm:px-6">
-            <span className="basis-full text-[13px] font-semibold text-ink sm:flex-1 sm:basis-auto sm:text-[15px]">저장하지 않은 변경이 있어요</span>
+            <span className="basis-full text-[13px] font-semibold text-ink sm:flex-1 sm:basis-auto sm:text-[15px]">{t("unsaved")}</span>
             <button
               type="button"
               onClick={() => {
@@ -941,7 +941,7 @@ export function ClanManageBoard({
               }}
               className={ghost}
             >
-              변경 취소
+              {t("discard")}
             </button>
             <button
               type="button"
@@ -949,7 +949,7 @@ export function ClanManageBoard({
               onClick={save}
               className="inline-flex h-11 items-center rounded-control bg-accent-fill px-5 text-[15px] font-extrabold text-accent-fill-ink transition-[filter] duration-200 ease-lfall hover:brightness-95"
             >
-              {busy ? "저장 중…" : "변경사항 저장"}
+              {busy ? t("saving") : t("saveChanges")}
             </button>
           </div>
         </div>
@@ -962,7 +962,7 @@ export function ClanManageBoard({
           {CF.word && (
             <label className="mt-3.5 block">
               <span className="mb-1.5 block text-[13px] font-semibold text-dim">
-                확인을 위해 <strong className="text-ink">{CF.word}</strong> 를 입력하세요
+                {t.rich("typeToConfirm", { word: CF.word, b: (c) => <strong className="text-ink">{c}</strong> })}
               </span>
               <input value={typed} onChange={(e) => setTyped(e.target.value)} className={`${input} bg-surface focus:!border-danger focus:!shadow-[0_0_0_3px_var(--danger-soft)]`} />
             </label>
@@ -976,23 +976,23 @@ export function ClanManageBoard({
                 CF.danger ? "bg-danger text-white" : "bg-accent-fill text-accent-fill-ink"
               }`}
             >
-              {busy ? "처리 중…" : CF.cta}
+              {busy ? t("working") : CF.cta}
             </button>
             <button type="button" onClick={() => setConfirm(null)} className={ghost}>
-              취소
+              {t("cancel")}
             </button>
           </div>
         </Dialog>
       )}
 
       {addOpen && (
-        <Dialog onClose={() => setAddOpen(false)} maxWidth={480} label="게임 팀 추가">
-          <h2 className="text-[17px] font-extrabold text-ink">게임 팀 추가</h2>
+        <Dialog onClose={() => setAddOpen(false)} maxWidth={480} label={t("add.title")}>
+          <h2 className="text-[17px] font-extrabold text-ink">{t("add.title")}</h2>
           <p className="mt-2 text-[15px] leading-relaxed text-dim">
-            {USE_MOCK ? "클랜 인증은 그대로 이어져요. " : "운영팀이 확인한 뒤 팀이 열려요 (보통 1~2일, 그전엔 클랜 페이지에 안 보여요). "}
-            새 팀은 레이팅 {CLAN_START_RATING.toLocaleString("ko-KR")}점, 클랜장 1명으로 시작하고 모집은 꺼진 상태예요.
+            {USE_MOCK ? t("add.mockNote") : t("add.reviewNote")}
+            {t("add.startNote", { n: num(CLAN_START_RATING) })}
           </p>
-          <span className="mb-1.5 mt-4 block text-[13px] font-semibold text-dim">게임</span>
+          <span className="mb-1.5 mt-4 block text-[13px] font-semibold text-dim">{t("add.game")}</span>
           <div className="grid gap-1.5">
             {GAME_LIST.filter((g) => !divisions.some((d) => d.game === g)).map((g) => (
               <button
@@ -1005,11 +1005,11 @@ export function ClanManageBoard({
                 }`}
               >
                 <Avatar game={g} className="h-8 w-8 rounded-md bg-[length:78%]" />
-                <span className="text-[15px] font-bold text-ink">{g}</span>
+                <span className="text-[15px] font-bold text-ink">{L(g)}</span>
               </button>
             ))}
           </div>
-          <span className="mb-1.5 mt-3.5 block text-[13px] font-semibold text-dim">서버</span>
+          <span className="mb-1.5 mt-3.5 block text-[13px] font-semibold text-dim">{t("add.server")}</span>
           <div className="flex gap-1.5">
             {CLAN_SERVERS.map((r) => (
               <button
@@ -1025,13 +1025,13 @@ export function ClanManageBoard({
           </div>
           {addBotMissing && (
             <div className="mt-4 flex flex-wrap items-center gap-3 rounded-card border border-danger bg-danger-soft px-4 py-3">
-              <span className="min-w-[200px] flex-1 text-[13px] text-ink">봇이 클랜 디스코드 서버에 없어서 신청할 수 없어요. 봇을 다시 초대한 뒤 신청해 주세요.</span>
+              <span className="min-w-[200px] flex-1 text-[13px] text-ink">{t("add.botMissing")}</span>
               <button
                 type="button"
-                onClick={() => window.location.assign(clanBotInviteUrl(clan.clanId))}
+                onClick={() => window.location.assign(clanBotInviteUrl(clan.clanId, localePath("/me/clan", locale)))}
                 className="inline-flex h-10 flex-none items-center rounded-control bg-accent-fill px-3.5 text-[15px] font-extrabold text-accent-fill-ink transition-[filter] duration-200 ease-lfall hover:brightness-95"
               >
-                봇 다시 초대
+                {t("reinvite")}
               </button>
             </div>
           )}
@@ -1048,7 +1048,7 @@ export function ClanManageBoard({
                   try {
                     await addClanDivision(null, clan.clanId, { game: g, server: addServer });
                     setAddOpen(false);
-                    say(`${g} 팀 추가를 신청했어요 · 운영팀이 확인하면 알려드려요`);
+                    say(t("toast.addRequested", { game: L(g) }));
                   } catch (e) {
                     // 봇이 서버에서 나갔으면 다시 초대 버튼을 보여 줌
                     if (e instanceof ApiError && e.code === "DISCORD_SERVER_NOT_FOUND") setAddBotMissing(true);
@@ -1065,18 +1065,18 @@ export function ClanManageBoard({
                 setDept(g);
                 setAddOpen(false);
                 setTick((t) => t + 1);
-                say(`${g} 팀을 만들었어요`);
+                say(t("toast.added", { game: L(g) }));
               }}
               className="inline-flex h-[46px] items-center rounded-control bg-accent-fill px-[22px] text-[15px] font-extrabold text-accent-fill-ink transition-[filter,opacity] duration-200 ease-lfall hover:brightness-95 disabled:opacity-45"
             >
-              {USE_MOCK ? "팀 만들기" : busy ? "보내는 중…" : "추가 신청"}
+              {USE_MOCK ? t("add.create") : busy ? t("sending") : t("add.request")}
             </button>
             <button
               type="button"
               onClick={() => setAddOpen(false)}
               className="inline-flex h-[46px] items-center rounded-control border border-hair px-[18px] text-[15px] font-bold text-ink transition-[border-color,background-color] duration-200 ease-lfall hover:border-accent-fill hover:bg-surface-2"
             >
-              취소
+              {t("cancel")}
             </button>
           </div>
         </Dialog>

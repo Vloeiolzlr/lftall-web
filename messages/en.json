@@ -2156,7 +2156,9 @@
       "demoted": "{name} is no longer staff",
       "transferred": "Handed clan leadership to {name}",
       "madeLead": "Made {name} the {game} team leader",
-      "removedFrom": "Removed {name} from the {game} team · other teams unchanged"
+      "removedFrom": "Removed {name} from the {game} team · other teams unchanged",
+      "addRequested": "Requested a {game} team · we'll let you know once it's reviewed",
+      "added": "Created the {game} team"
     },
     "cf": {
       "kick": {
@@ -2238,6 +2240,94 @@
     "manageOf": "Manage {name}",
     "noMembers": "No members match",
     "leaderNote": "The leader can change roles, hand over leadership, edit clan info and disband.",
-    "staffNote": "Staff can remove members. Only the leader can change roles and clan info."
+    "staffNote": "Staff can remove members. Only the leader can change roles and clan info.",
+    "teamOf": "{game} team",
+    "req": {
+      "waiting": "{n} waiting",
+      "note": "Pick the team each applicant joins · requests auto-decline after 7 days without an answer · accepting sends the Discord invite and team role automatically",
+      "wars": "{n, plural, one {# clan war} other {# clan wars}}",
+      "noWars": "No clan wars yet",
+      "fit": "Meets requirements",
+      "belowTier": "Below rank",
+      "otherPos": "Position not wanted",
+      "decline": "Decline",
+      "accept": "Accept",
+      "empty": "No pending requests",
+      "emptyNote": "Join requests come in here once you post a recruit post."
+    },
+    "info": {
+      "basics": "Basics",
+      "name": "Clan name",
+      "tag": "Tag",
+      "renamed": "Name and tag can change once a month · after saving, the next change opens in a month",
+      "canRename": "Name and tag can change once a month · you can change them now",
+      "intro": "One-line intro",
+      "schedule": "Regular activity",
+      "logoHint": "Square, 512px or larger · PNG, JPG or WEBP up to 5MB. After saving it shows in clan search, the clan page and recruit posts.",
+      "discord": "Discord server",
+      "checking": "Checking…",
+      "botChecking": "Checking the bot status",
+      "botFailed": "Couldn't load the bot status",
+      "botOk": "Bot connected · {n} members · managing member roles automatically",
+      "botMissing": "The bot isn't on the server · join roles, war alerts and team requests are paused",
+      "ok": "OK",
+      "inviteLink": "Invite link",
+      "membersOnly": "Only members can see it",
+      "inviteNote": "In Discord server settings → Invites, create a link with “Expire after: Never” and paste it here. Save it empty to remove it. Changing servers needs another check by our team.",
+      "disband": "Disband clan",
+      "disbandNote": "All members are removed and the clan leaves the rankings. War records stay in opponents' history.",
+      "disbandBtn": "Disband"
+    },
+    "reinvite": "Re-invite bot",
+    "unsaved": "You have unsaved changes",
+    "discard": "Discard",
+    "saveChanges": "Save changes",
+    "typeToConfirm": "Type <b>{word}</b> to confirm",
+    "working": "Working…",
+    "cancel": "Cancel",
+    "sending": "Sending…",
+    "add": {
+      "title": "Add a game team",
+      "mockNote": "Clan verification carries over. ",
+      "reviewNote": "The team opens after our team reviews it (usually 1–2 days; it's hidden from the clan page until then). ",
+      "startNote": "A new team starts at rating {n} with just the leader, and recruiting off.",
+      "game": "Game",
+      "server": "Server",
+      "botMissing": "The bot isn't on your clan's Discord server, so you can't request a team. Re-invite the bot first.",
+      "create": "Create team",
+      "request": "Request team"
+    },
+    "page": {
+      "metaTitle": "Manage clan · LFTALL",
+      "noneTitle": "No clan to manage",
+      "noneDesc": "Only the clan leader and staff can see clan management. A clan under review can be managed after our team approves it.",
+      "create": "Create a clan"
+    }
+  },
+  "recruitPanel": {
+    "status": {
+      "OPEN": "Live",
+      "DRAFT": "Draft",
+      "CLOSED": "Closed"
+    },
+    "failed": "Something went wrong. Please try again shortly",
+    "intro": "Posts that recruit members for the whole clan. Live posts show in the recruit list and on the clan page.",
+    "write": "+ Write recruit post",
+    "always": "Ongoing",
+    "at": {
+      "DRAFT": "Saved {date}",
+      "CLOSED": "Closed {date}",
+      "OPEN": "Posted {date}"
+    },
+    "views": " · {n} views",
+    "joins": "Join requests {n}",
+    "continue": "Continue",
+    "edit": "Edit",
+    "closed": "Recruit post closed",
+    "closeNow": "Close now",
+    "deleted": "Recruit post deleted",
+    "delete": "Delete",
+    "empty": "No recruit posts",
+    "emptyNote": "Recruit posts show in the clan recruit list."
   }
 }

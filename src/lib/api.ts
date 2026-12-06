@@ -1295,8 +1295,8 @@ export async function getClanDiscordStatus(token: string | null, id: string): Pr
 }
 
 /** 봇 다시 초대 — 서버가 클랜 서버를 미리 고른 디스코드 화면으로 보냄 → /me/clan?discord=invited | error&code=… */
-export function clanBotInviteUrl(clanId: string) {
-  return apiNavUrl(`/api/clans/discord/invite?clanId=${encodeURIComponent(clanId)}&redirect=${encodeURIComponent("/me/clan")}`);
+export function clanBotInviteUrl(clanId: string, back = "/me/clan") {
+  return apiNavUrl(`/api/clans/discord/invite?clanId=${encodeURIComponent(clanId)}&redirect=${encodeURIComponent(back)}`);
 }
 
 /** POST /api/clans/{id}/divisions { game, server } — 클랜장만. 운영팀 심사 뒤 팀이 열려요 (그전엔 어디에도 안 보임) */
