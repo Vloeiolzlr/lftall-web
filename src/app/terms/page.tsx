@@ -1,8 +1,11 @@
+import { getTranslations } from "next-intl/server";
 import { LegalPage } from "@/components/LegalPage";
-import { TERMS } from "@/lib/legal";
 
-export const metadata = { title: "이용약관 · LFTALL" };
+export async function generateMetadata() {
+  const t = await getTranslations("legal");
+  return { title: t("termsMeta") };
+}
 
 export default function TermsPage() {
-  return <LegalPage doc={TERMS} other={{ href: "/privacy", label: "개인정보처리방침" }} />;
+  return <LegalPage kind="terms" />;
 }

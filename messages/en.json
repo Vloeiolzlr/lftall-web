@@ -2976,5 +2976,17 @@
     "sharedOn": "· Shared {date}",
     "viewPost": "View the post →",
     "reason": "Reason: {reason}"
+  },
+  "legal": {
+    "termsMeta": "Terms of Service · LFTALL",
+    "privacyMeta": "Privacy Policy · LFTALL",
+    "terms": "Terms of Service",
+    "privacy": "Privacy Policy",
+    "effective": "Effective {date}",
+    "view": "View {doc} →",
+    "toc": "Contents",
+    "appliesFrom": "This document applies from {date}.",
+    "notice": "This is an English translation for convenience. If it differs from the Korean original, the Korean original governs.",
+    "original": "Read the Korean original (한국어 원문)"
   }
 }

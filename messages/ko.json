@@ -2976,5 +2976,17 @@
     "sharedOn": "· {date} 공유",
     "viewPost": "올라간 글 보기 →",
     "reason": "사유: {reason}"
+  },
+  "legal": {
+    "termsMeta": "이용약관 · LFTALL",
+    "privacyMeta": "개인정보처리방침 · LFTALL",
+    "terms": "이용약관",
+    "privacy": "개인정보처리방침",
+    "effective": "시행일 {date}",
+    "view": "{doc} 보기 →",
+    "toc": "목차",
+    "appliesFrom": "이 문서는 {date}부터 적용됩니다.",
+    "notice": "편의를 위한 영어 번역본이에요. 한국어 원문과 다르면 한국어 원문이 우선해요.",
+    "original": "한국어 원문 보기"
   }
 }

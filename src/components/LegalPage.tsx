@@ -1,5 +1,9 @@
-import Link from "next/link";
-import { LEGAL_EFFECTIVE, LegalDoc } from "@/lib/legal";
+import { getLocale, getTranslations } from "next-intl/server";
+import { Link } from "@/i18n/navigation";
+import type { Locale } from "@/i18n/config";
+import { LEGAL_EFFECTIVE, PRIVACY, TERMS } from "@/lib/legal";
+import { LEGAL_EFFECTIVE_EN, PRIVACY_EN, TERMS_EN } from "@/lib/legal-en";
+import { KoreanOriginalLink } from "./KoreanOriginalLink";
 
 const P = ({ items }: { items?: string[] }) =>
   items?.length ? (
@@ -12,8 +16,15 @@ const P = ({ items }: { items?: string[] }) =>
     </>
   ) : null;
 
-/** 약관 문서 공용 틀 — 넓은 화면에서는 왼쪽에 목차가 따라옵니다 */
-export function LegalPage({ doc, other }: { doc: LegalDoc; other: { href: string; label: string } }) {
+/** 약관 문서 공용 틀 — 넓은 화면에서는 왼쪽에 목차가 따라옵니다.
+ *  영어 화면은 번역본(legal-en.ts) + 맨 위에 "한국어 원문 우선" 안내 · 원문 링크 (#145) */
+export async function LegalPage({ kind }: { kind: "terms" | "privacy" }) {
+  const locale = (await getLocale()) as Locale;
+  const t = await getTranslations("legal");
+  const ko = locale === "ko";
+  const doc = kind === "terms" ? (ko ? TERMS : TERMS_EN) : ko ? PRIVACY : PRIVACY_EN;
+  const date = ko ? LEGAL_EFFECTIVE : LEGAL_EFFECTIVE_EN;
+  const other = kind === "terms" ? { href: "/privacy", label: t("privacy") } : { href: "/terms", label: t("terms") };
   return (
     <>
       <section className="relative overflow-hidden border-b border-hair bg-bg">
@@ -25,18 +36,23 @@ export function LegalPage({ doc, other }: { doc: LegalDoc; other: { href: string
         <div className="relative mx-auto w-full max-w-[1280px] px-4 pb-6 pt-7 sm:px-6 sm:pb-7 sm:pt-9">
           <h1 className="text-[26px] font-extrabold tracking-[-0.03em] text-ink sm:text-[32px]">{doc.title}</h1>
           <p className="mt-2 max-w-[640px] text-[15px] leading-relaxed text-dim">{doc.intro}</p>
+          {!ko && (
+            <p className="mt-4 max-w-[640px] rounded-control border border-hair bg-surface-2 px-3.5 py-2.5 text-[13px] leading-relaxed text-ink">
+              {t("notice")} <KoreanOriginalLink href={`/${kind}`}>{t("original")}</KoreanOriginalLink>
+            </p>
+          )}
           <div className="mt-4 flex flex-wrap items-center gap-2">
-            <span className="tabular rounded-badge bg-accent-soft px-2 py-0.5 text-[13px] font-bold text-accent">시행일 {LEGAL_EFFECTIVE}</span>
+            <span className="tabular rounded-badge bg-accent-soft px-2 py-0.5 text-[13px] font-bold text-accent">{t("effective", { date })}</span>
             <Link href={other.href} className="text-[13px] font-bold text-dim transition-colors duration-200 ease-lfall hover:text-ink">
-              {other.label} 보기 →
+              {t("view", { doc: other.label })}
             </Link>
           </div>
         </div>
       </section>
 
       <main className="mx-auto grid w-full max-w-[1280px] items-start gap-10 px-4 pb-16 pt-6 sm:px-6 sm:pb-24 sm:pt-8 lg:grid-cols-[240px_minmax(0,760px)]">
-        <nav aria-label="목차" className="hidden lg:sticky lg:top-[88px] lg:grid lg:gap-0.5">
-          <span className="mb-1.5 text-[13px] font-bold text-dim">목차</span>
+        <nav aria-label={t("toc")} className="hidden lg:sticky lg:top-[88px] lg:grid lg:gap-0.5">
+          <span className="mb-1.5 text-[13px] font-bold text-dim">{t("toc")}</span>
           {doc.sections.map((s) => (
             <a
               key={s.id}
@@ -91,7 +107,7 @@ export function LegalPage({ doc, other }: { doc: LegalDoc; other: { href: string
               <P items={s.p2} />
             </section>
           ))}
-          <p className="tabular border-t border-hair pt-5 text-[13px] text-dim">이 문서는 {LEGAL_EFFECTIVE}부터 적용됩니다.</p>
+          <p className="tabular border-t border-hair pt-5 text-[13px] text-dim">{t("appliesFrom", { date })}</p>
         </article>
       </main>
     </>
