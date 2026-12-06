@@ -2130,5 +2130,114 @@
     "change": "Change",
     "pick": "Choose image",
     "remove": "Remove"
+  },
+  "clanManage": {
+    "botInvited": "Bot re-invited · you can now request new teams",
+    "botError": {
+      "DISCORD_WRONG_SERVER": "Please invite it to the Discord server registered for your clan",
+      "DISCORD_CANCELED": "You canceled the bot invite",
+      "NOT_CLAN_STAFF": "Only the clan leader and staff can invite the bot",
+      "other": "Couldn't connect to Discord. Please try again shortly"
+    },
+    "err": {
+      "generic": "Something went wrong. Please try again shortly",
+      "tag": "The tag must be 2–5 letters or digits",
+      "invite": "Enter a Discord invite link (discord.gg/…)",
+      "save": "Couldn't save. Please try again shortly"
+    },
+    "toast": {
+      "accepted": "Added {name} to the {game} team · Discord invite and team role sent",
+      "rejected": "Declined {name}'s request",
+      "saved": "Saved",
+      "recOpened": "{game} team recruiting is open · join requests come in from the clan page",
+      "recClosed": "{game} team recruiting is closed",
+      "kicked": "Removed {name}",
+      "promoted": "Made {name} staff",
+      "demoted": "{name} is no longer staff",
+      "transferred": "Handed clan leadership to {name}",
+      "madeLead": "Made {name} the {game} team leader",
+      "removedFrom": "Removed {name} from the {game} team · other teams unchanged"
+    },
+    "cf": {
+      "kick": {
+        "title": "Remove {name}?",
+        "body": "They leave the member list and lose the clan member role on your Discord server. To come back they'll need to send a new join request.",
+        "cta": "Remove"
+      },
+      "promote": {
+        "title": "Make {name} staff?",
+        "body": "Staff can accept or decline join requests, remove members and request clan wars. Only the leader can change roles, edit clan info or disband.",
+        "cta": "Make staff"
+      },
+      "demote": {
+        "title": "Remove {name} from staff?",
+        "body": "They become a member and lose their permissions right away.",
+        "cta": "Remove from staff"
+      },
+      "transfer": {
+        "title": "Hand clan leadership to {name}?",
+        "body": "You'll become staff and can no longer edit clan info, disband or change roles. To undo it, the new leader has to hand it back.",
+        "cta": "Hand over leadership"
+      },
+      "disband": {
+        "title": "Disband {name}?",
+        "body": "All {n} members will be removed, and the clan leaves the rankings and clan search. This can't be undone.",
+        "cta": "Disband"
+      }
+    },
+    "tab": {
+      "members": "Members",
+      "requests": "Join requests",
+      "recruit": "Recruit posts",
+      "info": "Clan info"
+    },
+    "role": {
+      "LEADER": "Leader",
+      "STAFF": "Staff",
+      "MEMBER": "Member"
+    },
+    "title": "Manage {name}",
+    "viewClan": "View clan page ↗",
+    "team": "Team",
+    "all": "All",
+    "addTeam": "+ Add team",
+    "divMeta": "{server} server · rating {rating} · {league} · leader {lead}",
+    "rec": {
+      "title": "{game} team recruiting",
+      "on": "Join requests for this team come in from the clan page",
+      "off": "While off, nobody can request to join this team from the clan page",
+      "save": "Save recruiting",
+      "positions": "Positions wanted",
+      "posError": "Pick at least one position to recruit",
+      "minTier": "Minimum rank (below it, requests show “Below rank”)"
+    },
+    "saving": "Saving…",
+    "search": "Search by nickname",
+    "teamCount": "{game} team {n} · ",
+    "memberCount": "Members {n} / 50",
+    "col": {
+      "member": "Member",
+      "role": "Role",
+      "wars": "Wars",
+      "joined": "Joined"
+    },
+    "act": {
+      "promote": "Make staff",
+      "demote": "Remove from staff",
+      "transfer": "Hand over leadership",
+      "makeLead": "Make {game} team leader",
+      "removeFrom": "Remove from {game} team",
+      "kick": "Remove"
+    },
+    "me": "Me",
+    "lead": "Leader",
+    "leadN": "Leader ×{n}",
+    "leadOf": "{game} leader",
+    "nTeams": "{n} teams",
+    "matches": "{n, plural, one {# war} other {# wars}}",
+    "manageOf": "Manage {name}",
+    "noMembers": "No members match",
+    "leaderNote": "The leader can change roles, hand over leadership, edit clan info and disband.",
+    "staffNote": "Staff can remove members. Only the leader can change roles and clan info."
   }
 }

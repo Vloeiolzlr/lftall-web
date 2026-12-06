@@ -116,6 +116,8 @@ const EN: Record<string, string> = {
   업데이트: "Update",
   "정책 변경": "Policy",
   이벤트: "Event",
+  // 클랜 리그
+  "배치 중": "Placement",
   // 클랜 ASIA 서버 묶음
   "JP · OCE · 동남아": "JP · OCE · SEA",
   // 신고 사유
@@ -148,6 +150,9 @@ export function labelOf(value: string | null | undefined, locale: Locale): strin
   const bo = value.match(/^(\d+)판 \d+선승$/);
   if (bo) return `Bo${bo[1]}`;
   if (value === "단판") return "Bo1";
+  // 클랜 리그 "마스터 리그" → "Master League"
+  const lg = value.match(/^(.+) 리그$/);
+  if (lg) return `${EN[lg[1]] ?? lg[1]} League`;
   // 창단 "2019년" → "2019"
   const yr = value.match(/^(\d{4})년$/);
   if (yr) return yr[1];

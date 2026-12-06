@@ -2130,5 +2130,114 @@
     "change": "바꾸기",
     "pick": "이미지 선택",
     "remove": "지우기"
+  },
+  "clanManage": {
+    "botInvited": "봇을 다시 초대했어요 · 이제 팀 추가 신청도 할 수 있어요",
+    "botError": {
+      "DISCORD_WRONG_SERVER": "클랜에 등록된 디스코드 서버에 초대해 주세요",
+      "DISCORD_CANCELED": "봇 초대를 취소했어요",
+      "NOT_CLAN_STAFF": "클랜장·운영진만 봇을 초대할 수 있어요",
+      "other": "디스코드와 연결하지 못했어요. 잠시 후 다시 시도해 주세요"
+    },
+    "err": {
+      "generic": "처리하지 못했어요. 잠시 후 다시 시도해 주세요",
+      "tag": "태그는 영문·숫자 2~5자로 입력해 주세요",
+      "invite": "디스코드 초대 링크(discord.gg/…)를 넣어 주세요",
+      "save": "저장하지 못했어요. 잠시 후 다시 시도해 주세요"
+    },
+    "toast": {
+      "accepted": "{name}님을 {game} 팀으로 받았어요 · 디스코드 초대와 팀 역할을 보냈어요",
+      "rejected": "{name}님의 신청을 거절했어요",
+      "saved": "저장했어요",
+      "recOpened": "{game} 팀 모집을 열었어요 · 클랜 페이지에서 가입 신청을 받아요",
+      "recClosed": "{game} 팀 모집을 닫았어요",
+      "kicked": "{name}님을 내보냈어요",
+      "promoted": "{name}님을 운영진으로 지정했어요",
+      "demoted": "{name}님의 운영진을 해제했어요",
+      "transferred": "{name}님에게 클랜장을 넘겼어요",
+      "madeLead": "{name}님을 {game} 팀장으로 지정했어요",
+      "removedFrom": "{name}님을 {game} 팀에서 뺐어요 · 다른 팀은 그대로예요"
+    },
+    "cf": {
+      "kick": {
+        "title": "{name}님을 내보낼까요?",
+        "body": "클랜원 명단에서 빠지고 디스코드 서버의 클랜원 역할이 회수돼요. 다시 들어오려면 가입 신청을 새로 해야 해요.",
+        "cta": "내보내기"
+      },
+      "promote": {
+        "title": "{name}님을 운영진으로 지정할까요?",
+        "body": "운영진은 가입 신청 승인·거절과 클랜원 내보내기, 클랜대전 신청을 할 수 있어요. 역할 변경 · 클랜 정보 · 해체는 클랜장만 할 수 있어요.",
+        "cta": "운영진 지정"
+      },
+      "demote": {
+        "title": "{name}님의 운영진을 해제할까요?",
+        "body": "클랜원으로 바뀌고, 처리 권한이 바로 사라져요.",
+        "cta": "해제"
+      },
+      "transfer": {
+        "title": "{name}님에게 클랜장을 넘길까요?",
+        "body": "넘기면 나는 운영진이 되고, 클랜 정보 수정 · 해체 · 역할 변경을 할 수 없게 돼요. 되돌리려면 새 클랜장이 다시 넘겨야 해요.",
+        "cta": "클랜장 넘기기"
+      },
+      "disband": {
+        "title": "{name}를 해체할까요?",
+        "body": "클랜원 {n}명이 모두 탈퇴 처리되고, 순위표와 클랜 찾기에서 빠져요. 되돌릴 수 없어요.",
+        "cta": "해체"
+      }
+    },
+    "tab": {
+      "members": "클랜원",
+      "requests": "가입 신청",
+      "recruit": "모집 글",
+      "info": "클랜 정보"
+    },
+    "role": {
+      "LEADER": "클랜장",
+      "STAFF": "운영진",
+      "MEMBER": "클랜원"
+    },
+    "title": "{name} 관리",
+    "viewClan": "클랜 페이지 보기 ↗",
+    "team": "팀",
+    "all": "전체",
+    "addTeam": "+ 팀 추가",
+    "divMeta": "{server} 서버 · 레이팅 {rating} · {league} · 팀장 {lead}",
+    "rec": {
+      "title": "{game} 팀 모집",
+      "on": "클랜 페이지에서 이 팀으로 가입 신청을 받아요",
+      "off": "꺼 두면 클랜 페이지에서 이 팀으로 신청할 수 없어요",
+      "save": "모집 설정 저장",
+      "positions": "모집 포지션",
+      "posError": "모집할 포지션을 하나 이상 골라 주세요",
+      "minTier": "최소 티어 (미만이면 신청에 “티어 미달” 표시)"
+    },
+    "saving": "저장 중…",
+    "search": "닉네임으로 찾기",
+    "teamCount": "{game} 팀 {n}명 · ",
+    "memberCount": "클랜원 {n} / 50명",
+    "col": {
+      "member": "클랜원",
+      "role": "역할",
+      "wars": "대전",
+      "joined": "가입"
+    },
+    "act": {
+      "promote": "운영진으로 지정",
+      "demote": "운영진 해제",
+      "transfer": "클랜장 넘기기",
+      "makeLead": "{game} 팀장으로 지정",
+      "removeFrom": "{game} 팀에서 빼기",
+      "kick": "내보내기"
+    },
+    "me": "나",
+    "lead": "팀장",
+    "leadN": "팀장 {n}",
+    "leadOf": "{game} 팀장",
+    "nTeams": "{n}개 팀",
+    "matches": "{n}전",
+    "manageOf": "{name} 관리",
+    "noMembers": "조건에 맞는 클랜원이 없어요",
+    "leaderNote": "클랜장은 역할 변경 · 클랜장 넘기기 · 클랜 정보 수정 · 해체를 할 수 있어요.",
+    "staffNote": "운영진은 클랜원을 내보낼 수 있어요. 역할 변경 · 클랜 정보는 클랜장만 바꿀 수 있어요."
   }
 }
