@@ -2959,5 +2959,22 @@
     "afterEdit": "If you change links, our team checks again. Everything else updates right away.",
     "afterNew": "Our team checks the source before publishing. You'll get a notification with the result.",
     "noDelete": "Posts can't be deleted. If the tournament is canceled, mark it as canceled on the post page."
+  },
+  "myTournaments": {
+    "metaTitle": "My tournaments · LFTALL",
+    "title": "My tournaments",
+    "desc": "Our team checks the source before your post goes public. Posts can't be deleted; if a tournament is canceled, mark it as canceled on the post page.",
+    "post": "+ Post a tournament",
+    "failed": "Couldn't load the list. Please try again shortly.",
+    "empty": "You haven't posted any tournaments yet",
+    "emptyDesc": "Post tournaments you know about or are hosting yourself.",
+    "ends": "· Sign-ups close {date}",
+    "rejected": "Rejection reason: {reason} · tap to fix and resubmit",
+    "shared": "Tournaments I shared",
+    "sharedDesc": "Tournaments you shared as a link. You'll get a notification when our team turns one into a post.",
+    "sharedFailed": "Couldn't load shared tournaments.",
+    "sharedOn": "· Shared {date}",
+    "viewPost": "View the post →",
+    "reason": "Reason: {reason}"
   }
 }

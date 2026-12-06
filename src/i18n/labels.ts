@@ -58,6 +58,10 @@ const EN: Record<string, string> = {
   "승인 대기": "Pending review",
   "대회 취소": "Canceled",
   "공개 중": "Live",
+  // 내가 공유한 대회 상태
+  "확인 중": "In review",
+  올라감: "Posted",
+  "올리지 않음": "Not posted",
   // 대회 글 배지
   "주최자 등록": "Posted by host",
   "회원 등록": "Posted by member",
