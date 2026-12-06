@@ -1,5 +1,63 @@
 {
   "common": {
-    "siteName": "LFTALL"
+    "siteName": "LFTALL",
+    "language": "Language",
+    "korean": "한국어",
+    "english": "English"
+  },
+  "games": {
+    "overwatch": "Overwatch 2",
+    "valorant": "VALORANT",
+    "lol": "League of Legends"
+  },
+  "header": {
+    "home": "LFTALL home",
+    "postings": "Jobs",
+    "players": "Players",
+    "orgs": "Teams",
+    "tournaments": "Tournaments",
+    "org": "My Team",
+    "clan": "Clans",
+    "login": "Log in",
+    "menuOpen": "Open menu",
+    "menuClose": "Close menu",
+    "newRequest": "New request",
+    "groupBrowse": "Browse",
+    "groupMine": "My activity",
+    "clanBrowse": "Browse clans",
+    "clanBrowseSub": "Search · Rankings · Recruiting",
+    "clanBoard": "Match board",
+    "clanBoardSub": "Scrims · Promotion matches · Find subs",
+    "clanWar": "Clan matches",
+    "clanWarSub": "Schedule · Report results · Rating",
+    "inbox": "Requests",
+    "inboxSub": "Accept or decline requests",
+    "myClan": "My clan",
+    "myClanSub": "Clan info · Leave",
+    "manageClan": "Manage clan",
+    "manageClanSub": "For leaders and staff",
+    "orgManage": "Team dashboard",
+    "orgManageSub": "Your postings · Applicants",
+    "orgNewPosting": "Post a job",
+    "orgNewPostingSub": "Recruit players and staff",
+    "orgEdit": "Edit team profile",
+    "orgEditSub": "Intro · Logo · Verification",
+    "orgView": "View team page",
+    "orgViewSub": "As others see it"
+  },
+  "footer": {
+    "tagline": "The esports recruiting platform connecting Overwatch 2, VALORANT and LoL players with teams and clans",
+    "postings": "Jobs",
+    "players": "Players",
+    "orgs": "Teams",
+    "myProfile": "My profile",
+    "orgManage": "Team dashboard",
+    "notices": "Notices",
+    "gamePage": "{game} clans & teams",
+    "about": "About · FAQ",
+    "terms": "Terms of Service",
+    "privacy": "Privacy Policy",
+    "contact": "Contact · {email}",
+    "discord": "Official Discord"
   }
 }

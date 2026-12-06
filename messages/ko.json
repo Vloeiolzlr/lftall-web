@@ -1,5 +1,63 @@
 {
   "common": {
-    "siteName": "LFTALL"
+    "siteName": "LFTALL",
+    "language": "언어",
+    "korean": "한국어",
+    "english": "English"
+  },
+  "games": {
+    "overwatch": "오버워치 2",
+    "valorant": "발로란트",
+    "lol": "리그 오브 레전드"
+  },
+  "header": {
+    "home": "LFTALL 홈",
+    "postings": "공고",
+    "players": "선수 찾기",
+    "orgs": "구단 찾기",
+    "tournaments": "대회",
+    "org": "구단",
+    "clan": "클랜",
+    "login": "로그인",
+    "menuOpen": "메뉴 열기",
+    "menuClose": "메뉴 닫기",
+    "newRequest": "새 신청",
+    "groupBrowse": "둘러보기",
+    "groupMine": "내 활동",
+    "clanBrowse": "클랜 둘러보기",
+    "clanBrowseSub": "찾기 · 랭킹 · 클랜원 모집",
+    "clanBoard": "대전 게시판",
+    "clanBoardSub": "대전 · 승강전 신청 · 용병 구하기",
+    "clanWar": "클랜대전",
+    "clanWarSub": "잡힌 경기 · 결과 입력 · 레이팅",
+    "inbox": "신청함",
+    "inboxSub": "받은 · 보낸 신청 수락 · 거절",
+    "myClan": "내 클랜",
+    "myClanSub": "클랜 정보 · 탈퇴",
+    "manageClan": "내 클랜 관리",
+    "manageClanSub": "클랜장 · 운영진",
+    "orgManage": "구단 관리",
+    "orgManageSub": "내 공고 · 지원자",
+    "orgNewPosting": "공고 등록",
+    "orgNewPostingSub": "선수 · 스태프 모집",
+    "orgEdit": "구단 정보 수정",
+    "orgEditSub": "소개 · 로고 · 인증",
+    "orgView": "구단 페이지 보기",
+    "orgViewSub": "다른 사람에게 보이는 화면"
+  },
+  "footer": {
+    "tagline": "오버워치 2 · 발로란트 · 롤 선수와 구단, 클랜을 잇는 e스포츠 구인구직 플랫폼",
+    "postings": "공고",
+    "players": "선수 찾기",
+    "orgs": "구단 찾기",
+    "myProfile": "내 프로필",
+    "orgManage": "구단 관리",
+    "notices": "공지사항",
+    "gamePage": "{game} 클랜 · 팀 모집",
+    "about": "서비스 소개 · FAQ",
+    "terms": "이용약관",
+    "privacy": "개인정보처리방침",
+    "contact": "문의 · {email}",
+    "discord": "공식 디스코드"
   }
 }
