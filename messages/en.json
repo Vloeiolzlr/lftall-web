@@ -1885,5 +1885,56 @@
       "viewPosting": "View post",
       "editPosting": "Edit post"
     }
+  },
+  "orgPostings": {
+    "metaTitle": "Manage team · LFTALL",
+    "stat": {
+      "open": "Open",
+      "urgent": "Closing soon (7 days)",
+      "closed": "Closed",
+      "views": "Total views"
+    },
+    "tab": {
+      "OPEN": "Open",
+      "CLOSED": "Closed",
+      "ALL": "All"
+    },
+    "toast": {
+      "reopenFailed": "Couldn't reopen. Please try again shortly",
+      "closeFailed": "Couldn't close. Please try again shortly",
+      "reopened": "Recruiting again",
+      "closed": "Posting closed · no new applications"
+    },
+    "verified": "Verified team",
+    "postingCount": "{n, plural, one {# posting} other {# postings}}",
+    "newPosting": "New posting",
+    "editOrg": "Edit team info",
+    "closedBadge": "Closed",
+    "newApplicant": "New application",
+    "applicants": "Applicants",
+    "views": "Views",
+    "deadlineOn": "Closes {date}",
+    "manage": "Manage posting",
+    "menu": {
+      "edit": "Edit posting",
+      "reopen": "Reopen",
+      "close": "Close posting",
+      "copy": "Copy as new posting"
+    },
+    "empty": {
+      "closedTitle": "No closed postings",
+      "title": "No postings yet",
+      "closedBody": "Postings you've closed collect here. You can copy a closed posting to post it again.",
+      "body": "Your first posting is shown to players who match it. Naming the game and position makes the match more precise."
+    },
+    "hint": "Click an applicant count to open the applicant list. Mark pass, hold or fail and leave notes only your team can see.",
+    "confirm": {
+      "reopenTitle": "Reopen this posting?",
+      "closeTitle": "Close this posting?",
+      "reopenBody": "“{title}” will be public again. If its deadline has passed, set a new deadline for it to show in the list.",
+      "closeBody": "Closing “{title}” removes it from the postings list and stops new applications. You can reopen it any time.",
+      "working": "Working…",
+      "cancel": "Cancel"
+    }
   }
 }

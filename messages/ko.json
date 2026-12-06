@@ -1885,5 +1885,56 @@
       "viewPosting": "공고 보기",
       "editPosting": "공고 수정"
     }
+  },
+  "orgPostings": {
+    "metaTitle": "구단 관리 · LFTALL",
+    "stat": {
+      "open": "모집 중",
+      "urgent": "마감 임박 (7일 내)",
+      "closed": "마감",
+      "views": "누적 조회수"
+    },
+    "tab": {
+      "OPEN": "모집 중",
+      "CLOSED": "마감",
+      "ALL": "전체"
+    },
+    "toast": {
+      "reopenFailed": "다시 모집하지 못했어요. 잠시 후 다시 시도해 주세요",
+      "closeFailed": "마감하지 못했어요. 잠시 후 다시 시도해 주세요",
+      "reopened": "다시 모집을 시작했어요",
+      "closed": "공고를 마감했어요 · 새 지원을 받지 않아요"
+    },
+    "verified": "인증 구단",
+    "postingCount": "공고 {n}건",
+    "newPosting": "공고 등록",
+    "editOrg": "구단 정보 수정",
+    "closedBadge": "마감",
+    "newApplicant": "새 지원",
+    "applicants": "지원자",
+    "views": "조회수",
+    "deadlineOn": "{date} 마감",
+    "manage": "공고 관리",
+    "menu": {
+      "edit": "공고 수정",
+      "reopen": "다시 모집하기",
+      "close": "마감 처리",
+      "copy": "복제해서 새 공고"
+    },
+    "empty": {
+      "closedTitle": "마감한 공고가 없습니다",
+      "title": "등록한 공고가 없습니다",
+      "closedBody": "모집을 마친 공고는 여기에 모입니다. 마감한 공고도 복제해서 다시 올릴 수 있습니다.",
+      "body": "첫 공고를 올리면 조건에 맞는 선수에게 노출됩니다. 게임과 포지션을 명시하면 더 정확히 걸립니다."
+    },
+    "hint": "지원자 숫자를 누르면 지원자 목록이 열려요. 합격 · 보류 · 불합격을 정하고 구단만 보는 메모를 남길 수 있어요.",
+    "confirm": {
+      "reopenTitle": "다시 모집할까요?",
+      "closeTitle": "이 공고를 마감할까요?",
+      "reopenBody": "“{title}” 공고를 다시 공개합니다. 마감일이 지난 공고는 마감일을 새로 지정해야 목록에 노출됩니다.",
+      "closeBody": "“{title}” 공고를 마감하면 공고 목록에서 내려가고 새 문의를 받지 않습니다. 언제든 다시 모집할 수 있습니다.",
+      "working": "처리 중…",
+      "cancel": "취소"
+    }
   }
 }
