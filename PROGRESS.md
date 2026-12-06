@@ -142,11 +142,15 @@
 - [x] L-1 영어 버전 기반 (#133) — next-intl 4. 한국어는 주소 그대로, 영어는 `/en/...`. 화면 파일은 한 벌: `middleware.ts` 가 `/en/...` 을 같은 화면으로 rewrite 하고 헤더 `x-lftall-locale` 로 언어 전달 → `src/i18n/request.ts` 가 `messages/{ko,en}.json` 고름. 링크는 `@/i18n/navigation` 의 `Link` · `useLocaleRouter` (지금 언어 유지), 주소 비교는 `usePlainPathname()`. `/en/admin` 은 404 (관리자 한국어 고정). 헤더 · 푸터 문구 번역 (영어: Jobs · Players · Teams · Tournaments · My Team · Clans), 푸터 `LanguageSwitch` (쿠키 `lftall_locale` 1년). 공개 스위치 `src/i18n/config.ts › EN_PUBLIC = false` 동안: 운영에서 언어 버튼 · 첫 방문 자동 이동 없음, `/en` 전체 noindex, hreflang · sitemap 영어 주소 없음. 켜면: 첫 방문 때 브라우저 언어 1순위(없으면 Vercel 접속 나라)로 한 번 이동 + 쿠키 기억, 검색 봇은 제외, `pageMeta` · sitemap 에 hreflang
 - [x] L-2a 공개 화면 영어 ① (#135) — 홈 · 공고 목록 · 공고 상세 · 지원 카드 · 선수 목록 · 선수 프로필 · 구단 목록 · 구단 페이지. 문구는 `messages/{ko,en}.json` 화면별 묶음(home · postings · posting · apply · players · player · orgs · org). 게임 · 포지션 · 티어 · 지역 같은 "값"은 서버 · 주소에 한국어 그대로 오가고 화면에서만 `src/i18n/labels.ts` (`labelOf` · `useLabel`, 없는 값은 한국어 그대로) 로 바꿈 — 경력 "3년" → "3 yrs", 창단 "2019년" → "2019", 기간 "– 현재" → "– Present". 날짜는 `src/i18n/format.ts` (영어 "Dec 6 (Sat)"). 필터가 주소를 바꾸는 목록은 `usePlainPathname()` + `localePath()` 로 `/en` 유지, 로그인 `next` 도 `/en/...`. 목록 · 상세 메타는 `generateMetadata` + `pageMeta({ locale })` (언어별 canonical · og:locale). `positionWithSubs(pos, subs, label?, wrap?)` 에 영어용 인자 추가. 구단 페이지 상단 태그가 코드("TIER1" · "KR")로 보이던 것 → "1부" · "한국". 그대로 둔 것: 회원이 쓴 글(소개 · 주요 영웅 · 공고 본문), 목업 데모 스위치, 배너 이미지 속 글자, 신고 버튼 · 지원 창(L-3)
 - [x] L-2b 공개 화면 영어 ② + 영어 공개 (#137) — 클랜 목록 · 클랜 페이지(가입 · 탈퇴 창, 클랜장 신청 목록) · 클랜원 모집 목록 · 상세 · 랭킹 · 대회 목록 · 상세 · 대회 공유하기 버튼 · 공지 목록 · 상세 · 상단 공지 띠 · 소개(/about) · 게임 페이지(/games/…). 묶음: clans · clan · recruits · recruit · tournaments · tournament · tournamentShare · notices · about · gamePage. 소개 · FAQ 영어 문구는 `src/lib/about.ts › aboutCopy(locale)`, 게임 페이지는 `src/lib/game-pages.ts` 의 `en` (FAQPage 구조화 데이터도 화면 언어로, `/llms.txt` 는 한국어). 대회 날짜 `shortDate` · `periodOf` 와 공지 `noticeDay` 에 locale 인자(기본 ko, 다른 화면은 그대로). `ManagedClanView` 는 서버 컴포넌트로. 마지막에 `EN_PUBLIC = true` — 운영에도 언어 버튼, 첫 방문 자동 언어(봇 제외), `/en` 검색 노출, hreflang · sitemap 영어 주소. 그대로 둔 것: 회원 · 운영자가 쓴 글, 클랜 게시판 · 클랜대전 · 모집 글 쓰기 · 대회 올리기 · 내 대회(L-3), 대회 서버 에러 문구(L-3)
+- [x] L-3a 계정 화면 영어 (#139) — 로그인 · 회원가입(인증 코드 · 역할 확인 창) · 소셜 가입 역할 고르기 · 비밀번호 찾기 · 재설정 · 사용자 메뉴 · 알림 종 · 알림 페이지 · 신청함 · 설정 · 에러 · 404 화면. 묶음: auth · notifications · userMenu · inbox · settings · errorPage. 로그인 · 가입 후 이동, 로그아웃, 로그인 풀림 이동이 `/en` 유지(`localePath`). 비밀번호 규칙 `passwordIssue()` 가 "무엇이 틀렸는지"만 주고 문구는 messages. 알림 묶음은 `notificationGroup()` 이 key(today · yesterday · week · older), `notificationTime` · `lib/inbox.ts` 함수들에 locale 인자. 경기 방식 "5판 3선승" → "Bo5" (labels). `global-error.tsx` 는 언어 설정이 없어서 한국어 + 영어를 같이. **서버 에러 문구**: `src/i18n/api-errors.ts` (code → 영어, 관리자 전용 code 제외) — 영어 화면(`<html lang="en">`)이면 `ApiError` 가 영어로 바꾸고 모르는 code 는 서버 한국어 그대로, `fields` 는 "Please check this field." — **서버에 새 에러 code 를 만들면 여기에도 한 줄**. 함께 고친 버그: 로그인에서 난 서버 에러가 가입 탭으로 바꿔도 남던 것. 그대로 둔 것: 알림 제목 · 본문과 메일 · 디스코드 DM(서버가 한국어로 만듦 → L-4), 목업 안내 문구
 ## 진행 중
 - (없음)
 
 ## 다음
-- L-3 로그인 · 가입 · 폼 · 내 정보 · 알림 · 클랜 게시판 · 클랜대전 · 모집 글 쓰기 · 대회 올리기 영어 + 서버 에러 code → 영어 문구, 약관 · 개인정보 영어판("한국어 원문 우선")
+- L-3b 프로필 편집 · 구단 등록 · 공고 쓰기 · 지원 창 · 지원자 관리 · 신고 버튼 영어
+- L-3c 클랜 관리 · 게시판 · 클랜대전 · 모집 글 쓰기 · 대회 올리기 · 내 대회 영어
+- L-3d 약관 · 개인정보 영어판("한국어 원문 우선")
+- L-4 회원 언어 저장 → 메일 · 디스코드 DM · 알림 문구 영어 (api + web)
 - 배포 뒤: Bing 웹마스터 도구 등록(구글 서치 콘솔에서 가져오기) · 사이트맵 제출 (#67)
 - 배포 뒤: ESLint 설정 · 봇이 클랜 초대 링크 자동 생성 · 팀장 변경 · 한 팀에서만 빼기 · 관리자 검색 · 비슷한 공고 서버 필터
 
@@ -155,5 +159,5 @@
 
 ## 마지막 작업
 - 날짜: 2026-12-06
-- 한 일: #137 L-2b 공개 화면 영어 ② (클랜 · 모집 · 대회 · 공지 · 소개 · 게임 페이지) + 영어 공개(`EN_PUBLIC = true`)
-- 남은 것: PR 머지 → Vercel 배포 확인 (한국어 브라우저는 그대로, 영어 브라우저는 /en) → 구글 서치 콘솔에서 sitemap 다시 제출 → L-3 이슈
+- 한 일: #139 L-3a 계정 화면 영어 (로그인 · 가입 · 비밀번호 · 메뉴 · 알림 · 신청함 · 설정 · 에러 화면 · 서버 에러 문구)
+- 남은 것: PR 머지 → Vercel 배포 확인 → L-3b 이슈

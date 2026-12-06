@@ -1,7 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect } from "react";
+import { useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
 import { useErrorPage } from "@/lib/error-page";
 
 // 화면을 그리다 서버 API 가 응답하지 않을 때 (서버 재시작 · 점검 · 잠깐 끊김) 흰 오류 화면 대신 표시됩니다 (8-6).
@@ -12,6 +13,7 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
   }, [error]);
   // 검색에 저장되지 않게 noindex · 배포 직후 JS 조각 에러면 한 번 새로고침 (#95) · 그 밖은 관리자 디스코드로 보고
   useErrorPage(error, "PAGE");
+  const t = useTranslations("errorPage");
 
   return (
     <main className="relative flex flex-1 items-center overflow-hidden">
@@ -25,17 +27,17 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
       />
 
       <div className="relative mx-auto w-full max-w-[1280px] px-6 pb-28 pt-[88px]">
-        <div role="img" aria-label="잠시 연결이 끊겼어요" className="nf-in flex items-center gap-[22px] leading-none">
+        <div role="img" aria-label={t("errAria")} className="nf-in flex items-center gap-[22px] leading-none">
           <span className="tabular text-[132px] font-black tracking-[-0.06em] text-ink">50</span>
           <span className="nf-bar h-[104px] w-1.5 rounded-sm bg-accent-fill" />
           <span className="tabular text-[132px] font-extralight tracking-[-0.04em] text-ink">3</span>
         </div>
 
         <h1 className="nf-in mt-8 text-[32px] font-extrabold tracking-[-0.03em] text-ink [animation-delay:120ms]">
-          잠시 연결이 불안정해요
+          {t("errTitle")}
         </h1>
         <p className="nf-in mt-3 max-w-[520px] text-[15px] leading-[1.7] text-dim [animation-delay:200ms] [text-wrap:pretty]">
-          서버를 점검하거나 다시 켜는 중일 수 있어요. 잠시 뒤 다시 시도해 주세요.
+          {t("errBody")}
         </p>
 
         <div className="nf-in mt-8 flex flex-wrap gap-3 [animation-delay:280ms]">
@@ -47,13 +49,13 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
               boxShadow: "0 0 0 1px var(--accent-fill), 0 8px 28px color-mix(in srgb, var(--accent-fill) 35%, transparent)",
             }}
           >
-            다시 시도
+            {t("retry")}
           </button>
           <Link
             href="/"
             className="inline-flex h-12 items-center rounded-control border border-hair px-[22px] text-[15px] font-bold text-ink transition-[border-color] duration-200 ease-lfall hover:border-accent-fill"
           >
-            홈으로
+            {t("home")}
           </Link>
         </div>
       </div>

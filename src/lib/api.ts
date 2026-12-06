@@ -2,6 +2,7 @@
 // 서버가 준비되기 전에는 NEXT_PUBLIC_API_BASE_URL 을 비워두면 목업으로 동작합니다.
 // 값이 있으면 next.config.mjs 가 /api · /oauth2 를 그 서버로 넘깁니다(프록시).
 // 그래서 요청은 항상 같은 주소(/api/...)로 보내고, 로그인 쿠키도 같은 주소에 저장됩니다.
+import { API_ERROR_EN, FIELD_ERROR_EN, isEnglishPage } from "@/i18n/api-errors";
 import { ApplyAnswer, GameTitle, JobPosting, JobPostingDetail, OrgProfile, PlayerProfile, PlayerSummary, PostingLevel, UserRole } from "./types";
 import { mockOrgList } from "./mock-org-list";
 import { PostingFilters, toQueryString } from "./postings";
@@ -72,7 +73,10 @@ export class ApiError extends Error {
     /** 필드별 유효성 오류 — 폼에 그대로 뿌릴 수 있는 형태 */
     public fields?: Record<string, string>
   ) {
-    super(message);
+    // 영어 화면이면 code 로 영어 문구를 골라요 (L-3a #139, src/i18n/api-errors.ts). 모르는 code 는 서버 문구 그대로
+    const en = isEnglishPage();
+    super(en && code && API_ERROR_EN[code] ? API_ERROR_EN[code] : message);
+    if (en && fields) this.fields = Object.fromEntries(Object.keys(fields).map((k) => [k, FIELD_ERROR_EN]));
   }
 }
 

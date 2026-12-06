@@ -1,7 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
 import { acceptInboxItem, ApiError, cancelInboxItem, declineInboxItem } from "@/lib/api";
 import { INBOX_KIND, INBOX_STATUS, inboxAt, InboxBox, inboxFacts, InboxFact, InboxItem, InboxKind, inboxNote, InboxStatus, targetMeta, whoMeta } from "@/lib/inbox";
 import { Toast } from "@/components/ui/Dialog";
@@ -9,21 +10,15 @@ import { setCount } from "@/lib/counts";
 
 const EASE = "cubic-bezier(0.4,0,0.2,1)";
 const ORDER: Record<InboxStatus, number> = { PENDING: 0, ACCEPTED: 1, DECLINED: 2, CLOSED: 2, CANCELED: 2 };
-const KINDS: ["ALL" | InboxKind, string][] = [
-  ["ALL", "전체"],
-  ["MATCH", "대전"],
-  ["MERC", "용병"],
-  ["OFFER", "용병 제안"],
-  ["JOIN", "가입"],
-];
+const KINDS: ("ALL" | InboxKind)[] = ["ALL", "MATCH", "MERC", "OFFER", "JOIN"];
 const primaryShadow = { boxShadow: "0 0 0 1px var(--accent-fill), 0 8px 24px color-mix(in srgb, var(--accent-fill) 30%, transparent)" };
 const outlineBtn =
   "inline-flex h-11 items-center rounded-control border border-hair bg-transparent px-[18px] text-[15px] font-bold text-ink transition-[border-color,color] duration-200 ease-lfall hover:border-danger hover:text-danger disabled:opacity-45";
 
 /** 아바타 — 클랜은 태그, 선수는 첫 글자. 4글자 태그도 넘치지 않게 크기를 줄입니다 */
 function Avatar({ x, size }: { x: InboxItem; size: "sm" | "lg" }) {
-  const t = x.tag ?? x.who.slice(0, 1).toUpperCase();
-  const fs = size === "lg" ? (t.length >= 4 ? 15 : 17) : t.length >= 4 ? 10 : t.length === 3 ? 11 : 13;
+  const mark = x.tag ?? x.who.slice(0, 1).toUpperCase();
+  const fs = size === "lg" ? (mark.length >= 4 ? 15 : 17) : mark.length >= 4 ? 10 : mark.length === 3 ? 11 : 13;
   return (
     <span
       className={`flex flex-none items-center justify-center overflow-hidden border border-hair bg-surface font-black tracking-[-0.02em] text-accent ${
@@ -31,12 +26,14 @@ function Avatar({ x, size }: { x: InboxItem; size: "sm" | "lg" }) {
       } ${x.tag ? (size === "lg" ? "rounded-card" : "rounded-control") : "rounded-full"}`}
       style={{ fontSize: fs }}
     >
-      {t}
+      {mark}
     </span>
   );
 }
 
 export function InboxBoard({ initial, initialId }: { initial: InboxItem[]; initialId?: string }) {
+  const t = useTranslations("inbox");
+  const locale = useLocale() as "ko" | "en";
   const start = initial.find((x) => x.id === initialId);
   const [items, setItems] = useState(initial);
   // 사이드바 · 헤더 배지에 지금 대기 건수를 알립니다
@@ -60,9 +57,9 @@ export function InboxBoard({ initial, initialId }: { initial: InboxItem[]; initi
       clearTimeout(toastT.current);
     };
   }, []);
-  const say = (t: string) => {
+  const say = (msg: string) => {
     clearTimeout(toastT.current);
-    setToast(t);
+    setToast(msg);
     toastT.current = setTimeout(() => setToast(null), 2600);
   };
 
@@ -74,7 +71,7 @@ export function InboxBoard({ initial, initialId }: { initial: InboxItem[]; initi
   const sel = list.find((x) => x.id === selId) ?? list[0];
   const anim = `${tick % 2 ? "lf-in-b" : "lf-in-a"} .3s ${EASE} both`;
   const bump = () => {
-    setTick((t) => t + 1);
+    setTick((n) => n + 1);
     setCopied(false);
   };
 
@@ -88,7 +85,7 @@ export function InboxBoard({ initial, initialId }: { initial: InboxItem[]; initi
       say(text);
     } catch (e) {
       // 서버 문구 그대로 (리그가 달라짐 · 이미 처리된 신청 등)
-      say(e instanceof ApiError && e.message ? e.message : "처리하지 못했어요. 잠시 후 다시 시도해 주세요");
+      say(e instanceof ApiError && e.message ? e.message : t("failed"));
     } finally {
       setBusy(false);
     }
@@ -103,21 +100,21 @@ export function InboxBoard({ initial, initialId }: { initial: InboxItem[]; initi
     // 받은 신청: 신청자 디스코드는 처음부터 보여요 · 보낸 신청: 상대가 수락해야 보여요
     const early = recv && pend && !!sel.discord;
     const revealed = (sel.status === "ACCEPTED" && !!sel.discord) || early;
-    const facts: InboxFact[] = [...inboxFacts(sel), ...(!recv && pend ? ([["내 디스코드", "상대에게 보여요", "accent"]] as InboxFact[]) : [])];
-    const warn = inboxNote(sel);
+    const facts: InboxFact[] = [...inboxFacts(sel, locale), ...(!recv && pend ? ([[t("myDiscord"), t("myDiscordShown"), "accent"]] as InboxFact[]) : [])];
+    const warn = inboxNote(sel, locale);
     const note =
       sel.status === "PENDING"
         ? recv
           ? warn
-          : "상대가 내 디스코드로 먼저 연락할 수 있어요. 상대 디스코드는 수락하면 보여요 · 취소하면 내 디스코드는 다시 가려져요."
+          : t("noteSentPending")
         : sel.status === "DECLINED"
           ? recv
-            ? "거절했어요. 상대에게는 '마감됨'으로만 보여요."
+            ? t("noteDeclined")
             : ""
           : sel.status === "CLOSED"
-            ? "상대가 글을 마감했어요. 다른 신청으로 진행됐을 수 있어요."
+            ? t("noteClosed")
             : sel.status === "CANCELED"
-              ? "신청을 취소했어요."
+              ? t("noteCanceled")
               : "";
     detail = (
       <article
@@ -127,10 +124,10 @@ export function InboxBoard({ initial, initialId }: { initial: InboxItem[]; initi
         style={{ animation: anim }}
       >
         <div className="flex flex-wrap items-center gap-2 border-b border-hair px-4 py-4 sm:px-6">
-          <span className={`rounded-badge px-[9px] py-0.5 text-[13px] font-extrabold ${k.cls}`}>{k.label}</span>
-          <span className={`rounded-badge px-[9px] py-0.5 text-[13px] font-bold ${st.cls}`}>{st.label}</span>
+          <span className={`rounded-badge px-[9px] py-0.5 text-[13px] font-extrabold ${k.cls}`}>{t(`kind.${sel.kind}`)}</span>
+          <span className={`rounded-badge px-[9px] py-0.5 text-[13px] font-bold ${st.cls}`}>{t(`status.${sel.status}`)}</span>
           <span className="tabular ml-auto text-[13px] text-dim">
-            {recv ? "받은 시각" : "보낸 시각"} {inboxAt(sel.at)}
+            {recv ? t("receivedAt") : t("sentAt")} {inboxAt(sel.at, locale)}
           </span>
         </div>
 
@@ -139,33 +136,33 @@ export function InboxBoard({ initial, initialId }: { initial: InboxItem[]; initi
             <Avatar x={sel} size="lg" />
             {/* 640 미만: 이름 칸을 넓게 잡아 「프로필 보기」는 다음 줄로 */}
             <div className="min-w-0 flex-1 max-sm:min-w-[60%]">
-              <div className="text-[13px] font-bold text-dim">{recv ? (sel.tag ? "신청한 클랜" : "신청한 사람") : sel.tag ? "보낸 곳 (클랜)" : "보낸 곳 (선수)"}</div>
+              <div className="text-[13px] font-bold text-dim">{recv ? (sel.tag ? t("fromClan") : t("fromPlayer")) : sel.tag ? t("toClan") : t("toPlayer")}</div>
               <h2 className="mt-0.5 text-[22px] font-extrabold tracking-[-0.03em] text-ink [overflow-wrap:anywhere] sm:text-[26px]">{sel.tag ? `[${sel.tag}] ${sel.who}` : sel.who}</h2>
-              <div className="tabular mt-1 text-[15px] text-dim">{whoMeta(sel)}</div>
+              <div className="tabular mt-1 text-[15px] text-dim">{whoMeta(sel, locale)}</div>
             </div>
             <Link
               href={sel.href}
               className="inline-flex h-9 flex-none items-center rounded-control border border-hair px-3 text-[13px] font-bold text-ink transition-[border-color] duration-200 ease-lfall hover:border-accent-fill"
             >
-              {sel.tag ? "클랜 보기" : "프로필 보기"} ↗
+              {sel.tag ? t("viewClan") : t("viewProfile")} ↗
             </Link>
           </div>
 
           <section>
             <h3 className="mb-2.5 text-[17px] font-extrabold tracking-[-0.02em] text-ink">
-              {sel.kind === "JOIN" ? (sel.recruitId ? "신청이 온 모집 글" : "가입하려는 팀") : recv ? "신청이 온 글" : "신청한 글"}
+              {sel.kind === "JOIN" ? (sel.recruitId ? t("targetRecruit") : t("targetTeam")) : recv ? t("targetReceived") : t("targetSent")}
             </h3>
             <div className="grid gap-1 rounded-control border border-hair bg-surface px-3.5 py-3">
               <span className="text-[15px] font-bold text-ink [overflow-wrap:anywhere]">{sel.target}</span>
-              <span className="tabular text-[13px] text-dim">{targetMeta(sel)}</span>
+              <span className="tabular text-[13px] text-dim">{targetMeta(sel, locale)}</span>
               {sel.kind === "MATCH" && sel.status === "ACCEPTED" && (
                 <Link href="/clans/war" className="mt-1 justify-self-start text-[13px] font-bold text-accent hover:underline">
-                  클랜대전에서 일정 · 명단 보기 →
+                  {t("seeWar")}
                 </Link>
               )}
               {sel.recruitId && (
                 <Link href={`/clans/recruit/${sel.recruitId}`} className="mt-1 justify-self-start text-[13px] font-bold text-accent hover:underline">
-                  모집 글 보기 →
+                  {t("seeRecruit")}
                 </Link>
               )}
             </div>
@@ -194,11 +191,7 @@ export function InboxBoard({ initial, initialId }: { initial: InboxItem[]; initi
               <span className="block h-10 w-10 flex-none rounded-xl border border-hair bg-white bg-[length:78%] bg-center bg-no-repeat" style={{ backgroundImage: "url(/brand/discord.png)" }} />
               <div className="min-w-0 flex-1">
                 <div className="text-[13px] font-bold text-accent">
-                  {early
-                    ? `${sel.who}의 디스코드 · 수락 전에 DM으로 얘기해 보세요`
-                    : recv
-                      ? `${sel.who}의 디스코드 · 이제 DM으로 연락할 수 있어요`
-                      : `${sel.who}가 수락했어요 · 디스코드로 연락하세요`}
+                  {early ? t("discordEarly", { who: sel.who }) : recv ? t("discordRecv", { who: sel.who }) : t("discordSent", { who: sel.who })}
                 </div>
                 <div className="tabular mt-0.5 text-[17px] font-extrabold text-ink [overflow-wrap:anywhere]">{sel.discord}</div>
               </div>
@@ -210,7 +203,7 @@ export function InboxBoard({ initial, initialId }: { initial: InboxItem[]; initi
                 }}
                 className="inline-flex h-9 flex-none items-center rounded-control border border-accent-fill bg-bg px-3 text-[13px] font-extrabold text-accent transition-[filter] duration-200 ease-lfall hover:brightness-[.97]"
               >
-                {copied ? "복사했어요 ✓" : "복사"}
+                {copied ? t("copied") : t("copy")}
               </button>
             </div>
           )}
@@ -223,38 +216,32 @@ export function InboxBoard({ initial, initialId }: { initial: InboxItem[]; initi
         {pend && (
           <div className="sticky bottom-0 flex flex-wrap items-center gap-2.5 border-t border-hair bg-surface px-4 py-3.5 sm:px-6">
             <span className="min-w-[200px] flex-1 text-[13px] text-dim">
-              {recv
-                ? sel.kind === "MATCH"
-                  ? "수락하면 클랜대전에 일정으로 등록되고, 결과에 따라 레이팅이 바뀌어요"
-                  : sel.kind === "JOIN"
-                    ? "수락하면 클랜에 가입되고 디스코드 서버 초대가 가요. 게임 팀 합류는 클랜 관리에서 정해요"
-                    : "수락하면 내 디스코드도 상대에게 공개되고, 같은 글의 다른 신청은 그대로 남아요"
-                : "수락 전에는 언제든 취소할 수 있어요"}
+              {recv ? (sel.kind === "MATCH" ? t("hintMatch") : sel.kind === "JOIN" ? t("hintJoin") : t("hintMerc")) : t("hintSent")}
             </span>
             {recv && (
               <>
                 <button
                   type="button"
                   disabled={busy}
-                  onClick={run(() => declineInboxItem(null, sel.id), "DECLINED", "거절했어요 · 상대에게는 '마감됨'으로 보여요")}
+                  onClick={run(() => declineInboxItem(null, sel.id), "DECLINED", t("toastDeclined"))}
                   className={outlineBtn}
                 >
-                  거절
+                  {t("decline")}
                 </button>
                 <button
                   type="button"
                   disabled={busy}
-                  onClick={run(() => acceptInboxItem(null, sel.id), "ACCEPTED", `${sel.who}의 신청을 수락했어요 · 내 디스코드도 상대에게 공개됐어요`)}
+                  onClick={run(() => acceptInboxItem(null, sel.id), "ACCEPTED", t("toastAccepted", { who: sel.who }))}
                   className="inline-flex h-11 items-center rounded-control bg-accent-fill px-[22px] text-[15px] font-extrabold text-accent-fill-ink transition-[filter] duration-200 ease-lfall hover:brightness-95 disabled:opacity-45"
                   style={primaryShadow}
                 >
-                  {sel.kind === "JOIN" ? "가입 수락" : sel.kind === "MATCH" ? "대전 수락" : "수락"}
+                  {sel.kind === "JOIN" ? t("acceptJoin") : sel.kind === "MATCH" ? t("acceptMatch") : t("accept")}
                 </button>
               </>
             )}
             {!recv && (
-              <button type="button" disabled={busy} onClick={run(() => cancelInboxItem(null, sel.id), "CANCELED", "신청을 취소했어요")} className={outlineBtn}>
-                신청 취소
+              <button type="button" disabled={busy} onClick={run(() => cancelInboxItem(null, sel.id), "CANCELED", t("toastCanceled"))} className={outlineBtn}>
+                {t("cancel")}
               </button>
             )}
           </div>
@@ -272,15 +259,15 @@ export function InboxBoard({ initial, initialId }: { initial: InboxItem[]; initi
           style={{ background: "radial-gradient(40% 120% at 8% 0%, color-mix(in oklch, var(--accent-fill) 16%, transparent), transparent 70%)" }}
         />
         <div className="relative mx-auto w-full max-w-[1280px] px-4 pt-8 sm:px-6">
-          <h1 className="text-[26px] sm:text-[32px] font-extrabold tracking-[-0.03em] text-ink">신청함</h1>
+          <h1 className="text-[26px] sm:text-[32px] font-extrabold tracking-[-0.03em] text-ink">{t("title")}</h1>
           <p className="mt-2 text-[15px] text-dim [text-wrap:pretty]">
-            받은 대전 · 용병 · 가입 신청을 여기서 수락하거나 거절해요. 신청자의 디스코드는 바로 보여서 수락 전에도 DM으로 얘기할 수 있고, 내 디스코드는 수락하면 상대에게 공개돼요.
+            {t("subtitle")}
           </p>
           <div role="tablist" className="mt-[22px] flex flex-wrap gap-6">
             {(
               [
-                ["received", "받은 신청"],
-                ["sent", "보낸 신청"],
+                ["received", t("received")],
+                ["sent", t("sent")],
               ] as const
             ).map(([v, label]) => {
               const on = box === v;
@@ -315,7 +302,8 @@ export function InboxBoard({ initial, initialId }: { initial: InboxItem[]; initi
 
       <main className="mx-auto grid w-full max-w-[1280px] content-start gap-4 px-4 pb-24 pt-5 sm:px-6">
         <div className="flex flex-wrap items-center gap-1.5">
-          {KINDS.filter(([v]) => v === "ALL" || inBox.some((x) => x.kind === v)).map(([v, label]) => {
+          {KINDS.filter((v) => v === "ALL" || inBox.some((x) => x.kind === v)).map((v) => {
+            const label = v === "ALL" ? t("all") : t(`kind.${v}`);
             const on = kind === v;
             return (
               <button
@@ -337,7 +325,7 @@ export function InboxBoard({ initial, initialId }: { initial: InboxItem[]; initi
               </button>
             );
           })}
-          <span className="ml-auto text-[13px] text-dim">{box === "received" ? "답이 없으면 48시간 뒤 자동으로 마감돼요" : "수락 전에는 언제든 취소할 수 있어요"}</span>
+          <span className="ml-auto text-[13px] text-dim">{box === "received" ? t("autoClose") : t("hintSent")}</span>
         </div>
 
         <div className={`grid items-start gap-4 ${wide ? "grid-cols-[340px_minmax(0,1fr)]" : "grid-cols-1"}`}>
@@ -363,16 +351,16 @@ export function InboxBoard({ initial, initialId }: { initial: InboxItem[]; initi
                   }`}
                 >
                   <span className="flex min-w-0 items-center gap-1.5">
-                    <span className={`flex-none rounded-badge px-[7px] py-px text-[13px] font-extrabold ${k.cls}`}>{k.label}</span>
-                    {x.unread && x.status === "PENDING" && <span aria-label="새 신청" className="h-[7px] w-[7px] flex-none rounded-full bg-accent-fill" />}
-                    <span className={`tabular ml-auto flex-none rounded-badge px-[7px] py-0.5 text-[13px] font-bold ${st.cls}`}>{st.label}</span>
+                    <span className={`flex-none rounded-badge px-[7px] py-px text-[13px] font-extrabold ${k.cls}`}>{t(`kind.${x.kind}`)}</span>
+                    {x.unread && x.status === "PENDING" && <span aria-label={t("newAria")} className="h-[7px] w-[7px] flex-none rounded-full bg-accent-fill" />}
+                    <span className={`tabular ml-auto flex-none rounded-badge px-[7px] py-0.5 text-[13px] font-bold ${st.cls}`}>{t(`status.${x.status}`)}</span>
                   </span>
                   <span className="flex min-w-0 items-center gap-2">
                     <Avatar x={x} size="sm" />
                     <span className="min-w-0">
                       <span className="block truncate text-[15px] font-bold text-ink">{x.tag ? `[${x.tag}] ${x.who}` : x.who}</span>
                       <span className="tabular block truncate text-[13px] text-dim">
-                        {inboxAt(x.at)} · {x.target}
+                        {inboxAt(x.at, locale)} · {x.target}
                       </span>
                     </span>
                   </span>
@@ -381,8 +369,8 @@ export function InboxBoard({ initial, initialId }: { initial: InboxItem[]; initi
             })}
             {list.length === 0 && (
               <div className="rounded-card border border-dashed border-hair bg-bg px-5 py-7 text-center">
-                <div className="text-[15px] font-bold text-ink">{box === "received" ? "받은 신청이 없어요" : "보낸 신청이 없어요"}</div>
-                <p className="mt-1.5 text-[13px] text-dim">새 신청이 오면 사이트 알림과 디스코드 DM으로 알려드려요.</p>
+                <div className="text-[15px] font-bold text-ink">{box === "received" ? t("emptyReceived") : t("emptySent")}</div>
+                <p className="mt-1.5 text-[13px] text-dim">{t("emptyHint")}</p>
               </div>
             )}
           </div>
