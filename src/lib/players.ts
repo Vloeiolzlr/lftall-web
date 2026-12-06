@@ -1,5 +1,6 @@
 import { GameTitle, PlayerSummary, PostingKind, PostingLevel } from "./types";
 import { GAME_CODE, RawSearchParams } from "./postings";
+import { SortKey, sortFromParam, sortParam } from "./list-sort";
 
 export interface PlayerFilters {
   kind: PostingKind;
@@ -10,6 +11,8 @@ export interface PlayerFilters {
   region: string;
   levels: PostingLevel[];
   openOnly: boolean;
+  /** 정렬 (#129) — 없으면 기본 = 최신순(최근 수정순), popular = 인기순 */
+  sort?: SortKey;
 }
 
 export const EMPTY_PLAYER_FILTERS: PlayerFilters = {
@@ -44,6 +47,7 @@ export function playerFiltersFromSearchParams(sp: RawSearchParams): PlayerFilter
       ? (levels.split(",").filter((v) => v === "PRO" || v === "AMATEUR") as PostingLevel[])
       : [],
     openOnly: one(sp.open) === "true",
+    sort: sortFromParam(sp.sort) === "popular" ? "popular" : "default",
   };
 }
 
@@ -56,6 +60,8 @@ export function playerQueryString(f: PlayerFilters) {
   if (f.levels.length) qs.push(`level=${f.levels.join(",")}`);
   if (f.openOnly) qs.push("open=true");
   if (f.query.trim()) qs.push(`q=${encodeURIComponent(f.query.trim())}`);
+  const sort = sortParam(f.sort);
+  if (sort) qs.push(`sort=${sort}`);
   return `?${qs.join("&")}`;
 }
 

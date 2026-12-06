@@ -329,7 +329,8 @@ export const postings = {
 export const players = {
   /** 선수 찾기 목록 — 필수 항목을 채우고 영입 제안을 켠 사람, 최근 수정순 최대 500줄.
    *  선수 · 스태프를 둘 다 고른 사람은 kind 별로 한 줄씩. 필터 · 탭 건수는 화면에서 (lftall-api #59) */
-  list: () => request<PlayerSummary[]>("/api/players"),
+  /** sort = "popular" 이면 인기순 (#129), 없으면 최신순 */
+  list: (sort?: string | null) => request<PlayerSummary[]>(sort ? `/api/players?sort=${sort}` : "/api/players"),
   /** id 자리에 "me" = 내 프로필 (로그인 필요, 없으면 401) */
   get: (id: string) => request<PlayerProfile>(`/api/players/${id}`),
   /** 본인 프로필 수정 (PLAYER 토큰) */
