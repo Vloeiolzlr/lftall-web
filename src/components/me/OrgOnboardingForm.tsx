@@ -3,8 +3,9 @@
 import { RichTextEditor } from "@/components/RichTextEditor";
 import { isRichEmpty, richLength } from "@/lib/rich-text";
 import { RichText } from "@/components/RichText";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { Link, useLocaleRouter } from "@/i18n/navigation";
+import { useLabel } from "@/i18n/labels";
 import { useEffect, useState } from "react";
 import { ApiError, OrgVerification, saveManagedOrg, saveMemberProfile, saveOrg, uploadFile } from "@/lib/api";
 import { readSession, saveSession } from "@/lib/session";
@@ -25,17 +26,14 @@ interface ChannelLink {
 
 let uid = 2;
 
+// 단계 · 인증 방법 문구는 messages orgForm.steps · orgForm.verifyOpt (L-3b, #141)
 const STEPS = [
-  { num: 1, label: "기본 정보", note: "구단명 · 종목 · 지역 · 리그" },
-  { num: 2, label: "연락 채널", note: "지원 문의 채널" },
-  { num: 3, label: "인증", note: "선택 · 나중에 가능" },
-];
+  { num: 1, key: "basic" },
+  { num: 2, key: "contact" },
+  { num: 3, key: "verify" },
+] as const;
 
-const VERIFY_OPTIONS: { value: VerifyRoute; title: string; desc: string }[] = [
-  { value: "BUSINESS", title: "사업자등록증", desc: "법인 · 개인사업자로 운영되는 구단" },
-  { value: "LEAGUE", title: "리그 등록 확인", desc: "LCK · OWCS · VCT 등 공식 리그 참가 팀 명단" },
-  { value: "LATER", title: "나중에 신청", desc: "지금은 건너뛰고 공고부터 올립니다" },
-];
+const VERIFY_OPTIONS: VerifyRoute[] = ["BUSINESS", "LEAGUE", "LATER"];
 
 /** 온보딩·수정이 공유하는 구단 폼 값입니다. */
 export interface OrgFormValues {
@@ -152,7 +150,10 @@ export function OrgOnboardingForm({
 
   const [busy, setBusy] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
-  const router = useRouter();
+  const router = useLocaleRouter();
+  // 관리자 · 대신 만들기(/admin)는 한국어만이라, 그 모드에서만 보이는 문구는 한국어 그대로 둡니다
+  const t = useTranslations("orgForm");
+  const L = useLabel();
 
   const current: OrgFormValues = {
     name, level, games, league, region, founded,
@@ -206,12 +207,12 @@ export function OrgOnboardingForm({
   function validate(target: number): Errors {
     const e: Errors = {};
     if (target === 1) {
-      if (!name.trim()) e.name = "구단명을 입력하세요";
-      if (games.length === 0) e.game = "종목을 하나 이상 선택하세요";
-      if (region === "all") e.region = "활동 지역을 선택하세요";
+      if (!name.trim()) e.name = t("err.name");
+      if (games.length === 0) e.game = t("err.game");
+      if (region === "all") e.region = t("err.region");
     }
     if (target === 2 && !managed && !discord.trim() && !email.trim()) {
-      e.contact = "디스코드나 이메일 중 하나는 반드시 남겨주세요";
+      e.contact = t("err.contact");
     }
     return e;
   }
@@ -252,18 +253,18 @@ export function OrgOnboardingForm({
 
   const pickLogo = (file?: File | null) => {
     if (!file) return;
-    if (!file.type.startsWith("image/")) return setFileError("로고는 이미지 파일만 올릴 수 있어요.");
-    if (file.size > 5 * 1024 * 1024) return setFileError("로고는 5MB 이하만 올릴 수 있어요.");
+    if (!file.type.startsWith("image/")) return setFileError(t("err.logoType"));
+    if (file.size > 5 * 1024 * 1024) return setFileError(t("err.logoSize"));
     setFileError(null);
     setLogo({ file, url: URL.createObjectURL(file) });
     touched();
   };
   const pickVerify = (file?: File | null) => {
     if (!file) return;
-    if (!/^(application\/pdf|image\/(png|jpeg|webp))$/.test(file.type)) return setFileError("인증 자료는 PDF · PNG · JPG · WEBP 만 올릴 수 있어요.");
-    if (file.size > 10 * 1024 * 1024) return setFileError("인증 자료는 10MB 이하만 올릴 수 있어요.");
+    if (!/^(application\/pdf|image\/(png|jpeg|webp))$/.test(file.type)) return setFileError(t("err.docType"));
+    if (file.size > 10 * 1024 * 1024) return setFileError(t("err.docSize"));
     // PDF 는 브라우저에서 줄일 수 없어서 Vercel 한도(4.5MB) 아래로 (#97)
-    if (file.type === "application/pdf" && file.size > 4 * 1024 * 1024) return setFileError("PDF 는 4MB 이하만 올릴 수 있어요. 이미지로 캡처해서 올려도 돼요.");
+    if (file.type === "application/pdf" && file.size > 4 * 1024 * 1024) return setFileError(t("err.pdfSize"));
     setFileError(null);
     setVerifyFile(file);
     touched();
@@ -289,7 +290,7 @@ export function OrgOnboardingForm({
           router.refresh();
         }, 1200);
       } catch (e) {
-        setSaveError(e instanceof ApiError ? e.message : "저장하지 못했어요. 잠시 후 다시 시도해 주세요");
+        setSaveError(e instanceof ApiError ? e.message : t("err.saveFailed"));
         setSubmitted(false);
       } finally {
         setBusy(false);
@@ -314,7 +315,7 @@ export function OrgOnboardingForm({
         setSubmitted(true);
         window.setTimeout(() => router.push("/admin/members"), 1200);
       } catch (e) {
-        setSaveError(e instanceof ApiError ? e.message : "저장하지 못했어요. 잠시 후 다시 시도해 주세요");
+        setSaveError(e instanceof ApiError ? e.message : t("err.saveFailed"));
         setSubmitted(false);
       } finally {
         setBusy(false);
@@ -324,7 +325,7 @@ export function OrgOnboardingForm({
     const withVerify = verify !== "LATER";
     // 서류 없이 인증을 고르면 서버도 400(VERIFY_DOC_REQUIRED) — 업로드 전에 여기서 막습니다
     if (withVerify && !verifyFile) {
-      setFileError("인증 자료 파일을 올려 주세요.");
+      setFileError(t("err.docRequired"));
       return;
     }
     setBusy(true);
@@ -372,7 +373,7 @@ export function OrgOnboardingForm({
         setVerify("LATER");
         setVerifyFile(null);
       }
-      setSaveError(e instanceof ApiError ? e.message : "저장하지 못했어요. 잠시 후 다시 시도해 주세요");
+      setSaveError(e instanceof ApiError ? e.message : t("err.saveFailed"));
       setSubmitted(false);
     } finally {
       setBusy(false);
@@ -386,23 +387,23 @@ export function OrgOnboardingForm({
 
   const checklist = managed
     ? [
-        { ok: nameOk, label: "구단명 입력" },
-        { ok: basicsOk, label: "주 종목 · 활동 지역 선택" },
-        { ok: richLength(intro) >= 30, label: "구단 소개 30자 이상 (선택)" },
+        { ok: nameOk, label: t("check.name") },
+        { ok: basicsOk, label: t("check.basics") },
+        { ok: richLength(intro) >= 30, label: t("check.intro") },
         { ok: links.some((l) => l.url.trim()), label: "팀 공개 채널 (X · 디스코드 등)" },
       ]
     : [
-        { ok: nameOk, label: "구단명 입력" },
-        { ok: basicsOk, label: "주 종목 · 활동 지역 선택" },
-        { ok: contactOk, label: "문의 채널 1개 이상" },
-        { ok: richLength(intro) >= 30, label: "구단 소개 30자 이상 (선택)" },
-        { ok: verified || pending || verify !== "LATER", label: isEdit ? "구단 인증" : "인증 신청 (선택)" },
+        { ok: nameOk, label: t("check.name") },
+        { ok: basicsOk, label: t("check.basics") },
+        { ok: contactOk, label: t("check.contact") },
+        { ok: richLength(intro) >= 30, label: t("check.intro") },
+        { ok: verified || pending || verify !== "LATER", label: isEdit ? t("check.verify") : t("check.verifyNew") },
       ];
 
   const previewTags = [
-    { label: orgTierLabel(league), tone: "fill" as const },
-    { label: games.length === 0 ? "종목 미정" : games.join(" · "), tone: "soft" as const },
-    { label: region === "all" ? "지역 미정" : orgAreaLabel(region), tone: "plain" as const },
+    { label: L(orgTierLabel(league)), tone: "fill" as const },
+    { label: games.length === 0 ? t("gameUnset") : games.map(L).join(" · "), tone: "soft" as const },
+    { label: region === "all" ? t("regionUnset") : L(orgAreaLabel(region)), tone: "plain" as const },
   ];
 
   return (
@@ -431,9 +432,9 @@ export function OrgOnboardingForm({
                 </span>
                 <span>
                   <span className={`block text-[15px] font-semibold ${active ? "text-accent" : "text-ink"}`}>
-                    {s.label}
+                    {t(`steps.${s.key}.label`)}
                   </span>
-                  <span className="mt-px block text-[13px] text-dim max-sm:hidden">{s.note}</span>
+                  <span className="mt-px block text-[13px] text-dim max-sm:hidden">{t(`steps.${s.key}.note`)}</span>
                 </span>
               </button>
             );
@@ -448,12 +449,12 @@ export function OrgOnboardingForm({
             style={onePage ? undefined : { animation: "lf-in-a .3s cubic-bezier(0.4,0,0.2,1) backwards" }}
             className="rounded-card border border-hair bg-surface p-5 shadow-card sm:p-6 dark:shadow-card-dark"
           >
-            <h2 className="mb-[18px] text-[17px] font-bold tracking-tight text-ink">구단 기본 정보</h2>
+            <h2 className="mb-[18px] text-[17px] font-bold tracking-tight text-ink">{t("basicTitle")}</h2>
 
             <div className="grid gap-4">
               <div>
                 <label htmlFor="oo-name" className="mb-1.5 block text-[15px] font-semibold text-ink">
-                  구단명
+                  {t("name")}
                 </label>
                 <input
                   id="oo-name"
@@ -464,7 +465,7 @@ export function OrgOnboardingForm({
                     setErrors((x) => ({ ...x, name: undefined }));
                     touched();
                   }}
-                  placeholder="예: T1 Overwatch"
+                  placeholder={t("namePh")}
                   className={`h-11 w-full rounded-control border bg-bg px-3 text-[15px] text-ink transition-[border-color] duration-200 ease-lfall hover:border-accent-fill ${
                     errors.name ? "border-danger" : "border-hair"
                   }`}
@@ -477,7 +478,7 @@ export function OrgOnboardingForm({
               </div>
 
               <div>
-                <div className="mb-2 text-[15px] font-semibold text-ink">소속 리그</div>
+                <div className="mb-2 text-[15px] font-semibold text-ink">{t("league")}</div>
                 <div className="grid gap-2.5 [grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))]">
                   {ORG_TIERS.map((o) => {
                     const on = league === o.value;
@@ -494,8 +495,8 @@ export function OrgOnboardingForm({
                           on ? "border-accent-fill bg-accent-soft" : "border-hair bg-bg hover:border-accent-fill"
                         }`}
                       >
-                        <div className={`text-[15px] font-bold ${on ? "text-accent" : "text-ink"}`}>{o.title}</div>
-                        <div className="mt-1 text-[13px] leading-snug text-dim">{o.desc}</div>
+                        <div className={`text-[15px] font-bold ${on ? "text-accent" : "text-ink"}`}>{L(o.title)}</div>
+                        <div className="mt-1 text-[13px] leading-snug text-dim">{t(`tierDesc.${o.value}`)}</div>
                       </button>
                     );
                   })}
@@ -505,8 +506,8 @@ export function OrgOnboardingForm({
               <div className="grid gap-4 sm:grid-cols-2">
                 <div id="oo-game" className="sm:col-span-2">
                   <div className="mb-1.5 flex flex-wrap items-baseline gap-2">
-                    <span className="text-[15px] font-semibold text-ink">종목</span>
-                    <span className="text-[13px] text-dim">여러 개 고를 수 있어요</span>
+                    <span className="text-[15px] font-semibold text-ink">{t("games")}</span>
+                    <span className="text-[13px] text-dim">{t("gamesHint")}</span>
                   </div>
                   <div className="flex flex-wrap gap-1.5">
                     {GAMES.map((g) => {
@@ -523,7 +524,7 @@ export function OrgOnboardingForm({
                               : `bg-bg text-ink hover:border-accent-fill ${errors.game ? "border-danger" : "border-hair"}`
                           }`}
                         >
-                          {g}
+                          {L(g)}
                         </button>
                       );
                     })}
@@ -536,7 +537,7 @@ export function OrgOnboardingForm({
                 </div>
                 <Select
                   id="oo-region"
-                  label="활동 지역"
+                  label={t("region")}
                   value={region}
                   dirty={region !== "all"}
                   invalid={!!errors.region}
@@ -546,13 +547,13 @@ export function OrgOnboardingForm({
                     touched();
                   }}
                   options={[
-                    { value: "all", label: "지역 선택" },
-                    ...ORG_AREAS.map(([value, label]) => ({ value, label })),
+                    { value: "all", label: t("regionPick") },
+                    ...ORG_AREAS.map(([value, label]) => ({ value, label: L(label) })),
                   ]}
                 />
                 <div>
                   <label htmlFor="oo-founded" className="mb-1.5 block text-[15px] font-semibold text-ink">
-                    창단 연도 <span className="font-medium text-dim">(선택)</span>
+                    {t("founded")} <span className="font-medium text-dim">{t("optional")}</span>
                   </label>
                   <input
                     id="oo-founded"
@@ -563,7 +564,7 @@ export function OrgOnboardingForm({
                       setFounded(e.target.value);
                       touched();
                     }}
-                    placeholder="예: 2019"
+                    placeholder={t("foundedPh")}
                     className="tabular h-11 w-[160px] rounded-control border border-hair bg-bg px-3 text-[15px] text-ink transition-[border-color] duration-200 ease-lfall hover:border-accent-fill"
                   />
                 </div>
@@ -572,7 +573,7 @@ export function OrgOnboardingForm({
               <div>
                 <div className="mb-1.5 flex items-baseline gap-2">
                   <label htmlFor="oo-intro" className="text-[15px] font-semibold text-ink">
-                    구단 소개
+                    {t("intro")}
                   </label>
                   <span className="tabular ml-auto text-[13px] text-dim">{richLength(intro)} / 300</span>
                 </div>
@@ -586,18 +587,18 @@ export function OrgOnboardingForm({
                   }}
                   maxLength={300}
                   showCount={false}
-                  placeholder="어떤 팀인지, 어떤 리그에서 활동하는지 적어주세요."
+                  placeholder={t("introPh")}
                 />
               </div>
 
               <div>
                 <div className="mb-2 text-[15px] font-semibold text-ink">
-                  구단 로고 <span className="font-medium text-dim">(선택)</span>
+                  {t("logo")} <span className="font-medium text-dim">{t("optional")}</span>
                 </div>
                 <div className="flex items-center gap-3.5">
                   {logo ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={logo.url} alt="구단 로고" className="h-[72px] w-[72px] flex-none rounded-card border border-hair object-cover" />
+                    <img src={logo.url} alt={t("logo")} className="h-[72px] w-[72px] flex-none rounded-card border border-hair object-cover" />
                   ) : (
                     <EntityAvatar className="tabular flex h-[72px] w-[72px] flex-none items-center justify-center rounded-card border border-dashed border-hair bg-surface-2 text-[17px] font-bold text-dim" game={game} fallback={initials} />
                   )}
@@ -605,7 +606,7 @@ export function OrgOnboardingForm({
                     <div className="flex flex-wrap items-center gap-2">
                       {!admin && (
                       <label className="relative inline-flex h-10 cursor-pointer items-center rounded-control border border-hair bg-bg px-3.5 text-[15px] font-semibold text-ink transition-[border-color] duration-200 ease-lfall hover:border-accent-fill">
-                        {logo ? "다른 이미지" : "이미지 선택"}
+                        {logo ? t("logoChange") : t("logoPick")}
                         <input
                           type="file"
                           accept="image/*"
@@ -626,13 +627,13 @@ export function OrgOnboardingForm({
                           }}
                           className="text-[13px] font-semibold text-dim hover:text-danger"
                         >
-                          지우기
+                          {t("logoRemove")}
                         </button>
                       )}
                     </div>
                     {fileError && !verifyFile && <p className="mt-1.5 text-[13px] font-semibold text-danger">{fileError}</p>}
                     <p className="mt-2 text-[13px] leading-snug text-dim">
-                      정사각형 512px 이상 · PNG 권장. 없으면 구단명 앞 세 글자로 표시됩니다.
+                      {t("logoHint")}
                     </p>
                   </div>
                 </div>
@@ -646,18 +647,18 @@ export function OrgOnboardingForm({
             style={onePage ? undefined : { animation: "lf-in-b .3s cubic-bezier(0.4,0,0.2,1) backwards" }}
             className="rounded-card border border-hair bg-surface p-5 shadow-card sm:p-6 dark:shadow-card-dark"
           >
-            <h2 className="mb-1.5 text-[17px] font-bold tracking-tight text-ink">{managed ? "공개 채널" : "연락 채널"}</h2>
+            <h2 className="mb-1.5 text-[17px] font-bold tracking-tight text-ink">{managed ? "공개 채널" : t("contactTitle")}</h2>
             <p className="mb-[18px] text-[13px] leading-relaxed text-dim">
               {managed
                 ? "대신 만든 구단은 연락처를 두지 않아요. 팀이 공개한 채널(X · 유튜브 · 웹사이트)만 링크로 남겨요."
-                : "선수가 지원할 때 쓰는 채널입니다. 공고마다 따로 지정할 수도 있습니다."}
+                : t("contactHint")}
             </p>
 
             {!managed && (
             <div className="grid gap-4 sm:grid-cols-2">
               {([
-                { id: "oo-discord", label: "디스코드", value: discord, set: setDiscord, ph: "예: t1-ow-scout#4417" },
-                { id: "oo-email", label: "이메일", value: email, set: setEmail, ph: "예: scout.ow@t1.gg" },
+                { id: "oo-discord", label: t("discord"), value: discord, set: setDiscord, ph: t("discordPh") },
+                { id: "oo-email", label: t("email"), value: email, set: setEmail, ph: t("emailPh") },
               ] as const).map((fld) => (
                 <div key={fld.id}>
                   <label htmlFor={fld.id} className="mb-1.5 block text-[15px] font-semibold text-ink">
@@ -688,8 +689,8 @@ export function OrgOnboardingForm({
 
             <div className={managed ? "" : "mt-5 border-t border-hair pt-5"}>
               <div className="mb-2.5 flex items-baseline gap-2">
-                <span className="text-[15px] font-bold text-ink">공식 채널</span>
-                <span className="text-[13px] text-dim">선택 · 구단 프로필에 링크로 노출됩니다</span>
+                <span className="text-[15px] font-bold text-ink">{t("channels")}</span>
+                <span className="text-[13px] text-dim">{t("channelsHint")}</span>
               </div>
               <div className="grid grid-cols-1 gap-2">
                 {links.map((l) => (
@@ -700,7 +701,7 @@ export function OrgOnboardingForm({
                       dirty
                       className="w-[120px] flex-none"
                       onChange={(v) => setLinks((prev) => prev.map((x) => (x.id === l.id ? { ...x, kind: v } : x)))}
-                      options={ORG_LINK_KINDS.map((k) => ({ value: k, label: k }))}
+                      options={ORG_LINK_KINDS.map((k) => ({ value: k, label: L(k) }))}
                     />
                     <input
                       type="url"
@@ -716,7 +717,7 @@ export function OrgOnboardingForm({
                       type="button"
                       onClick={() => setLinks((prev) => prev.filter((x) => x.id !== l.id))}
                       className="h-11 w-11 flex-none rounded-control border border-hair text-base text-dim transition-colors hover:border-danger hover:text-danger"
-                      aria-label="채널 삭제"
+                      aria-label={t("channelRemove")}
                     >
                       ×
                     </button>
@@ -727,7 +728,7 @@ export function OrgOnboardingForm({
                   onClick={() => setLinks((prev) => [...prev, { id: ++uid, kind: "X", url: "" }])}
                   className="h-9 justify-self-start rounded-control border border-dashed border-hair px-3 text-[13px] font-semibold text-dim transition-colors hover:border-accent-fill hover:text-accent"
                 >
-                  + 채널 추가
+                  {t("channelAdd")}
                 </button>
               </div>
             </div>
@@ -739,17 +740,17 @@ export function OrgOnboardingForm({
             style={onePage ? undefined : { animation: "lf-in-a .3s cubic-bezier(0.4,0,0.2,1) backwards" }}
             className="rounded-card border border-hair bg-surface p-5 shadow-card sm:p-6 dark:shadow-card-dark"
           >
-            <h2 className="mb-1.5 text-[17px] font-bold tracking-tight text-ink">구단 인증</h2>
+            <h2 className="mb-1.5 text-[17px] font-bold tracking-tight text-ink">{t("verifyTitle")}</h2>
             <p className="mb-[18px] text-[13px] leading-relaxed text-dim">
               {verified
-                ? "이미 인증된 구단입니다. 사업자 정보나 리그 소속이 바뀌면 운영팀에 문의해 주세요."
+                ? t("verifyVerified")
                 : pending
-                  ? "인증 심사 중입니다. 결과가 나오면 알림으로 알려드려요. 심사 중에는 자료를 다시 낼 수 없어요."
+                  ? t("verifyPending")
                   : noResubmit
-                    ? "지난 신청은 다시 제출할 수 없어요. 운영팀에 문의해 주세요."
+                    ? t("verifyNoResubmit")
                     : rejected
-                      ? "지난 인증 신청이 반려됐어요. 반려 사유는 알림에서 확인하고, 자료를 고쳐 다시 제출할 수 있어요."
-                      : "인증 없이도 공고는 올릴 수 있습니다. 자료를 제출하면 영업일 기준 2~3일 안에 심사됩니다."}
+                      ? t("verifyRejected")
+                      : t("verifyIntro")}
             </p>
 
             {(verified || pending || rejected) && (
@@ -758,20 +759,20 @@ export function OrgOnboardingForm({
                   rejected ? "border border-danger bg-danger-soft text-danger" : "bg-accent-soft text-accent"
                 }`}
               >
-                {verified ? "인증 완료" : pending ? "심사 중" : "반려됨"}
+                {verified ? t("badgeVerified") : pending ? t("badgePending") : t("badgeRejected")}
               </div>
             )}
 
             <div className={`mb-5 grid gap-2.5 ${verifyLocked ? "opacity-50" : ""}`} aria-disabled={verifyLocked}>
-              {VERIFY_OPTIONS.map((o) => {
-                const on = verify === o.value;
+              {VERIFY_OPTIONS.map((value) => {
+                const on = verify === value;
                 return (
                   <button
-                    key={o.value}
+                    key={value}
                     type="button"
                     disabled={verifyLocked}
                     onClick={() => {
-                      setVerify(o.value);
+                      setVerify(value);
                       touched();
                     }}
                     className={`flex items-start gap-3 rounded-control border p-4 text-left transition-[border-color] duration-200 ease-lfall disabled:cursor-not-allowed ${verifyLocked ? "" : "hover:border-accent-fill"} ${
@@ -785,9 +786,9 @@ export function OrgOnboardingForm({
                     />
                     <span className="min-w-0">
                       <span className={`block text-[15px] font-bold ${on ? "text-accent" : "text-ink"}`}>
-                        {o.title}
+                        {t(`verifyOpt.${value}.title`)}
                       </span>
-                      <span className="mt-1 block text-[13px] leading-snug text-dim">{o.desc}</span>
+                      <span className="mt-1 block text-[13px] leading-snug text-dim">{t(`verifyOpt.${value}.desc`)}</span>
                     </span>
                   </button>
                 );
@@ -798,7 +799,7 @@ export function OrgOnboardingForm({
               <div className="grid gap-3 border-t border-hair pt-5">
                 <div>
                   <div className="mb-2 text-[15px] font-semibold text-ink">
-                    {verify === "BUSINESS" ? "사업자등록증" : "리그 참가 확인 자료"}
+                    {verify === "BUSINESS" ? t("docBusiness") : t("docLeague")}
                   </div>
                   {/* 심사용 첨부 — 관리자만 보고 프로필에는 공개하지 않습니다 */}
                   <label
@@ -815,14 +816,14 @@ export function OrgOnboardingForm({
                       <span className="grid justify-items-center gap-1 px-6 text-center">
                         <span className="text-[15px] font-bold text-accent [overflow-wrap:anywhere]">{verifyFile.name}</span>
                         <span className="tabular text-[13px] text-accent">
-                          {verifyFile.size >= 1024 * 1024 ? (verifyFile.size / 1024 / 1024).toFixed(1) + "MB" : Math.round(verifyFile.size / 1024) + "KB"} · 눌러서 바꾸기
+                          {verifyFile.size >= 1024 * 1024 ? (verifyFile.size / 1024 / 1024).toFixed(1) + "MB" : Math.round(verifyFile.size / 1024) + "KB"} · {t("docChange")}
                         </span>
                       </span>
                     ) : (
                       <span className="px-6 text-center text-[13px] leading-snug text-dim">
                         {verify === "BUSINESS"
-                          ? "PDF 또는 이미지를 끌어다 놓거나 클릭해서 선택 · 이미지 10MB · PDF 4MB까지"
-                          : "리그 공식 팀 명단 캡처 · 운영사 확인 메일을 올려주세요 · 이미지 10MB · PDF 4MB까지"}
+                          ? t("dropBusiness")
+                          : t("dropLeague")}
                       </span>
                     )}
                     <input
@@ -845,12 +846,12 @@ export function OrgOnboardingForm({
                     touched();
                   }}
                   placeholder={
-                    verify === "BUSINESS" ? "사업자등록번호 (선택)" : "리그 · 시즌 (예: OWCS Korea 2026 시즌)"
+                    verify === "BUSINESS" ? t("refBusiness") : t("refLeague")
                   }
                   className="h-11 w-full rounded-control border border-hair bg-bg px-3 text-[15px] text-ink transition-[border-color] duration-200 ease-lfall hover:border-accent-fill"
                 />
                 <p className="m-0 text-[13px] leading-snug text-dim">
-                  제출한 서류는 인증 심사에만 쓰고 프로필에 공개되지 않습니다. 심사는 영업일 기준 2~3일 걸립니다.
+                  {t("docNote")}
                 </p>
               </div>
             )}
@@ -870,11 +871,11 @@ export function OrgOnboardingForm({
                 : admin
                 ? "저장했어요 · 회원 관리로 돌아가는 중…"
                 : isEdit
-                ? sentVerify ? "저장하고 인증 자료를 제출했어요" : "변경사항을 저장했어요"
-                : sentVerify ? "구단을 등록하고 인증을 신청했어요" : "구단을 등록했어요"}
+                ? sentVerify ? t("savedVerifyEdit") : t("savedEdit")
+                : sentVerify ? t("createdVerify") : t("created")}
             </div>
             <p className="mt-1 text-[13px] text-accent">
-              {managed ? "구단 페이지에 바로 반영돼요." : isEdit ? "구단 관리로 돌아가요." : !sentVerify ? "구단 관리로 이동해요." : "심사 결과는 등록한 이메일로 알려드려요. 구단 관리로 이동해요."}
+              {managed ? "구단 페이지에 바로 반영돼요." : isEdit ? t("backToManage") : !sentVerify ? t("goManage") : t("goManageVerify")}
             </p>
           </section>
         )}
@@ -907,7 +908,7 @@ export function OrgOnboardingForm({
               onClick={() => setStep(step - 1)}
               className="inline-flex h-[46px] items-center rounded-control border border-hair bg-bg px-5 text-[15px] font-semibold text-ink transition-[border-color] duration-200 ease-lfall hover:border-accent-fill"
             >
-              이전
+              {t("prev")}
             </button>
           )}
           <button
@@ -921,7 +922,7 @@ export function OrgOnboardingForm({
                 : "border border-transparent bg-accent-fill text-accent-fill-ink hover:brightness-95"
             }`}
           >
-            {isEdit ? "변경사항 저장" : managed ? "구단 만들기" : step < 3 ? "다음" : verify === "LATER" ? "구단 만들기" : "구단 만들고 인증 신청"}
+            {isEdit ? t("save") : managed ? "구단 만들기" : step < 3 ? t("next") : verify === "LATER" ? t("create") : t("createVerify")}
           </button>
           {isEdit && (
             <button
@@ -929,19 +930,19 @@ export function OrgOnboardingForm({
               onClick={() => apply(saved)}
               className="inline-flex h-[46px] items-center rounded-control border border-hair px-5 text-[15px] font-semibold text-ink transition-[border-color,background-color] duration-200 ease-lfall hover:border-accent-fill hover:bg-surface-2"
             >
-              변경 취소
+              {t("cancelChanges")}
             </button>
           )}
           <Link href={managed ? "/admin/managed" : admin ? "/admin/members" : "/me/org"} className="ml-auto text-[13px] font-semibold text-dim">
-            {managed ? "대신 올리기로" : admin ? "회원 관리로" : isEdit ? "구단 관리로" : "나중에 하기"}
+            {managed ? "대신 올리기로" : admin ? "회원 관리로" : isEdit ? t("toManage") : t("later")}
           </Link>
         </div>
       </div>
 
       <aside className="grid min-w-0 gap-3 lg:sticky lg:top-[88px]">
         <div className="flex items-baseline gap-2">
-          <h2 className="text-[17px] font-bold text-ink">미리보기</h2>
-          <span className="text-[13px] text-dim">{isEdit ? "공개 프로필 기준" : "구단 프로필 기준"}</span>
+          <h2 className="text-[17px] font-bold text-ink">{t("preview")}</h2>
+          <span className="text-[13px] text-dim">{isEdit ? t("previewPublic") : t("previewProfile")}</span>
         </div>
 
         <div className="rounded-card border border-hair bg-surface p-[18px] shadow-card dark:shadow-card-dark">
@@ -952,42 +953,42 @@ export function OrgOnboardingForm({
                 <strong
                   className={`text-[17px] font-extrabold tracking-tight ${name.trim() ? "text-ink" : "text-dim"}`}
                 >
-                  {name.trim() || "구단명이 여기에 표시됩니다"}
+                  {name.trim() || t("namePlaceholderShown")}
                 </strong>
                 {(verified || pending || verify !== "LATER") && (
                   <span className="flex-none rounded-badge bg-accent-soft px-1.5 py-0.5 text-[13px] font-semibold text-accent">
-                    {verified ? "인증 구단" : pending ? "심사 중" : "인증 신청"}
+                    {verified ? t("tagVerified") : pending ? t("tagPending") : t("tagRequested")}
                   </span>
                 )}
               </div>
               {/* 공개 프로필과 같이 서식 · 줄바꿈 그대로 (#111) */}
               {isRichEmpty(intro) ? (
-                <div className="mt-1.5 text-[13px] leading-relaxed text-dim">구단 소개가 여기에 표시됩니다.</div>
+                <div className="mt-1.5 text-[13px] leading-relaxed text-dim">{t("introEmpty")}</div>
               ) : (
                 <RichText text={intro} className="mt-1.5 text-[13px] leading-relaxed text-dim" />
               )}
             </div>
           </div>
           <div className="mt-3.5 flex flex-wrap gap-1.5">
-            {previewTags.map((t) => (
+            {previewTags.map((tag) => (
               <span
-                key={t.label}
+                key={tag.label}
                 className={`inline-flex items-center rounded-badge px-2.5 py-1 text-[13px] font-semibold ${
-                  t.tone === "fill"
+                  tag.tone === "fill"
                     ? "bg-accent-fill text-accent-fill-ink"
-                    : t.tone === "soft"
+                    : tag.tone === "soft"
                       ? "bg-accent-soft text-accent"
                       : "border border-hair bg-surface-2 text-dim"
                 }`}
               >
-                {t.label}
+                {tag.label}
               </span>
             ))}
           </div>
         </div>
 
         <div className="rounded-card border border-hair bg-surface p-4 shadow-card dark:shadow-card-dark">
-          <div className="mb-2.5 text-[15px] font-bold text-ink">{isEdit ? "프로필 완성도" : "등록 체크리스트"}</div>
+          <div className="mb-2.5 text-[15px] font-bold text-ink">{isEdit ? t("completeness") : t("checklist")}</div>
           <div className="grid gap-2">
             {checklist.map((c) => (
               <div key={c.label} className="flex items-center gap-2">
@@ -1008,8 +1009,8 @@ export function OrgOnboardingForm({
           {managed
             ? "운영자가 팀의 허락을 받아 대신 만든 구단이에요. 팀이 가입하면 대신 올리기에서 넘겨줘요."
             : isEdit
-            ? "구단명과 연락 채널은 진행 중인 공고에도 함께 반영됩니다."
-            : "구단 계정 하나에 구단 하나를 운영합니다. 등록한 뒤에도 구단 관리에서 언제든 고칠 수 있어요."}
+            ? t("footEdit")
+            : t("footNew")}
         </p>
       </aside>
     </div>

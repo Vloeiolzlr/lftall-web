@@ -1427,5 +1427,155 @@
     "contactHidden": "선수 찾기 목록에서 숨겨지고 연락 채널도 가려집니다.",
     "keepEditing": "편집 계속하기",
     "saveAsIs": "이대로 저장"
+  },
+  "orgForm": {
+    "steps": {
+      "basic": {
+        "label": "기본 정보",
+        "note": "구단명 · 종목 · 지역 · 리그"
+      },
+      "contact": {
+        "label": "연락 채널",
+        "note": "지원 문의 채널"
+      },
+      "verify": {
+        "label": "인증",
+        "note": "선택 · 나중에 가능"
+      }
+    },
+    "verifyOpt": {
+      "BUSINESS": {
+        "title": "사업자등록증",
+        "desc": "법인 · 개인사업자로 운영되는 구단"
+      },
+      "LEAGUE": {
+        "title": "리그 등록 확인",
+        "desc": "LCK · OWCS · VCT 등 공식 리그 참가 팀 명단"
+      },
+      "LATER": {
+        "title": "나중에 신청",
+        "desc": "지금은 건너뛰고 공고부터 올립니다"
+      }
+    },
+    "tierDesc": {
+      "TIER1": "지역 최상위 프로 리그 소속",
+      "TIER2": "하위 프로 · 챌린저스 리그 소속",
+      "AMATEUR": "대학 게임단 · 오픈 대회 · 동아리"
+    },
+    "err": {
+      "name": "구단명을 입력하세요",
+      "game": "종목을 하나 이상 선택하세요",
+      "region": "활동 지역을 선택하세요",
+      "contact": "디스코드나 이메일 중 하나는 반드시 남겨주세요",
+      "logoType": "로고는 이미지 파일만 올릴 수 있어요.",
+      "logoSize": "로고는 5MB 이하만 올릴 수 있어요.",
+      "docType": "인증 자료는 PDF · PNG · JPG · WEBP 만 올릴 수 있어요.",
+      "docSize": "인증 자료는 10MB 이하만 올릴 수 있어요.",
+      "pdfSize": "PDF 는 4MB 이하만 올릴 수 있어요. 이미지로 캡처해서 올려도 돼요.",
+      "saveFailed": "저장하지 못했어요. 잠시 후 다시 시도해 주세요",
+      "docRequired": "인증 자료 파일을 올려 주세요."
+    },
+    "check": {
+      "name": "구단명 입력",
+      "basics": "주 종목 · 활동 지역 선택",
+      "intro": "구단 소개 30자 이상 (선택)",
+      "contact": "문의 채널 1개 이상",
+      "verify": "구단 인증",
+      "verifyNew": "인증 신청 (선택)"
+    },
+    "gameUnset": "종목 미정",
+    "regionUnset": "지역 미정",
+    "basicTitle": "구단 기본 정보",
+    "name": "구단명",
+    "namePh": "예: T1 Overwatch",
+    "league": "소속 리그",
+    "games": "종목",
+    "gamesHint": "여러 개 고를 수 있어요",
+    "region": "활동 지역",
+    "regionPick": "지역 선택",
+    "founded": "창단 연도",
+    "optional": "(선택)",
+    "foundedPh": "예: 2019",
+    "intro": "구단 소개",
+    "introPh": "어떤 팀인지, 어떤 리그에서 활동하는지 적어주세요.",
+    "logo": "구단 로고",
+    "logoChange": "다른 이미지",
+    "logoPick": "이미지 선택",
+    "logoRemove": "지우기",
+    "logoHint": "정사각형 512px 이상 · PNG 권장. 없으면 구단명 앞 세 글자로 표시됩니다.",
+    "contactTitle": "연락 채널",
+    "contactHint": "선수가 지원할 때 쓰는 채널입니다. 공고마다 따로 지정할 수도 있습니다.",
+    "discord": "디스코드",
+    "email": "이메일",
+    "discordPh": "예: t1-ow-scout#4417",
+    "emailPh": "예: scout.ow@t1.gg",
+    "channels": "공식 채널",
+    "channelsHint": "선택 · 구단 프로필에 링크로 노출됩니다",
+    "channelRemove": "채널 삭제",
+    "channelAdd": "+ 채널 추가",
+    "verifyTitle": "구단 인증",
+    "verifyVerified": "이미 인증된 구단입니다. 사업자 정보나 리그 소속이 바뀌면 운영팀에 문의해 주세요.",
+    "verifyPending": "인증 심사 중입니다. 결과가 나오면 알림으로 알려드려요. 심사 중에는 자료를 다시 낼 수 없어요.",
+    "verifyNoResubmit": "지난 신청은 다시 제출할 수 없어요. 운영팀에 문의해 주세요.",
+    "verifyRejected": "지난 인증 신청이 반려됐어요. 반려 사유는 알림에서 확인하고, 자료를 고쳐 다시 제출할 수 있어요.",
+    "verifyIntro": "인증 없이도 공고는 올릴 수 있습니다. 자료를 제출하면 영업일 기준 2~3일 안에 심사됩니다.",
+    "badgeVerified": "인증 완료",
+    "badgePending": "심사 중",
+    "badgeRejected": "반려됨",
+    "docBusiness": "사업자등록증",
+    "docLeague": "리그 참가 확인 자료",
+    "docChange": "눌러서 바꾸기",
+    "dropBusiness": "PDF 또는 이미지를 끌어다 놓거나 클릭해서 선택 · 이미지 10MB · PDF 4MB까지",
+    "dropLeague": "리그 공식 팀 명단 캡처 · 운영사 확인 메일을 올려주세요 · 이미지 10MB · PDF 4MB까지",
+    "refBusiness": "사업자등록번호 (선택)",
+    "refLeague": "리그 · 시즌 (예: OWCS Korea 2026 시즌)",
+    "docNote": "제출한 서류는 인증 심사에만 쓰고 프로필에 공개되지 않습니다. 심사는 영업일 기준 2~3일 걸립니다.",
+    "savedVerifyEdit": "저장하고 인증 자료를 제출했어요",
+    "savedEdit": "변경사항을 저장했어요",
+    "createdVerify": "구단을 등록하고 인증을 신청했어요",
+    "created": "구단을 등록했어요",
+    "backToManage": "구단 관리로 돌아가요.",
+    "goManage": "구단 관리로 이동해요.",
+    "goManageVerify": "심사 결과는 등록한 이메일로 알려드려요. 구단 관리로 이동해요.",
+    "prev": "이전",
+    "save": "변경사항 저장",
+    "create": "구단 만들기",
+    "next": "다음",
+    "createVerify": "구단 만들고 인증 신청",
+    "cancelChanges": "변경 취소",
+    "toManage": "구단 관리로",
+    "later": "나중에 하기",
+    "preview": "미리보기",
+    "previewPublic": "공개 프로필 기준",
+    "previewProfile": "구단 프로필 기준",
+    "namePlaceholderShown": "구단명이 여기에 표시됩니다",
+    "tagVerified": "인증 구단",
+    "tagPending": "심사 중",
+    "tagRequested": "인증 신청",
+    "introEmpty": "구단 소개가 여기에 표시됩니다.",
+    "completeness": "프로필 완성도",
+    "checklist": "등록 체크리스트",
+    "footEdit": "구단명과 연락 채널은 진행 중인 공고에도 함께 반영됩니다.",
+    "footNew": "구단 계정 하나에 구단 하나를 운영합니다. 등록한 뒤에도 구단 관리에서 언제든 고칠 수 있어요.",
+    "newPage": {
+      "metaTitle": "구단 계정 만들기 · LFTALL",
+      "badge": "구단 전환",
+      "title": "구단 계정 만들기",
+      "lead": "구단 정보를 등록하면 공고를 올릴 수 있습니다. 인증은 선택이지만, 인증 배지가 있으면 지원율이 크게 올라갑니다.",
+      "notOrgTitle": "구단 계정으로 로그인해 주세요",
+      "notOrgBody": "지금 계정은 선수 계정이라 구단을 등록할 수 없어요. 구단은 구단 계정으로 따로 가입한 뒤 등록할 수 있습니다.",
+      "notOrgCta": "구단 계정으로 가입하기"
+    },
+    "editPage": {
+      "metaTitle": "구단 정보 수정 · LFTALL",
+      "crumb": "구단 관리",
+      "title": "구단 정보 수정",
+      "lead": "여기서 고친 내용이 구단 프로필과 공고의 구단 정보에 함께 반영됩니다.",
+      "viewPublic": "공개 프로필 보기",
+      "VERIFIED": "인증 구단",
+      "PENDING": "인증 심사 중",
+      "REJECTED": "인증 반려",
+      "NONE": "미인증"
+    }
   }
 }

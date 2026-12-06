@@ -1427,5 +1427,155 @@
     "contactHidden": "You're hidden from the Players list, and your contact is hidden too.",
     "keepEditing": "Keep editing",
     "saveAsIs": "Save as is"
+  },
+  "orgForm": {
+    "steps": {
+      "basic": {
+        "label": "Basic info",
+        "note": "Name · games · region · league"
+      },
+      "contact": {
+        "label": "Contact",
+        "note": "Where players reach you"
+      },
+      "verify": {
+        "label": "Verification",
+        "note": "Optional · can do later"
+      }
+    },
+    "verifyOpt": {
+      "BUSINESS": {
+        "title": "Business registration",
+        "desc": "Teams run by a company or sole proprietor"
+      },
+      "LEAGUE": {
+        "title": "League registration",
+        "desc": "Official league rosters such as LCK · OWCS · VCT"
+      },
+      "LATER": {
+        "title": "Apply later",
+        "desc": "Skip for now and start posting jobs"
+      }
+    },
+    "tierDesc": {
+      "TIER1": "In the top pro league of the region",
+      "TIER2": "In a lower pro or Challengers league",
+      "AMATEUR": "College team · open tournaments · club"
+    },
+    "err": {
+      "name": "Enter a team name",
+      "game": "Choose at least one game",
+      "region": "Choose a region",
+      "contact": "Leave a Discord ID or an email",
+      "logoType": "The logo must be an image file.",
+      "logoSize": "The logo must be 5MB or smaller.",
+      "docType": "Documents must be PDF · PNG · JPG · WEBP.",
+      "docSize": "Documents must be 10MB or smaller.",
+      "pdfSize": "PDFs must be 4MB or smaller. A screenshot image works too.",
+      "saveFailed": "Couldn't save. Please try again in a moment.",
+      "docRequired": "Upload a verification document."
+    },
+    "check": {
+      "name": "Team name",
+      "basics": "Games · region",
+      "intro": "Team intro, 30+ characters (optional)",
+      "contact": "At least one contact",
+      "verify": "Team verification",
+      "verifyNew": "Verification request (optional)"
+    },
+    "gameUnset": "No game",
+    "regionUnset": "No region",
+    "basicTitle": "Team info",
+    "name": "Team name",
+    "namePh": "e.g. T1 Overwatch",
+    "league": "League",
+    "games": "Games",
+    "gamesHint": "You can pick more than one",
+    "region": "Region",
+    "regionPick": "Choose region",
+    "founded": "Founded",
+    "optional": "(optional)",
+    "foundedPh": "e.g. 2019",
+    "intro": "Team intro",
+    "introPh": "What kind of team you are and which leagues you play in.",
+    "logo": "Team logo",
+    "logoChange": "Change image",
+    "logoPick": "Choose image",
+    "logoRemove": "Remove",
+    "logoHint": "Square, 512px or larger · PNG recommended. Without one, we show the first three letters of the name.",
+    "contactTitle": "Contact",
+    "contactHint": "Players use this to apply. You can also set a different one per job post.",
+    "discord": "Discord",
+    "email": "Email",
+    "discordPh": "e.g. t1-ow-scout#4417",
+    "emailPh": "e.g. scout.ow@t1.gg",
+    "channels": "Official channels",
+    "channelsHint": "Optional · shown as links on your team profile",
+    "channelRemove": "Remove channel",
+    "channelAdd": "+ Add channel",
+    "verifyTitle": "Team verification",
+    "verifyVerified": "Your team is verified. Contact us if your business details or league change.",
+    "verifyPending": "Verification is under review. We'll notify you of the result. You can't resubmit while it's under review.",
+    "verifyNoResubmit": "This request can't be resubmitted. Please contact us.",
+    "verifyRejected": "Your last verification request was rejected. Check the reason in your notifications, fix the documents and submit again.",
+    "verifyIntro": "You can post jobs without verification. Submitted documents are reviewed within 2–3 business days.",
+    "badgeVerified": "Verified",
+    "badgePending": "Under review",
+    "badgeRejected": "Rejected",
+    "docBusiness": "Business registration certificate",
+    "docLeague": "League participation proof",
+    "docChange": "click to change",
+    "dropBusiness": "Drag a PDF or image here, or click to choose · images up to 10MB · PDF up to 4MB",
+    "dropLeague": "Upload a screenshot of the official roster or a confirmation email from the organizer · images up to 10MB · PDF up to 4MB",
+    "refBusiness": "Business registration number (optional)",
+    "refLeague": "League · season (e.g. OWCS Korea 2026)",
+    "docNote": "Documents are only used for review and are never shown on your profile. Review takes 2–3 business days.",
+    "savedVerifyEdit": "Saved and submitted your documents",
+    "savedEdit": "Changes saved",
+    "createdVerify": "Team registered and verification requested",
+    "created": "Team registered",
+    "backToManage": "Taking you back to Team management.",
+    "goManage": "Opening Team management.",
+    "goManageVerify": "We'll email you the review result. Opening Team management.",
+    "prev": "Back",
+    "save": "Save changes",
+    "create": "Create team",
+    "next": "Next",
+    "createVerify": "Create team and request verification",
+    "cancelChanges": "Discard changes",
+    "toManage": "Team management",
+    "later": "Do this later",
+    "preview": "Preview",
+    "previewPublic": "As shown on your public profile",
+    "previewProfile": "As shown on your team profile",
+    "namePlaceholderShown": "Your team name shows here",
+    "tagVerified": "Verified team",
+    "tagPending": "Under review",
+    "tagRequested": "Verification requested",
+    "introEmpty": "Your team intro shows here.",
+    "completeness": "Profile completeness",
+    "checklist": "Checklist",
+    "footEdit": "Your team name and contact also update on open job posts.",
+    "footNew": "One team per team account. You can edit it anytime in Team management after registering.",
+    "newPage": {
+      "metaTitle": "Create a team account · LFTALL",
+      "badge": "Team setup",
+      "title": "Create a team account",
+      "lead": "Register your team to post jobs. Verification is optional, but a verified badge gets you many more applicants.",
+      "notOrgTitle": "Please log in with a team account",
+      "notOrgBody": "You're logged in with a player account, which can't register a team. Sign up separately with a team account to register one.",
+      "notOrgCta": "Sign up as a team"
+    },
+    "editPage": {
+      "metaTitle": "Edit team info · LFTALL",
+      "crumb": "Team management",
+      "title": "Edit team info",
+      "lead": "Changes here update your team profile and the team info on your job posts.",
+      "viewPublic": "View public profile",
+      "VERIFIED": "Verified team",
+      "PENDING": "Under review",
+      "REJECTED": "Verification rejected",
+      "NONE": "Not verified"
+    }
   }
 }

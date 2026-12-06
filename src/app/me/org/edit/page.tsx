@@ -1,5 +1,7 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
+import { getLocale, getTranslations } from "next-intl/server";
+import { Link } from "@/i18n/navigation";
+import { localePath, type Locale } from "@/i18n/config";
 import { toOrgFormValues } from "@/lib/orgs";
 import { FormTitleBand, GLASS_BG } from "@/components/FormTitleBand";
 import { OrgOnboardingForm } from "@/components/me/OrgOnboardingForm";
@@ -7,7 +9,10 @@ import { ApiError, OrgVerification, USE_MOCK, auth, orgs } from "@/lib/api";
 import { mockOrgProfile } from "@/lib/mock-org-profile";
 import { OrgProfile } from "@/lib/types";
 
-export const metadata = { title: "구단 정보 수정 · LFTALL" };
+export async function generateMetadata() {
+  const t = await getTranslations("orgForm.editPage");
+  return { title: t("metaTitle") };
+}
 
 // ORG 소유자 전용 화면입니다. 로그인 쿠키가 없으면 middleware.ts 가 먼저 /login 으로 보냅니다.
 // 서버 모드: GET /api/orgs/me (OrgSummary — id · 인증 상태) → GET /api/orgs/{id} (OrgProfile) 를 초기값으로.
@@ -21,14 +26,15 @@ async function loadOrg(mockStatus?: string): Promise<{ org: OrgProfile; verifica
     const v = VERIFICATIONS.find((s) => s === mockStatus) ?? "VERIFIED";
     return { org: { ...mockOrgProfile, verified: v === "VERIFIED" }, verification: v };
   }
+  const locale = (await getLocale()) as Locale;
   const who = await auth.me().catch((e: unknown) => {
-    if (e instanceof ApiError && e.status === 401) redirect("/login?next=/me/org/edit");
+    if (e instanceof ApiError && e.status === 401) redirect(localePath(`/login?next=${encodeURIComponent(localePath("/me/org/edit", locale))}`, locale));
     throw e;
   });
-  if (who.role !== "ORG") redirect("/me/org/new");
+  if (who.role !== "ORG") redirect(localePath("/me/org/new", locale));
   const summary = await orgs.me();
   // 활동 지역은 등록할 때 꼭 넣는 값 — 없으면 아직 등록 전
-  if (!summary.region) redirect("/me/org/new");
+  if (!summary.region) redirect(localePath("/me/org/new", locale));
   const org = await orgs.get(summary.orgId);
   return { org, verification: summary.verification };
 }
@@ -39,18 +45,18 @@ export default async function EditOrgPage({
   searchParams: Promise<{ status?: string }>;
 }) {
   const { org, verification: verifyStatus } = await loadOrg((await searchParams).status);
-  const badge =
-    verifyStatus === "VERIFIED" ? "인증 구단" : verifyStatus === "PENDING" ? "인증 심사 중" : verifyStatus === "REJECTED" ? "인증 반려" : "미인증";
+  const t = await getTranslations("orgForm.editPage");
+  const badge = t(verifyStatus);
 
   return (
     <>
       <FormTitleBand>
         <nav className="mb-[18px] flex items-center gap-2 text-[13px] text-dim">
           <Link href="/me/org" className="text-dim transition-colors duration-200 ease-lfall hover:text-accent">
-            구단 관리
+            {t("crumb")}
           </Link>
           <span>›</span>
-          <span className="text-ink">구단 정보 수정</span>
+          <span className="text-ink">{t("title")}</span>
         </nav>
 
         <div className="flex flex-wrap items-end gap-4">
@@ -66,9 +72,9 @@ export default async function EditOrgPage({
             >
               {badge}
             </span>
-            <h1 className="mt-3 text-[26px] font-extrabold tracking-tighter text-ink sm:text-[32px]">구단 정보 수정</h1>
+            <h1 className="mt-3 text-[26px] font-extrabold tracking-tighter text-ink sm:text-[32px]">{t("title")}</h1>
             <p className="mt-1.5 text-[15px] leading-relaxed text-dim">
-              여기서 고친 내용이 구단 프로필과 공고의 구단 정보에 함께 반영됩니다.
+              {t("lead")}
             </p>
           </div>
           <Link
@@ -76,7 +82,7 @@ export default async function EditOrgPage({
             className="ml-auto inline-flex h-10 items-center rounded-control border border-hair px-3.5 text-[15px] font-semibold text-ink transition-[border-color] duration-200 ease-lfall hover:border-accent-fill"
             style={GLASS_BG}
           >
-            공개 프로필 보기
+            {t("viewPublic")}
           </Link>
         </div>
       </FormTitleBand>
