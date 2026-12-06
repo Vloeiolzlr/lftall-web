@@ -3,10 +3,10 @@
 import { richLength } from "@/lib/rich-text";
 import { RichTextEditor } from "@/components/RichTextEditor";
 import { useEffect, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Link, useLocaleRouter } from "@/i18n/navigation";
 import { useLabel } from "@/i18n/labels";
-import { GameTitle, PlayerProfile, PostingKind, PostingLevel } from "@/lib/types";
+import { GameCharacter, GameTitle, PlayerProfile, PostingKind, PostingLevel } from "@/lib/types";
 import { readSession, saveSession } from "@/lib/session";
 import { ApiError, USE_MOCK, saveManagedPlayer, saveMemberProfile, saveMyProfile, uploadFile } from "@/lib/api";
 import { MANAGED_PLAYER_ERRORS } from "@/lib/admin-managed";
@@ -17,6 +17,7 @@ import { Select } from "@/components/ui/Select";
 import { Toggle } from "@/components/ui/Toggle";
 import { ProfilePreviewModal } from "./ProfilePreviewModal";
 import { EntityAvatar } from "@/components/EntityAvatar";
+import { CharacterPicker } from "@/components/CharacterPicker";
 
 const LINK_KINDS = ["YouTube", "Twitch", "X", "기타"];
 
@@ -73,6 +74,7 @@ export function ProfileEditor({
   const router = useLocaleRouter();
   // 관리자 · 대신 등록 화면(/admin)은 한국어만이라, 그 모드에서만 보이는 문구는 한국어 그대로 둡니다 (L-3b, #141)
   const t = useTranslations("profileEditor");
+  const locale = useLocale();
   const L = useLabel();
   const returnsToPosting = !!returnTo && returnTo.startsWith("/postings/");
   const [nickname, setNickname] = useState(player.nickname);
@@ -94,7 +96,8 @@ export function ProfileEditor({
   const [staffPosition, setStaffPosition] = useState(player.staffPosition ?? "all");
   const [staffCareer, setStaffCareer] = useState(player.staffCareer ?? CAREERS[0]);
   const [staffNote, setStaffNote] = useState(player.staffNote ?? "");
-  const [picks, setPicks] = useState(player.picks ?? "");
+  // 주요 요원 · 영웅 · 챔피언 — 목록에서 최대 3개 (#151, lftall-api #163)
+  const [chars, setChars] = useState<GameCharacter[]>(player.characters ?? []);
   const [region, setRegion] = useState(player.region);
   const [bio, setBio] = useState(player.bio ?? "");
   // 관리자 모드는 회원 값을 그대로 보여 줍니다 (새 프로필 기본값 · 가입 계정 채우기 안 함)
@@ -316,7 +319,7 @@ export function ProfileEditor({
         staffPosition: isStaffRole ? staffPosition : undefined,
         staffCareer: isStaffRole ? staffCareer : undefined,
         staffNote: isStaffRole ? staffNote.trim() : undefined,
-        picks: picks.trim(),
+        characters: isPlayerRole ? chars.map((c) => c.id) : undefined,
         region,
         bio: bio.trim(),
         openToOffers,
@@ -385,8 +388,6 @@ export function ProfileEditor({
   // 게임마다 부르는 이름이 다릅니다
   const picksLabel =
     game === "발로란트" ? t("picksVal") : game === "리그 오브 레전드" ? t("picksLol") : t("picksOw");
-  const picksPlaceholder =
-    game === "발로란트" ? t("picksPhVal") : game === "리그 오브 레전드" ? t("picksPhLol") : t("picksPhOw");
 
   const inputBase =
     "h-11 w-full rounded-control border bg-bg px-3 text-[15px] text-ink transition-[border-color] duration-200 ease-lfall hover:border-accent-fill";
@@ -624,6 +625,7 @@ export function ProfileEditor({
                   setTier("all");
                   setTierDiv("all");
                   setSubTiers({});
+                  setChars([]); // 다른 게임 캐릭터라 비움
                   setErrors((x) => ({ ...x, game: undefined }));
                   touched();
                 }}
@@ -792,19 +794,24 @@ export function ProfileEditor({
                     {picksLabel}
                   </label>
                   <span className="text-[13px] text-dim">{t("picksHint")}</span>
-                  <span className="tabular ml-auto text-[13px] text-dim">{picks.length} / 60</span>
+                  <span className="tabular ml-auto text-[13px] text-dim">{chars.length} / 3</span>
                 </div>
-                <input
-                  id="pe-picks"
-                  value={picks}
-                  maxLength={60}
-                  onChange={(ev) => {
-                    setPicks(ev.target.value);
-                    touched();
-                  }}
-                  placeholder={picksPlaceholder}
-                  className={`${inputBase} border-hair`}
-                />
+                {game === "all" ? (
+                  <div className="flex h-11 items-center rounded-control border border-hair bg-surface-2 px-3 text-[15px] text-dim">
+                    {t("pickGameFirst")}
+                  </div>
+                ) : (
+                  <CharacterPicker
+                    id="pe-picks"
+                    game={game}
+                    value={chars}
+                    onChange={(next) => {
+                      setChars(next);
+                      touched();
+                    }}
+                    placeholder={t("picksSearchPh")}
+                  />
+                )}
                 <p className="m-0 mt-1.5 text-[13px] leading-snug text-dim">
                   {t("picksNote")}
                 </p>
@@ -1488,7 +1495,7 @@ export function ProfileEditor({
           staffPosition={staffPosition}
           staffCareer={staffCareer}
           staffNote={staffNote}
-          picks={picks}
+          picks={chars.map((c) => (locale === "en" ? c.nameEn : c.name)).join(" · ")}
           level={level}
           game={game}
           position={position}

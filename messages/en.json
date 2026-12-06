@@ -1281,11 +1281,9 @@
     "picksOw": "Main heroes",
     "picksVal": "Main agents",
     "picksLol": "Main champions",
-    "picksPhOw": "e.g. Reinhardt · Sigma · Zarya",
-    "picksPhVal": "e.g. Jett · Reyna · Yoru",
-    "picksPhLol": "e.g. Viego · Jarvan IV · Sejuani",
-    "picksHint": "Up to 3, separated by commas",
-    "picksNote": "This line shows in the Players list. Pick the ones that show your play style.",
+    "picksSearchPh": "Search by name",
+    "picksHint": "Up to 3, pick from the list",
+    "picksNote": "These chips show in the Players list. Pick the ones that show your play style.",
     "staff": "Staff info",
     "staffHint": "Judged on experience instead of tier",
     "staffPosition": "Staff role",
@@ -1379,6 +1377,15 @@
       "awards": "Fill in year, event, team and result for each result",
       "saveFailed": "Couldn't save. Please try again in a moment."
     }
+  },
+  "characterPicker": {
+    "remove": "Remove {name}",
+    "full": "You've picked 3. Remove one with × to change",
+    "addMore": "Add more",
+    "loading": "Loading the list…",
+    "loadError": "Couldn't load the list. Please try again in a moment.",
+    "typeToSearch": "Type a name to see matches",
+    "empty": "No matching character"
   },
   "richEditor": {
     "loading": "Loading…",
