@@ -52,6 +52,12 @@ const EN: Record<string, string> = {
   "3년 이상": "3+ years",
   "프로팀 경험": "Pro team experience",
   무경력: "No experience",
+  // 대회 글 상태 (내가 올린 글)
+  "비공개 처리됨": "Hidden",
+  반려: "Rejected",
+  "승인 대기": "Pending review",
+  "대회 취소": "Canceled",
+  "공개 중": "Live",
   // 대회 글 배지
   "주최자 등록": "Posted by host",
   "회원 등록": "Posted by member",
