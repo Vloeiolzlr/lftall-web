@@ -3,7 +3,7 @@
 import { richLength } from "@/lib/rich-text";
 import { RichTextEditor } from "@/components/RichTextEditor";
 import { useEffect, useState } from "react";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { Link, useLocaleRouter } from "@/i18n/navigation";
 import { useLabel } from "@/i18n/labels";
 import { GameCharacter, GameTitle, PlayerProfile, PostingKind, PostingLevel } from "@/lib/types";
@@ -74,7 +74,6 @@ export function ProfileEditor({
   const router = useLocaleRouter();
   // 관리자 · 대신 등록 화면(/admin)은 한국어만이라, 그 모드에서만 보이는 문구는 한국어 그대로 둡니다 (L-3b, #141)
   const t = useTranslations("profileEditor");
-  const locale = useLocale();
   const L = useLabel();
   const returnsToPosting = !!returnTo && returnTo.startsWith("/postings/");
   const [nickname, setNickname] = useState(player.nickname);
@@ -1495,7 +1494,7 @@ export function ProfileEditor({
           staffPosition={staffPosition}
           staffCareer={staffCareer}
           staffNote={staffNote}
-          picks={chars.map((c) => (locale === "en" ? c.nameEn : c.name)).join(" · ")}
+          picks={chars}
           level={level}
           game={game}
           position={position}
