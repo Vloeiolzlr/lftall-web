@@ -111,6 +111,7 @@ const EN: Record<string, string> = {
   아마추어: "Amateur",
   마감: "Closed",
   상시모집: "Always open",
+  "상시 모집": "Always open",
   "모집 중": "Open",
   // 지원에 필요한 프로필 항목 (공고 상세 "프로필을 먼저 완성해 주세요")
   게임: "Game",
@@ -177,6 +178,9 @@ export function labelOf(value: string | null | undefined, locale: Locale): strin
   if (pl) return `${EN[pl[1]] ?? pl[1]} League · Placement`;
   const wx = value.match(/^선수 · 대전 경험 (\d+)전$/);
   if (wx) return `Player · ${wx[1]} clan war${wx[1] === "1" ? "" : "s"}`;
+  // 모집 마감 고르기 "7일 뒤" → "In 7 days"
+  const dl = value.match(/^(\d+)일 뒤$/);
+  if (dl) return `In ${dl[1]} days`;
   // 클랜대전 전적 "18승 7패" → "18W 7L"
   const wl = value.match(/^(\d+)승 (\d+)패$/);
   if (wl) return `${wl[1]}W ${wl[2]}L`;

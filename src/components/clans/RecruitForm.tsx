@@ -4,7 +4,9 @@ import { isRichEmpty, richLength } from "@/lib/rich-text";
 import { RichText } from "@/components/RichText";
 import { RichTextEditor } from "@/components/RichTextEditor";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { useLocaleRouter } from "@/i18n/navigation";
+import { useLabel } from "@/i18n/labels";
 import { DragEvent, useEffect, useRef, useState } from "react";
 import { ApiError, saveManagedRecruit, saveRecruit, uploadFile } from "@/lib/api";
 import { isWebUrl, ManagedRecruitExtra } from "@/lib/admin-managed";
@@ -70,7 +72,9 @@ export function RecruitForm({
   recruitId?: string;
   managed?: { extra: ManagedRecruitExtra };
 }) {
-  const router = useRouter();
+  const router = useLocaleRouter();
+  const t = useTranslations("recruitForm");
+  const L = useLabel();
   const [extra, setExtra] = useState<ManagedRecruitExtra>(() => managed?.extra ?? { sourceUrl: "", permissionNote: "" });
   const [extraErr, setExtraErr] = useState<Partial<Record<keyof ManagedRecruitExtra, string>>>({});
   const extraRef = useRef<HTMLElement>(null);
@@ -100,7 +104,7 @@ export function RecruitForm({
   // 미리보기 갱신 애니메이션 · 완료 안내 초기화
   const touch = () => {
     setDone(null);
-    setTick((t) => t + 1);
+    setTick((n) => n + 1);
   };
   // 화면을 떠나면 새로 고른 사진의 미리보기 주소를 풀어요
   useEffect(() => () => imgsRef.current.forEach((m) => m.file && URL.revokeObjectURL(m.url)), []);
@@ -108,16 +112,17 @@ export function RecruitForm({
   const titleOk = title.trim().length >= 4;
   const closesAt = recruitClosesAt(close);
   const dLeft = close === "ALWAYS" ? null : Number(close);
-  const condText = RECRUIT_CONDS.filter(([v]) => conds.includes(v)).map(([, l]) => l).join(" · ");
-  const gameLine = [...clan.teams.map((t) => t.game), ...extras].join(" · ");
+  const condText = RECRUIT_CONDS.filter(([v]) => conds.includes(v)).map(([, l]) => L(l)).join(" · ");
+  const gameLine = [...clan.teams.map((tm) => L(tm.game)), ...extras].join(" · ");
+  const actText = acts.map((a) => L(a)).join(" · ");
   const pvAnim = `${tick % 2 ? "lf-in-b" : "lf-in-a"} .25s cubic-bezier(0.4,0,0.2,1) both`;
 
   function addExtra() {
     const v = extraInput.trim();
     if (!v) return;
-    if (extras.length >= EXTRA_GAMES_MAX) return setExtraMsg(`기타 게임은 ${EXTRA_GAMES_MAX}개까지 넣을 수 있어요.`);
-    const all = [...clan.teams.map((t) => t.game), ...extras].map((x) => x.toLowerCase());
-    if (all.includes(v.toLowerCase())) return setExtraMsg("이미 들어 있는 게임이에요.");
+    if (extras.length >= EXTRA_GAMES_MAX) return setExtraMsg(t("extraMax", { max: EXTRA_GAMES_MAX }));
+    const all = [...clan.teams.map((tm) => tm.game), ...extras].map((x) => x.toLowerCase());
+    if (all.includes(v.toLowerCase())) return setExtraMsg(t("extraDup"));
     setExtras((xs) => [...xs, v]);
     setExtraInput("");
     setExtraMsg("");
@@ -130,15 +135,15 @@ export function RecruitForm({
     const files = Array.from(list ?? []);
     if (!files.length) return;
     const room = RECRUIT_IMAGE_MAX_COUNT - imgs.length;
-    let err = files.length > room ? `사진은 ${RECRUIT_IMAGE_MAX_COUNT}장까지 올릴 수 있어요.${room > 0 ? ` 앞의 ${room}장만 넣었어요.` : ""}` : "";
+    let err = files.length > room ? t("tooMany", { max: RECRUIT_IMAGE_MAX_COUNT }) + (room > 0 ? t("tooManyFirst", { n: room }) : "") : "";
     const ok: File[] = [];
     for (const f of files.slice(0, Math.max(room, 0))) {
-      if (!RECRUIT_IMAGE_TYPES.includes(f.type)) err = "PNG · JPG · WEBP 이미지만 올릴 수 있어요.";
-      else if (f.size > RECRUIT_IMAGE_MAX_MB * 1024 * 1024) err = `${RECRUIT_IMAGE_MAX_MB}MB 이하 이미지만 올릴 수 있어요.`;
+      if (!RECRUIT_IMAGE_TYPES.includes(f.type)) err = t("badType");
+      else if (f.size > RECRUIT_IMAGE_MAX_MB * 1024 * 1024) err = t("tooBig", { mb: RECRUIT_IMAGE_MAX_MB });
       else ok.push(f);
     }
     const loaded = (await Promise.all(ok.map(loadImg))).filter((m): m is Img => !!m);
-    if (loaded.length < ok.length) err = "이미지를 읽지 못한 파일은 뺐어요.";
+    if (loaded.length < ok.length) err = t("unreadable");
     setImgError(err);
     if (!loaded.length) return;
     setImgs((xs) => [...xs, ...loaded].slice(0, RECRUIT_IMAGE_MAX_COUNT));
@@ -233,7 +238,7 @@ export function RecruitForm({
       if (status === "OPEN")
         setTimeout(() => router.push(managed ? "/admin/managed?tab=clans" : recruitId ? `/clans/recruit/${recruitId}` : "/clans/recruit"), 900);
     } catch (e) {
-      setSaveError(e instanceof ApiError ? e.message : "저장하지 못했어요. 잠시 후 다시 시도해 주세요");
+      setSaveError(e instanceof ApiError ? e.message : t("saveErr"));
     } finally {
       setBusy(false);
     }
@@ -246,18 +251,18 @@ export function RecruitForm({
       <FormTitleBand>
         <div className="flex flex-wrap items-end gap-4">
           <div>
-            <span className="inline-flex rounded-badge bg-accent-soft px-2.5 py-1 text-[13px] font-semibold text-accent">{managed ? "관리자 · 대신 올리기" : "클랜장 · 운영진"}</span>
+            <span className="inline-flex rounded-badge bg-accent-soft px-2.5 py-1 text-[13px] font-semibold text-accent">{managed ? "관리자 · 대신 올리기" : t("badge")}</span>
             <h1 className="mt-3 text-[26px] font-extrabold tracking-[-0.03em] text-ink sm:text-[32px]">
-              {managed ? (recruitId ? "대신 올린 모집 글 수정" : "모집 글 대신 올리기") : recruitId ? "클랜원 모집 글 수정" : "클랜원 모집 글 쓰기"}
+              {managed ? (recruitId ? "대신 올린 모집 글 수정" : "모집 글 대신 올리기") : recruitId ? t("titleEdit") : t("titleNew")}
             </h1>
             <p className="mt-1.5 text-[15px] text-dim">
               {managed
                 ? "클랜이 올린 원문 내용 그대로 옮겨 주세요. 글에 \"가입하러 가기\" 버튼이 붙어요."
-                : "클랜 전체로 클랜원을 구해요. 활동 내용 · 분위기 · 조건을 적으면 클랜원 모집 목록에 올라가요."}
+                : t("desc")}
             </p>
           </div>
           <span className="ml-auto inline-flex items-center gap-1.5 rounded-control border border-hair px-3 py-2 text-[13px] text-dim" style={GLASS_BG}>
-            작성 클랜 · <strong className="text-ink">[{clan.tag}] {clan.name}</strong>
+            {t.rich("clan", { tag: clan.tag, name: clan.name, b: (c) => <strong className="text-ink">{c}</strong> })}
           </span>
         </div>
       </FormTitleBand>
@@ -266,11 +271,11 @@ export function RecruitForm({
         <div className="grid grid-cols-1 items-start gap-8 min-[1100px]:grid-cols-[minmax(0,1fr)_400px]">
           <div className="grid min-w-0 grid-cols-1 gap-5">
             <section className={card}>
-              <h2 className={h2}>기본 정보</h2>
+              <h2 className={h2}>{t("basic")}</h2>
               <div ref={titleRef}>
                 <label className="block">
                   <span className="mb-1.5 flex items-baseline">
-                    <span className={label}>제목</span>
+                    <span className={label}>{t("title")}</span>
                     <span className="tabular ml-auto text-[13px] text-dim">{title.length} / 40</span>
                   </span>
                   <input
@@ -279,34 +284,34 @@ export function RecruitForm({
                       setTitle(e.target.value.slice(0, 40));
                       setDone(null);
                     }}
-                    placeholder={`예) ${clan.name}에서 함께할 클랜원 모집`}
+                    placeholder={t("titlePh", { name: clan.name })}
                     className={`${field} h-11 ${tried && !titleOk ? "border-danger" : "border-hair"}`}
                   />
                 </label>
-                {tried && !titleOk && <p className="mt-1.5 text-[13px] font-semibold text-danger">제목을 4자 이상 입력해 주세요.</p>}
+                {tried && !titleOk && <p className="mt-1.5 text-[13px] font-semibold text-danger">{t("titleErr")}</p>}
               </div>
 
               <div>
-                <span className={`${label} mb-2 block`}>우리 클랜 게임</span>
+                <span className={`${label} mb-2 block`}>{t("games")}</span>
                 <div className="flex flex-wrap gap-2">
-                  {clan.teams.map((t) => (
-                    <span key={t.game} className="inline-flex items-center gap-2 rounded-control border border-hair bg-bg py-1.5 pl-1.5 pr-3">
-                      <span className="block h-7 w-7 flex-none rounded-md border border-hair bg-white bg-[length:78%] bg-center bg-no-repeat" style={{ backgroundImage: `url(${t.logo})` }} />
-                      <span className="text-[15px] font-bold text-ink">{t.game}</span>
+                  {clan.teams.map((tm) => (
+                    <span key={tm.game} className="inline-flex items-center gap-2 rounded-control border border-hair bg-bg py-1.5 pl-1.5 pr-3">
+                      <span className="block h-7 w-7 flex-none rounded-md border border-hair bg-white bg-[length:78%] bg-center bg-no-repeat" style={{ backgroundImage: `url(${tm.logo})` }} />
+                      <span className="text-[15px] font-bold text-ink">{L(tm.game)}</span>
                       <span className="tabular text-[13px] text-dim">
-                        {t.server}
-                        {t.league ? ` · ${t.league}` : ""}
+                        {L(tm.server)}
+                        {tm.league ? ` · ${L(tm.league)}` : ""}
                       </span>
                     </span>
                   ))}
                 </div>
-                <p className="mt-1.5 text-[13px] text-dim">클랜에 등록된 게임 팀이 자동으로 표시돼요. 들어온 클랜원은 원하는 팀에 따로 합류해요.</p>
+                <p className="mt-1.5 text-[13px] text-dim">{t("gamesHint")}</p>
               </div>
 
               <div>
                 <span className="mb-2 flex items-baseline">
-                  <span className={label}>기타 게임</span>
-                  <span className="ml-2 text-[13px] text-dim">선택 · 클랜대전 없이 같이 즐기는 게임 · 최대 {EXTRA_GAMES_MAX}개</span>
+                  <span className={label}>{t("extra")}</span>
+                  <span className="ml-2 text-[13px] text-dim">{t("extraHint", { max: EXTRA_GAMES_MAX })}</span>
                 </span>
                 <div className="flex flex-wrap gap-2">
                   <input
@@ -321,7 +326,7 @@ export function RecruitForm({
                         addExtra();
                       }
                     }}
-                    placeholder="예) 배틀그라운드, 메이플스토리"
+                    placeholder={t("extraPh")}
                     className={`${field} h-10 min-w-0 flex-[1_1_240px] border-hair`}
                   />
                   <button
@@ -330,7 +335,7 @@ export function RecruitForm({
                     disabled={!extraInput.trim() || extras.length >= EXTRA_GAMES_MAX}
                     className="inline-flex h-10 items-center rounded-control border border-hair bg-bg px-3.5 text-[15px] font-bold text-ink transition-[border-color] duration-200 ease-lfall hover:border-accent-fill disabled:opacity-50"
                   >
-                    추가
+                    {t("add")}
                   </button>
                 </div>
                 {extras.length > 0 && (
@@ -340,7 +345,7 @@ export function RecruitForm({
                         {x}
                         <button
                           type="button"
-                          aria-label={`${x} 빼기`}
+                          aria-label={t("removeX", { x })}
                           onClick={() => {
                             setExtras((xs) => xs.filter((y) => y !== x));
                             touch();
@@ -358,10 +363,10 @@ export function RecruitForm({
             </section>
 
             <section className={card}>
-              <h2 className={h2}>모집 조건</h2>
+              <h2 className={h2}>{t("cond")}</h2>
               <div>
                 <span className="mb-2 block">
-                  <span className={label}>활동 내용</span>
+                  <span className={label}>{t("acts")}</span>
                 </span>
                 <div className="flex flex-wrap gap-1.5">
                   {RECRUIT_ACTS.map((a) => (
@@ -375,13 +380,13 @@ export function RecruitForm({
                       }}
                       className={chipCls(acts.includes(a))}
                     >
-                      {a}
+                      {L(a)}
                     </button>
                   ))}
                 </div>
               </div>
               <div className="grid gap-2.5">
-                <span className={label}>가입 조건</span>
+                <span className={label}>{t("conds")}</span>
                 {RECRUIT_CONDS.map(([v, l]) => {
                   const on = conds.includes(v);
                   return (
@@ -399,7 +404,7 @@ export function RecruitForm({
                       <span className={`relative block h-[22px] w-[38px] flex-none rounded-full transition-colors duration-200 ease-lfall ${on ? "bg-accent-fill" : "bg-[var(--border)]"}`}>
                         <span className={`absolute top-[3px] h-4 w-4 rounded-full bg-white transition-[left] duration-200 ease-lfall ${on ? "left-[19px]" : "left-[3px]"}`} />
                       </span>
-                      <span className="text-[15px] text-ink">{l}</span>
+                      <span className="text-[15px] text-ink">{L(l)}</span>
                     </button>
                   );
                 })}
@@ -407,12 +412,12 @@ export function RecruitForm({
             </section>
 
             <section className={card}>
-              <h2 className={h2}>소개 · 마감</h2>
+              <h2 className={h2}>{t("intro")}</h2>
               <div>
                 <span className="mb-2 flex items-baseline">
-                  <span className={label}>클랜 홍보 사진</span>
+                  <span className={label}>{t("photos")}</span>
                   <span className="ml-2 text-[13px] text-dim">
-                    선택 · 최대 {RECRUIT_IMAGE_MAX_COUNT}장 · 첫 사진이 대표 · 상세에 원본 비율 그대로 · 장당 {RECRUIT_IMAGE_MAX_MB}MB까지
+                    {t("photosHint", { max: RECRUIT_IMAGE_MAX_COUNT, mb: RECRUIT_IMAGE_MAX_MB })}
                   </span>
                   <span className="tabular ml-auto pl-2 text-[13px] text-dim">
                     {imgs.length} / {RECRUIT_IMAGE_MAX_COUNT}
@@ -434,20 +439,20 @@ export function RecruitForm({
                     {imgs.map((m, i) => (
                       <li key={m.key} className="flex items-center gap-3 rounded-control border border-hair bg-bg p-2" style={{ animation: "lf-in-a .2s cubic-bezier(0.4,0,0.2,1) both" }}>
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={m.url} alt={`클랜 홍보 사진 ${i + 1}`} className="block h-16 w-24 flex-none rounded-md border border-hair bg-surface object-contain" />
+                        <img src={m.url} alt={t("photoAlt", { n: i + 1 })} className="block h-16 w-24 flex-none rounded-md border border-hair bg-surface object-contain" />
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-1.5 text-[13px] font-bold text-ink">
-                            {i + 1}번째
-                            {i === 0 && <span className="rounded-badge bg-accent-soft px-1.5 py-px text-[12px] font-extrabold text-accent">대표</span>}
+                            {t("nth", { n: i + 1 })}
+                            {i === 0 && <span className="rounded-badge bg-accent-soft px-1.5 py-px text-[12px] font-extrabold text-accent">{t("cover")}</span>}
                           </div>
                           <div className="tabular truncate text-[13px] text-dim">
-                            {m.file ? `${m.file.name} · ${m.w}×${m.h} · ${sizeText(m.file.size)}` : `올려 둔 사진${m.w ? ` · ${m.w}×${m.h}` : ""}`}
+                            {m.file ? `${m.file.name} · ${m.w}×${m.h} · ${sizeText(m.file.size)}` : `${t("kept")}${m.w ? ` · ${m.w}×${m.h}` : ""}`}
                           </div>
                         </div>
                         <div className="flex flex-none items-center gap-1">
                           <button
                             type="button"
-                            aria-label={`${i + 1}번째 사진 앞으로`}
+                            aria-label={t("up", { n: i + 1 })}
                             disabled={i === 0}
                             onClick={() => moveImg(i, -1)}
                             className="inline-flex h-8 w-8 items-center justify-center rounded-control border border-hair bg-bg text-[15px] font-bold text-ink hover:border-accent-fill disabled:opacity-35"
@@ -456,7 +461,7 @@ export function RecruitForm({
                           </button>
                           <button
                             type="button"
-                            aria-label={`${i + 1}번째 사진 뒤로`}
+                            aria-label={t("down", { n: i + 1 })}
                             disabled={i === imgs.length - 1}
                             onClick={() => moveImg(i, 1)}
                             className="inline-flex h-8 w-8 items-center justify-center rounded-control border border-hair bg-bg text-[15px] font-bold text-ink hover:border-accent-fill disabled:opacity-35"
@@ -465,11 +470,11 @@ export function RecruitForm({
                           </button>
                           <button
                             type="button"
-                            aria-label={`${i + 1}번째 사진 빼기`}
+                            aria-label={t("removeN", { n: i + 1 })}
                             onClick={() => removeImg(m.key)}
                             className="inline-flex h-8 items-center rounded-control border border-hair bg-bg px-2.5 text-[13px] font-bold text-dim hover:border-danger hover:text-danger"
                           >
-                            빼기
+                            {t("remove")}
                           </button>
                         </div>
                       </li>
@@ -491,19 +496,19 @@ export function RecruitForm({
                     } ${drag ? "border-accent-fill bg-accent-soft" : "border-hair bg-bg"}`}
                   >
                     <span className="text-[15px] font-bold text-ink">
-                      {imgs.length ? `사진 더 고르기 · ${RECRUIT_IMAGE_MAX_COUNT - imgs.length}장 더 넣을 수 있어요` : "사진을 끌어다 놓거나 눌러서 고르세요 · 여러 장 한 번에 돼요"}
+                      {imgs.length ? t("more", { n: RECRUIT_IMAGE_MAX_COUNT - imgs.length }) : t("drop")}
                     </span>
-                    {!imgs.length && <span className="text-[13px]">PNG · JPG · WEBP — 모집 조건을 담은 세로 포스터도 잘리지 않아요</span>}
+                    {!imgs.length && <span className="text-[13px]">{t("dropHint")}</span>}
                   </button>
                 )}
-                {imgFull && <p className="text-[13px] text-dim">{RECRUIT_IMAGE_MAX_COUNT}장을 다 넣었어요. 바꾸려면 한 장을 빼고 골라 주세요.</p>}
+                {imgFull && <p className="text-[13px] text-dim">{t("full", { max: RECRUIT_IMAGE_MAX_COUNT })}</p>}
                 {imgError && <p className="mt-1.5 text-[13px] font-semibold text-danger">{imgError}</p>}
               </div>
 
               {/* 글 편집기 (#111) — 1000자는 보이는 글자. 툴바 버튼이 있어 label 대신 div */}
               <div>
                 <span className="mb-1.5 flex items-baseline">
-                  <span className={label}>클랜 소개</span>
+                  <span className={label}>{t("body")}</span>
                   <span className="tabular ml-auto text-[13px] text-dim">{richLength(body)} / 1000</span>
                 </span>
                 <RichTextEditor
@@ -515,12 +520,12 @@ export function RecruitForm({
                   maxLength={1000}
                   showCount={false}
                   minHeight={160}
-                  placeholder="어떤 클랜인지, 내전 분위기, 목표, 바라는 클랜원 등을 적어 주세요."
+                  placeholder={t("bodyPh")}
                 />
               </div>
 
               <div>
-                <span className={`${label} mb-2 block`}>마감</span>
+                <span className={`${label} mb-2 block`}>{t("close")}</span>
                 <div className="flex flex-wrap gap-1.5">
                   {RECRUIT_CLOSES.map(([v, l]) => (
                     <button
@@ -533,14 +538,16 @@ export function RecruitForm({
                       }}
                       className={chipCls(close === v)}
                     >
-                      {l}
+                      {L(l)}
                     </button>
                   ))}
                 </div>
                 <p className="tabular mt-2 text-[13px] text-dim">
                   {closesAt
-                    ? `${dotDate(closesAt)} 자정에 자동으로 마감돼요 · ${managed ? "대신 올리기" : "클랜 관리"}에서 언제든 먼저 마감할 수 있어요`
-                    : "직접 마감할 때까지 계속 보여요"}
+                    ? managed
+                      ? `${dotDate(closesAt)} 자정에 자동으로 마감돼요 · 대신 올리기에서 언제든 먼저 마감할 수 있어요`
+                      : t("closeAuto", { date: dotDate(closesAt) })
+                    : t("closeNever")}
                 </p>
               </div>
             </section>
@@ -586,17 +593,17 @@ export function RecruitForm({
             )}
             {done && !saveError && (
               <section role="status" className="rounded-card border border-accent-fill bg-accent-soft px-5 py-4" style={{ animation: "lf-in-a .3s cubic-bezier(0.4,0,0.2,1) both" }}>
-                <div className="text-[15px] font-extrabold text-accent">{done === "draft" ? "임시저장했어요" : recruitId ? "변경사항을 저장했어요" : "모집 글을 올렸어요"}</div>
+                <div className="text-[15px] font-extrabold text-accent">{done === "draft" ? t("drafted") : recruitId ? t("saved") : t("posted")}</div>
                 <p className="mt-1 text-[13px] text-accent">
                   {managed
                     ? done === "draft"
                       ? "대신 올리기 → 클랜 탭에서 이어서 쓸 수 있어요."
                       : "대신 올리기로 이동해요."
                     : done === "draft"
-                      ? "클랜 관리 → 모집 글에서 이어서 쓸 수 있어요."
+                      ? t("draftNext")
                       : recruitId
-                        ? "모집 글 상세로 이동해요."
-                        : "클랜원 모집 목록으로 이동해요. 가입 신청은 신청함으로 와요."}
+                        ? t("toDetail")
+                        : t("toList")}
                 </p>
               </section>
             )}
@@ -609,7 +616,7 @@ export function RecruitForm({
                 onClick={() => void persist("DRAFT")}
                 className="inline-flex h-[46px] items-center rounded-control border border-hair bg-transparent px-[18px] text-[15px] font-bold text-ink transition-[border-color,background-color] duration-200 ease-lfall hover:border-accent-fill hover:bg-surface-2 disabled:opacity-45"
               >
-                임시저장
+                {t("draft")}
               </button>
               <button
                 type="button"
@@ -619,9 +626,9 @@ export function RecruitForm({
                 className="inline-flex h-[46px] items-center rounded-control bg-accent-fill px-[22px] text-[15px] font-extrabold text-accent-fill-ink transition-[filter] duration-200 ease-lfall hover:brightness-95 disabled:opacity-45"
                 style={{ boxShadow: "0 0 0 1px var(--accent-fill), 0 8px 24px color-mix(in srgb, var(--accent-fill) 30%, transparent)" }}
               >
-                {busy ? "올리는 중…" : recruitId ? "변경사항 저장" : "모집 글 올리기"}
+                {busy ? t("posting") : recruitId ? t("save") : t("post")}
               </button>
-              <span className="text-[13px] text-dim max-sm:hidden">올리면 클랜원 모집 목록 · 클랜 페이지에 바로 보여요</span>
+              <span className="text-[13px] text-dim max-sm:hidden">{t("postHint")}</span>
               {managed && (
                 <Link href="/admin/managed?tab=clans" className="ml-auto text-[13px] font-semibold text-dim">
                   대신 올리기로
@@ -631,33 +638,33 @@ export function RecruitForm({
           </div>
 
           <aside className="grid min-w-0 grid-cols-1 gap-4 min-[1100px]:sticky min-[1100px]:top-[88px]">
-            <div className="text-[13px] font-bold text-dim">미리보기 · 목록</div>
+            <div className="text-[13px] font-bold text-dim">{t("pvList")}</div>
             <div key={`row-${tick}`} className="flex items-center gap-3 rounded-card border border-hair bg-surface px-4 py-3" style={{ animation: pvAnim }}>
               <div className="min-w-0 flex-1">
                 <div className="tabular truncate text-[13px] text-dim">
                   [{clan.tag}] {clan.name} · {gameLine}
                 </div>
-                <div className="mt-0.5 truncate text-[17px] font-extrabold tracking-[-0.01em] text-ink">{title.trim() || "제목을 입력하면 여기에 보여요"}</div>
-                <div className="tabular mt-1 truncate text-[13px] text-dim">{[acts.join(" · "), condText].filter(Boolean).join(" · ") || "활동 내용 · 조건을 고르면 보여요"}</div>
+                <div className="mt-0.5 truncate text-[17px] font-extrabold tracking-[-0.01em] text-ink">{title.trim() || t("pvTitle")}</div>
+                <div className="tabular mt-1 truncate text-[13px] text-dim">{[actText, condText].filter(Boolean).join(" · ") || t("pvMeta")}</div>
               </div>
               <span
                 className={`flex-none rounded-badge px-2 py-0.5 text-[13px] font-extrabold ${dLeft && dLeft <= 7 ? "bg-danger-soft text-danger" : "bg-surface-2 text-ink"}`}
               >
-                {dLeft ? `D-${dLeft}` : "상시"}
+                {dLeft ? `D-${dLeft}` : t("always")}
               </span>
             </div>
 
-            <div className="text-[13px] font-bold text-dim">미리보기 · 상세</div>
+            <div className="text-[13px] font-bold text-dim">{t("pvDetail")}</div>
             <div key={`detail-${tick}`} className="grid gap-3.5 rounded-card border border-hair bg-surface p-5 shadow-card dark:shadow-card-dark" style={{ animation: pvAnim }}>
-              <div className="text-[17px] font-extrabold tracking-[-0.01em] text-ink [overflow-wrap:anywhere]">{title.trim() || "제목을 입력하면 여기에 보여요"}</div>
+              <div className="text-[17px] font-extrabold tracking-[-0.01em] text-ink [overflow-wrap:anywhere]">{title.trim() || t("pvTitle")}</div>
               <dl className="tabular grid border-t border-hair">
                 {(
                   [
-                    ["게임", clan.teams.map((t) => t.game).join(" · ")],
-                    ...(extras.length ? ([["기타 게임", extras.join(" · ")]] as const) : []),
-                    ["내용", acts.join(" · ") || "—"],
-                    ["조건", condText || "없음"],
-                    ["마감", closesAt ? `${dotDate(closesAt)}까지` : "상시 모집"],
+                    [t("f.game"), clan.teams.map((tm) => L(tm.game)).join(" · ")],
+                    ...(extras.length ? ([[t("f.extra"), extras.join(" · ")]] as const) : []),
+                    [t("f.acts"), actText || "—"],
+                    [t("f.conds"), condText || t("none")],
+                    [t("f.close"), closesAt ? t("until", { date: dotDate(closesAt) }) : t("alwaysOpen")],
                   ] as const
                 ).map(([k, v]) => (
                   <div key={k} className="flex gap-3 border-b border-hair py-2.5">
@@ -667,12 +674,12 @@ export function RecruitForm({
                 ))}
               </dl>
               {isRichEmpty(body) ? (
-                <p className="text-[15px] leading-[1.7] text-dim">클랜 소개를 쓰면 여기에 보여요.</p>
+                <p className="text-[15px] leading-[1.7] text-dim">{t("pvBody")}</p>
               ) : (
                 <RichText text={body} className="text-[15px] leading-[1.7] text-ink" />
               )}
               <span className="inline-flex h-11 items-center justify-self-start rounded-control bg-accent-fill px-5 text-[15px] font-extrabold text-accent-fill-ink">
-                {managed ? "가입하러 가기 ↗" : "가입 신청"}
+                {managed ? "가입하러 가기 ↗" : t("join")}
               </span>
             </div>
           </aside>
