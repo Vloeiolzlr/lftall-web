@@ -15,5 +15,5 @@ export default async function ClanRecruitPage({ searchParams }: { searchParams: 
   const sort = sortFromParam((await searchParams).sort) === "popular" ? "popular" : "default";
   const [clans, recruits, role] = await Promise.all([getClanList(), getRecruits(sortParam(sort)), getMyClanRole(null)]);
   // 모집 글 쓰기는 클랜장 · 운영진만 (서버도 403)
-  return <ClanList clans={clans} page="recruit" recruits={recruits} sort={sort} canWrite={role === "LEADER" || role === "STAFF"} />;
+  return <ClanList clans={clans} page="recruit" recruits={recruits} recruitSort={sort} canWrite={role === "LEADER" || role === "STAFF"} />;
 }
