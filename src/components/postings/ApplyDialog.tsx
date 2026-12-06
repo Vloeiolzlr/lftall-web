@@ -1,6 +1,8 @@
 "use client";
 
-import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
+import { useLabel } from "@/i18n/labels";
 import { useEffect, useRef, useState } from "react";
 import { ApiError, applyToPosting } from "@/lib/api";
 import { postingPositions, TIERS } from "@/lib/postings";
@@ -35,6 +37,8 @@ export function ApplyDialog({
   /** 구단의 지원자 시점 미리보기 — 입력 확인까지만 하고 서버로 보내지 않아요 */
   preview?: boolean;
 }) {
+  const t = useTranslations("applyDialog");
+  const L = useLabel();
   const [msg, setMsg] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -69,9 +73,9 @@ export function ApplyDialog({
   const tierOk =
     !posting.requiredTier || tiers.indexOf(applicant.currentTier) >= tiers.indexOf(posting.requiredTier);
   const rows = [
-    { label: "게임", mine: applicant.gameTitle, want: posting.gameTitle, ok: applicant.gameTitle === posting.gameTitle },
-    { label: "포지션", mine: applicant.position, want: wanted.join(" · "), ok: wanted.includes(applicant.position) },
-    { label: "티어", mine: applicant.currentTier, want: posting.requiredTier ? `${posting.requiredTier} 이상` : "무관", ok: tierOk },
+    { label: t("game"), mine: L(applicant.gameTitle), want: L(posting.gameTitle), ok: applicant.gameTitle === posting.gameTitle },
+    { label: t("position"), mine: L(applicant.position), want: wanted.map(L).join(" · "), ok: wanted.includes(applicant.position) },
+    { label: t("tier"), mine: L(applicant.currentTier), want: posting.requiredTier ? t("tierMin", { tier: L(posting.requiredTier) }) : t("anyTier"), ok: tierOk },
   ];
   const mismatch = rows.some((r) => !r.ok);
 
@@ -83,7 +87,7 @@ export function ApplyDialog({
       return;
     }
     if (questions.length > 0) {
-      const errs = answerErrors(questions, answers);
+      const errs = answerErrors(questions, answers, (k) => t(`q.${k}`));
       setAnswerErr(errs);
       setConsentErr(!consent);
       const first = questions.find((q) => errs[q.id]);
@@ -114,11 +118,11 @@ export function ApplyDialog({
       // 그사이 구단이 포지션을 바꾼 경우 — 400 INVALID_POSITION
       if (e instanceof ApiError && e.code === "INVALID_POSITION") {
         setAppliedErr(true);
-        setError("지원 포지션을 다시 골라 주세요. 공고 포지션이 바뀌었으면 새로고침해 주세요.");
+        setError(t("errPosition"));
         setSending(false);
         return;
       }
-      setError(e instanceof Error ? e.message : "지원하지 못했습니다. 잠시 후 다시 시도해 주세요.");
+      setError(e instanceof Error ? e.message : t("errFailed"));
       setSending(false);
     }
   };
@@ -136,7 +140,7 @@ export function ApplyDialog({
         <div className="border-b border-hair px-4 pb-4 pt-[18px] sm:px-6 sm:pt-[22px]">
           <div className="flex items-start gap-3">
             <div className="min-w-0 flex-1">
-              <div className="text-[13px] font-semibold text-dim">{posting.org.name}에 지원</div>
+              <div className="text-[13px] font-semibold text-dim">{t("applyTo", { org: posting.org.name })}</div>
               <h2 id="apply-title" className="mt-1 text-[17px] font-extrabold leading-[1.4] tracking-[-0.02em] text-ink [text-wrap:pretty]">
                 {posting.title}
               </h2>
@@ -146,7 +150,7 @@ export function ApplyDialog({
               type="button"
               onClick={onClose}
               disabled={sending}
-              aria-label="닫기"
+              aria-label={t("close")}
               className="inline-flex h-9 w-9 flex-none items-center justify-center rounded-control border border-hair text-[17px] text-dim transition-[border-color,color] duration-200 ease-lfall hover:border-accent-fill hover:text-ink"
             >
               ×
@@ -158,8 +162,8 @@ export function ApplyDialog({
           {/* 첨부되는 프로필 */}
           <section>
             <div className="mb-2.5 flex flex-wrap items-center gap-2">
-              <h3 className="text-[15px] font-bold text-ink">첨부되는 프로필</h3>
-              <span className="text-[13px] text-dim">구단은 이 프로필을 이력서로 봅니다</span>
+              <h3 className="text-[15px] font-bold text-ink">{t("profile")}</h3>
+              <span className="text-[13px] text-dim">{t("profileHint")}</span>
             </div>
             <div className="rounded-control border border-hair bg-surface p-4">
               <div className="flex items-center gap-3">
@@ -170,15 +174,15 @@ export function ApplyDialog({
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span className="text-[17px] font-extrabold tracking-[-0.02em] text-ink">{applicant.nickname}</span>
                     <span className="rounded-badge bg-accent-fill px-[7px] py-0.5 text-[13px] font-semibold text-accent-fill-ink">
-                      {applicant.level === "PRO" ? "프로" : "아마추어"}
+                      {L(applicant.level === "PRO" ? "프로" : "아마추어")}
                     </span>
                   </div>
                   <div className="mt-0.5 text-[13px] text-dim">
-                    {applicant.gameTitle} · {applicant.position} · {applicant.currentTier} · {applicant.region}
+                    {L(applicant.gameTitle)} · {L(applicant.position)} · {L(applicant.currentTier)} · {L(applicant.region)}
                   </div>
                 </div>
                 <Link href={`/players/${applicant.playerId}`} target="_blank" className="flex-none text-[13px] font-bold text-accent">
-                  미리보기 →
+                  {t("preview")}
                 </Link>
               </div>
 
@@ -196,26 +200,26 @@ export function ApplyDialog({
                       {r.label}
                     </div>
                     <div className="mt-1 text-[15px] font-bold text-ink">{r.mine}</div>
-                    <div className="mt-0.5 text-[13px] text-dim">공고 · {r.want}</div>
+                    <div className="mt-0.5 text-[13px] text-dim">{t("posting", { want: r.want })}</div>
                   </div>
                 ))}
               </div>
               {mismatch && (
                 <p className="mt-2.5 text-[13px] leading-snug text-dim">
-                  조건이 다른 항목이 있어도 지원할 수 있습니다. 메시지로 이유를 남기면 검토에 도움이 돼요.
+                  {t("mismatch")}
                 </p>
               )}
             </div>
             <Link href="/me/profile" className="mt-2 inline-flex text-[13px] font-semibold text-dim transition-colors duration-200 ease-lfall hover:text-accent">
-              프로필 수정하기
+              {t("editProfile")}
             </Link>
           </section>
 
           {pickPosition && (
             <section id="apply-position">
               <div className="mb-2.5 flex flex-wrap items-baseline gap-2">
-                <h3 className="text-[15px] font-bold text-ink">지원 포지션</h3>
-                <span className="text-[13px] text-dim">하나 골라 주세요 (필수)</span>
+                <h3 className="text-[15px] font-bold text-ink">{t("pickPosition")}</h3>
+                <span className="text-[13px] text-dim">{t("pickPositionHint")}</span>
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {wanted.map((p) => {
@@ -235,12 +239,12 @@ export function ApplyDialog({
                           : `bg-surface text-ink hover:border-accent-fill ${appliedErr ? "border-danger" : "border-hair"}`
                       }`}
                     >
-                      {p}
+                      {L(p)}
                     </button>
                   );
                 })}
               </div>
-              {appliedErr && <p className="mt-2 text-[13px] font-medium text-danger">지원할 포지션을 골라 주세요</p>}
+              {appliedErr && <p className="mt-2 text-[13px] font-medium text-danger">{t("pickPositionErr")}</p>}
             </section>
           )}
 
@@ -261,8 +265,8 @@ export function ApplyDialog({
           {/* 메시지 */}
           <section>
             <label htmlFor="apply-msg" className="mb-2 flex items-baseline gap-2">
-              <span className="text-[15px] font-bold text-ink">구단에 남길 메시지</span>
-              <span className="text-[13px] text-dim">선택</span>
+              <span className="text-[15px] font-bold text-ink">{t("message")}</span>
+              <span className="text-[13px] text-dim">{t("optional")}</span>
               <span className={`tabular ml-auto text-[13px] ${msg.length >= MAX - 20 ? "text-danger" : "text-dim"}`}>
                 {msg.length} / {MAX}
               </span>
@@ -273,31 +277,31 @@ export function ApplyDialog({
               onChange={(e) => setMsg(e.target.value.slice(0, MAX))}
               maxLength={MAX}
               rows={4}
-              placeholder="예) 메인탱커 2년차입니다. 평일 저녁 스크림 가능하고, 트라이아웃 일정 맞출 수 있어요."
+              placeholder={t("messagePh")}
               className="block min-h-[108px] w-full resize-y rounded-control border border-hair bg-surface px-3.5 py-3 text-[15px] leading-[1.6] text-ink outline-none transition-[border-color,box-shadow] duration-200 ease-lfall placeholder:text-dim focus:border-accent-fill focus:shadow-[0_0_0_3px_var(--accent-soft)]"
             />
           </section>
 
           {/* 연락처 */}
           <section>
-            <h3 className="mb-2.5 text-[15px] font-bold text-ink">구단이 연락할 곳</h3>
+            <h3 className="mb-2.5 text-[15px] font-bold text-ink">{t("contact")}</h3>
             <div className="grid gap-2">
               <div className="flex items-center gap-2.5 rounded-control border border-hair bg-surface px-3.5 py-3">
-                <span className="w-16 flex-none text-[13px] text-dim">이메일</span>
+                <span className="w-16 flex-none text-[13px] text-dim">{t("email")}</span>
                 <span className="tabular min-w-0 flex-1 break-all text-[15px] font-semibold text-ink">{applicant.email}</span>
               </div>
               {applicant.discordLinked ? (
                 <div className="flex items-center gap-2.5 rounded-control border border-hair bg-surface px-3.5 py-3">
-                  <span className="w-16 flex-none text-[13px] text-dim">디스코드</span>
+                  <span className="w-16 flex-none text-[13px] text-dim">{t("discord")}</span>
                   <span className="tabular min-w-0 flex-1 text-[15px] font-semibold text-ink">{applicant.discord}</span>
-                  <span className="flex-none rounded-badge bg-accent-soft px-[7px] py-0.5 text-[13px] font-semibold text-accent">연결됨</span>
+                  <span className="flex-none rounded-badge bg-accent-soft px-[7px] py-0.5 text-[13px] font-semibold text-accent">{t("linked")}</span>
                 </div>
               ) : (
                 <div className="flex flex-wrap items-center gap-2.5 rounded-control bg-accent-soft px-3.5 py-3">
                   <div className="min-w-0 flex-1">
-                    <div className="text-[15px] font-bold text-accent">디스코드가 연결되어 있지 않아요</div>
+                    <div className="text-[15px] font-bold text-accent">{t("noDiscord")}</div>
                     <div className="mt-0.5 text-[13px] leading-normal text-ink">
-                      연결하면 구단 연락을 디스코드로도 받아 놓치지 않아요. 지금은 이메일로만 연락이 갑니다.
+                      {t("noDiscordBody")}
                     </div>
                   </div>
                   <button
@@ -305,7 +309,7 @@ export function ApplyDialog({
                     onClick={onLinkDiscord}
                     className="inline-flex h-9 flex-none items-center rounded-control border border-accent-fill bg-bg px-3 text-[13px] font-bold text-accent transition-colors duration-200 ease-lfall hover:bg-surface"
                   >
-                    연결하기
+                    {t("connect")}
                   </button>
                 </div>
               )}
@@ -329,15 +333,14 @@ export function ApplyDialog({
                 className="mt-0.5 h-4 w-4 flex-none accent-accent-fill"
               />
               <span className="text-[13px] leading-[1.6] text-ink">
-                <b>지원서 답변과 첨부 사진을 {posting.org.name}에 보내는 데 동의해요.</b> 이 구단만 볼 수 있고, 공고 마감 90일 뒤에
-                지워져요. 지원을 취소하면 바로 지워져요. (필수)
+                {t.rich("consent", { org: posting.org.name, b: (c) => <b>{c}</b> })}
               </span>
             </label>
           )}
 
           {previewDone && (
             <p role="status" className="rounded-control bg-accent-soft px-3.5 py-2.5 text-[13px] font-semibold text-accent">
-              미리보기라 실제로 보내지 않았어요. 선수가 여기서 지원하기를 누르면 구단에 지원이 도착해요.
+              {t("previewDone")}
             </p>
           )}
 
@@ -350,7 +353,7 @@ export function ApplyDialog({
 
         <div className="flex flex-wrap items-center gap-2.5 rounded-b-card border-t border-hair bg-surface px-4 py-4 sm:px-6">
           <span className="min-w-0 basis-full text-[13px] leading-normal text-dim sm:flex-1 sm:basis-auto">
-            {preview ? "미리보기 · 지원하기를 눌러도 보내지지 않아요" : `지원하면 ${posting.org.name}에 디스코드 DM으로 알림이 갑니다.`}
+            {preview ? t("previewFoot") : t("foot", { org: posting.org.name })}
           </span>
           <button
             type="button"
@@ -358,7 +361,7 @@ export function ApplyDialog({
             disabled={sending}
             className="inline-flex h-11 flex-1 items-center justify-center rounded-control border border-hair px-4 text-[15px] font-semibold text-ink sm:flex-none transition-[border-color,background-color] duration-200 ease-lfall hover:border-accent-fill hover:bg-surface-2"
           >
-            취소
+            {t("cancel")}
           </button>
           <button
             type="button"
@@ -370,7 +373,7 @@ export function ApplyDialog({
             }`}
             style={{ boxShadow: "0 0 0 1px var(--accent-fill), 0 8px 24px color-mix(in srgb, var(--accent-fill) 30%, transparent)" }}
           >
-            {sending ? "보내는 중…" : "지원하기"}
+            {sending ? t("sending") : t("submit")}
           </button>
         </div>
       </div>
