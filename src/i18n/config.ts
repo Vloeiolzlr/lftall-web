@@ -11,10 +11,10 @@ export const LOCALE_HEADER = "x-lftall-locale";
 /** 사용자가 고른 언어를 기억하는 쿠키 */
 export const LOCALE_COOKIE = "lftall_locale";
 
-/** 영어 화면을 밖에 내보낼지 — 공개 화면 번역(L-2)이 끝나면 true.
+/** 영어 화면을 밖에 내보낼지 — 공개 화면 번역(L-2)이 끝나서 true (L-2b #137).
  *  false 동안: 언어 버튼 · 첫 방문 자동 이동 없음, /en 은 검색 제외(noindex), hreflang · sitemap 에 안 넣음.
  *  /en 주소를 직접 치면 열리기는 해요 (확인용). */
-export const EN_PUBLIC = false;
+export const EN_PUBLIC = true;
 
 export const isLocale = (v: unknown): v is Locale => typeof v === "string" && (LOCALES as readonly string[]).includes(v);
 
