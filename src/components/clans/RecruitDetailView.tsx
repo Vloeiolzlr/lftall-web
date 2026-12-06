@@ -1,7 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { localePath, type Locale } from "@/i18n/config";
+import { useLabel } from "@/i18n/labels";
+import { Link } from "@/i18n/navigation";
 import { ApiError, cancelRecruitJoin, closeRecruit, deleteRecruit, sendRecruitJoin } from "@/lib/api";
 import { readSession } from "@/lib/session";
 import { RECRUIT_CONDS, RecruitDetail, RecruitImage } from "@/lib/clan-recruit";
@@ -22,6 +25,7 @@ const ghost =
 
 /** 사진 1장이면 그 사진만, 여러 장이면 큰 사진 + 아래 작은 사진 줄 (← → 로 넘겨 보기) */
 function RecruitGallery({ images, name }: { images: RecruitImage[]; name: string }) {
+  const t = useTranslations("recruit");
   const [cur, setCur] = useState(0);
   const n = images.length;
   const m = images[Math.min(cur, n - 1)];
@@ -30,7 +34,7 @@ function RecruitGallery({ images, name }: { images: RecruitImage[]; name: string
     "absolute top-1/2 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-hair bg-surface text-[17px] font-bold text-ink shadow-card transition-[border-color] duration-200 ease-lfall hover:border-accent-fill";
   return (
     <section
-      aria-label={`${name} 클랜 홍보 사진`}
+      aria-label={t("photosLabel", { name })}
       className="grid w-full max-w-[720px] gap-2.5"
       onKeyDown={(e) => {
         if (n < 2) return;
@@ -43,7 +47,7 @@ function RecruitGallery({ images, name }: { images: RecruitImage[]; name: string
         <img
           key={m.url}
           src={m.url}
-          alt={`${name} 클랜 홍보 사진${n > 1 ? ` ${cur + 1}` : ""}`}
+          alt={`${t("photosLabel", { name })}${n > 1 ? ` ${cur + 1}` : ""}`}
           width={m.width}
           height={m.height}
           className="block h-auto w-full rounded-card border border-hair bg-surface"
@@ -51,10 +55,10 @@ function RecruitGallery({ images, name }: { images: RecruitImage[]; name: string
         />
         {n > 1 && (
           <>
-            <button type="button" aria-label="이전 사진" onClick={() => go(-1)} className={`${navBtn} left-2.5`}>
+            <button type="button" aria-label={t("prevPhoto")} onClick={() => go(-1)} className={`${navBtn} left-2.5`}>
               ←
             </button>
-            <button type="button" aria-label="다음 사진" onClick={() => go(1)} className={`${navBtn} right-2.5`}>
+            <button type="button" aria-label={t("nextPhoto")} onClick={() => go(1)} className={`${navBtn} right-2.5`}>
               →
             </button>
             <span className="tabular absolute bottom-2.5 right-2.5 rounded-badge bg-black/60 px-2 py-0.5 text-[13px] font-bold text-white">
@@ -69,7 +73,7 @@ function RecruitGallery({ images, name }: { images: RecruitImage[]; name: string
             <button
               key={x.url}
               type="button"
-              aria-label={`${i + 1}번째 사진 보기`}
+              aria-label={t("photoN", { n: i + 1 })}
               aria-current={i === cur}
               onClick={() => setCur(i)}
               className={`block h-14 w-20 flex-none overflow-hidden rounded-md border-2 bg-surface transition-[border-color,opacity] duration-200 ease-lfall ${
@@ -87,6 +91,10 @@ function RecruitGallery({ images, name }: { images: RecruitImage[]; name: string
 }
 
 export function RecruitDetailView({ recruit }: { recruit: RecruitDetail }) {
+  // 문구는 messages/*.json 의 "recruit" (L-2b 영어 버전, #137). 게임 · 활동 · 조건 이름은 labels.ts
+  const t = useTranslations("recruit");
+  const L = useLabel();
+  const locale = useLocale() as Locale;
   const r = recruit;
   const [sent, setSent] = useState(r.myRequestPending);
   // 운영자가 대신 올린 글 (lftall-api #112) — 사이트 안 가입 신청 대신 클랜의 가입 링크로
@@ -98,8 +106,8 @@ export function RecruitDetailView({ recruit }: { recruit: RecruitDetail }) {
   const [closed, setClosed] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const token = () => readSession()?.accessToken ?? null;
-  const say = (t: string) => {
-    setToast(t);
+  const say = (msg: string) => {
+    setToast(msg);
     setTimeout(() => setToast(null), 2600);
   };
   const run = async (fn: () => Promise<void>) => {
@@ -110,11 +118,11 @@ export function RecruitDetailView({ recruit }: { recruit: RecruitDetail }) {
     } catch (e) {
       // 로그인이 풀렸거나 안 했으면 로그인 뒤 이 글로 돌아오기
       if (e instanceof ApiError && e.status === 401) {
-        window.location.assign(`/login?next=${encodeURIComponent(`/clans/recruit/${r.recruitId}`)}`);
+        window.location.assign(localePath(`/login?next=${encodeURIComponent(localePath(`/clans/recruit/${r.recruitId}`, locale))}`, locale));
         return;
       }
       // 409 DISCORD_NOT_LINKED · ALREADY_CLAN_MEMBER · RECRUIT_NOT_OPEN 등은 서버 문구 그대로
-      say(e instanceof ApiError ? e.message : "처리하지 못했어요. 잠시 후 다시 시도해 주세요");
+      say(e instanceof ApiError ? e.message : t("errGeneric"));
     } finally {
       setBusy(false);
     }
@@ -122,13 +130,13 @@ export function RecruitDetailView({ recruit }: { recruit: RecruitDetail }) {
 
   const dLeft = closed ? 0 : dLeftOf(r.closesAt);
   const soon = dLeft !== null && dLeft <= 7;
-  const conds = RECRUIT_CONDS.filter(([v]) => r.conditions.includes(v)).map(([, l]) => l);
+  const conds = RECRUIT_CONDS.filter(([v]) => r.conditions.includes(v)).map(([, l]) => L(l));
   const facts: [string, string][] = [
-    ["게임", r.games.join(" · ")],
-    ...(r.extraGames.length ? ([["기타 게임", r.extraGames.join(" · ")]] as [string, string][]) : []),
-    ["활동 내용", r.activities.join(" · ") || "—"],
-    ["가입 조건", conds.join(" · ") || "없음"],
-    ["마감", closed ? "마감됨" : r.closesAt ? `${dotDate(r.closesAt)}까지` : "상시 모집"],
+    [t("factGame"), r.games.map((g) => L(g)).join(" · ")],
+    ...(r.extraGames.length ? ([[t("factExtraGames"), r.extraGames.join(" · ")]] as [string, string][]) : []),
+    [t("factActivities"), r.activities.map((a) => L(a)).join(" · ") || "—"],
+    [t("factConditions"), conds.join(" · ") || t("none")],
+    [t("factCloses"), closed ? t("closedDone") : r.closesAt ? t("until", { date: dotDate(r.closesAt) }) : t("alwaysOpen")],
   ];
 
   return (
@@ -140,9 +148,9 @@ export function RecruitDetailView({ recruit }: { recruit: RecruitDetail }) {
           style={{ background: "radial-gradient(40% 120% at 8% 0%, color-mix(in srgb, var(--accent-fill) 18%, transparent), transparent 70%)" }}
         />
         <div className="relative mx-auto w-full max-w-[1280px] px-4 pb-7 pt-6 sm:px-6">
-          <nav aria-label="경로" className="flex gap-1.5 text-[13px] text-dim">
+          <nav aria-label={t("crumbLabel")} className="flex gap-1.5 text-[13px] text-dim">
             <Link href="/clans/recruit" className="hover:text-ink">
-              클랜원 모집
+              {t("crumbRecruit")}
             </Link>
             <span aria-hidden>›</span>
             <span className="text-ink">
@@ -152,18 +160,18 @@ export function RecruitDetailView({ recruit }: { recruit: RecruitDetail }) {
           <div className="mt-4 flex flex-wrap items-center gap-2">
             <span className="tabular text-[13px] font-extrabold tracking-[.04em] text-dim">[{r.tag}]</span>
             <span className="text-[15px] font-bold text-ink">{r.name}</span>
-            {r.verified && <span className="rounded-badge bg-accent-soft px-[7px] py-px text-[13px] font-bold text-accent">인증</span>}
+            {r.verified && <span className="rounded-badge bg-accent-soft px-[7px] py-px text-[13px] font-bold text-accent">{t("verified")}</span>}
             <span className={`tabular rounded-badge px-2 py-0.5 text-[13px] font-extrabold ${closed ? "bg-surface-2 text-dim" : soon ? "bg-danger-soft text-danger" : "bg-surface-2 text-ink"}`}>
-              {closed ? "마감" : dLeft === null ? "상시" : `D-${dLeft}`}
+              {closed ? t("closed") : dLeft === null ? t("always") : `D-${dLeft}`}
             </span>
           </div>
           <h1 className="mt-2.5 text-[26px] font-extrabold sm:text-[32px] tracking-[-0.03em] text-ink [text-wrap:pretty]">{r.title}</h1>
           {r.managed && (
             <p className="mt-2 text-[13px] text-dim">
-              운영자가 클랜의 허락을 받고 대신 올린 글이에요.
+              {t("managedNote")}
               {r.sourceUrl && (
                 <a href={r.sourceUrl} target="_blank" rel="noopener noreferrer" className="ml-1.5 font-semibold text-accent underline underline-offset-[3px]">
-                  원문 보기 ↗
+                  {t("source")} ↗
                 </a>
               )}
             </p>
@@ -171,7 +179,7 @@ export function RecruitDetailView({ recruit }: { recruit: RecruitDetail }) {
           <div className="mt-3.5 flex flex-wrap gap-1.5">
             {r.activities.map((a) => (
               <span key={a} className="rounded-badge border border-hair bg-bg px-[9px] py-[3px] text-[13px] font-bold text-ink">
-                {a}
+                {L(a)}
               </span>
             ))}
             {conds.map((c) => (
@@ -190,7 +198,7 @@ export function RecruitDetailView({ recruit }: { recruit: RecruitDetail }) {
             {r.images.length > 0 && <RecruitGallery images={r.images} name={r.name} />}
 
             <section>
-              <h2 className="mb-2.5 text-[17px] font-extrabold tracking-[-0.02em] text-ink">모집 정보</h2>
+              <h2 className="mb-2.5 text-[17px] font-extrabold tracking-[-0.02em] text-ink">{t("infoTitle")}</h2>
               <dl className="tabular grid border-t border-hair [grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))]">
                 {facts.map(([k, v]) => (
                   <div key={k} className="flex gap-3 border-b border-hair py-3">
@@ -203,14 +211,14 @@ export function RecruitDetailView({ recruit }: { recruit: RecruitDetail }) {
 
             {r.body && (
               <section>
-                <h2 className="mb-2.5 text-[17px] font-extrabold tracking-[-0.02em] text-ink">클랜 소개</h2>
+                <h2 className="mb-2.5 text-[17px] font-extrabold tracking-[-0.02em] text-ink">{t("aboutTitle")}</h2>
                 <RichText text={r.body} className="text-[15px] leading-[1.8] text-ink [text-wrap:pretty]" />
               </section>
             )}
 
             <div className="flex flex-wrap items-center gap-2.5 border-t border-hair pt-4 text-[13px] text-dim">
               <span className="tabular">
-                등록 {dotDate(r.postedAt)} · 조회 {r.views.toLocaleString("ko-KR")}
+                {t("postedViews", { date: dotDate(r.postedAt), views: r.views.toLocaleString(locale === "en" ? "en-US" : "ko-KR") })}
               </span>
               {!r.owner && (
                 <span className="ml-auto">
@@ -231,32 +239,32 @@ export function RecruitDetailView({ recruit }: { recruit: RecruitDetail }) {
                 <div className="min-w-0">
                   <div className="text-[17px] font-extrabold text-ink">{r.name}</div>
                   <div className="tabular text-[13px] text-dim">
-                    {r.teams.length > 1 ? "종합 클랜" : "단일 게임"}
-                    {!r.managed && ` · 클랜원 ${r.members}명 · 창단 ${r.founded}`}
+                    {r.teams.length > 1 ? t("multiGame") : t("singleGame")}
+                    {!r.managed && ` · ${t("membersFounded", { n: r.members, founded: L(r.founded) })}`}
                   </div>
                 </div>
               </div>
               <div className="grid gap-1.5">
-                {r.teams.map((t) => (
-                  <div key={t.game} className="flex items-center gap-2.5 rounded-control border border-hair bg-bg px-2.5 py-2">
-                    <span className="block h-7 w-7 flex-none rounded-md border border-hair bg-white bg-[length:78%] bg-center bg-no-repeat" style={{ backgroundImage: `url(${t.logo})` }} />
+                {r.teams.map((team) => (
+                  <div key={team.game} className="flex items-center gap-2.5 rounded-control border border-hair bg-bg px-2.5 py-2">
+                    <span className="block h-7 w-7 flex-none rounded-md border border-hair bg-white bg-[length:78%] bg-center bg-no-repeat" style={{ backgroundImage: `url(${team.logo})` }} />
                     <span className="min-w-0 flex-1">
-                      <span className="block text-[15px] font-bold text-ink">{t.game}</span>
+                      <span className="block text-[15px] font-bold text-ink">{L(team.game)}</span>
                       <span className="tabular block text-[13px] text-dim">
-                        {t.server}
-                        {!r.managed && ` · ${t.record.w}승 ${t.record.l}패`}
+                        {team.server}
+                        {!r.managed && ` · ${t("record", { w: team.record.w, l: team.record.l })}`}
                       </span>
                     </span>
-                    {t.league && <span className="flex-none rounded-badge bg-surface-2 px-[7px] py-px text-[13px] font-bold text-ink">{t.league}</span>}
+                    {team.league && <span className="flex-none rounded-badge bg-surface-2 px-[7px] py-px text-[13px] font-bold text-ink">{L(team.league)}</span>}
                   </div>
                 ))}
               </div>
 
               {r.owner ? (
                 <div className="grid gap-2">
-                  <span className="text-[13px] font-bold text-accent">우리 클랜 모집 글이에요{r.joinCount ? ` · 가입 신청 ${r.joinCount}건` : ""}</span>
+                  <span className="text-[13px] font-bold text-accent">{t("ownPost")}{r.joinCount ? ` · ${t("joinCount", { n: r.joinCount })}` : ""}</span>
                   <Link href={`/clans/recruit/${r.recruitId}/edit`} className={ghost}>
-                    수정
+                    {t("edit")}
                   </Link>
                   <div className="flex gap-2">
                     <button
@@ -266,12 +274,12 @@ export function RecruitDetailView({ recruit }: { recruit: RecruitDetail }) {
                         run(async () => {
                           await closeRecruit(token(), r.clanId, r.recruitId);
                           setClosed(true);
-                          say("모집 글을 마감했어요");
+                          say(t("toastClosed"));
                         })
                       }
                       className="h-10 flex-1 rounded-control border border-hair text-[13px] font-bold text-ink hover:border-accent-fill disabled:opacity-45"
                     >
-                      {closed ? "마감됨" : "먼저 마감"}
+                      {closed ? t("closedDone") : t("closeNow")}
                     </button>
                     <button
                       type="button"
@@ -279,19 +287,19 @@ export function RecruitDetailView({ recruit }: { recruit: RecruitDetail }) {
                       onClick={() =>
                         run(async () => {
                           await deleteRecruit(token(), r.clanId, r.recruitId);
-                          window.location.href = "/clans/recruit";
+                          window.location.href = localePath("/clans/recruit", locale);
                         })
                       }
                       className="h-10 flex-1 rounded-control border border-hair text-[13px] font-bold text-dim hover:border-danger hover:text-danger disabled:opacity-45"
                     >
-                      삭제
+                      {t("delete")}
                     </button>
                   </div>
                 </div>
               ) : (
                 <div className="grid gap-2">
                   {closed ? (
-                    <div className="rounded-control bg-surface-2 px-3.5 py-3 text-[15px] font-bold text-dim">마감된 모집 글이에요</div>
+                    <div className="rounded-control bg-surface-2 px-3.5 py-3 text-[15px] font-bold text-dim">{t("closedPost")}</div>
                   ) : join ? (
                     <a
                       href={join}
@@ -300,13 +308,13 @@ export function RecruitDetailView({ recruit }: { recruit: RecruitDetail }) {
                       className="inline-flex h-12 w-full items-center justify-center rounded-control bg-accent-fill text-[15px] font-extrabold text-accent-fill-ink transition-[filter] duration-200 ease-lfall hover:brightness-95"
                       style={{ boxShadow: "0 0 0 1px var(--accent-fill), 0 8px 24px color-mix(in srgb, var(--accent-fill) 30%, transparent)" }}
                     >
-                      가입하러 가기 ↗
+                      {t("goJoin")} ↗
                     </a>
                   ) : sent ? (
                     <div className="grid gap-2">
                       <div className="flex items-center gap-2 rounded-control bg-accent-soft px-3.5 py-3">
-                        <strong className="text-[15px] font-extrabold text-accent">신청 완료</strong>
-                        <span className="text-[13px] text-ink">클랜장이 확인하면 알려드려요</span>
+                        <strong className="text-[15px] font-extrabold text-accent">{t("sent")}</strong>
+                        <span className="text-[13px] text-ink">{t("sentHint")}</span>
                       </div>
                       <button
                         type="button"
@@ -315,12 +323,12 @@ export function RecruitDetailView({ recruit }: { recruit: RecruitDetail }) {
                           run(async () => {
                             await cancelRecruitJoin(token(), r.recruitId);
                             setSent(false);
-                            say("가입 신청을 취소했어요");
+                            say(t("toastCanceled"));
                           })
                         }
                         className="justify-self-start text-[13px] font-bold text-dim hover:text-danger"
                       >
-                        신청 취소
+                        {t("cancelRequest")}
                       </button>
                     </div>
                   ) : (
@@ -334,19 +342,19 @@ export function RecruitDetailView({ recruit }: { recruit: RecruitDetail }) {
                       className="inline-flex h-12 w-full items-center justify-center rounded-control bg-accent-fill text-[15px] font-extrabold text-accent-fill-ink transition-[filter] duration-200 ease-lfall hover:brightness-95"
                       style={{ boxShadow: "0 0 0 1px var(--accent-fill), 0 8px 24px color-mix(in srgb, var(--accent-fill) 30%, transparent)" }}
                     >
-                      가입 신청
+                      {t("join")}
                     </button>
                   )}
                   <Link href={`/clans/${r.clanId}`} className={ghost}>
-                    클랜 페이지 보기
+                    {t("viewClan")}
                   </Link>
                 </div>
               )}
             </div>
             <p className="px-1 text-[13px] leading-relaxed text-dim">
               {join
-                ? "클랜의 디스코드 · 카카오톡 오픈채팅으로 이동해요. 가입 여부는 클랜이 직접 정해요."
-                : "가입하면 클랜 디스코드 서버 초대가 와요. 게임 팀 합류는 들어간 뒤 클랜에서 정해요."}
+                ? t("hintExternal")
+                : t("hintJoin")}
             </p>
           </aside>
         </div>
@@ -359,14 +367,14 @@ export function RecruitDetailView({ recruit }: { recruit: RecruitDetail }) {
           <style>{"@media (max-width: 1099px) { body { padding-bottom: 68px; } }"}</style>
           <div className="mx-auto flex max-w-[1280px] items-center gap-3">
             <span className={`tabular flex-none rounded-badge px-2 py-0.5 text-[13px] font-extrabold ${soon ? "bg-danger-soft text-danger" : "bg-surface-2 text-ink"}`}>
-              {dLeft === null ? "상시" : `D-${dLeft}`}
+              {dLeft === null ? t("always") : `D-${dLeft}`}
             </span>
             <span className="min-w-0 flex-1 truncate text-[13px] text-dim">
               [{r.tag}] {r.name}
             </span>
             {join ? (
               <a href={join} target="_blank" rel="noopener noreferrer" className="inline-flex h-11 flex-none items-center rounded-control bg-accent-fill px-5 text-[15px] font-bold text-accent-fill-ink">
-                가입하러 가기 ↗
+                {t("goJoin")} ↗
               </a>
             ) : (
             <button
@@ -382,7 +390,7 @@ export function RecruitDetailView({ recruit }: { recruit: RecruitDetail }) {
               }}
               className="inline-flex h-11 flex-none items-center rounded-control bg-accent-fill px-5 text-[15px] font-bold text-accent-fill-ink"
             >
-              {sent ? "신청 내역 보기" : "가입 신청"}
+              {sent ? t("viewRequest") : t("join")}
             </button>
             )}
           </div>
@@ -390,12 +398,12 @@ export function RecruitDetailView({ recruit }: { recruit: RecruitDetail }) {
       )}
 
       {open && (
-        <Dialog onClose={() => setOpen(false)} maxWidth={500} label="가입 신청">
+        <Dialog onClose={() => setOpen(false)} maxWidth={500} label={t("join")}>
           <h2 className="text-[17px] font-extrabold text-ink">
-            [{r.tag}] {r.name} 가입 신청
+            {t("dialogTitle", { clan: `[${r.tag}] ${r.name}` })}
           </h2>
           <span className="mb-1.5 mt-4 block text-[13px] font-semibold text-dim">
-            관심 있는 게임 <span className="font-medium">· 선택</span>
+            {t("interestGames")} <span className="font-medium">· {t("optional")}</span>
           </span>
           <div className="flex flex-wrap gap-1.5">
             {r.games.map((g) => {
@@ -410,26 +418,26 @@ export function RecruitDetailView({ recruit }: { recruit: RecruitDetail }) {
                     on ? "border-accent-fill bg-accent-soft text-accent" : "border-hair bg-surface text-ink"
                   }`}
                 >
-                  {g}
+                  {L(g)}
                 </button>
               );
             })}
           </div>
           <label className="mt-3.5 block">
             <span className="mb-1.5 flex items-baseline">
-              <span className="text-[13px] font-semibold text-dim">한마디</span>
+              <span className="text-[13px] font-semibold text-dim">{t("message")}</span>
               <span className="tabular ml-auto text-[13px] text-dim">{msg.length} / 150</span>
             </span>
             <textarea
               value={msg}
               onChange={(e) => setMsg(e.target.value.slice(0, 150))}
               rows={3}
-              placeholder="예) 화·목 저녁 내전 참여할 수 있어요!"
+              placeholder={t("messagePlaceholder")}
               className="block w-full resize-y rounded-control border border-hair bg-surface px-3 py-3 text-[15px] leading-relaxed text-ink outline-none placeholder:text-dim focus:border-accent-fill focus:shadow-[0_0_0_3px_var(--accent-soft)]"
             />
           </label>
           <p className="mt-3.5 rounded-control bg-surface-2 px-3 py-2.5 text-[13px] leading-[1.55] text-ink">
-            신청하면 <strong>내 디스코드가 클랜장 · 운영진에게 보여요</strong>. 승인 전에 DM으로 먼저 얘기할 수 있고, 취소하면 다시 가려져요.
+            {t.rich("dcVisible", { b: (chunks) => <strong>{chunks}</strong> })}
           </p>
           <div className="mt-5 flex flex-wrap gap-2.5">
             <button
@@ -440,15 +448,15 @@ export function RecruitDetailView({ recruit }: { recruit: RecruitDetail }) {
                   await sendRecruitJoin(token(), r.recruitId, { interestGames: interest, message: msg.trim() });
                   setOpen(false);
                   setSent(true);
-                  say(`${r.name}에 가입 신청을 보냈어요 · 내 디스코드를 함께 보냈어요`);
+                  say(t("toastSent", { name: r.name }));
                 })
               }
               className="inline-flex h-[46px] items-center rounded-control bg-accent-fill px-[22px] text-[15px] font-extrabold text-accent-fill-ink transition-[filter] duration-200 ease-lfall hover:brightness-95 disabled:opacity-45"
             >
-              {busy ? "보내는 중…" : "신청 보내기"}
+              {busy ? t("sending") : t("send")}
             </button>
             <button type="button" onClick={() => setOpen(false)} className={ghost}>
-              취소
+              {t("cancel")}
             </button>
           </div>
         </Dialog>
