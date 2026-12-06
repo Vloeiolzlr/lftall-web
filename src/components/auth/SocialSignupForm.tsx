@@ -67,6 +67,7 @@ export function SocialSignupForm() {
       const tokens = await auth.oauthSignup({
         role,
         agreedToTerms: true,
+        locale, // 알림 · 메일 언어 = 지금 화면 언어 (#147)
         ...(role === "PLAYER" ? { nickname: nickname.trim(), mainGameTitle: mainGame } : {}),
         ...(role === "HOST" ? { hostName: hostName.trim() } : {}),
       });
