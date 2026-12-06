@@ -1,11 +1,16 @@
-import Link from "next/link";
+import { getTranslations } from "next-intl/server";
+import { Link } from "@/i18n/navigation";
 import { ThemeSync } from "@/components/ThemeSync";
 
-export const metadata = { title: "페이지를 찾을 수 없음 · LFTALL" };
+export async function generateMetadata() {
+  const t = await getTranslations("errorPage");
+  return { title: t("nfMeta") };
+}
 
 // 없는 주소 · notFound() 호출 시 표시됩니다. 푸터는 layout.tsx 에서 그립니다.
 // 숫자는 워드마크(LFT | ALL)와 같은 구성 — 굵은 40 · 청록 바 · 가는 4.
-export default function NotFound() {
+export default async function NotFound() {
+  const t = await getTranslations("errorPage");
   return (
     <>
       {/* notFound() 로 들어오면 다크모드가 풀려서 다시 적용 */}
@@ -28,10 +33,10 @@ export default function NotFound() {
           </div>
 
           <h1 className="nf-in mt-8 text-[32px] font-extrabold tracking-[-0.03em] text-ink [animation-delay:120ms]">
-            찾는 페이지가 없어요
+            {t("nfTitle")}
           </h1>
           <p className="nf-in mt-3 max-w-[520px] text-[15px] leading-[1.7] text-dim [animation-delay:200ms] [text-wrap:pretty]">
-            주소가 바뀌었거나, 마감·삭제된 공고일 수 있습니다. 홈에서 다시 시작해 보세요.
+            {t("nfBody")}
           </p>
 
           <div className="nf-in mt-8 [animation-delay:280ms]">
@@ -42,7 +47,7 @@ export default function NotFound() {
                 boxShadow: "0 0 0 1px var(--accent-fill), 0 8px 28px color-mix(in srgb, var(--accent-fill) 35%, transparent)",
               }}
             >
-              홈으로
+              {t("home")}
             </Link>
           </div>
         </div>

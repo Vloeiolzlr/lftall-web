@@ -1084,5 +1084,15 @@
     "accept": "Accept",
     "toastCanceled": "Request canceled",
     "cancel": "Cancel request"
+  },
+  "errorPage": {
+    "errAria": "Connection lost",
+    "errTitle": "We're having trouble connecting",
+    "errBody": "The server may be under maintenance or restarting. Please try again in a moment.",
+    "retry": "Try again",
+    "home": "Go home",
+    "nfMeta": "Page not found · LFTALL",
+    "nfTitle": "We can't find that page",
+    "nfBody": "The address may have changed, or the posting may be closed or deleted. Start again from home."
   }
 }
