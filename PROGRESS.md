@@ -153,6 +153,7 @@
 - [x] 대회 주관 · 후원 · 올린 사람 · 주최자 글 배지 없앰 (#159, 서버 lftall-api #165 · #169) — 글쓰기 폼 주최 아래 주관(50자) · 후원(100자, 쉼표로 여러 곳) 칸 (선택, 빈 값을 보내 수정 때 지움), 주최 칸 안내 "올리는 분 이름이 아니라 대회를 여는 곳", **주최 칸에 주최자 계정 이름을 자동으로 채우던 것 없앰** (올린 사람이 주최처럼 보였음). 상세 오른쪽 표에 주관 · 후원 · 등록(`posterName`, 운영진 등록 글만 서버가 줌) 줄 — 빈 줄은 숨김. 관리자 대회 관리 펼침에 주최 · 주관 · 후원. **주최자 계정 글은 배지 없음** (목록 · 상세 · 글쓰기 미리보기 · 글쓰기 머리), 그 밖의 글(대회 공유 · 회원 · 관리자)은 「회원 등록」 그대로, 목록의 배지 필터 칩(전체 · 주최자 등록 · 회원 등록) 없앰 (예전 `?badge=` 주소는 다른 필터를 누르면 빠짐), 관리자 화면 HOST 이름은 「주최자 글」. 영어 표 Hosted by · Organized by · Sponsored by · Posted by. 타입 `TournamentForm` · `TournamentDetail` · `AdminTournament` 에 `organizerName?` · `sponsorName?`, `TournamentDetail.posterName?`, `TOURNAMENT_MAX.organizerName` · `sponsorName`
 - [x] 방문 흐름 (#161, 서버 lftall-api #173) — `src/lib/visit.ts` (탭 번호 sessionStorage `lftall_tab` · 순서 · 첫 화면만 document.referrer, `trackView` · `trackEvent`), VisitBeacon 이 trackView 사용. 이벤트: 이메일 · 소셜 가입 완료 `SIGNUP_DONE`, 지원 창 열기 `APPLY_OPEN` (미리보기 제외), 지원 완료 `APPLY_DONE`. 관리자 「방문 흐름」 `/admin/visits` (개요 메뉴, 모든 관리자): 기간 7 · 30 · 90일, 로그인(기본 비로그인) · 언어 필터, 요약 4칸, 많이 나간 화면(이탈률) · 처음 들어온 화면 · 가입 · 지원 퍼널 · 들어온 곳 (`VisitFlowBoard`, `lib/admin-visits.ts` 목업, `getVisitFlow`). 처리방침 4. 보관 기간에 화면 이동 기록 90일 줄 (legal.ts · legal-en.ts, 시행일은 그대로)
 - [x] 관리자 지원 내역 · 지원 관리 (#163, 서버 lftall-api #175 · #177) — `lib/admin-applications.ts` (`AdminApplication` · `AdminApplicationDetail` · 목업), api `getAdminApplications` · `getAdminMemberApplications` · `getAdminPostingApplications` · `getAdminApplication` (조직용 `getPostingApplications` 와 다른 이름). 공용 `components/admin/AdminApplications.tsx`: 회원 관리 상세 「지원 내역」(선수만) · 공고 관리 상세 「지원자」 · 새 메뉴 「사용자 → 지원 관리」 `/admin/applications` (검색 닉네임 · 공고 · 구단, 상태 칩 검토 중 · 보류 · 합격 · 불합격 · 취소됨, 최근순 200건). 취소한 지원은 「취소됨」 + 취소선. 줄을 누르면 지원서 창(메시지 · 답변 · 첨부 사진 · 구단 메모) — 열 때마다 서버 처리 기록 「지원서 열람」, 사진은 「지원서 첨부 열람」. 처리방침 3항 지원서 줄 · 2항 이용 목적에 운영자 열람, 지원 동의 문구 · 파일 안내 · 질문 안내 한/영 "그 구단과 운영자", 시행일 2026-12-09 (공지 없이 바로, 사용자 결정)
+- [x] 관리자 알림 발송 기록 (#165, 서버 lftall-api #179) — `lib/admin-notification-logs.ts` (`AdminNotificationLog` · `AdminDelivery`, 이유 · 결과 한국어 이름, 목업), api `getAdminNotificationLogs` · `getAdminMemberNotificationLogs` · `getAdminApplicationNotificationLogs`. 공용 `components/admin/AdminNotificationLogs.tsx`: 새 메뉴 「사용자 → 알림 발송 기록」 `/admin/notification-logs` (검색 이름 · 이메일 · 제목, 결과 · 채널 · 종류 칩, 최근 90일 200건), 회원 관리 상세 「알림 기록」(모든 역할, 최근 5건 + 더 보기), 지원서 창 「구단에 알림」. 줄 = 시각 · 종류 · 제목 · 사이트 읽음 · DM · 이메일 배지(보냄 · 실패 · 보내는 중 · 안 보냄(스위치 꺼짐 · 디스코드 미연결 · 정지 · 탈퇴 대기 · 이메일 없음)), 누르면 실패 원문 · 시도 횟수 · 보낸 시각 · 받은 이메일. 열람 처리 기록 없음 · 다시 보내기 없음. 처리방침 4. 보관 기간에 알림 발송 기록 90일 줄 (legal.ts · legal-en.ts, 시행일 그대로 2026-12-09, 공지 없음)
 ## 진행 중
 - (없음)
 
@@ -164,7 +165,7 @@
 - (없음)
 
 ## 마지막 작업
-- 날짜: 2026-12-08
-- 한 일: #163 관리자 지원 내역 · 지원 관리 화면 · 처리방침 · 지원 동의 문구(운영자 열람)
-- 그 전: #161 방문 흐름
-- 남은 것: 배포 날 서버 #175 · #177 배포 확인 (끝남), /admin/applications 실제 데이터 확인
+- 날짜: 2026-12-09
+- 한 일: #165 관리자 알림 발송 기록 화면 · 처리방침 보관 기간 한 줄
+- 그 전: #163 관리자 지원 내역 · 지원 관리
+- 남은 것: 서버 #179 배포 확인, /admin/notification-logs 실제 데이터 확인 (배포 뒤 쌓인 알림부터 "안 보냄" 이유가 남음)
