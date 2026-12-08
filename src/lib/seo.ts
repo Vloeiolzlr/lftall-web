@@ -55,7 +55,8 @@ export function pageMeta(m: {
   return {
     title: m.title,
     description: m.description,
-    alternates: { canonical: url, languages: languageAlternates(m.path) },
+    // RSS 주소도 같이 알려요 — 네이버 등이 새 글을 찾는 곳 (#172)
+    alternates: { canonical: url, languages: languageAlternates(m.path), types: { "application/rss+xml": "/rss.xml" } },
     openGraph: {
       type: "website",
       siteName: SITE_NAME,
