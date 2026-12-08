@@ -21,6 +21,7 @@ import { Banner, BannerSlot, DEFAULT_BANNERS, PublicBanner, toBanner } from "./h
 import { AdminNotice, mockNotices, mockReach, NoticeAudience, Reach } from "./admin-notices";
 import { AdminAccount, mockAdminAccounts } from "./admin-admins";
 import { AUDIT_KINDS, AuditEntry, AuditKind, AuditRange, inRange, mockAudit } from "./admin-audit";
+import { mockVisitFlow, VisitFlow, VisitFlowQuery } from "./admin-visits";
 import { isNewNotice, mockPublicNotices, Notice } from "./notices";
 import { shrinkForUpload, UPLOAD_LIMIT_BYTES } from "./shrink-image";
 import { AdminTip, AdminTournament, AdminTournamentTab, mockAdminTips, mockAdminTournaments, tabOf } from "./admin-tournaments";
@@ -1992,3 +1993,15 @@ export const characters = {
     await request<void>(`/api/admin/characters/${encodeURIComponent(game)}/${id}`, { method: "DELETE", token });
   },
 };
+
+/** GET /api/admin/visits/flow — 관리자 「방문 흐름」 (#161, 서버 #173). 모든 관리자, 비관리자는 404 */
+export async function getVisitFlow(token: string | null, q: VisitFlowQuery): Promise<VisitFlow> {
+  if (USE_MOCK) return mockVisitFlow(q);
+  const p = new URLSearchParams();
+  if (q.from) p.set("from", q.from);
+  if (q.to) p.set("to", q.to);
+  if (q.loggedIn !== undefined) p.set("loggedIn", String(q.loggedIn));
+  if (q.locale) p.set("locale", q.locale);
+  const qs = p.toString();
+  return request<VisitFlow>(`/api/admin/visits/flow${qs ? `?${qs}` : ""}`, { token });
+}
