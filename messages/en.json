@@ -1600,7 +1600,8 @@
       "positions": "Choose at least one position",
       "region": "Choose a region",
       "employmentDetail": "Describe the employment type",
-      "contact": "Leave a Discord ID or an email"
+      "contact": "Leave a Discord ID or an email",
+      "blockHeading": "Enter a heading — blocks without one aren't saved"
     },
     "check": {
       "title": "Title",
@@ -1669,7 +1670,7 @@
     "itemAdd": "+ Add item",
     "imageDrop": "Drag an image here or click to choose, such as a schedule or roster photo",
     "captionPh": "Image caption (optional), e.g. 2026 season tryout schedule",
-    "imageHint": "1200px wide or more recommended · JPG·PNG.",
+    "imageHint": "1200px wide or more recommended · JPG, PNG or WEBP, up to 10MB.",
     "blockAdd": "+ Add block",
     "contactTitle": "Contact for applicants",
     "contactHint": "Leave a channel players can reach you on.",
