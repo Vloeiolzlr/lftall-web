@@ -6,7 +6,7 @@ import { mockPlayers } from "@/lib/mock-players";
 import { mockManagedPlayers } from "@/lib/admin-managed";
 import { pickSimilarPlayers } from "@/lib/players";
 import { PlayerProfile, PlayerSummary } from "@/lib/types";
-import { joinDot, pageMeta, snippet } from "@/lib/seo";
+import { joinDot, pageMeta, snippet, withTail } from "@/lib/seo";
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import { localePath, type Locale } from "@/i18n/config";
@@ -29,7 +29,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const incomplete = !p.gameTitle || !p.region || (isPlayer ? !p.position || !p.currentTier : !p.staffPosition);
   return pageMeta({
     title: t("metaTitle", { nickname: p.nickname, what: joinDot(L(p.gameTitle), L(isPlayer ? p.position : p.staffPosition)) }),
-    description: joinDot(L(p.gameTitle), role, L(p.region), snippet(p.bio, 100)) || t("metaDescFallback"),
+    description: withTail(joinDot(L(p.gameTitle), role, L(p.region), snippet(p.bio, 100)), t("metaDescTail", { nickname: p.nickname })),
     path: `/players/${p.playerId}`,
     image: p.avatarUrl,
     noindex: incomplete,

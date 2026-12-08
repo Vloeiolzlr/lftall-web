@@ -21,6 +21,13 @@ export function joinDot(...parts: (string | undefined | null | false)[]): string
   return parts.filter((p): p is string => !!p && p.trim() !== "").join(" · ");
 }
 
+/** 설명이 짧으면(빈 칸이 많은 프로필 등) 뒤에 안내 문장을 붙입니다 — 검색 결과 · 네이버 진단의 "설명이 너무 짧음" 대응 (#172) */
+export function withTail(desc: string, tail: string, min = 80): string {
+  const d = desc.trim();
+  if (d.length >= min) return d;
+  return d ? `${d} · ${tail}` : tail;
+}
+
 /** 같은 화면의 언어별 주소 (hreflang) — 영어 공개(EN_PUBLIC) 뒤에만 넣어요 (L-1, #133).
  *  검색 엔진이 /postings 와 /en/postings 를 "같은 글의 한국어 · 영어판"으로 알게 됩니다. */
 export function languageAlternates(path: string): Record<string, string> | undefined {

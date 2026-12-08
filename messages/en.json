@@ -309,6 +309,7 @@
     "metaMine": "My Profile · LFTALL",
     "metaFallback": "Player Profile · LFTALL",
     "metaDescFallback": "Player profile on LFTALL",
+    "metaDescTail": "{nickname}'s profile on LFTALL. Check their game, position, experience and highlights to see if they fit your team.",
     "offersError": "Couldn't change it. Please try again in a moment.",
     "age": "{n}",
     "private": "Private",
@@ -511,6 +512,7 @@
   },
   "clan": {
     "metaTitle": "{clan} · Clan · LFTALL",
+    "metaDescTail": "{clan} clan profile on LFTALL. See members, clan war record and recruiting posts, then apply to join.",
     "metaMine": "My Clan · LFTALL",
     "metaFallback": "Clan · LFTALL",
     "record": "{w}W {l}L",

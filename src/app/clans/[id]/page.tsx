@@ -5,7 +5,7 @@ import { ApiError, USE_MOCK, auth, getClanProfile, players } from "@/lib/api";
 import { ClanProfile, ClanRole, ClanViewer } from "@/lib/clans";
 import { GAME_CONFIG } from "@/lib/games";
 import { GameTitle } from "@/lib/types";
-import { joinDot, pageMeta, snippet } from "@/lib/seo";
+import { joinDot, pageMeta, snippet, withTail } from "@/lib/seo";
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import { localePath, type Locale } from "@/i18n/config";
@@ -24,7 +24,10 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   if (!clan) return { title: t("metaFallback") };
   return pageMeta({
     title: t("metaTitle", { clan: `[${clan.tag}] ${clan.name}` }),
-    description: joinDot(labelOf(clan.game, locale), clan.server, !clan.managed && t("record", { w: clan.record.w, l: clan.record.l }), snippet(clan.intro || clan.about, 100)),
+    description: withTail(
+      joinDot(labelOf(clan.game, locale), clan.server, !clan.managed && t("record", { w: clan.record.w, l: clan.record.l }), snippet(clan.intro || clan.about, 100)),
+      t("metaDescTail", { clan: `[${clan.tag}] ${clan.name}` }),
+    ),
     path: `/clans/${clan.clanId}`,
     locale,
   });
