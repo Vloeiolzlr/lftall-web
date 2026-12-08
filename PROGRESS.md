@@ -148,6 +148,7 @@
 - [x] L-3d 이용약관 · 개인정보처리방침 영어판 (#145) — `src/lib/legal-en.ts` 의 `TERMS_EN` · `PRIVACY_EN` (섹션 id · 항목 수 · 표 칸이 한국어판과 같음, 시행일 `LEGAL_EFFECTIVE_EN`). `LegalPage` 는 `kind`(terms · privacy) 만 받는 서버 컴포넌트로 바꾸고 화면 문구는 legal 묶음. 영어 화면 맨 위에 "번역본이며 한국어 원문이 우선" 안내와 한국어 원문 링크(`KoreanOriginalLink` — 언어 쿠키를 ko 로 바꾸고 이동, 안 그러면 /en 으로 되돌아감). **약관을 고치면 legal.ts 와 legal-en.ts 를 같은 섹션 id 로 함께, 시행일도 둘 다.** 한국어 약관 문구 · 시행일은 그대로. (#145 머지 때 화면 연결 커밋이 빠져서 #147 첫 커밋으로 넣음)
 - [x] L-4 회원 언어 저장 (#147, 서버 lftall-api #161) — 이메일 가입 · 가입 코드 요청 · 소셜 가입에 지금 화면 언어 `locale` 을 보냄. 로그인한 회원이 KR/EN 버튼을 누르면 `PATCH /api/me/settings/locale` 로 알림 언어도 같이 바뀜 (관리자 · 로그아웃은 안 보냄, 실패해도 화면 언어는 바뀜). 설정 → 알림 받기 맨 아래 「알림 언어」 (한국어 / English, 화면 언어는 그대로). `AccountSettings.locale`. 영어 회원은 사이트 알림 · 디스코드 DM · 이메일 · 가입 코드 · 비밀번호 재설정 메일이 영어 (서버가 만듦), 회원 · 운영팀이 쓴 글은 그대로
 - [x] 주요 요원 · 영웅 · 챔피언 목록 선택 (#151, 서버 lftall-api #163) — 프로필 수정의 자유 입력을 `CharacterPicker` (검색창 + 칩, 최대 3개)로: 한글 · 영어 · 초성("ㅋㄹㅋ") 검색, 띄어쓰기 · 점 무시 (`lib/characters.ts › searchCharacters`), 오버워치 · 발로란트는 누르면 전체 목록 · LoL 은 글자를 쳐야 후보, ↑↓ Enter · Backspace · Esc, 게임을 바꾸면 비움. 저장은 `characters: id[]` (picks 는 안 보냄). 목록은 `characters.list(game)` = `GET /api/characters?game=`. 칩 표시 `CharacterChips` (영어 화면 nameEn): 선수 찾기 카드(한 줄, 좁으면 칩마다 …, 티어 칸은 안 줄임) · 프로필 상단 요약 · 미리보기. 선수 찾기 검색어에 캐릭터 이름(한 · 영) 포함. 목업은 `characters` 가 없어서 예전 picks 글을 목업 목록과 맞춰 칩으로(`charactersOf`). 관리자 「캐릭터 관리」 `/admin/characters` (`CharactersBoard`): 게임 탭 · 찾기 · 추가(한국어 · 영어 이름, id 는 서버가 영어 이름으로) · 삭제(확인) · 지운 것 보기 · 다시 추가, 409 `CHARACTER_EXISTS` 문구. `INVALID_CHARACTER` 영어 문구(api-errors). 스태프 「주요 업무」는 그대로 글
+- [x] 대회 올리기 시각 입력 중 화면 깨짐 고침 (#153) — 미리보기가 덜 친 시각("2026-12-10T2")을 `toISOString` 해서 `RangeError: Invalid time value` 로 에러 화면. `TournamentFormView` `toIso` 가 `timeValid` · 날짜 유효할 때만 값, 아니면 undefined (미리보기 비움, 저장 때 기존 시각 안내)
 ## 진행 중
 - (없음)
 
@@ -159,6 +160,6 @@
 - (없음)
 
 ## 마지막 작업
-- 날짜: 2026-12-07
-- 한 일: #151 주요 요원 · 영웅 · 챔피언 검색창 + 칩 · 관리자 캐릭터 관리
-- 남은 것: PR 머지 → Vercel 배포 확인 → 운영에서 프로필 저장 · 선수 찾기 칩 확인. 그 뒤 서버에서 picks 표시용 빼기 (lftall-api)
+- 날짜: 2026-12-08
+- 한 일: #153 대회 올리기 화면 시각 입력 중 RangeError 고침 (운영 #웹-에러 알림)
+- 남은 것: PR 머지 → Vercel 배포 확인 → 운영 /tournaments/new 에서 시각 지우고 다시 입력해도 안 깨지는지 확인

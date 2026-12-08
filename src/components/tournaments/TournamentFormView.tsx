@@ -60,8 +60,13 @@ function toLocal(iso?: string) {
   const p = (x: number) => String(x).padStart(2, "0");
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
 }
-/** 날짜 칸 값 → UTC ISO (빈 값은 undefined) */
-const toIso = (v: string) => (v ? new Date(v).toISOString() : undefined);
+/** 날짜 칸 값 → UTC ISO (빈 값 · 입력 중인 시각 "23:5" 같은 덜 된 값은 undefined) */
+// 시각을 치는 도중에도 미리보기가 매번 그려져서, 덜 된 값에 toISOString 을 부르면 RangeError 로 화면이 깨졌다
+function toIso(v: string) {
+  if (!v || !timeValid(v)) return undefined;
+  const d = new Date(v);
+  return Number.isNaN(d.getTime()) ? undefined : d.toISOString();
+}
 const isHttps = (v: string) => /^https:\/\/[^\s]+\.[^\s]+$/i.test(v.trim());
 
 function valuesOf(t?: TournamentDetail): Values {
