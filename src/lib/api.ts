@@ -16,6 +16,7 @@ import { mockPlayer } from "./mock-player";
 import { mockCharacters } from "./characters";
 import { mockOrgProfile } from "./mock-org-profile";
 import { AdminPosting, mockAdminPostings } from "./admin-postings";
+import { AdminApplication, AdminApplicationDetail, mockAdminApplicationDetail, mockAdminApplications } from "./admin-applications";
 import { AdminBanner, BannerMap, BannerSlotId, mockBanners } from "./admin-banners";
 import { Banner, BannerSlot, DEFAULT_BANNERS, PublicBanner, toBanner } from "./home";
 import { AdminNotice, mockNotices, mockReach, NoticeAudience, Reach } from "./admin-notices";
@@ -704,6 +705,30 @@ export async function saveMemberProfile(token: string | null, id: string, body: 
 export async function withdrawMember(token: string | null, id: string, memo: string): Promise<void> {
   if (USE_MOCK) return;
   await request<void>(`/api/admin/members/${id}/withdraw`, { method: "POST", token, body: JSON.stringify({ memo }) });
+}
+
+/* ─────────── 지원 내역 (lftall-api #175) ─────────── */
+
+/** GET /api/admin/members/{id}/applications — 그 회원이 낸 지원 (취소 포함, 최근 지원순 최대 500건). 목록은 처리 기록에 안 남아요 */
+export async function getAdminMemberApplications(token: string | null, memberId: string): Promise<AdminApplication[]> {
+  if (USE_MOCK) return mockAdminApplications.filter((a) => a.memberId === memberId);
+  return request<AdminApplication[]>(`/api/admin/members/${memberId}/applications`, { token });
+}
+
+/** GET /api/admin/postings/{id}/applications — 그 공고 지원자 (취소 포함, 최근 지원순 최대 500건) */
+export async function getAdminPostingApplications(token: string | null, postingId: string): Promise<AdminApplication[]> {
+  if (USE_MOCK) return mockAdminApplications.filter((a) => a.postingId === postingId);
+  return request<AdminApplication[]>(`/api/admin/postings/${postingId}/applications`, { token });
+}
+
+/** GET /api/admin/applications/{id} — 지원서 답 · 구단 메모. 열 때마다 처리 기록 「지원서 열람」 */
+export async function getAdminApplication(token: string | null, applicationId: string): Promise<AdminApplicationDetail> {
+  if (USE_MOCK) {
+    const d = mockAdminApplicationDetail(applicationId);
+    if (!d) throw new ApiError(404, "지원서를 찾을 수 없어요", "NOT_FOUND");
+    return d;
+  }
+  return request<AdminApplicationDetail>(`/api/admin/applications/${applicationId}`, { token });
 }
 
 /* ─────────── 공고 관리 ─────────── */
