@@ -39,6 +39,10 @@ type Errors = Partial<Record<"title" | "game" | "position" | "region" | "employm
 
 let uid = 3;
 
+/** 소제목 말고도 내용이 들어간 블록인지 — 서버는 소제목이 빈 블록을 말없이 버려요 */
+const hasBlockContent = (b: Block) =>
+  b.kind === "text" ? !isRichEmpty(b.body) : b.kind === "image" ? !!b.imageUrl : b.items.some((i) => i.trim());
+
 /** 등록·수정이 공유하는 폼 값입니다. 수정 화면은 GET /api/postings/{id} 응답을 이 형태로 넘깁니다. */
 export interface PostingFormValues {
   title: string;
@@ -161,6 +165,8 @@ export function PostingForm({
   const [blocks, setBlocks] = useState<Block[]>(() => cloneBlocks(base.blocks));
   const [questions, setQuestions] = useState<QuestionDraft[]>(base.questions);
   const [qErrors, setQErrors] = useState<Record<number, string>>({});
+  // 블록 id → "소제목을 입력하세요"
+  const [blockErrs, setBlockErrs] = useState<Record<number, string>>({});
 
   // 저장된 값의 기준선 — 저장 성공 시 갱신되고 "변경 취소"의 기준이 됩니다
   const [saved, setSaved] = useState<PostingFormValues>(() => ({ ...base, blocks: cloneBlocks(base.blocks) }));
@@ -204,6 +210,7 @@ export function PostingForm({
         b.heading !== o.heading ||
         (b.body ?? "") !== (o.body ?? "") ||
         (b.imageUrl ?? "") !== (o.imageUrl ?? "") ||
+        (b.caption ?? "") !== (o.caption ?? "") ||
         b.items.join("\u0000") !== o.items.join("\u0000")
       );
     });
@@ -226,6 +233,7 @@ export function PostingForm({
     setBlocks(cloneBlocks(values.blocks));
     setQuestions(values.questions);
     setQErrors({});
+    setBlockErrs({});
     setErrors({});
     setReady(false);
     setWarnGame(false);
@@ -260,6 +268,7 @@ export function PostingForm({
 
   const patchBlock = (id: number, next: Partial<Block>) => {
     setBlocks((prev) => prev.map((b) => (b.id === id ? { ...b, ...next } : b)));
+    if (next.heading !== undefined) setBlockErrs((x) => ({ ...x, [id]: "" }));
     setReady(false);
   };
 
@@ -285,13 +294,22 @@ export function PostingForm({
       if (!extra.permissionNote.trim()) e.note = "허락받은 곳 · 날짜를 적어 주세요";
     } else if (!discord.trim() && !email.trim()) e.contact = t("err.contact");
     setErrors(e);
+    // 내용은 있는데 소제목이 비면 저장 때 그 블록이 사라져요 → 저장 전에 막아요
+    const be: Record<number, string> = {};
+    for (const b of blocks) if (!b.heading.trim() && hasBlockContent(b)) be[b.id] = t("err.blockHeading");
+    setBlockErrs(be);
+    const firstB = blocks.find((b) => be[b.id]);
     const qe = questionErrors(questions, (k) => tq(`err.${k}`));
     setQErrors(qe);
-    // 위에서부터 title → game → position → region → 지원서 질문 → contact 순서
+    // 위에서부터 title → game → position → region → 상세 블록 → 지원서 질문 → contact 순서
     const keys = Object.keys(e).filter((k) => !["contact", "apply", "source", "note"].includes(k));
     const firstQ = questions.find((q) => qe[q.key]);
     if (keys.length > 0) {
       setScrollToErr(keys[0]);
+      return;
+    }
+    if (firstB) {
+      setScrollToErr(`b-${firstB.id}`);
       return;
     }
     if (firstQ) {
@@ -387,12 +405,7 @@ export function PostingForm({
     }
   }
 
-  const filledBlocks = blocks.filter((b) => {
-    if (!b.heading.trim()) return false;
-    if (b.kind === "text") return !isRichEmpty(b.body);
-    if (b.kind === "image") return !!b.imageUrl;
-    return b.items.some((i) => i.trim());
-  }).length;
+  const filledBlocks = blocks.filter((b) => b.heading.trim() && hasBlockContent(b)).length;
 
   const checklist = [
     { ok: !!title.trim(), label: t("check.title") },
@@ -823,6 +836,11 @@ export function PostingForm({
                     {t("delete")}
                   </button>
                 </div>
+                {blockErrs[b.id] && (
+                  <div data-err={`b-${b.id}`} className="-mt-1.5 mb-3 text-[13px] font-medium text-danger">
+                    {blockErrs[b.id]}
+                  </div>
+                )}
 
                 {b.kind === "text" && (
                   // 글 편집기 — 줄바꿈 · 굵게 · 목록 · 색 · 링크 (#111). 5000자는 보이는 글자

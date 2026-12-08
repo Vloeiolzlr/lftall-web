@@ -1600,7 +1600,8 @@
       "positions": "포지션을 하나 이상 선택하세요",
       "region": "지역을 선택하세요",
       "employmentDetail": "고용 형태를 직접 적어 주세요",
-      "contact": "디스코드나 이메일 중 하나는 반드시 남겨주세요"
+      "contact": "디스코드나 이메일 중 하나는 반드시 남겨주세요",
+      "blockHeading": "소제목을 입력하세요 — 소제목이 없으면 이 블록은 저장되지 않아요"
     },
     "check": {
       "title": "제목 입력",
@@ -1669,7 +1670,7 @@
     "itemAdd": "+ 항목 추가",
     "imageDrop": "이미지를 끌어다 놓거나 클릭해서 선택 — 전형 일정표, 로스터 사진 등",
     "captionPh": "이미지 설명 (선택) — 예: 2026 시즌 전형 일정표",
-    "imageHint": "권장 가로 1200px 이상 · JPG·PNG. 업로드는 서버 연동 후 활성화됩니다.",
+    "imageHint": "권장 가로 1200px 이상 · JPG·PNG·WEBP, 10MB까지.",
     "blockAdd": "+ 블록 추가",
     "contactTitle": "지원 문의 채널",
     "contactHint": "선수가 직접 연락할 채널을 남겨주세요.",
