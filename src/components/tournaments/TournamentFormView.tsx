@@ -24,6 +24,8 @@ type Values = {
   game: TournamentGame | "";
   gameName: string;
   hostName: string;
+  organizerName: string;
+  sponsorName: string;
   sourceUrl: string;
   signupUrl: string;
   /** "YYYY-MM-DDTHH:mm" (보는 사람 시간대), 비우면 "" */
@@ -38,8 +40,8 @@ type Field = keyof Values | "images";
 type Errors = Partial<Record<Field, string>>;
 
 /** 화면 위에서 아래 순서 — 막히면 첫 칸으로 부드럽게 올라가요 */
-const FIELD_ORDER: Field[] = ["title", "game", "gameName", "hostName", "sourceUrl", "signupUrl", "signupEndsAt", "startsAt", "endsAt", "prize", "conditions", "body", "images"];
-const TEXT_FIELDS: Field[] = ["title", "gameName", "hostName", "sourceUrl", "signupUrl"];
+const FIELD_ORDER: Field[] = ["title", "game", "gameName", "hostName", "organizerName", "sponsorName", "sourceUrl", "signupUrl", "signupEndsAt", "startsAt", "endsAt", "prize", "conditions", "body", "images"];
+const TEXT_FIELDS: Field[] = ["title", "gameName", "hostName", "organizerName", "sponsorName", "sourceUrl", "signupUrl"];
 
 function scrollToFirst(e: Errors) {
   const k = FIELD_ORDER.find((f) => e[f]);
@@ -75,6 +77,8 @@ function valuesOf(t?: TournamentDetail): Values {
     game: t?.game ?? "",
     gameName: t?.gameName ?? "",
     hostName: t?.hostName ?? "",
+    organizerName: t?.organizerName ?? "",
+    sponsorName: t?.sponsorName ?? "",
     sourceUrl: t?.sourceUrl ?? "",
     signupUrl: t?.signupUrl ?? "",
     signupEndsAt: toLocal(t?.signupEndsAt),
@@ -108,15 +112,14 @@ export function TournamentFormView({ initial, tip }: { initial?: TournamentDetai
   // 이미지 0~3장, 순서대로 · 첫 장이 목록 대표 (#148)
   const [images, setImages] = useState<string[]>(() => (initial ? imagesOf(initial) : []));
   const [done, setDone] = useState<{ id: string } | null>(null);
-  // 주최자는 처음 올릴 때 주최 이름을 계정 이름으로 채워 둬요 (첫 그림은 서버와 같게 빈 값)
-  // 배지 미리보기 — 주최자는 「주최자 등록」, 그 밖은 「회원 등록」 (수정은 원래 배지). 세션은 화면이 뜬 뒤 읽어요
+  // 배지 미리보기 — 주최자 계정은 배지 없음, 그 밖은 「회원 등록」 (수정은 원래 배지). 세션은 화면이 뜬 뒤 읽어요
+  // 주최 칸은 비워 둬요 — 계정 이름을 채우면 올린 사람이 주최처럼 보였어요 (#159)
   const [role, setRole] = useState<string | null>(null);
   const badge: TournamentBadge = initial?.badge ?? (role === "HOST" ? "HOST" : "REPORT");
   useEffect(() => {
     const s = readSession();
     setRole(s?.role ?? null);
-    if (!editing && s?.role === "HOST" && s.user?.displayName) setV((x) => (x.hostName ? x : { ...x, hostName: s.user!.displayName }));
-  }, [editing]);
+  }, []);
 
   const set = <K extends keyof Values>(k: K, val: Values[K]) => {
     setV((x) => ({ ...x, [k]: val }));
@@ -190,6 +193,9 @@ export function TournamentFormView({ initial, tip }: { initial?: TournamentDetai
       game: v.game as TournamentGame,
       gameName: v.game === "ETC" ? v.gameName.trim() : undefined,
       hostName: v.hostName.trim(),
+      // 빈 값도 보내야 수정 때 지워져요 (서버가 빈 값 = 비움)
+      organizerName: v.organizerName.trim(),
+      sponsorName: v.sponsorName.trim(),
       sourceUrl: v.sourceUrl.trim(),
       signupUrl: v.signupUrl.trim() || undefined,
       signupEndsAt: toIso(v.signupEndsAt)!,
@@ -294,9 +300,12 @@ export function TournamentFormView({ initial, tip }: { initial?: TournamentDetai
             <h1 className="text-[26px] font-extrabold tracking-tighter text-ink sm:text-[32px]">{editing ? t("titleEdit") : t("titleNew")}</h1>
             <p className="mt-1.5 text-[15px] text-dim">{t("desc")}</p>
           </div>
-          <span className="ml-auto inline-flex items-center gap-1.5 rounded-control border border-hair px-3 py-2 text-[13px] text-dim" style={GLASS_BG}>
-            {t.rich("badge", { badge: L(BADGE_LABEL[badge]), b: (c) => <strong className="text-ink">{c}</strong> })}
-          </span>
+          {/* 주최자 계정 글은 배지 없음 (#159) */}
+          {badge === "REPORT" && (
+            <span className="ml-auto inline-flex items-center gap-1.5 rounded-control border border-hair px-3 py-2 text-[13px] text-dim" style={GLASS_BG}>
+              {t.rich("badge", { badge: L(BADGE_LABEL[badge]), b: (c) => <strong className="text-ink">{c}</strong> })}
+            </span>
+          )}
         </div>
       </FormTitleBand>
 
@@ -353,6 +362,24 @@ export function TournamentFormView({ initial, tip }: { initial?: TournamentDetai
                   {count("hostName", TOURNAMENT_MAX.hostName)}
                 </label>
                 {text("hostName", TOURNAMENT_MAX.hostName, t("hostPh"))}
+                <p className={hint}>{t("hostHint")}</p>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div data-f="organizerName">
+                  <label htmlFor="t-organizerName" className={label}>
+                    <span>{t("organizer")}</span>
+                    {count("organizerName", TOURNAMENT_MAX.organizerName)}
+                  </label>
+                  {text("organizerName", TOURNAMENT_MAX.organizerName, t("organizerPh"))}
+                </div>
+                <div data-f="sponsorName">
+                  <label htmlFor="t-sponsorName" className={label}>
+                    <span>{t("sponsor")}</span>
+                    {count("sponsorName", TOURNAMENT_MAX.sponsorName)}
+                  </label>
+                  {text("sponsorName", TOURNAMENT_MAX.sponsorName, t("sponsorPh"))}
+                  <p className={hint}>{t("sponsorHint")}</p>
+                </div>
               </div>
               </div>
             </section>

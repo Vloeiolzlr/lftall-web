@@ -19,6 +19,9 @@ export interface AdminTournament {
   game: TournamentGame;
   gameName?: string;
   hostName: string;
+  /** 주관 · 후원 — 없으면 빠짐 (lftall-api #165) */
+  organizerName?: string;
+  sponsorName?: string;
   sourceUrl: string;
   signupUrl?: string;
   signupEndsAt: string;
@@ -111,7 +114,7 @@ export const mockAdminTournaments: AdminTournament[] = [
   {
     id: "t1", badge: "HOST", title: "윈터 오버워치 2 아마추어 컵", game: "OW2", hostName: "Weekly Cup",
     sourceUrl: "https://example.com/winter-cup", signupUrl: "https://forms.gle/example1", signupEndsAt: iso(5), startsAt: iso(9), endsAt: iso(10),
-    prize: "총상금 100만 원", conditions: "다이아몬드 이하 5인 팀", status: "APPROVED", editedAt: iso(-0.1), hidden: false, closed: false, canceled: false,
+    prize: "총상금 100만 원", conditions: "다이아몬드 이하 5인 팀", organizerName: "겨울 e스포츠 운영단", sponsorName: "LFT 기어, 하나 PC방", status: "APPROVED", editedAt: iso(-0.1), hidden: false, closed: false, canceled: false,
     poster: { userId: "u-host1", name: "Weekly Cup", role: "HOST" }, createdAt: iso(-2), updatedAt: iso(-0.1),
   },
   {

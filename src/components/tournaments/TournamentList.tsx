@@ -19,8 +19,6 @@ const chipCls = (on: boolean) =>
     on ? "border-accent-fill bg-accent-soft text-accent" : "border-hair bg-bg text-ink"
   }`;
 
-// "ALL" 이름은 messages "tournaments.all", 나머지는 BADGE_LABEL → labels.ts
-const BADGES: ("ALL" | TournamentBadge)[] = ["ALL", "HOST", "REPORT"];
 
 /** ISO → 보는 사람 시간대 "12.07 (토) 23:59" · 영어 "Dec 7 (Sat) 23:59" */
 export function shortDate(iso: string, withTime = false, locale: Locale = "ko") {
@@ -65,10 +63,12 @@ export function DeadlineTag({ t }: { t: Pick<TournamentCard, "signupEndsAt" | "c
   );
 }
 
+/** 「회원 등록」 배지 — 주최자 계정 글(HOST)은 배지 없음 (#159, 올린 사람은 상세 「등록」 줄) */
 export function BadgeTag({ badge }: { badge: TournamentBadge }) {
   const L = useLabel();
+  if (badge === "HOST") return null;
   return (
-    <span className={`flex-none rounded-badge px-2 py-px text-[13px] font-bold ${badge === "HOST" ? "bg-accent-soft text-accent" : "border border-hair bg-bg text-dim"}`}>
+    <span className="flex-none rounded-badge border border-hair bg-bg px-2 py-px text-[13px] font-bold text-dim">
       {L(BADGE_LABEL[badge])}
     </span>
   );
@@ -101,9 +101,9 @@ export function TournamentList({
 
   /** 필터 하나 바꾸기 → 주소만 바꾸고 서버 화면이 다시 받아요 */
   const go = (patch: Partial<TournamentFilter>) => {
-    const f = { ...filter, ...patch };
+    const f = { ...filter, ...patch, badge: undefined };
     const qs = new URLSearchParams();
-    if (f.badge) qs.set("badge", f.badge);
+    // 배지 필터 칩은 없앴어요 (#159) — 예전 주소의 ?badge= 는 다른 필터를 누르면 빠져요
     if (f.game) qs.set("game", f.game);
     if (f.excludeClosed) qs.set("open", "1");
     if (f.sort && f.sort !== "default") qs.set("sort", f.sort);
@@ -144,16 +144,6 @@ export function TournamentList({
       </div>
 
       <div className="grid gap-2.5">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {BADGES.map((v) => {
-            const on = (filter.badge ?? "ALL") === v;
-            return (
-              <button key={v} type="button" aria-pressed={on} onClick={() => !on && go({ badge: v === "ALL" ? undefined : v })} className={chipCls(on)}>
-                {v === "ALL" ? tr("all") : L(BADGE_LABEL[v])}
-              </button>
-            );
-          })}
-        </div>
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="mr-1 text-[13px] font-bold text-dim">{tr("game")}</span>
           {(["ALL", ...TOURNAMENT_GAMES] as ("ALL" | TournamentGame)[]).map((v) => {

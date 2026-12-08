@@ -63,7 +63,6 @@ const EN: Record<string, string> = {
   올라감: "Posted",
   "올리지 않음": "Not posted",
   // 대회 글 배지
-  "주최자 등록": "Posted by host",
   "회원 등록": "Posted by member",
   // 클랜원 모집 — 활동 · 가입 조건
   내전: "In-house matches",

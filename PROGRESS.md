@@ -150,6 +150,7 @@
 - [x] 주요 요원 · 영웅 · 챔피언 목록 선택 (#151, 서버 lftall-api #163) — 프로필 수정의 자유 입력을 `CharacterPicker` (검색창 + 칩, 최대 3개)로: 한글 · 영어 · 초성("ㅋㄹㅋ") 검색, 띄어쓰기 · 점 무시 (`lib/characters.ts › searchCharacters`), 오버워치 · 발로란트는 누르면 전체 목록 · LoL 은 글자를 쳐야 후보, ↑↓ Enter · Backspace · Esc, 게임을 바꾸면 비움. 저장은 `characters: id[]` (picks 는 안 보냄). 목록은 `characters.list(game)` = `GET /api/characters?game=`. 칩 표시 `CharacterChips` (영어 화면 nameEn): 선수 찾기 카드(한 줄, 좁으면 칩마다 …, 티어 칸은 안 줄임) · 프로필 상단 요약 · 미리보기. 선수 찾기 검색어에 캐릭터 이름(한 · 영) 포함. 목업은 `characters` 가 없어서 예전 picks 글을 목업 목록과 맞춰 칩으로(`charactersOf`). 관리자 「캐릭터 관리」 `/admin/characters` (`CharactersBoard`): 게임 탭 · 찾기 · 추가(한국어 · 영어 이름, id 는 서버가 영어 이름으로) · 삭제(확인) · 지운 것 보기 · 다시 추가, 409 `CHARACTER_EXISTS` 문구. `INVALID_CHARACTER` 영어 문구(api-errors). 스태프 「주요 업무」는 그대로 글
 - [x] 대회 올리기 시각 입력 중 화면 깨짐 고침 (#153) — 미리보기가 덜 친 시각("2026-12-10T2")을 `toISOString` 해서 `RangeError: Invalid time value` 로 에러 화면. `TournamentFormView` `toIso` 가 `timeValid` · 날짜 유효할 때만 값, 아니면 undefined (미리보기 비움, 저장 때 기존 시각 안내)
 - [x] 공고 상세 블록 소제목 빠지면 사라지던 것 막기 (#155) — 서버(`PostingService.sections()`)는 소제목이 빈 블록(글 · 목록 · 이미지)을 400 없이 버려서, 대신 올린 공고 · 구단 공고에 이미지 블록을 넣고 저장해도 "저장됐어요" 뒤 사라짐. `PostingForm` 이 내용 있는 블록(`hasBlockContent`)의 소제목이 비면 저장 전에 그 블록 아래 `err.blockHeading` 을 띄우고 스크롤(`data-err="b-{id}"`, 순서: 지역 다음 · 지원서 질문 앞), 소제목을 치면 사라짐. 캡션만 바꿔도 저장 버튼 켜짐. 이미지 안내 옛 문구("업로드는 서버 연동 후 활성화") → "JPG·PNG·WEBP, 10MB까지". 서버는 그대로
+- [x] 대회 주관 · 후원 · 올린 사람 · 주최자 글 배지 없앰 (#159, 서버 lftall-api #165 · #169) — 글쓰기 폼 주최 아래 주관(50자) · 후원(100자, 쉼표로 여러 곳) 칸 (선택, 빈 값을 보내 수정 때 지움), 주최 칸 안내 "올리는 분 이름이 아니라 대회를 여는 곳", **주최 칸에 주최자 계정 이름을 자동으로 채우던 것 없앰** (올린 사람이 주최처럼 보였음). 상세 오른쪽 표에 주관 · 후원 · 등록(`posterName`, 운영진 등록 글만 서버가 줌) 줄 — 빈 줄은 숨김. 관리자 대회 관리 펼침에 주최 · 주관 · 후원. **주최자 계정 글은 배지 없음** (목록 · 상세 · 글쓰기 미리보기 · 글쓰기 머리), 그 밖의 글(대회 공유 · 회원 · 관리자)은 「회원 등록」 그대로, 목록의 배지 필터 칩(전체 · 주최자 등록 · 회원 등록) 없앰 (예전 `?badge=` 주소는 다른 필터를 누르면 빠짐), 관리자 화면 HOST 이름은 「주최자 글」. 영어 표 Hosted by · Organized by · Sponsored by · Posted by. 타입 `TournamentForm` · `TournamentDetail` · `AdminTournament` 에 `organizerName?` · `sponsorName?`, `TournamentDetail.posterName?`, `TOURNAMENT_MAX.organizerName` · `sponsorName`
 ## 진행 중
 - (없음)
 
@@ -162,5 +163,5 @@
 
 ## 마지막 작업
 - 날짜: 2026-12-08
-- 한 일: #157 README 새로 작성 — 소개 · 주요 기능 · 기술 결정 · 실행 방법 + 그림 4장 (`docs/images/`: 홈 · 기술 스택 · 서버 구조 · 화면 구조). lftall-api #166 과 같은 스타일
-- 남은 것: 없음 (화면 · 기능이 크게 바뀌면 README 와 그림도 같이 고치기)
+- 한 일: #159 대회 주관 · 후원 칸 · 올린 사람 「등록」 줄 · 주최자 계정 글 배지 없앰 (주최자 회원 의견: 올린 사람 닉네임이 「주최」로 보였음)
+- 남은 것: 없음. 기존 글은 주최 값 그대로 (Asher 님 글은 서버에서 직접 고침)
