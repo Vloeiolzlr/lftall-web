@@ -68,7 +68,7 @@ export function BadgeTag({ badge }: { badge: TournamentBadge }) {
   const L = useLabel();
   if (badge === "HOST") return null;
   return (
-    <span className={`flex-none rounded-badge px-2 py-px text-[13px] font-bold ${badge === "HOST" ? "bg-accent-soft text-accent" : "border border-hair bg-bg text-dim"}`}>
+    <span className="flex-none rounded-badge border border-hair bg-bg px-2 py-px text-[13px] font-bold text-dim">
       {L(BADGE_LABEL[badge])}
     </span>
   );
