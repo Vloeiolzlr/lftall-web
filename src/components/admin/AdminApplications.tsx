@@ -179,6 +179,7 @@ export function AdminApplicationsBoard() {
               <span className="min-w-0">
                 <span className="flex flex-wrap items-center gap-1.5">
                   <StatusBadge a={a} />
+                  <OrgViewed a={a} />
                   <span className={`truncate text-[15px] font-semibold ${a.canceledAt ? "text-dim line-through" : "text-ink"}`}>
                     {a.nickname} <span className="text-dim">→</span> {a.postingTitle}
                   </span>
@@ -194,6 +195,17 @@ export function AdminApplicationsBoard() {
       )}
       {openId && <ApplicationDialog id={openId} onClose={() => setOpenId(null)} />}
     </div>
+  );
+}
+
+/** 구단 확인 (lftall-api #181) — 구단이 지원자 화면을 처음 연 시각. 취소한 지원은 안 보여 줌 */
+function OrgViewed({ a, withTime = false }: { a: AdminApplication; withTime?: boolean }) {
+  if (a.canceledAt) return null;
+  if (!a.orgViewedAt) return <span className="rounded-badge bg-danger-soft px-[7px] py-px text-[13px] font-bold text-danger">구단 아직 안 봄</span>;
+  return (
+    <span className="tabular rounded-badge bg-surface-2 px-[7px] py-px text-[13px] font-bold text-dim" suppressHydrationWarning>
+      {withTime ? `구단 확인 ${adminTime(a.orgViewedAt, true)}` : "구단 확인"}
+    </span>
   );
 }
 
@@ -234,6 +246,7 @@ function ApplicationDialog({ id, onClose }: { id: string; onClose: () => void })
                 <span className={`rounded-badge px-[7px] py-px text-[13px] font-bold ${APPLICATION_STATUS[a.status].cls}`}>{APPLICATION_STATUS[a.status].label}</span>
               )}
               <span className="tabular text-[13px] text-dim">{adminTime(a.appliedAt, true)} 지원</span>
+              <OrgViewed a={a} withTime />
             </div>
             <h2 className="mt-2 text-[19px] font-extrabold tracking-[-0.02em] text-ink">
               {a.playerId ? (

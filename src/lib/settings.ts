@@ -75,11 +75,11 @@ export function mockSettings(role: Exclude<UserRole, "ADMIN">, loginMethod: Logi
       loginMethod === "DISCORD"
         ? { connected: true, displayName: isOrg ? "T1 Overwatch 매니저" : "Sora", handle: isOrg ? "@t1_ow_manager" : "@sora_tank", connectedAt: "2026-09-14" }
         : { connected: false },
-    // 기본값 (서버와 같음, 8-6): 이메일은 전부 꺼짐 · 신청 · 결과 · 대전 · 지원은 DM 켬
+    // 기본값 (서버와 같음, 8-6): 이메일은 전부 꺼짐 · 신청 · 결과 · 대전 · 지원은 DM 켬. 예외: 구단 「공고 · 지원」 이메일 켬 (lftall-api #181)
     alerts: isHost
       ? { NOTICE: { email: false, dm: false }, REPORT: { email: false, dm: false } }
       : isOrg
-      ? { POSTING: { email: false, dm: true }, NOTICE: { email: false, dm: false }, REPORT: { email: false, dm: false } }
+      ? { POSTING: { email: true, dm: true }, NOTICE: { email: false, dm: false }, REPORT: { email: false, dm: false } }
       : {
           APPLY: { email: false, dm: true },
           RESULT: { email: false, dm: true },
