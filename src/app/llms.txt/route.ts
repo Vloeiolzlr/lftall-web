@@ -15,7 +15,10 @@ const PAGES: [string, string, string][] = [
   ["클랜원 모집", "/clans/recruit", "클랜원 모집 글"],
   ["클랜 랭킹", "/clans/ranking", "게임 · 서버별 클랜대전 랭킹"],
   ["서비스 소개 · 자주 묻는 질문", "/about", "LFTALL 소개와 FAQ"],
+  ["대회", "/tournaments", "오버워치 2 · 발로란트 · 리그 오브 레전드 등 아마추어 · 대학 · 커뮤니티 대회 정보 (신청 마감 · 상금 · 참가 조건 · 원문 링크)"],
   ["공지사항", "/notices", "점검 · 업데이트 · 정책 변경 소식"],
+  // 영어 버전 (L-1~L-4) — 같은 화면을 /en 아래 영어로 (#172)
+  ["English version", "/en", "LFTALL in English — the same pages under /en (e.g. /en/postings, /en/players)"],
   // 게임별 소개 페이지 (8-11 #83)
   ...GAME_PAGES.map((p): [string, string, string] => [p.heading, `/games/${p.slug}`, p.description]),
 ];
