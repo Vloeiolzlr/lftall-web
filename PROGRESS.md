@@ -149,6 +149,7 @@
 - [x] L-4 회원 언어 저장 (#147, 서버 lftall-api #161) — 이메일 가입 · 가입 코드 요청 · 소셜 가입에 지금 화면 언어 `locale` 을 보냄. 로그인한 회원이 KR/EN 버튼을 누르면 `PATCH /api/me/settings/locale` 로 알림 언어도 같이 바뀜 (관리자 · 로그아웃은 안 보냄, 실패해도 화면 언어는 바뀜). 설정 → 알림 받기 맨 아래 「알림 언어」 (한국어 / English, 화면 언어는 그대로). `AccountSettings.locale`. 영어 회원은 사이트 알림 · 디스코드 DM · 이메일 · 가입 코드 · 비밀번호 재설정 메일이 영어 (서버가 만듦), 회원 · 운영팀이 쓴 글은 그대로
 - [x] 주요 요원 · 영웅 · 챔피언 목록 선택 (#151, 서버 lftall-api #163) — 프로필 수정의 자유 입력을 `CharacterPicker` (검색창 + 칩, 최대 3개)로: 한글 · 영어 · 초성("ㅋㄹㅋ") 검색, 띄어쓰기 · 점 무시 (`lib/characters.ts › searchCharacters`), 오버워치 · 발로란트는 누르면 전체 목록 · LoL 은 글자를 쳐야 후보, ↑↓ Enter · Backspace · Esc, 게임을 바꾸면 비움. 저장은 `characters: id[]` (picks 는 안 보냄). 목록은 `characters.list(game)` = `GET /api/characters?game=`. 칩 표시 `CharacterChips` (영어 화면 nameEn): 선수 찾기 카드(한 줄, 좁으면 칩마다 …, 티어 칸은 안 줄임) · 프로필 상단 요약 · 미리보기. 선수 찾기 검색어에 캐릭터 이름(한 · 영) 포함. 목업은 `characters` 가 없어서 예전 picks 글을 목업 목록과 맞춰 칩으로(`charactersOf`). 관리자 「캐릭터 관리」 `/admin/characters` (`CharactersBoard`): 게임 탭 · 찾기 · 추가(한국어 · 영어 이름, id 는 서버가 영어 이름으로) · 삭제(확인) · 지운 것 보기 · 다시 추가, 409 `CHARACTER_EXISTS` 문구. `INVALID_CHARACTER` 영어 문구(api-errors). 스태프 「주요 업무」는 그대로 글
 - [x] 대회 올리기 시각 입력 중 화면 깨짐 고침 (#153) — 미리보기가 덜 친 시각("2026-12-10T2")을 `toISOString` 해서 `RangeError: Invalid time value` 로 에러 화면. `TournamentFormView` `toIso` 가 `timeValid` · 날짜 유효할 때만 값, 아니면 undefined (미리보기 비움, 저장 때 기존 시각 안내)
+- [x] 공고 상세 블록 소제목 빠지면 사라지던 것 막기 (#155) — 서버(`PostingService.sections()`)는 소제목이 빈 블록(글 · 목록 · 이미지)을 400 없이 버려서, 대신 올린 공고 · 구단 공고에 이미지 블록을 넣고 저장해도 "저장됐어요" 뒤 사라짐. `PostingForm` 이 내용 있는 블록(`hasBlockContent`)의 소제목이 비면 저장 전에 그 블록 아래 `err.blockHeading` 을 띄우고 스크롤(`data-err="b-{id}"`, 순서: 지역 다음 · 지원서 질문 앞), 소제목을 치면 사라짐. 캡션만 바꿔도 저장 버튼 켜짐. 이미지 안내 옛 문구("업로드는 서버 연동 후 활성화") → "JPG·PNG·WEBP, 10MB까지". 서버는 그대로
 ## 진행 중
 - (없음)
 
@@ -161,5 +162,5 @@
 
 ## 마지막 작업
 - 날짜: 2026-12-08
-- 한 일: #153 대회 올리기 화면 시각 입력 중 RangeError 고침 (운영 #웹-에러 알림)
-- 남은 것: PR 머지 → Vercel 배포 확인 → 운영 /tournaments/new 에서 시각 지우고 다시 입력해도 안 깨지는지 확인
+- 한 일: #155 공고 상세 블록(이미지 포함) 소제목이 비면 저장 전에 막기 · 캡션 변경 감지 · 이미지 안내 문구
+- 남은 것: PR 머지 → Vercel 배포 확인 → 운영 대신 올리기 공고 수정에서 이미지 블록(소제목 포함) 저장되는지 확인
