@@ -14,6 +14,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { Dialog } from "@/components/ui/Dialog";
+import { trackEvent } from "@/lib/visit";
 
 // 기획서 3.1 인증 — 가입 시 role(PLAYER/ORG/HOST)을 고르고 이후 UI·API 권한이 분기됩니다.
 // 서버 모드: POST /api/auth/{login,signup} · 구글/디스코드는 /oauth2/authorization/{provider} (프록시로 서버에 감).
@@ -232,6 +233,7 @@ export function AuthForm({ mode: initialMode = "login" }: { mode?: Mode }) {
         : await auth.login(email, pw, needCode ? code.trim() : undefined);
 
       saveSession(tokens);
+      if (isSignup) trackEvent("SIGNUP_DONE"); // 방문 흐름 가입 퍼널 (#161)
       setDone(isSignup ? role : "login");
       // 구단으로 가입했으면 구단 정보 입력으로 이어집니다
       // router.push 는 로그인 전에 그려 둔 화면(연락처 가림 등)을 다시 꺼내 쓸 수 있어서, 페이지를 새로 엽니다

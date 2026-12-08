@@ -9,6 +9,7 @@ import { postingPositions, TIERS } from "@/lib/postings";
 import { readSession } from "@/lib/session";
 import { ApplyQuestion, JobPosting, PlayerProfile } from "@/lib/types";
 import { AnswerDraft, ApplyQuestionsForm, answerErrors, toAnswerInputs } from "./ApplyQuestionsForm";
+import { trackEvent } from "@/lib/visit";
 
 const MAX = 300;
 
@@ -55,6 +56,11 @@ export function ApplyDialog({
   const [applied, setApplied] = useState(() => (wanted.includes(applicant.position) ? applicant.position : ""));
   const [appliedErr, setAppliedErr] = useState(false);
   const closeRef = useRef<HTMLButtonElement>(null);
+
+  // 방문 흐름 지원 퍼널 (#161) — 미리보기는 빼요
+  useEffect(() => {
+    if (!preview) trackEvent("APPLY_OPEN");
+  }, [preview]);
 
   useEffect(() => {
     closeRef.current?.focus();
@@ -113,6 +119,7 @@ export function ApplyDialog({
         questions.length > 0 ? consent : undefined,
         pickPosition ? applied : undefined
       );
+      trackEvent("APPLY_DONE");
       onApplied({ ...res, message: msg.trim() });
     } catch (e) {
       // 그사이 구단이 포지션을 바꾼 경우 — 400 INVALID_POSITION
