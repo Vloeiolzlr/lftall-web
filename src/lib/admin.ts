@@ -14,6 +14,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
     items: [
       { slug: "", label: "대시보드", desc: "" },
       { slug: "visits", label: "방문 흐름", desc: "방문자가 어느 화면으로 들어와 어디서 떠나는지, 가입 · 지원까지 얼마나 가는지 봅니다." },
+      { slug: "server-status", label: "서버 상태", desc: "서버 · DB 사용량, 요청 수 · 에러, 예약 작업, Lightsail 전송량 · R2 사용량을 한눈에 봅니다. 기준을 넘으면 빨간색으로 보여요." },
     ],
   },
   {

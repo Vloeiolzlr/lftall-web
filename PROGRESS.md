@@ -155,6 +155,7 @@
 - [x] 관리자 지원 내역 · 지원 관리 (#163, 서버 lftall-api #175 · #177) — `lib/admin-applications.ts` (`AdminApplication` · `AdminApplicationDetail` · 목업), api `getAdminApplications` · `getAdminMemberApplications` · `getAdminPostingApplications` · `getAdminApplication` (조직용 `getPostingApplications` 와 다른 이름). 공용 `components/admin/AdminApplications.tsx`: 회원 관리 상세 「지원 내역」(선수만) · 공고 관리 상세 「지원자」 · 새 메뉴 「사용자 → 지원 관리」 `/admin/applications` (검색 닉네임 · 공고 · 구단, 상태 칩 검토 중 · 보류 · 합격 · 불합격 · 취소됨, 최근순 200건). 취소한 지원은 「취소됨」 + 취소선. 줄을 누르면 지원서 창(메시지 · 답변 · 첨부 사진 · 구단 메모) — 열 때마다 서버 처리 기록 「지원서 열람」, 사진은 「지원서 첨부 열람」. 처리방침 3항 지원서 줄 · 2항 이용 목적에 운영자 열람, 지원 동의 문구 · 파일 안내 · 질문 안내 한/영 "그 구단과 운영자", 시행일 2026-12-09 (공지 없이 바로, 사용자 결정)
 - [x] 관리자 알림 발송 기록 (#165, 서버 lftall-api #179) — `lib/admin-notification-logs.ts` (`AdminNotificationLog` · `AdminDelivery`, 이유 · 결과 한국어 이름, 목업), api `getAdminNotificationLogs` · `getAdminMemberNotificationLogs` · `getAdminApplicationNotificationLogs`. 공용 `components/admin/AdminNotificationLogs.tsx`: 새 메뉴 「사용자 → 알림 발송 기록」 `/admin/notification-logs` (검색 이름 · 이메일 · 제목, 결과 · 채널 · 종류 칩, 최근 90일 200건), 회원 관리 상세 「알림 기록」(모든 역할, 최근 5건 + 더 보기), 지원서 창 「구단에 알림」. 줄 = 시각 · 종류 · 제목 · 사이트 읽음 · DM · 이메일 배지(보냄 · 실패 · 보내는 중 · 안 보냄(스위치 꺼짐 · 디스코드 미연결 · 정지 · 탈퇴 대기 · 이메일 없음)), 누르면 실패 원문 · 시도 횟수 · 보낸 시각 · 받은 이메일. 열람 처리 기록 없음 · 다시 보내기 없음. 처리방침 4. 보관 기간에 알림 발송 기록 90일 줄 (legal.ts · legal-en.ts, 시행일 그대로 2026-12-09, 공지 없음)
 - [x] 지원서에 구단 확인 시각 (#167, 서버 lftall-api #181) — `AdminApplication.orgViewedAt?` (구단이 지원자 화면을 처음 연 시각). 관리자 지원서 창 머리 「구단 확인 12.09 14:20」 / 빨간 「구단 아직 안 봄」, 「지원 관리」 전체 목록 줄에 「구단 확인」 · 「구단 아직 안 봄」 배지 (취소한 지원은 없음). 서버는 구단이 지원자 화면을 열면 그 공고 지원 알림도 읽음 처리 · 7일 넘게 검토 중이면 구단에 알림 한 번. 설정 목업 구단 「공고 · 지원」 이메일 기본 켜짐 (서버와 같게)
+- [x] 관리자 서버 상태 (#169, 서버 lftall-api #183) — `lib/admin-server-status.ts` (`ServerStatus` 타입, 경고 코드 · 예약 작업 이름 한국어, 크기 1000 단위 표시, 목업), api `getServerStatus(token, days)`. 새 메뉴 「개요 → 서버 상태」 `/admin/server-status` (`components/admin/ServerStatusBoard.tsx`, 모든 관리자): 맨 위 경고 줄 (빨강 · 「이상 없음」, 1분마다 새로고침 · 버튼), 서버 (디스크 · 힙(GC 뒤) · 컨테이너 메모리 막대, CPU · 스레드), DB (크기 · 캐시 적중률 · 연결 · 풀 · 5초 넘는 쿼리 · 큰 표 10개), 요청 그래프 (시간별 정상 · 4xx · 5xx 쌓기, 24시간 · 7일 · 30일), 느린 API · 많이 불린 API, 예약 작업 표 (결과는 배포 뒤 것만), Lightsail 이번 달 전송량 / 한도 · R2 저장 용량 · Class A · B / 무료 한도 막대 (80% 넘으면 빨강, 키 없음 · 실패 표시, 콘솔 링크). 알림은 안 보냄
 ## 진행 중
 - (없음)
 
@@ -167,6 +168,6 @@
 
 ## 마지막 작업
 - 날짜: 2026-12-09
-- 한 일: #167 지원서에 구단 확인 시각 · 설정 목업 구단 이메일 기본값
-- 그 전: #165 관리자 알림 발송 기록
-- 남은 것: 서버 #181 배포 확인, 실제 데이터로 「구단 확인」 확인
+- 한 일: #169 관리자 서버 상태
+- 그 전: #167 지원서에 구단 확인 시각 · 설정 목업 구단 이메일 기본값
+- 남은 것: 실제 서버로 「서버 상태」 확인 (Lightsail · R2 키 넣은 뒤)
