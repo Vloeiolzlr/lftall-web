@@ -157,6 +157,21 @@ export function TournamentsAdminBoard({ tab, initial }: { tab: AdminTournamentTa
                 {open && (
                   <div className="grid gap-4 border-t border-hair px-4 py-4">
                     <dl className="grid grid-cols-[96px_minmax(0,1fr)] gap-x-3 gap-y-2 text-[15px]">
+                      {/* 주최 · 주관 · 후원 (#159, 서버 #165) — 주관 · 후원은 있을 때만 */}
+                      <dt className="text-[13px] text-dim">주최</dt>
+                      <dd className="[overflow-wrap:anywhere]">{t.hostName}</dd>
+                      {t.organizerName && (
+                        <>
+                          <dt className="text-[13px] text-dim">주관</dt>
+                          <dd className="[overflow-wrap:anywhere]">{t.organizerName}</dd>
+                        </>
+                      )}
+                      {t.sponsorName && (
+                        <>
+                          <dt className="text-[13px] text-dim">후원</dt>
+                          <dd className="[overflow-wrap:anywhere]">{t.sponsorName}</dd>
+                        </>
+                      )}
                       <dt className="text-[13px] text-dim">원문 링크</dt>
                       <dd className="[overflow-wrap:anywhere]">
                         <a href={t.sourceUrl} {...EXT} onClick={() => setOpened((s) => new Set(s).add(t.id))} className="font-semibold text-accent underline underline-offset-2">

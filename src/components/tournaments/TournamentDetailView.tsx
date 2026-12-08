@@ -56,6 +56,10 @@ export function TournamentDetailView({ initial }: { initial: TournamentDetail })
   const rows: [string, ReactNode][] = [
     [tr("rowGame"), L(gameNameOf(t))],
     [tr("rowHost"), t.hostName],
+    // 주관 · 후원 · 올린 사람 (#159, 서버 #165) — 빈 줄은 아래에서 빠져요. 올린 사람은 운영진 등록 글만 서버가 줘요
+    [tr("rowOrganizer"), t.organizerName],
+    [tr("rowSponsor"), t.sponsorName],
+    [tr("rowPoster"), t.posterName],
     [tr("rowSignupEnds"), shortDate(t.signupEndsAt, true, locale)],
     [tr("rowDates"), period],
     [tr("rowPrize"), rich(t.prize)],
