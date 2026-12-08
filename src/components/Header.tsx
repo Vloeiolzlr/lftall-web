@@ -266,6 +266,7 @@ export function Header() {
           ) : (
             <Link
               href={`/login${next}`}
+              rel="nofollow" // 검색 봇이 /login?next=… 주소를 모으지 않게 (#172)
               className="inline-flex h-9 items-center rounded-control bg-accent-fill px-3.5 text-[15px] font-semibold text-accent-fill-ink transition-[filter] duration-200 ease-lfall hover:brightness-95"
             >
               {t("login")}

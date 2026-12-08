@@ -308,7 +308,12 @@ export function ClanProfileView({
 
             <div className="grid w-full flex-none justify-items-start gap-2 sm:w-auto sm:min-w-[220px] sm:justify-items-end">
               {viewer === "guest" && (
-                <Link href={`/login?next=${encodeURIComponent(localePath(`/clans/${clan.clanId}`, locale))}`} className={primary} style={primaryShadow}>
+                <Link
+                  href={`/login?next=${encodeURIComponent(localePath(`/clans/${clan.clanId}`, locale))}`}
+                  rel="nofollow" // 검색 봇이 /login?next=… 주소를 모으지 않게 (#172)
+                  className={primary}
+                  style={primaryShadow}
+                >
                   {t("loginToJoin")}
                 </Link>
               )}

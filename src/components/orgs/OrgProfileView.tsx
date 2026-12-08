@@ -365,6 +365,7 @@ export function OrgProfileView({
                   </div>
                   <Link
                     href={`/login?next=${encodeURIComponent(localePath(`/orgs/${org.orgId}`, locale))}`}
+                    rel="nofollow" // 검색 봇이 /login?next=… 주소를 모으지 않게 (#172)
                     className="flex items-center justify-center rounded-control bg-accent-fill px-3.5 py-3 text-[15px] font-bold text-accent-fill-ink transition-[filter] duration-200 ease-lfall hover:brightness-95"
                   >
                     {t("loginToSee")}
