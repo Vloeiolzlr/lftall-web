@@ -16,7 +16,7 @@ import { mockPlayer } from "./mock-player";
 import { mockCharacters } from "./characters";
 import { mockOrgProfile } from "./mock-org-profile";
 import { AdminPosting, mockAdminPostings } from "./admin-postings";
-import { AdminApplication, AdminApplicationDetail, mockAdminApplicationDetail, mockAdminApplications } from "./admin-applications";
+import { AdminApplication, AdminApplicationDetail, AdminApplicationFilter, mockAdminApplicationDetail, mockAdminApplications } from "./admin-applications";
 import { AdminBanner, BannerMap, BannerSlotId, mockBanners } from "./admin-banners";
 import { Banner, BannerSlot, DEFAULT_BANNERS, PublicBanner, toBanner } from "./home";
 import { AdminNotice, mockNotices, mockReach, NoticeAudience, Reach } from "./admin-notices";
@@ -708,6 +708,27 @@ export async function withdrawMember(token: string | null, id: string, memo: str
 }
 
 /* ─────────── 지원 내역 (lftall-api #175) ─────────── */
+
+/** GET /api/admin/applications?q=&status= (lftall-api #177) — 전체 지원, 최근 지원순 200건, 취소 포함.
+ *  q = 닉네임 · 공고 제목 · 구단 이름 일부, status = REVIEW · HOLD · PASS · FAIL · CANCELED(취소한 것만) */
+export async function getAdminApplications(
+  token: string | null,
+  f: { q?: string; status?: AdminApplicationFilter } = {},
+): Promise<AdminApplication[]> {
+  if (USE_MOCK) {
+    const q = f.q?.trim().toLowerCase();
+    return mockAdminApplications.filter(
+      (a) =>
+        (!q || [a.nickname, a.postingTitle, a.orgName].some((v) => v.toLowerCase().includes(q))) &&
+        (!f.status || (f.status === "CANCELED" ? !!a.canceledAt : !a.canceledAt && a.status === f.status)),
+    );
+  }
+  const p = new URLSearchParams();
+  if (f.q?.trim()) p.set("q", f.q.trim());
+  if (f.status) p.set("status", f.status);
+  const tail = p.toString();
+  return request<AdminApplication[]>(`/api/admin/applications${tail ? `?${tail}` : ""}`, { token });
+}
 
 /** GET /api/admin/members/{id}/applications — 그 회원이 낸 지원 (취소 포함, 최근 지원순 최대 500건). 목록은 처리 기록에 안 남아요 */
 export async function getAdminMemberApplications(token: string | null, memberId: string): Promise<AdminApplication[]> {

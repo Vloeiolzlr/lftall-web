@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ApiError, getAdminApplication, getAdminMemberApplications, getAdminPostingApplications } from "@/lib/api";
+import { ApiError, getAdminApplication, getAdminApplications, getAdminMemberApplications, getAdminPostingApplications } from "@/lib/api";
 import { adminTime } from "@/lib/admin";
-import { AdminApplication, AdminApplicationDetail } from "@/lib/admin-applications";
+import { ADMIN_APPLICATION_SEARCH_LIMIT, AdminApplication, AdminApplicationDetail, AdminApplicationFilter } from "@/lib/admin-applications";
 import { APPLICATION_STATUS } from "@/lib/applications";
 import { Dialog } from "@/components/ui/Dialog";
 import { AnswersView } from "@/components/postings/AnswersView";
@@ -86,6 +86,120 @@ export function AdminApplications({ by, id }: { by: "member" | "posting"; id: st
       {openId && <ApplicationDialog id={openId} onClose={() => setOpenId(null)} />}
     </section>
   );
+}
+
+const FILTERS: ["" | AdminApplicationFilter, string][] = [
+  ["", "전체"],
+  ["REVIEW", "검토 중"],
+  ["HOLD", "보류"],
+  ["PASS", "합격"],
+  ["FAIL", "불합격"],
+  ["CANCELED", "취소됨"],
+];
+
+/** /admin/applications 「지원 관리」 — 전체 지원 최근순 200건 + 검색(닉네임 · 공고 · 구단) · 상태 거르기 */
+export function AdminApplicationsBoard() {
+  const [q, setQ] = useState("");
+  const [query, setQuery] = useState("");
+  const [status, setStatus] = useState<"" | AdminApplicationFilter>("");
+  const [list, setList] = useState<AdminApplication[] | null>(null);
+  const [error, setError] = useState(false);
+  const [openId, setOpenId] = useState<string | null>(null);
+
+  // 입력이 멈추고 0.3초 뒤에 검색
+  useEffect(() => {
+    const t = setTimeout(() => setQuery(q.trim().slice(0, 100)), 300);
+    return () => clearTimeout(t);
+  }, [q]);
+
+  useEffect(() => {
+    let alive = true;
+    setError(false);
+    getAdminApplications(null, { q: query || undefined, status: status || undefined })
+      .then((r) => alive && setList(r))
+      .catch(() => alive && setError(true));
+    return () => {
+      alive = false;
+    };
+  }, [query, status]);
+
+  return (
+    <div className="grid gap-4">
+      <div>
+        <h1 className="text-[22px] font-extrabold tracking-[-0.02em] text-ink">지원 관리</h1>
+        <p className="mt-1 text-[13px] text-dim">
+          최근 지원순 최대 {ADMIN_APPLICATION_SEARCH_LIMIT}건 · 취소 포함. 지원서를 열면 처리 기록에 남아요.
+        </p>
+      </div>
+      <input
+        type="search"
+        value={q}
+        maxLength={100}
+        onChange={(e) => setQ(e.target.value)}
+        placeholder="닉네임 · 공고 제목 · 구단 이름"
+        aria-label="지원 검색"
+        className="h-11 w-full max-w-[420px] rounded-control border border-hair bg-surface px-3 text-[15px] text-ink outline-none transition-[border-color,box-shadow] duration-200 ease-lfall placeholder:text-dim focus:border-accent-fill focus:shadow-[0_0_0_3px_var(--accent-soft)]"
+      />
+      <div className="flex flex-wrap gap-1.5">
+        {FILTERS.map(([v, label]) => (
+          <button
+            key={v || "ALL"}
+            type="button"
+            onClick={() => setStatus(v)}
+            aria-pressed={status === v}
+            className={`inline-flex h-9 items-center rounded-control border px-3 text-[15px] font-semibold transition-[border-color,background-color,color] duration-200 ease-lfall ${
+              status === v ? "border-ink bg-ink text-bg" : "border-hair bg-surface text-ink"
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+        {list && <span className="tabular ml-auto self-center text-[13px] text-dim">{list.length}건</span>}
+      </div>
+
+      {error ? (
+        <p className="rounded-control border border-dashed border-hair p-3.5 text-[13px] text-danger">지원 목록을 불러오지 못했어요.</p>
+      ) : !list ? (
+        <p className="rounded-control border border-dashed border-hair p-3.5 text-[13px] text-dim">불러오는 중…</p>
+      ) : list.length === 0 ? (
+        <p className="rounded-control border border-dashed border-hair p-3.5 text-[13px] text-dim">맞는 지원이 없습니다.</p>
+      ) : (
+        <div className="grid border-t border-hair">
+          {list.map((a) => (
+            <button
+              key={a.applicationId}
+              type="button"
+              onClick={() => setOpenId(a.applicationId)}
+              className="grid grid-cols-[96px_minmax(0,1fr)] items-start gap-3 border-b border-hair py-3 text-left transition-[background-color] duration-200 ease-lfall hover:bg-surface"
+            >
+              <span className="tabular text-[13px] text-dim" suppressHydrationWarning>
+                {adminTime(a.appliedAt)}
+              </span>
+              <span className="min-w-0">
+                <span className="flex flex-wrap items-center gap-1.5">
+                  <StatusBadge a={a} />
+                  <span className={`truncate text-[15px] font-semibold ${a.canceledAt ? "text-dim line-through" : "text-ink"}`}>
+                    {a.nickname} <span className="text-dim">→</span> {a.postingTitle}
+                  </span>
+                </span>
+                <span className="mt-[3px] block truncate text-[13px] text-dim">
+                  {[a.orgName, a.gameTitle, a.appliedPosition].filter(Boolean).join(" · ")}
+                  {a.message ? ` — ${a.message}` : ""}
+                </span>
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+      {openId && <ApplicationDialog id={openId} onClose={() => setOpenId(null)} />}
+    </div>
+  );
+}
+
+function StatusBadge({ a }: { a: AdminApplication }) {
+  if (a.canceledAt) return <span className="rounded-badge bg-surface-2 px-[7px] py-px text-[13px] font-bold text-dim">취소됨</span>;
+  const st = APPLICATION_STATUS[a.status];
+  return <span className={`rounded-badge px-[7px] py-px text-[13px] font-bold ${st.cls}`}>{st.label}</span>;
 }
 
 function ApplicationDialog({ id, onClose }: { id: string; onClose: () => void }) {

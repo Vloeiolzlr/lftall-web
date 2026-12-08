@@ -37,7 +37,13 @@ export const ADMIN_NAV: AdminNavGroup[] = [
       { slug: "notices", label: "서비스 공지", desc: "점검·약관 변경 같은 공지를 작성하고, 알림(이메일·디스코드 DM)으로 보낼지 정합니다." },
     ],
   },
-  { label: "사용자", items: [{ slug: "members", label: "회원 관리", desc: "선수·구단 회원을 검색하고 정지(기간 선택)·정지 해제·탈퇴 처리를 합니다." }] },
+  {
+    label: "사용자",
+    items: [
+      { slug: "members", label: "회원 관리", desc: "선수·구단 회원을 검색하고 정지(기간 선택)·정지 해제·탈퇴 처리를 합니다." },
+      { slug: "applications", label: "지원 관리", desc: "누가 어느 공고에 지원했는지 최근순으로 봅니다. 지원서를 열면 처리 기록에 남습니다." },
+    ],
+  },
   {
     label: "시스템",
     superOnly: true,

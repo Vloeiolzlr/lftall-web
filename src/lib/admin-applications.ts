@@ -37,6 +37,11 @@ export interface AdminApplicationDetail {
   memo?: string;
 }
 
+/** 전체 목록 상태 거르기 — CANCELED = 취소한 것만, 나머지는 취소 안 한 것 중 그 상태 */
+export type AdminApplicationFilter = "REVIEW" | "HOLD" | "PASS" | "FAIL" | "CANCELED";
+/** 전체 목록 최대 건수 (서버와 같음) */
+export const ADMIN_APPLICATION_SEARCH_LIMIT = 200;
+
 /** 목록 최대 건수 (서버와 같음) */
 export const ADMIN_APPLICATION_LIMIT = 500;
 
