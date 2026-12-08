@@ -17,6 +17,7 @@ import { mockCharacters } from "./characters";
 import { mockOrgProfile } from "./mock-org-profile";
 import { AdminPosting, mockAdminPostings } from "./admin-postings";
 import { AdminApplication, AdminApplicationDetail, AdminApplicationFilter, mockAdminApplicationDetail, mockAdminApplications } from "./admin-applications";
+import { AdminNotificationLog, AdminNotificationLogFilter, MOCK_APPLICATION_LOGS, filterMockNotificationLogs, mockAdminNotificationLogs } from "./admin-notification-logs";
 import { AdminBanner, BannerMap, BannerSlotId, mockBanners } from "./admin-banners";
 import { Banner, BannerSlot, DEFAULT_BANNERS, PublicBanner, toBanner } from "./home";
 import { AdminNotice, mockNotices, mockReach, NoticeAudience, Reach } from "./admin-notices";
@@ -750,6 +751,35 @@ export async function getAdminApplication(token: string | null, applicationId: s
     return d;
   }
   return request<AdminApplicationDetail>(`/api/admin/applications/${applicationId}`, { token });
+}
+
+/* ─────────── 알림 발송 기록 (lftall-api #179) ─────────── */
+
+/** GET /api/admin/notification-logs?q=&kind=&channel=&result= — 최근 90일, 최근 알림순 200건. 열람은 처리 기록에 안 남아요 */
+export async function getAdminNotificationLogs(token: string | null, f: AdminNotificationLogFilter = {}): Promise<AdminNotificationLog[]> {
+  if (USE_MOCK) return filterMockNotificationLogs(f);
+  const p = new URLSearchParams();
+  if (f.q?.trim()) p.set("q", f.q.trim());
+  if (f.kind) p.set("kind", f.kind);
+  if (f.channel) p.set("channel", f.channel);
+  if (f.result) p.set("result", f.result);
+  const tail = p.toString();
+  return request<AdminNotificationLog[]>(`/api/admin/notification-logs${tail ? `?${tail}` : ""}`, { token });
+}
+
+/** GET /api/admin/members/{id}/notification-logs — 그 회원이 받은 알림 (최근 200건) */
+export async function getAdminMemberNotificationLogs(token: string | null, memberId: string): Promise<AdminNotificationLog[]> {
+  if (USE_MOCK) return mockAdminNotificationLogs.filter((l) => l.member.memberId === memberId);
+  return request<AdminNotificationLog[]>(`/api/admin/members/${memberId}/notification-logs`, { token });
+}
+
+/** GET /api/admin/applications/{id}/notification-logs — 그 지원으로 구단에 간 「새 지원자」 알림 (대신 올린 공고 등은 []) */
+export async function getAdminApplicationNotificationLogs(token: string | null, applicationId: string): Promise<AdminNotificationLog[]> {
+  if (USE_MOCK) {
+    const ids = MOCK_APPLICATION_LOGS[applicationId] ?? [];
+    return mockAdminNotificationLogs.filter((l) => ids.includes(l.notificationId));
+  }
+  return request<AdminNotificationLog[]>(`/api/admin/applications/${applicationId}/notification-logs`, { token });
 }
 
 /* ─────────── 공고 관리 ─────────── */
