@@ -16,14 +16,16 @@ type Props = HTMLAttributes<HTMLSpanElement> & {
   admin?: boolean;
   /** 이미지도 게임도 없을 때 보여줄 글자 */
   fallback: string;
+  /** 올린 이미지(src)의 대체 텍스트 — 옆에 이름이 없는 포스터 등에만 (#172). 기본은 꾸밈 그림이라 "" */
+  alt?: string;
 };
 
-export function EntityAvatar({ src, game, admin, fallback, className = "", ...rest }: Props) {
+export function EntityAvatar({ src, game, admin, fallback, alt = "", className = "", ...rest }: Props) {
   if (src) {
     return (
       <span {...rest} className={`${className} overflow-hidden !p-0`}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={src} alt="" className="h-full w-full object-cover" />
+        <img src={src} alt={alt} className="h-full w-full object-cover" />
       </span>
     );
   }
