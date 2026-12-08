@@ -24,6 +24,7 @@ import { AdminNotice, mockNotices, mockReach, NoticeAudience, Reach } from "./ad
 import { AdminAccount, mockAdminAccounts } from "./admin-admins";
 import { AUDIT_KINDS, AuditEntry, AuditKind, AuditRange, inRange, mockAudit } from "./admin-audit";
 import { mockVisitFlow, VisitFlow, VisitFlowQuery } from "./admin-visits";
+import { mockServerStatus, ServerStatus } from "./admin-server-status";
 import { isNewNotice, mockPublicNotices, Notice } from "./notices";
 import { shrinkForUpload, UPLOAD_LIMIT_BYTES } from "./shrink-image";
 import { AdminTip, AdminTournament, AdminTournamentTab, mockAdminTips, mockAdminTournaments, tabOf } from "./admin-tournaments";
@@ -2080,4 +2081,10 @@ export async function getVisitFlow(token: string | null, q: VisitFlowQuery): Pro
   if (q.locale) p.set("locale", q.locale);
   const qs = p.toString();
   return request<VisitFlow>(`/api/admin/visits/flow${qs ? `?${qs}` : ""}`, { token });
+}
+
+/** 관리자 「서버 상태」 (#169, 서버 lftall-api #183) — days = 요청 그래프 기간 1~30 */
+export async function getServerStatus(token: string | null, days: number): Promise<ServerStatus> {
+  if (USE_MOCK) return mockServerStatus(days);
+  return request<ServerStatus>(`/api/admin/server-status?days=${days}`, { token });
 }
