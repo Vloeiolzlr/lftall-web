@@ -9,7 +9,13 @@ export type AdminNavGroup = { label: string; superOnly?: boolean; items: AdminNa
 
 // slug "" = /admin (대시보드), 나머지는 /admin/{slug}
 export const ADMIN_NAV: AdminNavGroup[] = [
-  { label: "개요", items: [{ slug: "", label: "대시보드", desc: "" }] },
+  {
+    label: "개요",
+    items: [
+      { slug: "", label: "대시보드", desc: "" },
+      { slug: "visits", label: "방문 흐름", desc: "방문자가 어느 화면으로 들어와 어디서 떠나는지, 가입 · 지원까지 얼마나 가는지 봅니다." },
+    ],
+  },
   {
     label: "심사 · 처리",
     items: [

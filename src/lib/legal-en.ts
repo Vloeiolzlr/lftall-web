@@ -209,6 +209,11 @@ export const PRIVACY_EN: LegalDoc = {
             "The person's consent",
           ],
           ["Visitor statistics (anonymous values)", "400 days", "Service usage statistics (internal policy; cannot identify individuals)"],
+          [
+            "Page navigation records (a random number per browser tab, pages viewed, referring site)",
+            "90 days (after that, only daily totals per page)",
+            "Service improvement statistics (internal policy; cannot identify individuals)",
+          ],
         ],
       },
       p2: ["Electronic files are erased in a way that cannot be recovered, and printed material is shredded."],

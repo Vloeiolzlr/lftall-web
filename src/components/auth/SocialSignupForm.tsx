@@ -12,6 +12,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { GAMES, Role, RoleOption } from "@/components/auth/AuthForm";
+import { trackEvent } from "@/lib/visit";
 
 // 소셜 첫 가입 — 회원 종류 · 이름 · 약관 (lftall-api #154)
 // GET /api/auth/oauth/signup 으로 미리 채우고 POST 로 가입. 대기가 없거나 30분이 지났으면 다시 시작 안내.
@@ -73,6 +74,7 @@ export function SocialSignupForm() {
       });
       saveSession(tokens);
       // 구단은 이어서 구단 정보 입력. 페이지를 새로 열어 로그인한 화면으로 그립니다
+      trackEvent("SIGNUP_DONE"); // 방문 흐름 가입 퍼널 (#161)
       window.location.assign(localePath(role === "ORG" ? "/me/org/new" : postLoginPath(tokens.role, next), locale));
     } catch (e) {
       if (e instanceof ApiError && e.code === "OAUTH_SIGNUP_EXPIRED") setExpired(true);

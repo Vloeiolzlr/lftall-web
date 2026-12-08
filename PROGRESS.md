@@ -151,6 +151,7 @@
 - [x] 대회 올리기 시각 입력 중 화면 깨짐 고침 (#153) — 미리보기가 덜 친 시각("2026-12-10T2")을 `toISOString` 해서 `RangeError: Invalid time value` 로 에러 화면. `TournamentFormView` `toIso` 가 `timeValid` · 날짜 유효할 때만 값, 아니면 undefined (미리보기 비움, 저장 때 기존 시각 안내)
 - [x] 공고 상세 블록 소제목 빠지면 사라지던 것 막기 (#155) — 서버(`PostingService.sections()`)는 소제목이 빈 블록(글 · 목록 · 이미지)을 400 없이 버려서, 대신 올린 공고 · 구단 공고에 이미지 블록을 넣고 저장해도 "저장됐어요" 뒤 사라짐. `PostingForm` 이 내용 있는 블록(`hasBlockContent`)의 소제목이 비면 저장 전에 그 블록 아래 `err.blockHeading` 을 띄우고 스크롤(`data-err="b-{id}"`, 순서: 지역 다음 · 지원서 질문 앞), 소제목을 치면 사라짐. 캡션만 바꿔도 저장 버튼 켜짐. 이미지 안내 옛 문구("업로드는 서버 연동 후 활성화") → "JPG·PNG·WEBP, 10MB까지". 서버는 그대로
 - [x] 대회 주관 · 후원 · 올린 사람 · 주최자 글 배지 없앰 (#159, 서버 lftall-api #165 · #169) — 글쓰기 폼 주최 아래 주관(50자) · 후원(100자, 쉼표로 여러 곳) 칸 (선택, 빈 값을 보내 수정 때 지움), 주최 칸 안내 "올리는 분 이름이 아니라 대회를 여는 곳", **주최 칸에 주최자 계정 이름을 자동으로 채우던 것 없앰** (올린 사람이 주최처럼 보였음). 상세 오른쪽 표에 주관 · 후원 · 등록(`posterName`, 운영진 등록 글만 서버가 줌) 줄 — 빈 줄은 숨김. 관리자 대회 관리 펼침에 주최 · 주관 · 후원. **주최자 계정 글은 배지 없음** (목록 · 상세 · 글쓰기 미리보기 · 글쓰기 머리), 그 밖의 글(대회 공유 · 회원 · 관리자)은 「회원 등록」 그대로, 목록의 배지 필터 칩(전체 · 주최자 등록 · 회원 등록) 없앰 (예전 `?badge=` 주소는 다른 필터를 누르면 빠짐), 관리자 화면 HOST 이름은 「주최자 글」. 영어 표 Hosted by · Organized by · Sponsored by · Posted by. 타입 `TournamentForm` · `TournamentDetail` · `AdminTournament` 에 `organizerName?` · `sponsorName?`, `TournamentDetail.posterName?`, `TOURNAMENT_MAX.organizerName` · `sponsorName`
+- [x] 방문 흐름 (#161, 서버 lftall-api #173) — `src/lib/visit.ts` (탭 번호 sessionStorage `lftall_tab` · 순서 · 첫 화면만 document.referrer, `trackView` · `trackEvent`), VisitBeacon 이 trackView 사용. 이벤트: 이메일 · 소셜 가입 완료 `SIGNUP_DONE`, 지원 창 열기 `APPLY_OPEN` (미리보기 제외), 지원 완료 `APPLY_DONE`. 관리자 「방문 흐름」 `/admin/visits` (개요 메뉴, 모든 관리자): 기간 7 · 30 · 90일, 로그인(기본 비로그인) · 언어 필터, 요약 4칸, 많이 나간 화면(이탈률) · 처음 들어온 화면 · 가입 · 지원 퍼널 · 들어온 곳 (`VisitFlowBoard`, `lib/admin-visits.ts` 목업, `getVisitFlow`). 처리방침 4. 보관 기간에 화면 이동 기록 90일 줄 (legal.ts · legal-en.ts, 시행일은 그대로)
 ## 진행 중
 - (없음)
 
@@ -163,5 +164,5 @@
 
 ## 마지막 작업
 - 날짜: 2026-12-08
-- 한 일: #159 대회 주관 · 후원 칸 · 올린 사람 「등록」 줄 · 주최자 계정 글 배지 없앰 (주최자 회원 의견: 올린 사람 닉네임이 「주최」로 보였음)
-- 남은 것: 없음. 기존 글은 주최 값 그대로 (Asher 님 글은 서버에서 직접 고침)
+- 한 일: #161 방문 흐름 — 화면 기록 확장(탭 번호 · 순서 · 들어온 곳 · 가입/지원 이벤트) · 관리자 「방문 흐름」 화면 · 처리방침 보관 기간
+- 남은 것: 배포 뒤 며칠 쌓이면 /admin/visits 에서 비로그인 「많이 나간 화면」 확인
