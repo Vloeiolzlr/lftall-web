@@ -99,34 +99,79 @@ function UsageBadge({ status, fetchedAt }: { status: UsageStatus; fetchedAt: str
   return <span className={`text-[13px] ${status === "ERROR" ? "font-bold text-danger" : "text-dim"}`}>{text}</span>;
 }
 
-/** 시간별 요청 막대 (정상 · 4xx · 5xx 쌓기) */
+/** 시간별 요청 막대 (정상 · 4xx · 5xx 쌓기). 대시보드 추이처럼 마우스 · 손가락을 올리면 그 시간 숫자 (기본은 지금 시간) */
 function TrafficChart({ hours }: { hours: TrafficHour[] }) {
+  const [hover, setHover] = useState<number | null>(null);
+  const n = hours.length;
   const max = Math.max(1, ...hours.map((h) => h.requests));
-  const W = 100 / hours.length;
+  const idx = hover === null || hover >= n ? n - 1 : hover;
+  const cur = hours[idx];
+  const pick = (clientX: number, el: HTMLDivElement) => {
+    const r = el.getBoundingClientRect();
+    setHover(Math.min(n - 1, Math.max(0, Math.floor(((clientX - r.left) / r.width) * n))));
+  };
+  const pctOf = (v: number) => (v / max) * 100;
+  const left = ((idx + 0.5) / n) * 100;
+  const d = cur ? new Date(cur.hourAt) : null;
+  // 아래 날짜 글자: 24시간 = 6시간마다, 7일 = 하루마다, 30일 = 5일마다 (한국 자정 기준)
+  const every = n <= 24 ? 6 : n <= 168 ? 24 : 120;
   return (
     <div>
-      <svg viewBox="0 0 100 40" preserveAspectRatio="none" className="block h-[160px] w-full" role="img" aria-label="시간별 요청 수">
+      <div
+        className="relative mt-2 flex h-[180px] cursor-crosshair touch-none items-end border-b border-hair"
+        onMouseMove={(e) => pick(e.clientX, e.currentTarget)}
+        onMouseLeave={() => setHover(null)}
+        onTouchStart={(e) => pick(e.touches[0].clientX, e.currentTarget)}
+        onTouchMove={(e) => pick(e.touches[0].clientX, e.currentTarget)}
+        role="img"
+        aria-label={`시간별 요청 수, 최대 ${fmt(max)}건`}
+      >
         {hours.map((h, i) => {
-          const y = (n: number) => (n / max) * 40;
-          const ok = h.requests - h.clientErrors - h.serverErrors;
-          const x = i * W;
-          const w = Math.max(W * 0.8, 0.15);
-          const hOk = y(Math.max(0, ok));
-          const h4 = y(h.clientErrors);
-          const h5 = y(h.serverErrors);
+          const ok = Math.max(0, h.requests - h.clientErrors - h.serverErrors);
+          const hot = i === idx;
           return (
-            <g key={h.hourAt}>
-              <title>{`${adminTime(h.hourAt)} · 요청 ${fmt(h.requests)} · 4xx ${fmt(h.clientErrors)} · 5xx ${fmt(h.serverErrors)}`}</title>
-              <rect x={x} y={40 - hOk} width={w} height={hOk} className="fill-[var(--accent-fill)]" />
-              <rect x={x} y={40 - hOk - h4} width={w} height={h4} className="fill-[var(--text-dim)]" />
-              <rect x={x} y={40 - hOk - h4 - h5} width={w} height={h5} className="fill-[var(--danger)]" />
-            </g>
+            <div key={h.hourAt} className={`flex h-full flex-1 flex-col justify-end ${n <= 48 ? "px-[2px]" : n <= 200 ? "px-[0.5px]" : ""}`}>
+              <div style={{ height: `${pctOf(h.serverErrors)}%` }} className="bg-danger" />
+              <div style={{ height: `${pctOf(h.clientErrors)}%`, background: "var(--text-dim)", opacity: hot ? 1 : 0.6 }} />
+              <div
+                style={{
+                  height: `${pctOf(ok)}%`,
+                  background: hot ? "var(--accent-fill)" : "color-mix(in srgb, var(--accent-fill) 45%, var(--surface-2))",
+                }}
+              />
+            </div>
           );
         })}
-      </svg>
-      <div className="mt-1 flex justify-between text-[13px] text-dim">
-        <span>{adminTime(hours[0]?.hourAt)}</span>
-        <span>지금</span>
+        {cur && (
+          <>
+            <span aria-hidden className="pointer-events-none absolute bottom-0 top-0 w-px bg-[var(--text-dim)] opacity-40" style={{ left: `${left}%` }} />
+            <span
+              className="tabular pointer-events-none absolute top-0 z-[2] grid gap-px whitespace-nowrap rounded-control border border-hair bg-bg px-2.5 py-1.5 shadow-[0_8px_20px_rgba(16,16,16,.12)]"
+              style={{ left: `${left}%`, translate: `${left < 15 ? "-10%" : left > 85 ? "-90%" : "-50%"} 0` }}
+            >
+              <span className="text-[13px] text-dim">
+                {d && `${d.getMonth() + 1}월 ${d.getDate()}일 ${String(d.getHours()).padStart(2, "0")}시`}
+                {idx === n - 1 ? " · 지금" : ""}
+              </span>
+              <span className="text-[15px] font-extrabold text-ink">요청 {fmt(cur.requests)}건</span>
+              <span className="text-[13px] text-dim">
+                4xx {fmt(cur.clientErrors)} · <span className={cur.serverErrors > 0 ? "font-bold text-danger" : ""}>5xx {fmt(cur.serverErrors)}</span>
+              </span>
+            </span>
+          </>
+        )}
+      </div>
+      <div className="relative mt-1 h-5 text-[13px] text-dim">
+        {hours.map((h, i) => {
+          const t = new Date(h.hourAt);
+          if ((n - 1 - i) % every !== 0) return null;
+          const l = ((i + 0.5) / n) * 100;
+          return (
+            <span key={h.hourAt} className="tabular absolute -translate-x-1/2 whitespace-nowrap" style={{ left: `${Math.min(96, Math.max(4, l))}%` }}>
+              {n <= 24 ? `${String(t.getHours()).padStart(2, "0")}시` : `${t.getMonth() + 1}.${t.getDate()}`}
+            </span>
+          );
+        })}
       </div>
       <div className="mt-2 flex flex-wrap gap-4 text-[13px] text-dim">
         <span className="inline-flex items-center gap-1.5">
