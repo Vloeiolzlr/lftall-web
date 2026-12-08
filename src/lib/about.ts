@@ -73,7 +73,12 @@ export const FAQ: { q: string; a: string }[] = [
   },
   {
     q: "어떻게 가입하나요?",
-    a: "이메일, 구글, 디스코드 계정으로 가입할 수 있어요. 가입할 때 선수 또는 구단 계정을 골라요.",
+    a: "이메일, 구글, 디스코드 계정으로 가입할 수 있어요. 가입할 때 선수 · 구단 · 대회 주최자 계정 중에서 골라요.",
+  },
+  // 대회 게시판 (#146 · #172)
+  {
+    q: "대회 정보도 볼 수 있나요?",
+    a: "네. 대회 게시판에서 오버워치 2 · 발로란트 · 리그 오브 레전드 등 아마추어 · 대학 · 커뮤니티 대회의 신청 마감 · 상금 · 참가 조건을 보고 원문 링크로 신청할 수 있어요. 대회를 여는 분은 주최자 계정으로 직접 올리고, 회원 누구나 「대회 공유하기」로 알려 줄 수 있어요.",
   },
   {
     q: "내 연락처는 누가 볼 수 있나요?",
@@ -152,7 +157,11 @@ const ABOUT_EN: AboutCopy = {
       a: "Register your clan and post recruiting posts. Challenge other clans to clan wars, record the results, and they count toward the rankings for each game and server.",
     },
     { q: "How do I hear about my application results?", a: "You get a notification on the site, and a Discord DM too if you connect Discord." },
-    { q: "How do I sign up?", a: "With email, Google or Discord. When you sign up you choose a player or organization account." },
+    { q: "How do I sign up?", a: "With email, Google or Discord. When you sign up you choose a player, organization or tournament host account." },
+    {
+      q: "Can I find tournaments here?",
+      a: "Yes. The tournament board lists amateur, college and community tournaments for Overwatch 2, VALORANT, League of Legends and more, with signup deadlines, prizes and requirements. You sign up through the original link. Hosts can post their own tournaments, and any member can share one they found.",
+    },
     {
       q: "Who can see my contact details?",
       a: "Your Discord and email are shown only to signed-in users, and only when \"Open to offers\" is on. When you apply to a posting, that organization can see your contact details so they can reach you. We never ask for phone numbers.",

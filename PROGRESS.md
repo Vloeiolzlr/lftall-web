@@ -156,11 +156,12 @@
 - [x] 관리자 알림 발송 기록 (#165, 서버 lftall-api #179) — `lib/admin-notification-logs.ts` (`AdminNotificationLog` · `AdminDelivery`, 이유 · 결과 한국어 이름, 목업), api `getAdminNotificationLogs` · `getAdminMemberNotificationLogs` · `getAdminApplicationNotificationLogs`. 공용 `components/admin/AdminNotificationLogs.tsx`: 새 메뉴 「사용자 → 알림 발송 기록」 `/admin/notification-logs` (검색 이름 · 이메일 · 제목, 결과 · 채널 · 종류 칩, 최근 90일 200건), 회원 관리 상세 「알림 기록」(모든 역할, 최근 5건 + 더 보기), 지원서 창 「구단에 알림」. 줄 = 시각 · 종류 · 제목 · 사이트 읽음 · DM · 이메일 배지(보냄 · 실패 · 보내는 중 · 안 보냄(스위치 꺼짐 · 디스코드 미연결 · 정지 · 탈퇴 대기 · 이메일 없음)), 누르면 실패 원문 · 시도 횟수 · 보낸 시각 · 받은 이메일. 열람 처리 기록 없음 · 다시 보내기 없음. 처리방침 4. 보관 기간에 알림 발송 기록 90일 줄 (legal.ts · legal-en.ts, 시행일 그대로 2026-12-09, 공지 없음)
 - [x] 지원서에 구단 확인 시각 (#167, 서버 lftall-api #181) — `AdminApplication.orgViewedAt?` (구단이 지원자 화면을 처음 연 시각). 관리자 지원서 창 머리 「구단 확인 12.09 14:20」 / 빨간 「구단 아직 안 봄」, 「지원 관리」 전체 목록 줄에 「구단 확인」 · 「구단 아직 안 봄」 배지 (취소한 지원은 없음). 서버는 구단이 지원자 화면을 열면 그 공고 지원 알림도 읽음 처리 · 7일 넘게 검토 중이면 구단에 알림 한 번. 설정 목업 구단 「공고 · 지원」 이메일 기본 켜짐 (서버와 같게)
 - [x] 관리자 서버 상태 (#169, 서버 lftall-api #183) — `lib/admin-server-status.ts` (`ServerStatus` 타입, 경고 코드 · 예약 작업 이름 한국어, 크기 1000 단위 표시, 목업), api `getServerStatus(token, days)`. 새 메뉴 「개요 → 서버 상태」 `/admin/server-status` (`components/admin/ServerStatusBoard.tsx`, 모든 관리자): 맨 위 경고 줄 (빨강 · 「이상 없음」, 1분마다 새로고침 · 버튼), 서버 (디스크 · 힙(GC 뒤) · 컨테이너 메모리 막대, CPU · 스레드), DB (크기 · 캐시 적중률 · 연결 · 풀 · 5초 넘는 쿼리 · 큰 표 10개), 요청 그래프 (시간별 정상 · 4xx · 5xx 쌓기, 24시간 · 7일 · 30일), 느린 API · 많이 불린 API, 예약 작업 표 (결과는 배포 뒤 것만), Lightsail 이번 달 전송량 / 한도 · R2 저장 용량 · Class A · B / 무료 한도 막대 (80% 넘으면 빨강, 키 없음 · 실패 표시, 콘솔 링크). 알림은 안 보냄
+- [x] 검색 노출 다듬기 · 네이버 RSS (#172, 8-12 · 2026-12-08 SEO 점검 후속) — `lib/seo.ts › withTail()` (설명 80자 미만이면 안내 문장 붙임, messages `player.metaDescTail` · `clan.metaDescTail`), 공지 상세 설명 = 요약 없으면 본문 앞 150자. `EntityAvatar` `alt` 옵션 · 대회 목록 포스터 alt = 제목. `/login?next=` 링크 `rel="nofollow"` (Header · Player/Org/ClanProfileView — Search Console noindex 95개 대부분이 이 주소). `llms.txt` 대회 · English version, FAQ 가입 답변에 주최자 + 「대회 정보도 볼 수 있나요?」(ko · en). 새 `/rss.xml` (공고 · 클랜원 모집 · 대회 · 공지 최신 50개, CDN 10분, 한국어 주소만) + `pageMeta` RSS alternate 링크. IndexNow 키 파일 `public/d0367f848467df79e75905718d3c3ded.txt` (공개 값, lftall-api 가 같은 키로 알림). 안 한 것: JobPosting 위치 경고(근무 방식 정보 없음, 그대로) · 대회 Event JSON-LD(장소 정보 없음)
 ## 진행 중
 - (없음)
 
 ## 다음
-- 배포 뒤: Bing 웹마스터 도구 등록(구글 서치 콘솔에서 가져오기) · 사이트맵 제출 (#67)
+- 배포 뒤: 네이버 서치어드바이저 「요청 → RSS 제출」에 https://lftall.com/rss.xml 등록 (#172) · lftall-api IndexNow 알림 이슈
 - 배포 뒤: ESLint 설정 · 봇이 클랜 초대 링크 자동 생성 · 팀장 변경 · 한 팀에서만 빼기 · 관리자 검색 · 비슷한 공고 서버 필터
 
 ## 막힌 것 · 물어볼 것
@@ -168,6 +169,6 @@
 
 ## 마지막 작업
 - 날짜: 2026-12-09
-- 한 일: #169 관리자 서버 상태
-- 그 전: #167 지원서에 구단 확인 시각 · 설정 목업 구단 이메일 기본값
-- 남은 것: 실제 서버로 「서버 상태」 확인 (Lightsail · R2 키 넣은 뒤)
+- 한 일: #172 검색 노출 다듬기 · 네이버 RSS · IndexNow 키
+- 그 전: #169 관리자 서버 상태
+- 남은 것: 배포 뒤 RSS 제출 · lftall-api IndexNow 알림

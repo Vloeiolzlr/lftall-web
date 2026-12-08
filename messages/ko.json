@@ -309,6 +309,7 @@
     "metaMine": "내 프로필 · LFTALL",
     "metaFallback": "선수 프로필 · LFTALL",
     "metaDescFallback": "LFTALL 선수 프로필",
+    "metaDescTail": "{nickname}의 LFTALL 프로필이에요. 게임 · 포지션 · 경력과 하이라이트를 보고 팀에 맞는지 확인하세요.",
     "offersError": "바꾸지 못했어요. 잠시 후 다시 시도해 주세요",
     "age": "{n}세",
     "private": "비공개",
@@ -511,6 +512,7 @@
   },
   "clan": {
     "metaTitle": "{clan} · 클랜 · LFTALL",
+    "metaDescTail": "{clan} 클랜 프로필이에요. 클랜원 · 클랜대전 전적 · 모집 글을 보고 LFTALL에서 가입 신청하세요.",
     "metaMine": "내 클랜 · LFTALL",
     "metaFallback": "클랜 · LFTALL",
     "record": "{w}승 {l}패",

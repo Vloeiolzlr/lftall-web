@@ -181,6 +181,7 @@ export function TournamentList({
                 >
                   <EntityAvatar
                     src={t.posterUrl}
+                    alt={t.title}
                     game={t.game === "ETC" ? undefined : GAME_OF[t.game]}
                     fallback={L(gameNameOf(t)).slice(0, 2)}
                     className="flex h-14 w-14 flex-none items-center justify-center overflow-hidden rounded-control border border-hair bg-bg text-[13px] font-black text-accent max-sm:hidden"

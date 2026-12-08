@@ -5,7 +5,7 @@ import { getPublicNotice, getPublicNotices } from "@/lib/api";
 import { NOTICE_KIND, noticeDay } from "@/lib/notices";
 import { LinkText } from "@/components/LinkText";
 import { labelOf } from "@/i18n/labels";
-import { pageMeta } from "@/lib/seo";
+import { pageMeta, snippet } from "@/lib/seo";
 import type { Locale } from "@/i18n/config";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
@@ -14,7 +14,8 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   if (!n) return { title: t("metaTitle") };
   return pageMeta({
     title: t("metaDetailTitle", { title: n.title }),
-    description: n.summary || t("metaDescription"),
+    // 요약이 없으면 본문 앞부분 — 모든 공지가 같은 설명이던 것 (#172)
+    description: n.summary || snippet(n.body, 150) || t("metaDescription"),
     path: `/notices/${n.noticeId}`,
     locale: locale as Locale,
   });
