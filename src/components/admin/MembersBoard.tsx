@@ -26,6 +26,7 @@ import {
 } from "@/lib/admin-members";
 import { Dialog, Toast } from "@/components/ui/Dialog";
 import { useAdmin } from "./AdminShell";
+import { AdminApplications } from "./AdminApplications";
 
 type ModalKind = "suspend" | "warn" | "unsuspend" | "withdraw" | "role" | null;
 
@@ -567,6 +568,8 @@ export function MembersBoard({ initial, initialFilter = "ALL" }: { initial: Memb
                   ))}
                 </div>
               </section>
+
+              {sel.role === "PLAYER" && <AdminApplications by="member" id={sel.memberId} />}
 
               <section>
                 <div className="mb-2.5 flex items-baseline gap-2">

@@ -3,7 +3,7 @@
 import type { LegalDoc } from "./legal";
 
 /** 시행일 영어 표기 — 한국어 LEGAL_EFFECTIVE 를 바꾸면 함께 바꿔 주세요 */
-export const LEGAL_EFFECTIVE_EN = "November 7, 2026";
+export const LEGAL_EFFECTIVE_EN = "December 9, 2026";
 
 export const TERMS_EN: LegalDoc = {
   title: "Terms of Service",
@@ -173,7 +173,7 @@ export const PRIVACY_EN: LegalDoc = {
         "Identifying members, sign-up and login, preventing misuse",
         "Displaying and searching listings, profiles and clan information",
         "Delivering requests and notifying results (site notifications, email, Discord DMs)",
-        "Team and clan verification reviews, handling reports, deciding clan war disputes",
+        "Team and clan verification reviews, handling reports, deciding clan war disputes, checking for misuse of applications (viewing application history and submitted applications)",
         "Service notices and notices of changes to the terms",
         "Visitor statistics (IP addresses and browser information are not stored; only an anonymous value mixed with a value that changes every day is kept, so from the next day it cannot identify anyone)",
       ],
@@ -185,7 +185,7 @@ export const PRIVACY_EN: LegalDoc = {
       list: [
         "Public profile: nickname, profile photo, position and tier, career, region, clan (contact details are hidden from users who are not logged in)",
         "When you send a request: your Discord username and request message are shown to the member who receives it (your email too when you apply to a team listing)",
-        "When you submit an application to a team listing: your answers and attached images are shown only to that team (the Operator and other members cannot see them)",
+        "When you submit an application to a team listing: your answers and attached images are shown to that team (other members cannot see them; the Operator may view them to handle reports or check for misuse, and each view is kept in the admin action records)",
         "When you accept a request: your Discord username is shown to the requester",
         "If you are a clan member: the roster on the clan page (nickname, position, tier)",
         "Player profiles registered by the Operator on someone's behalf: the same items as a public profile (contact details only to logged-in users)",

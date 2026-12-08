@@ -18,6 +18,7 @@ import {
 } from "@/lib/admin-postings";
 import { Dialog, Toast } from "@/components/ui/Dialog";
 import { useAdmin } from "./AdminShell";
+import { AdminApplications } from "./AdminApplications";
 
 type ModalKind = "hide" | "close" | "unhide" | "delete" | null;
 
@@ -451,6 +452,8 @@ export function PostingsAdminBoard({ initial, initialFilter = "ALL" }: { initial
                   ))}
                 </div>
               </section>
+
+              <AdminApplications by="posting" id={sel.postingId} />
 
               <section>
                 <h3 className={`${h3} mb-2.5`}>공고 내용</h3>

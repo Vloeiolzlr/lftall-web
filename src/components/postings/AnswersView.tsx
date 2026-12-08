@@ -4,7 +4,8 @@ import { ApplyAnswer } from "@/lib/types";
 import { useTranslations } from "next-intl";
 
 /** 낸 지원서 답 보기 — 구단 지원자 관리 · 선수 "지원 완료" 카드가 같이 써요.
- *  파일은 비공개 주소(/api/applications/files/{id})라 올린 선수와 그 구단만 열려요 */
+ *  파일은 비공개 주소(/api/applications/files/{id})라 올린 선수와 그 구단만 열려요.
+ *  관리자 지원서 창은 서버가 관리자용 주소(/api/admin/applications/files/{id})로 바꿔 줘요 (lftall-api #175) */
 export function AnswersView({ answers, compact = false }: { answers: ApplyAnswer[]; compact?: boolean }) {
   const t = useTranslations("questionsEditor");
   return (
