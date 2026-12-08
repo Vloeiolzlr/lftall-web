@@ -5,7 +5,7 @@ import { SortKey, sortLocal } from "./list-sort";
 
 /** 게임 코드 — ETC 면 gameName 에 게임 이름 (30자) */
 export type TournamentGame = "OW2" | "VAL" | "LOL" | "ETC";
-/** HOST = 주최자가 올림 「주최자 등록」, REPORT = 그 밖의 회원 · 관리자 「회원 등록」 */
+/** HOST = 주최자 계정이 올림 (공개 화면은 배지 없음, #159), REPORT = 그 밖의 회원 · 관리자 · 대회 공유 「회원 등록」 */
 export type TournamentBadge = "HOST" | "REPORT";
 export type TournamentStatus = "PENDING" | "APPROVED" | "REJECTED";
 
@@ -46,6 +46,11 @@ export interface TournamentDetail extends TournamentCard {
   rejectReason?: string;
   hidden?: boolean;
   mine?: boolean;
+  /** 주관 (50자) · 후원 (100자, 여럿이면 쉼표) — 없으면 빠짐 (lftall-api #165) */
+  organizerName?: string;
+  sponsorName?: string;
+  /** 올린 사람 지금 이름 — 주최자 계정(HOST) 글만, 상세에서만 */
+  posterName?: string;
 }
 
 /** 내가 올린 글 한 줄 — GET /api/tournaments/me */
@@ -70,6 +75,9 @@ export interface TournamentForm {
   game: TournamentGame;
   gameName?: string;
   hostName: string;
+  /** 주관 · 후원 (선택, 빈 값이면 서버가 비움) (#165) */
+  organizerName?: string;
+  sponsorName?: string;
   sourceUrl: string;
   signupUrl?: string;
   signupEndsAt: string;
@@ -119,7 +127,7 @@ export interface TournamentFilter {
 }
 
 /** 글자 수 (서버와 같음) */
-export const TOURNAMENT_MAX = { title: 100, gameName: 30, hostName: 50, url: 500, prize: 300, conditions: 300, body: 5000 } as const;
+export const TOURNAMENT_MAX = { title: 100, gameName: 30, hostName: 50, organizerName: 50, sponsorName: 100, url: 500, prize: 300, conditions: 300, body: 5000 } as const;
 /** 이미지 장수 (#148) */
 export const TOURNAMENT_IMAGES_MAX = 3;
 
@@ -131,7 +139,8 @@ export const TOURNAMENT_DAILY_MAX = 10;
 export const TOURNAMENT_GAMES: TournamentGame[] = ["OW2", "VAL", "LOL", "ETC"];
 export const GAME_OF: Record<Exclude<TournamentGame, "ETC">, GameTitle> = { OW2: "오버워치 2", VAL: "발로란트", LOL: "리그 오브 레전드" };
 export const GAME_LABEL: Record<TournamentGame, string> = { ...GAME_OF, ETC: "기타" };
-export const BADGE_LABEL: Record<TournamentBadge, string> = { HOST: "주최자 등록", REPORT: "회원 등록" };
+/** 공개 화면은 REPORT 만 배지로 보여요. HOST 이름은 관리자 화면용 (#159) */
+export const BADGE_LABEL: Record<TournamentBadge, string> = { HOST: "주최자 글", REPORT: "회원 등록" };
 export const TIP_STATUS_LABEL: Record<TipStatus, string> = { OPEN: "확인 중", USED: "올라감", CLOSED: "올리지 않음" };
 /** 공유 메모 글자 수 · 24시간 공유 수 (서버와 같음) */
 export const TIP_MEMO_MAX = 200;
@@ -168,6 +177,7 @@ const iso = (days: number) => new Date(Date.now() + days * DAY).toISOString();
 export const mockTournamentDetails: TournamentDetail[] = [
   {
     id: "t1", badge: "HOST", title: "윈터 오버워치 2 아마추어 컵", game: "OW2", hostName: "Weekly Cup",
+    organizerName: "겨울 e스포츠 운영단", sponsorName: "LFT 기어, 하나 PC방", posterName: "Weekly Cup",
     sourceUrl: "https://example.com/winter-cup", signupUrl: "https://forms.gle/example1",
     signupEndsAt: iso(5), startsAt: iso(9), endsAt: iso(10), prize: "<p><strong>총상금 100만 원</strong></p><ul><li>우승 60만 원</li><li>준우승 40만 원</li></ul>",
     conditions: "<p>다이아몬드 이하 5인 팀 · 예비 1명까지</p>", posterUrl: "/banners/hero-1.png", images: ["/banners/hero-1.png", "/banners/hero-2.png"], body: "<p>겨울 시즌 아마추어 팀을 위한 대회예요.</p><ul><li>예선 · 본선 모두 온라인</li><li>디스코드 서버에서 진행</li></ul>",
