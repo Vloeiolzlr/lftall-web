@@ -42,6 +42,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
     items: [
       { slug: "members", label: "회원 관리", desc: "선수·구단 회원을 검색하고 정지(기간 선택)·정지 해제·탈퇴 처리를 합니다." },
       { slug: "applications", label: "지원 관리", desc: "누가 어느 공고에 지원했는지 최근순으로 봅니다. 지원서를 열면 처리 기록에 남습니다." },
+      { slug: "notification-logs", label: "알림 발송 기록", desc: "회원에게 간 사이트 알림 · 디스코드 DM · 이메일이 갔는지, 안 갔으면 왜인지 봅니다 (최근 90일)." },
     ],
   },
   {

@@ -8,6 +8,7 @@ import { ADMIN_APPLICATION_SEARCH_LIMIT, AdminApplication, AdminApplicationDetai
 import { APPLICATION_STATUS } from "@/lib/applications";
 import { Dialog } from "@/components/ui/Dialog";
 import { AnswersView } from "@/components/postings/AnswersView";
+import { ApplicationAlertLine } from "./AdminNotificationLogs";
 
 const h3 = "text-[17px] font-extrabold tracking-[-0.02em] text-ink";
 
@@ -267,6 +268,8 @@ function ApplicationDialog({ id, onClose }: { id: string; onClose: () => void })
               </p>
             )}
           </div>
+
+          <ApplicationAlertLine applicationId={a.applicationId} />
 
           {d.memo && (
             <div>

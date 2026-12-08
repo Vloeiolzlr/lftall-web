@@ -214,6 +214,11 @@ export const PRIVACY_EN: LegalDoc = {
             "90 days (after that, only daily totals per page)",
             "Service improvement statistics (internal policy; cannot identify individuals)",
           ],
+          [
+            "Notification delivery records (recipient member, notification type and title, Discord DM and email result with failure reason, receiving email address)",
+            "90 days",
+            "Confirming notification delivery and handling inquiries (internal policy)",
+          ],
         ],
       },
       p2: ["Electronic files are erased in a way that cannot be recovered, and printed material is shredded."],
