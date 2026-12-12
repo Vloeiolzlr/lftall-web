@@ -15,6 +15,7 @@ import {
   matchesPlayerExcept,
   playerSearchParams,
   positionWithSubs,
+  rankExtras,
 } from "@/lib/players";
 import { Select } from "@/components/ui/Select";
 import { SortTabs } from "@/components/ui/SortTabs";
@@ -369,6 +370,13 @@ export function PlayersBrowser({
                 <div className="max-w-[50%] flex-none">
                   <div className="text-[13px] text-dim">{p.kind === "STAFF" ? t("career") : t("currentTier")}</div>
                   <div className="mt-0.5 truncate text-[15px] font-semibold text-ink">{L(p.tier)}</div>
+                  {/* 랭크 점수 · 서버 — 선수 줄에 값이 있을 때만 (#174) */}
+                  {p.kind !== "STAFF" &&
+                    (() => {
+                      const rx = rankExtras(p.gameTitle, p.tier, p.rankPoints, p.rankServer);
+                      const line = [rx.points, rx.server && L(rx.server)].filter(Boolean).join(" · ");
+                      return line ? <div className="mt-0.5 truncate text-[13px] text-dim">{line}</div> : null;
+                    })()}
                 </div>
                 {/* 비워두면 이 칸을 접습니다. 선수는 캐릭터 칩 (#151), 스태프는 주요 업무 글 */}
                 {p.kind === "STAFF"

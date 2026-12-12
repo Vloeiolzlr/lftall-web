@@ -12,7 +12,7 @@ import { ApiError, USE_MOCK, saveManagedPlayer, saveMemberProfile, saveMyProfile
 import { MANAGED_PLAYER_ERRORS } from "@/lib/admin-managed";
 import { CAREERS, GAMES, POSITIONS, REGIONS, STAFF_POSITIONS, TIERS, TIER_DIVS, hasTierDiv, tierText, ROLE_RANKED } from "@/lib/postings";
 import { findErrorAnchor, smoothScrollToEl } from "@/lib/scroll";
-import { RANK_SERVERS, RANK_SERVER_NAME, RANK_UNIT, firstYoutubeThumb, hasRankPoints, splitSubPositions } from "@/lib/players";
+import { RANK_SERVERS, RANK_SERVER_NAME, RANK_UNIT, firstYoutubeThumb, hasRankPoints, rankExtras, splitSubPositions } from "@/lib/players";
 import { Select } from "@/components/ui/Select";
 import { Toggle } from "@/components/ui/Toggle";
 import { ProfilePreviewModal } from "./ProfilePreviewModal";
@@ -1557,6 +1557,7 @@ export function ProfileEditor({
           position={position}
           subPositions={roleRanked ? [] : positions.filter((p) => p !== position && subPositions.includes(p))}
           tier={tierText(game, tier, tierDiv) || "all"}
+          rank={rankExtras(game, tier, showRankPoints && rankPoints.trim() ? Number(rankPoints.trim()) : null, rankServer === "all" ? null : rankServer)}
           subTiers={
             roleRanked
               ? positions
