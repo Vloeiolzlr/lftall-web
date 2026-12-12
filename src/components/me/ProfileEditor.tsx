@@ -6,13 +6,13 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link, useLocaleRouter } from "@/i18n/navigation";
 import { useLabel } from "@/i18n/labels";
-import { GameCharacter, GameTitle, PlayerProfile, PostingKind, PostingLevel } from "@/lib/types";
+import { GameCharacter, GameTitle, PlayerProfile, PostingKind, PostingLevel, RankServer } from "@/lib/types";
 import { readSession, saveSession } from "@/lib/session";
 import { ApiError, USE_MOCK, saveManagedPlayer, saveMemberProfile, saveMyProfile, uploadFile } from "@/lib/api";
 import { MANAGED_PLAYER_ERRORS } from "@/lib/admin-managed";
 import { CAREERS, GAMES, POSITIONS, REGIONS, STAFF_POSITIONS, TIERS, TIER_DIVS, hasTierDiv, tierText, ROLE_RANKED } from "@/lib/postings";
 import { findErrorAnchor, smoothScrollToEl } from "@/lib/scroll";
-import { firstYoutubeThumb, splitSubPositions } from "@/lib/players";
+import { RANK_SERVERS, RANK_SERVER_NAME, RANK_UNIT, firstYoutubeThumb, hasRankPoints, splitSubPositions } from "@/lib/players";
 import { Select } from "@/components/ui/Select";
 import { Toggle } from "@/components/ui/Toggle";
 import { ProfilePreviewModal } from "./ProfilePreviewModal";
@@ -48,7 +48,7 @@ export interface LinkRow {
 }
 
 type Errors = Partial<
-  Record<"nickname" | "roles" | "game" | "position" | "tier" | "tierDiv" | `sub-${string}` | "staffPosition" | "region" | "contact" | "link", string>
+  Record<"nickname" | "roles" | "game" | "position" | "tier" | "tierDiv" | "rankPoints" | `sub-${string}` | "staffPosition" | "region" | "contact" | "link", string>
 >;
 
 let uid = 1000;
@@ -87,6 +87,9 @@ export function ProfileEditor({
   );
   const [tier, setTier] = useState(player.currentTier);
   const [tierDiv, setTierDiv] = useState(player.tierDivision ?? "all");
+  // 랭크 점수(RR · LP) · 랭크 서버 — 둘 다 선택, 값 없으면 "" · "all" (#174, lftall-api #187)
+  const [rankPoints, setRankPoints] = useState(player.rankPoints != null ? String(player.rankPoints) : "");
+  const [rankServer, setRankServer] = useState<"all" | RankServer>(player.rankServer ?? "all");
   // 다른 포지션 티어 { 포지션: { tier, div } } — "all" 은 안 함
   const [subTiers, setSubTiers] = useState<Record<string, { tier: string; div: string }>>(() =>
     Object.fromEntries((player.subTiers ?? []).map((x) => [x.position, { tier: x.tier, div: x.division ?? "all" }]))
@@ -200,6 +203,9 @@ export function ProfileEditor({
   const positions = game === "all" ? [] : POSITIONS[game];
   const tiers = game === "all" ? [] : TIERS[game];
   const roleRanked = game !== "all" && ROLE_RANKED.includes(game);
+  // 점수 칸은 발로란트 불멸 · 레디언트, 롤 마스터 이상일 때만 · 서버 칸은 발로란트 · 롤만
+  const showRankPoints = isPlayerRole && hasRankPoints(game, tier);
+  const rankServers = game === "all" ? [] : (RANK_SERVERS[game] ?? []);
 
   function toggleSubPosition(p: string) {
     setSubPositions((prev) => (prev.includes(p) ? prev.filter((x) => x !== p) : [...prev, p]));
@@ -250,6 +256,7 @@ export function ProfileEditor({
       if (position === "all") e.position = t("err.position");
       if (tier === "all") e.tier = t("err.tier");
       else if (hasTierDiv(game, tier) && tierDiv === "all") e.tierDiv = t("err.division");
+      if (showRankPoints && rankPoints.trim() && !/^\d{1,4}$/.test(rankPoints.trim())) e.rankPoints = t("err.rankPoints");
       if (game !== "all" && ROLE_RANKED.includes(game))
         positions.filter((p) => p !== position).forEach((p) => {
           const st = subTiers[p];
@@ -306,6 +313,9 @@ export function ProfileEditor({
         position: isPlayerRole ? position : undefined,
         currentTier: isPlayerRole ? tier : undefined,
         tierDivision: isPlayerRole && tierDiv !== "all" ? tierDiv : undefined,
+        // 점수 · 서버는 비우면 null 로 보내 지워요 (점수 안 받는 티어면 서버도 어차피 지워요)
+        rankPoints: showRankPoints && rankPoints.trim() ? Number(rankPoints.trim()) : null,
+        rankServer: rankServers.length && rankServer !== "all" ? rankServer : null,
         // 가능 포지션: 화면 순서대로 " · " 로 이어서, 다 끄면 null (오버워치는 안 씀 → null)
         subPositions: isPlayerRole
           ? !roleRanked && subPositions.length
@@ -623,6 +633,7 @@ export function ProfileEditor({
                   setSubPositions([]);
                   setTier("all");
                   setTierDiv("all");
+                  setRankServer("all"); // 게임마다 서버 목록이 달라요
                   setSubTiers({});
                   setChars([]); // 다른 게임 캐릭터라 비움
                   setErrors((x) => ({ ...x, game: undefined }));
@@ -686,6 +697,52 @@ export function ProfileEditor({
                   touched();
                 }}
                 options={[{ value: "all", label: t("divisionPick") }, ...(game === "all" ? [] : TIER_DIVS[game]).map((d) => ({ value: d, label: d }))]}
+              />
+              )}
+              {/* 랭크 점수 — 불멸 · 레디언트(RR), 롤 마스터 이상(LP)만 (#174) */}
+              {showRankPoints && game !== "all" && (
+                <div>
+                  <label htmlFor="pe-rankPoints" className="mb-1.5 block text-[15px] font-semibold text-ink">
+                    {t("rankPoints", { unit: RANK_UNIT[game] ?? "" })}
+                  </label>
+                  <div className="relative">
+                    <input
+                      id="pe-rankPoints"
+                      value={rankPoints}
+                      maxLength={4}
+                      inputMode="numeric"
+                      onChange={(e) => {
+                        setRankPoints(e.target.value.replace(/[^\d]/g, ""));
+                        setErrors((x) => ({ ...x, rankPoints: undefined }));
+                        touched();
+                      }}
+                      placeholder={t("rankPointsPh")}
+                      className={`${inputBase} pr-12 ${errors.rankPoints ? "border-danger" : "border-hair"}`}
+                    />
+                    <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[14px] font-semibold text-dim">
+                      {RANK_UNIT[game]}
+                    </span>
+                  </div>
+                  {errors.rankPoints && (
+                    <div data-err="rankPoints" className="mt-1.5 text-[13px] font-medium text-danger">
+                      {errors.rankPoints}
+                    </div>
+                  )}
+                </div>
+              )}
+              {/* 랭크 서버 — 발로란트(한국 · 아시아태평양) · 롤(한국 · 기타)만, 선택 (#174) */}
+              {isPlayerRole && rankServers.length > 0 && (
+              <Select
+                tall
+                id="pe-rankServer"
+                label={t("rankServer")}
+                value={rankServer}
+                dirty={rankServer !== "all"}
+                onChange={(v) => {
+                  setRankServer(v as "all" | RankServer);
+                  touched();
+                }}
+                options={[{ value: "all", label: t("rankServerPick") }, ...rankServers.map((s) => ({ value: s, label: L(RANK_SERVER_NAME[s]) }))]}
               />
               )}
               <Select
