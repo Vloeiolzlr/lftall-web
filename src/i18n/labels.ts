@@ -105,7 +105,7 @@ const EN: Record<string, string> = {
   유럽: "Europe",
   // 랭크 서버 (#174, lftall-api #187) — players.ts › RANK_SERVER_NAME
   "한국 서버": "Korea server",
-  "아시아태평양 서버": "Asia Pacific server",
+  "아시아 서버": "Asia server",
   "기타 서버": "Other server",
   // 고용 형태
   정규: "Full-time",

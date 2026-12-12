@@ -730,7 +730,7 @@ export function ProfileEditor({
                   )}
                 </div>
               )}
-              {/* 랭크 서버 — 발로란트(한국 · 아시아태평양) · 롤(한국 · 기타)만, 선택 (#174) */}
+              {/* 랭크 서버 — 발로란트(한국 · 아시아) · 롤(한국 · 기타)만, 선택 (#174) */}
               {isPlayerRole && rankServers.length > 0 && (
               <Select
                 tall

@@ -96,7 +96,7 @@ export const RANK_SERVERS: Partial<Record<GameTitle, RankServer[]>> = {
   "리그 오브 레전드": ["KR", "OTHER"],
 };
 /** 서버 코드 → 화면 값 (영어 이름은 i18n/labels.ts) */
-export const RANK_SERVER_NAME: Record<RankServer, string> = { KR: "한국 서버", AP: "아시아태평양 서버", OTHER: "기타 서버" };
+export const RANK_SERVER_NAME: Record<RankServer, string> = { KR: "한국 서버", AP: "아시아 서버", OTHER: "기타 서버" };
 
 /** 이 티어가 점수를 받는지 — "불멸 3" 처럼 단계가 붙어 와도 봐요 */
 export function hasRankPoints(game: GameTitle | "all", tier?: string | null): boolean {
