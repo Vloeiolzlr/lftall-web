@@ -1,4 +1,4 @@
-import { GameTitle, PlayerSummary, PostingKind, PostingLevel } from "./types";
+import { GameTitle, PlayerSummary, PostingKind, PostingLevel, RankServer } from "./types";
 import { GAME_CODE, RawSearchParams } from "./postings";
 import { SortKey, sortFromParam, sortParam } from "./list-sort";
 
@@ -79,6 +79,44 @@ export function hasActivePlayerFilters(f: PlayerFilters) {
     f.levels.length > 0 ||
     f.openOnly
   );
+}
+
+// ─────────── 랭크 점수 · 서버 (#174, lftall-api #187) ───────────
+
+/** 점수를 넣는 티어 — 발로란트 불멸 · 레디언트(RR), 롤 마스터 이상(LP). 오버워치는 없음 (서버 규칙과 같아요) */
+const POINT_TIERS: Partial<Record<GameTitle, string[]>> = {
+  발로란트: ["불멸", "레디언트"],
+  "리그 오브 레전드": ["마스터", "그랜드마스터", "챌린저"],
+};
+/** 점수 단위 — 게임 안 표기 그대로라 영어 화면도 같아요 */
+export const RANK_UNIT: Partial<Record<GameTitle, string>> = { 발로란트: "RR", "리그 오브 레전드": "LP" };
+/** 게임마다 고를 수 있는 랭크 서버. 오버워치는 서버가 하나라 없음 */
+export const RANK_SERVERS: Partial<Record<GameTitle, RankServer[]>> = {
+  발로란트: ["KR", "AP"],
+  "리그 오브 레전드": ["KR", "OTHER"],
+};
+/** 서버 코드 → 화면 값 (영어 이름은 i18n/labels.ts) */
+export const RANK_SERVER_NAME: Record<RankServer, string> = { KR: "한국 서버", AP: "아시아 서버", OTHER: "기타 서버" };
+
+/** 이 티어가 점수를 받는지 — "불멸 3" 처럼 단계가 붙어 와도 봐요 */
+export function hasRankPoints(game: GameTitle | "all", tier?: string | null): boolean {
+  if (game === "all" || !tier) return false;
+  return (POINT_TIERS[game] ?? []).includes(tier.replace(/ \d$/, ""));
+}
+
+/** 티어 옆에 붙일 조각 — ["812 RR", "한국 서버"]. 값이 없거나 그 게임 · 티어에 안 맞으면 빠져요
+ *  화면에서는 서버 이름만 L() 로 바꿔 " · " 로 이어 붙이면 돼요 */
+export function rankExtras(
+  game: GameTitle | "all",
+  tier: string | null | undefined,
+  points?: number | null,
+  server?: string | null,
+): { points?: string; server?: string } {
+  const out: { points?: string; server?: string } = {};
+  if (points != null && hasRankPoints(game, tier) && game !== "all") out.points = `${points} ${RANK_UNIT[game]}`;
+  if (server && game !== "all" && (RANK_SERVERS[game] ?? []).includes(server as RankServer))
+    out.server = RANK_SERVER_NAME[server as RankServer];
+  return out;
 }
 
 /** 가능 포지션 "감시자 · 전략가" → ["감시자", "전략가"] (lftall-api #128). 쉼표 · 가운뎃점 모두 나눕니다 */

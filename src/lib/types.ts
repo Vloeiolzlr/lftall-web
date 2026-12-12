@@ -7,6 +7,9 @@ export type UserRole = OrgRole | PlayerRole | HostRole | "ADMIN";
 
 export type GameTitle = "오버워치 2" | "발로란트" | "리그 오브 레전드";
 
+/** 랭크 서버 코드 (lftall-api #187) — 발로란트 KR · AP, 롤 KR · OTHER. 화면 이름은 players.ts › RANK_SERVER_NAME */
+export type RankServer = "KR" | "AP" | "OTHER";
+
 /** 게임 캐릭터 (영웅 · 요원 · 챔피언) — GET /api/characters?game= 한 개 (lftall-api #163).
  *  id 는 영어 소문자 ("kiriko", "kay-o"), 영어 화면은 nameEn. deleted 는 관리자 목록에서만 */
 export interface GameCharacter {
@@ -84,6 +87,10 @@ export interface PlayerProfile {
   tierDivision?: string;
   /** 다른 포지션 티어 — 오버워치처럼 포지션별 랭크가 있는 게임만 (선택) */
   subTiers?: { position: string; tier: string; division?: string }[];
+  /** 랭크 점수 — 발로란트 불멸 · 레디언트(RR) · 롤 마스터 이상(LP)만, 0~9999. 없으면 빠짐 (lftall-api #187) */
+  rankPoints?: number;
+  /** 랭크 서버 — 발로란트 KR · AP, 롤 KR · OTHER, 오버워치는 없음. 활동 지역(region)과 따로예요 (lftall-api #187) */
+  rankServer?: RankServer;
   /** roles 에 STAFF 가 있을 때 — 티어 대신 경력으로 평가됩니다 */
   staffPosition?: string;
   staffCareer?: string;
@@ -214,6 +221,9 @@ export interface PlayerSummary {
   subPositions?: string;
   /** kind 가 STAFF 면 경력 표기("경력 3년") */
   tier: string;
+  /** 랭크 점수 · 서버 — 선수 줄만, 없으면 빠짐 (lftall-api #187) */
+  rankPoints?: number;
+  rankServer?: RankServer;
   region: string;
   career: string;
   /** 주요 챔피언 · 요원 · 영웅 / 스태프는 주요 업무 (선택) */

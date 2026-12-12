@@ -26,6 +26,7 @@ export function ProfilePreviewModal({
   position,
   subPositions = [],
   tier,
+  rank = {},
   subTiers = [],
   region,
   birthYear,
@@ -53,6 +54,8 @@ export function ProfilePreviewModal({
   subPositions?: string[];
   /** 단계까지 붙은 표시용 티어 (예: "그랜드마스터 4") */
   tier: string;
+  /** 티어 뒤에 붙는 랭크 점수 · 서버 (players.ts › rankExtras 결과, #174) */
+  rank?: { points?: string; server?: string };
   /** 다른 포지션 티어 (오버워치) */
   subTiers?: { position: string; text: string }[];
   region: string;
@@ -101,7 +104,7 @@ export function ProfilePreviewModal({
   const facts = [
     ...(roles.includes("PLAYER")
       ? [
-          { label: subTiers.length || position !== "all" ? pe("subTier", { pos: position === "all" ? pe("mainPosition") : L(position) }) : pe("currentTier"), value: tier === "all" ? t("unset") : L(tier) },
+          { label: subTiers.length || position !== "all" ? pe("subTier", { pos: position === "all" ? pe("mainPosition") : L(position) }) : pe("currentTier"), value: tier === "all" ? t("unset") : [L(tier), rank.points, rank.server && L(rank.server)].filter(Boolean).join(" · ") },
           ...subTiers.map((x) => ({ label: pe("subTier", { pos: L(x.position) }), value: L(x.text) })),
         ]
       : []),

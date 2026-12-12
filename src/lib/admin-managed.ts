@@ -378,8 +378,10 @@ export const mockManagedPlayers: ManagedPlayer[] = [
       roles: ["PLAYER"],
       position: "척후대",
       subPositions: "감시자",
-      currentTier: "초월자",
-      tierDivision: "2",
+      currentTier: "레디언트",
+      // 랭크 점수 · 서버 확인용 (#174)
+      rankPoints: 812,
+      rankServer: "KR",
       picks: "소바 · 페이드 · 게코",
       level: "AMATEUR",
       region: "한국",

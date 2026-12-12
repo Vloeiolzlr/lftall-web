@@ -11,7 +11,7 @@ import { players as playersApi } from "@/lib/api";
 import { readSession } from "@/lib/session";
 import { glow } from "@/lib/home";
 import { PageEntrance } from "@/components/PageEntrance";
-import { EMPTY_PLAYER_FILTERS, firstYoutubeThumb, playerQueryString, positionWithSubs } from "@/lib/players";
+import { EMPTY_PLAYER_FILTERS, firstYoutubeThumb, playerQueryString, positionWithSubs, rankExtras } from "@/lib/players";
 import { localDay } from "@/components/ui/DatePicker";
 import { Toggle } from "@/components/ui/Toggle";
 import { ReportButton } from "@/components/ReportButton";
@@ -99,6 +99,10 @@ export function PlayerProfileView({
         : t("picksHeroes");
   const tier = (tierValue: string | undefined, div?: string) => L(tierText(player.gameTitle, tierValue ?? "", div));
   const posTier = (pos: string) => t("posTier", { pos: L(pos) });
+  // 주 포지션 티어 뒤에 "812 RR · 한국 서버" — 값이 있을 때만 (#174)
+  const rx = rankExtras(player.gameTitle, player.currentTier, player.rankPoints, player.rankServer);
+  const rankTail = [rx.points, rx.server && L(rx.server)].filter(Boolean).join(" · ");
+  const mainTier = () => tier(player.currentTier, player.tierDivision) + (rankTail ? ` · ${rankTail}` : "");
 
   const roles = player.roles ?? ["PLAYER"];
   const chars = charactersOf(player.gameTitle, player.characters, player.picks);
@@ -110,7 +114,7 @@ export function PlayerProfileView({
   const quickFacts = [
     ...(isPlayer
       ? [
-          { label: ROLE_RANKED.includes(player.gameTitle) && player.position ? posTier(player.position) : t("currentTier"), value: player.currentTier ? tier(player.currentTier, player.tierDivision) : t("undecided") },
+          { label: ROLE_RANKED.includes(player.gameTitle) && player.position ? posTier(player.position) : t("currentTier"), value: player.currentTier ? mainTier() : t("undecided") },
           // 다른 포지션 티어 (오버워치 · 선택 입력)
           ...(player.subTiers ?? []).map((x) => ({ label: posTier(x.position), value: tier(x.tier, x.division) })),
         ]
@@ -137,7 +141,7 @@ export function PlayerProfileView({
       ? [
           // 가능 포지션까지 — "감시자 (전략가 · 척후대 가능)" (#103)
           { label: t("position"), value: positionWithSubs(player.position, player.subPositions, L, (list) => t("subsWrap", { list })) },
-          { label: t("currentTier"), value: tier(player.currentTier, player.tierDivision) },
+          { label: t("currentTier"), value: mainTier() },
           ...(player.subTiers ?? []).map((x) => ({ label: posTier(x.position), value: tier(x.tier, x.division) })),
         ]
       : []),

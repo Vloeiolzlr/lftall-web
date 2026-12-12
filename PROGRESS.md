@@ -157,6 +157,7 @@
 - [x] 지원서에 구단 확인 시각 (#167, 서버 lftall-api #181) — `AdminApplication.orgViewedAt?` (구단이 지원자 화면을 처음 연 시각). 관리자 지원서 창 머리 「구단 확인 12.09 14:20」 / 빨간 「구단 아직 안 봄」, 「지원 관리」 전체 목록 줄에 「구단 확인」 · 「구단 아직 안 봄」 배지 (취소한 지원은 없음). 서버는 구단이 지원자 화면을 열면 그 공고 지원 알림도 읽음 처리 · 7일 넘게 검토 중이면 구단에 알림 한 번. 설정 목업 구단 「공고 · 지원」 이메일 기본 켜짐 (서버와 같게)
 - [x] 관리자 서버 상태 (#169, 서버 lftall-api #183) — `lib/admin-server-status.ts` (`ServerStatus` 타입, 경고 코드 · 예약 작업 이름 한국어, 크기 1000 단위 표시, 목업), api `getServerStatus(token, days)`. 새 메뉴 「개요 → 서버 상태」 `/admin/server-status` (`components/admin/ServerStatusBoard.tsx`, 모든 관리자): 맨 위 경고 줄 (빨강 · 「이상 없음」, 1분마다 새로고침 · 버튼), 서버 (디스크 · 힙(GC 뒤) · 컨테이너 메모리 막대, CPU · 스레드), DB (크기 · 캐시 적중률 · 연결 · 풀 · 5초 넘는 쿼리 · 큰 표 10개), 요청 그래프 (시간별 정상 · 4xx · 5xx 쌓기, 24시간 · 7일 · 30일), 느린 API · 많이 불린 API, 예약 작업 표 (결과는 배포 뒤 것만), Lightsail 이번 달 전송량 / 한도 · R2 저장 용량 · Class A · B / 무료 한도 막대 (80% 넘으면 빨강, 키 없음 · 실패 표시, 콘솔 링크). 알림은 안 보냄
 - [x] 검색 노출 다듬기 · 네이버 RSS (#172, 8-12 · 2026-12-08 SEO 점검 후속) — `lib/seo.ts › withTail()` (설명 80자 미만이면 안내 문장 붙임, messages `player.metaDescTail` · `clan.metaDescTail`), 공지 상세 설명 = 요약 없으면 본문 앞 150자. `EntityAvatar` `alt` 옵션 · 대회 목록 포스터 alt = 제목. `/login?next=` 링크 `rel="nofollow"` (Header · Player/Org/ClanProfileView — Search Console noindex 95개 대부분이 이 주소). `llms.txt` 대회 · English version, FAQ 가입 답변에 주최자 + 「대회 정보도 볼 수 있나요?」(ko · en). 새 `/rss.xml` (공고 · 클랜원 모집 · 대회 · 공지 최신 50개, CDN 10분, 한국어 주소만) + `pageMeta` RSS alternate 링크. IndexNow 키 파일 `public/d0367f848467df79e75905718d3c3ded.txt` (공개 값, lftall-api 가 같은 키로 알림). 안 한 것: JobPosting 위치 경고(근무 방식 정보 없음, 그대로) · 대회 Event JSON-LD(장소 정보 없음)
+- [x] 선수 랭크 점수 · 랭크 서버 (#174, 서버 lftall-api #187) — 타입 `RankServer` (`KR` · `AP` · `OTHER`), `PlayerProfile` · `PlayerSummary` 에 `rankPoints?` · `rankServer?`. `lib/players.ts`: 점수 받는 티어(발로란트 불멸 · 레디언트 = RR, 롤 마스터 · 그랜드마스터 · 챌린저 = LP, 오버워치 없음, 서버 규칙과 같게) `hasRankPoints` · `RANK_UNIT` · 게임별 서버 `RANK_SERVERS` (발로란트 한국 · 아시아, 롤 한국 · 기타) · 화면 값 `RANK_SERVER_NAME` · 표시 도우미 `rankExtras()`. 영어 서버 이름은 `i18n/labels.ts`. 편집기(내 프로필 · 대신 등록 · 관리자 수정): 단계 다음 「랭크 점수 (RR/LP) · 선택」(숫자만 0~9999, 맞는 티어일 때만 보임) · 「랭크 서버 · 선택」(발로란트 · 롤만, 게임 바꾸면 비움), 비우면 `null` 로 보내 지움. 표시: 프로필 상단 칩 · 상세 표 현재 티어 `레디언트 · 812 RR · 한국 서버`, 편집 미리보기 같게, 선수 찾기 카드 「현재 티어」 아래 회색 줄 (선수 줄만). 값 없으면 예전 그대로. 필터 · 정렬 없음 (표시만, 본인 입력). 목업: Miroo 불멸 245 RR 아시아 · Baram 챌린저 1320 LP 한국 · Yeoul 마스터 기타 서버(점수 없음) · Saebyeok(pl-601) 레디언트 812 RR 한국
 ## 진행 중
 - (없음)
 
@@ -168,7 +169,7 @@
 - (없음)
 
 ## 마지막 작업
-- 날짜: 2026-12-09
-- 한 일: #172 검색 노출 다듬기 · 네이버 RSS · IndexNow 키
-- 그 전: #169 관리자 서버 상태
+- 날짜: 2026-12-12
+- 한 일: #174 선수 랭크 점수 · 랭크 서버 입력 · 표시
+- 그 전: #172 검색 노출 다듬기 · 네이버 RSS · IndexNow 키
 - 남은 것: 배포 뒤 RSS 제출 · lftall-api IndexNow 알림
