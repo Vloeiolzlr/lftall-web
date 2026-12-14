@@ -1254,7 +1254,6 @@
     "nickname": "Nickname",
     "nicknamePh": "In-game name",
     "birthYear": "Birth year",
-    "birthYearPh": "e.g. 2004",
     "category": "Category",
     "levelProDesc": "Signed with a team · contract experience",
     "levelAmateurDesc": "Club · college · open division",
@@ -1305,14 +1304,13 @@
     "history": "Team history",
     "historyHint": "Sorted newest first",
     "teamPh": "Team name",
-    "periodPh": "Period (e.g. 2025.03 – Present)",
+    "period": "Period",
     "notePh": "Duties · results (optional)",
     "current": "Current team",
     "remove": "Remove",
     "addHistory": "+ Add team",
     "awards": "Results",
     "awardsHint": "Not just wins: add playoff rounds and ladder ranks too",
-    "yearPh": "Year",
     "eventPh": "Event",
     "awardTeamPh": "Team at the time (blank if solo)",
     "resultPh": "Result (e.g. Top 8 · Runner-up)",
@@ -1373,6 +1371,8 @@
       "contact": "Contact"
     },
     "err": {
+      "historyPeriod": "Pick a period for each team (start year and end, or Current team)",
+      "historyReversed": "A team period ends before it starts",
       "nickname": "Enter a nickname",
       "roles": "Pick player, staff, or both",
       "game": "Choose a game",
@@ -1515,7 +1515,6 @@
     "regionPick": "Choose region",
     "founded": "Founded",
     "optional": "(optional)",
-    "foundedPh": "e.g. 2019",
     "intro": "Team intro",
     "introPh": "What kind of team you are and which leagues you play in.",
     "logo": "Team logo",
@@ -2007,6 +2006,15 @@
     "picked": "Selected time",
     "time": "Time",
     "removePhoto": "Remove photo"
+  },
+  "datePick": {
+    "year": "Year",
+    "month": "Month",
+    "yearLabel": "{y}",
+    "monthLabel": "{m, select, 1 {Jan} 2 {Feb} 3 {Mar} 4 {Apr} 5 {May} 6 {Jun} 7 {Jul} 8 {Aug} 9 {Sep} 10 {Oct} 11 {Nov} other {Dec}}",
+    "now": "Present",
+    "legacy": "Earlier entry: {text} — please pick it again above",
+    "reversed": "End is before start"
   },
   "clanForm": {
     "page": {
