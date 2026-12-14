@@ -3,7 +3,7 @@
 import type { LegalDoc } from "./legal";
 
 /** 시행일 영어 표기 — 한국어 LEGAL_EFFECTIVE 를 바꾸면 함께 바꿔 주세요 */
-export const LEGAL_EFFECTIVE_EN = "December 9, 2026";
+export const LEGAL_EFFECTIVE_EN = "December 15, 2026";
 
 export const TERMS_EN: LegalDoc = {
   title: "Terms of Service",
@@ -162,7 +162,7 @@ export const PRIVACY_EN: LegalDoc = {
             "When the Operator registers a profile on behalf of a non-member player with their consent (age 14 and over only)",
           ],
           ["Required (clans)", "Discord server ID, name and member count; clan leader information", "Clan registration"],
-          ["Automatic", "Access logs, IP address, browser information, cookies", "While using the Service"],
+          ["Automatic", "Access logs, IP address, browser information, cookies, an anonymous visitor ID stored in your browser", "While using the Service"],
         ],
       },
     },
@@ -176,6 +176,7 @@ export const PRIVACY_EN: LegalDoc = {
         "Team and clan verification reviews, handling reports, deciding clan war disputes, checking for misuse of applications (viewing application history and submitted applications)",
         "Service notices and notices of changes to the terms",
         "Visitor statistics (IP addresses and browser information are not stored; only an anonymous value mixed with a value that changes every day is kept, so from the next day it cannot identify anyone)",
+        "Service improvement statistics (page navigation, time spent and whether you have visited before, based on an anonymous visitor ID that is not linked to member information)",
       ],
     },
     {
@@ -210,7 +211,7 @@ export const PRIVACY_EN: LegalDoc = {
           ],
           ["Visitor statistics (anonymous values)", "400 days", "Service usage statistics (internal policy; cannot identify individuals)"],
           [
-            "Page navigation records (a random number per browser tab, pages viewed, referring site)",
+            "Page navigation records (a random number per browser tab, pages viewed, referring site, time spent, a scrambled value of the anonymous visitor ID)",
             "90 days (after that, only daily totals per page)",
             "Service improvement statistics (internal policy; cannot identify individuals)",
           ],
@@ -255,9 +256,11 @@ export const PRIVACY_EN: LegalDoc = {
     },
     {
       id: "p7",
-      title: "7. Cookies",
+      title: "7. Cookies and Similar Technologies",
       p: [
         "We use cookies and browser storage to keep you logged in, check permissions and remember display settings (theme, dismissed notices). You can block cookies in your browser settings, but features that require login will then not work.",
+        "For visit statistics (unique visitors, time spent, return visits) we keep one random anonymous visitor ID in your browser storage (localStorage). It is not a cookie, so it is not sent automatically, and it is not linked to member information such as your name or email. The server never stores the ID itself, only a scrambled value, for 90 days.",
+        "How to opt out: if you turn on your browser's tracking opt-out (Global Privacy Control or Do Not Track), no ID is created and any existing ID is deleted. Clearing this site's data in your browser settings also removes the ID. Opting out does not limit your use of the Service.",
       ],
     },
     {
