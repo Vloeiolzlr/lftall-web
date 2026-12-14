@@ -14,8 +14,8 @@ import { CAREERS, GAMES, POSITIONS, REGIONS, STAFF_POSITIONS, TIERS, TIER_DIVS, 
 import { findErrorAnchor, smoothScrollToEl } from "@/lib/scroll";
 import { RANK_SERVERS, RANK_SERVER_NAME, RANK_UNIT, firstYoutubeThumb, hasRankPoints, rankExtras, splitSubPositions } from "@/lib/players";
 import { Select } from "@/components/ui/Select";
-import { PeriodPicker } from "@/components/ui/YearMonthPicker";
-import { parsePeriod, periodReversed } from "@/lib/date-pick";
+import { PeriodPicker, YearSelect } from "@/components/ui/YearMonthPicker";
+import { parsePeriod, periodReversed, thisYear } from "@/lib/date-pick";
 import { Toggle } from "@/components/ui/Toggle";
 import { ProfilePreviewModal } from "./ProfilePreviewModal";
 import { EntityAvatar } from "@/components/EntityAvatar";
@@ -540,17 +540,17 @@ export function ProfileEditor({
                     <label htmlFor="pe-birth" className="mb-1.5 block text-[15px] font-semibold text-ink">
                       {t("birthYear")}
                     </label>
-                    <input
+                    {/* 연도 드롭다운 (#177) — 1970 ~ 올해-10 */}
+                    <YearSelect
                       id="pe-birth"
                       value={birthYear}
-                      maxLength={4}
-                      inputMode="numeric"
-                      onChange={(e) => {
-                        setBirthYear(e.target.value);
+                      from={1970}
+                      to={thisYear() - 10}
+                      tall
+                      onChange={(v) => {
+                        setBirthYear(v);
                         touched();
                       }}
-                      placeholder={t("birthYearPh")}
-                      className={`${inputBase} border-hair`}
                     />
                   </div>
                 </div>
@@ -1089,16 +1089,17 @@ export function ProfileEditor({
             <div className="grid gap-3">
               {awards.map((a) => (
                 <div key={a.id} className="rounded-control border border-hair bg-bg p-4">
-                  <div className="grid grid-cols-[88px_minmax(0,1fr)] gap-3">
-                    <input
+                  <div className="grid grid-cols-[104px_minmax(0,1fr)] gap-3">
+                    {/* 연도 드롭다운 (#177) — 2000 ~ 올해 */}
+                    <YearSelect
+                      id={`pe-ayear-${a.id}`}
                       value={a.year}
-                      maxLength={4}
-                      inputMode="numeric"
-                      onChange={(e) =>
-                        setAwards((prev) => prev.map((r) => (r.id === a.id ? { ...r, year: e.target.value } : r)))
-                      }
-                      placeholder={t("yearPh")}
-                      className={rowInput}
+                      from={2000}
+                      surface
+                      onChange={(v) => {
+                        setAwards((prev) => prev.map((r) => (r.id === a.id ? { ...r, year: v } : r)));
+                        touched();
+                      }}
                     />
                     <input
                       value={a.event}

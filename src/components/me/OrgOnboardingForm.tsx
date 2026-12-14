@@ -14,6 +14,7 @@ import { GAMES } from "@/lib/postings";
 import { ORG_AREAS, ORG_LINK_KINDS, ORG_TIERS, OrgTier, orgAreaLabel, orgTierLabel, VerifyRoute } from "@/lib/orgs";
 import { findErrorAnchor, smoothScrollToEl } from "@/lib/scroll";
 import { Select } from "@/components/ui/Select";
+import { YearSelect } from "@/components/ui/YearMonthPicker";
 import { EntityAvatar } from "@/components/EntityAvatar";
 
 type Errors = Partial<Record<"name" | "game" | "region" | "contact", string>>;
@@ -555,17 +556,17 @@ export function OrgOnboardingForm({
                   <label htmlFor="oo-founded" className="mb-1.5 block text-[15px] font-semibold text-ink">
                     {t("founded")} <span className="font-medium text-dim">{t("optional")}</span>
                   </label>
-                  <input
+                  {/* 연도 드롭다운 (#177) — 2000 ~ 올해 */}
+                  <YearSelect
                     id="oo-founded"
-                    inputMode="numeric"
                     value={founded}
-                    maxLength={4}
-                    onChange={(e) => {
-                      setFounded(e.target.value);
+                    from={2000}
+                    tall
+                    className="w-[160px]"
+                    onChange={(v) => {
+                      setFounded(v);
                       touched();
                     }}
-                    placeholder={t("foundedPh")}
-                    className="tabular h-11 w-[160px] rounded-control border border-hair bg-bg px-3 text-[15px] text-ink transition-[border-color] duration-200 ease-lfall hover:border-accent-fill"
                   />
                 </div>
               </div>
