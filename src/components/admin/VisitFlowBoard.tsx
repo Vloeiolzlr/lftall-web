@@ -5,7 +5,18 @@
 // 처음에는 비로그인 방문만 보여 줘요 (로그인한 회원은 이미 가입한 사람이라 따로 봐요)
 import { ReactNode, useEffect, useState } from "react";
 import { getVisitFlow } from "@/lib/api";
-import { exitRate, kstDate, pct, VisitFlow, VisitFlowQuery, VisitPageRow } from "@/lib/admin-visits";
+import {
+  durationText,
+  exitRate,
+  kstDate,
+  pct,
+  perText,
+  VisitEngagement,
+  VisitFlow,
+  VisitFlowQuery,
+  VisitMonthRow,
+  VisitPageRow,
+} from "@/lib/admin-visits";
 
 type Range = 7 | 30 | 90;
 type Who = "OUT" | "IN" | "ALL";
@@ -147,6 +158,62 @@ function PageTable({ rows, cols }: { rows: VisitPageRow[]; cols: [string, (p: Vi
   );
 }
 
+/** 사람 기준 숫자 (#189) — 익명 방문자 ID 가 있는 방문만 사람으로 셈 */
+function People({ e, from, to }: { e: VisitEngagement; from: string; to: string }) {
+  return (
+    <Card
+      title="사람 기준"
+      hint={`${from} ~ ${to}. 브라우저마다 둔 익명 ID로 셈해서, 추적 거부 브라우저 · 사이트 데이터를 지운 경우는 빠지거나 새 사람으로 보여요. 세션 시간은 첫 화면을 연 때부터 탭을 닫거나 숨긴 때까지예요.`}
+    >
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+        <Stat label="순 방문자" value={fmt(e.visitors)} sub={`방문 ${fmt(e.visits)}번`} />
+        <Stat label="페이지뷰" value={fmt(e.views)} sub={`방문당 ${perText(e.views, e.visits)}개`} />
+        <Stat label="사용자당 조회 수" value={perText(e.visitorViews, e.visitors)} sub="ID 있는 방문 기준" />
+        <Stat label="사용자당 세션 시간" value={durationText(e.visitorDurationSec, e.visitors)} sub="기간 안 시간 합 ÷ 사람" />
+        <Stat label="방문당 평균 시간" value={durationText(e.durationSec, e.visits)} sub="한 화면만 본 방문 포함" />
+        <Stat label="재방문률" value={pctText(pct(e.returning, e.visitors))} sub={`이전에 온 적 있는 ${fmt(e.returning)}명`} />
+      </div>
+    </Card>
+  );
+}
+
+function Months({ rows }: { rows: VisitMonthRow[] }) {
+  return (
+    <Card title="월별" hint="로그인 · 언어 거르기와 상관없이 전체예요. 이번 달은 지금까지, 지난 달은 그달 끝에 저장한 숫자예요.">
+      {rows.length === 0 ? (
+        <p className="m-0 text-[15px] text-dim">아직 기록이 없어요.</p>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[520px] border-collapse text-[15px]">
+            <thead>
+              <tr className="text-left text-[13px] text-dim">
+                <th className="py-2 pr-3 font-semibold">월</th>
+                {["순 방문자", "방문", "페이지뷰", "방문당 시간", "재방문률"].map((h) => (
+                  <th key={h} className="py-2 pl-3 text-right font-semibold">
+                    {h}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((m) => (
+                <tr key={m.month} className="border-t border-hair">
+                  <td className="tabular py-2 pr-3 font-semibold text-ink">{m.month.slice(0, 7)}</td>
+                  <td className="tabular py-2 pl-3 text-right text-ink">{fmt(m.visitors)}</td>
+                  <td className="tabular py-2 pl-3 text-right text-ink">{fmt(m.visits)}</td>
+                  <td className="tabular py-2 pl-3 text-right text-ink">{fmt(m.views)}</td>
+                  <td className="tabular py-2 pl-3 text-right text-ink">{durationText(m.durationSec, m.visits)}</td>
+                  <td className="tabular py-2 pl-3 text-right text-ink">{pctText(pct(m.returning, m.visitors))}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </Card>
+  );
+}
+
 function Funnel({ steps }: { steps: [string, number][] }) {
   const first = steps[0]?.[1] ?? 0;
   return (
@@ -225,6 +292,9 @@ export function VisitFlowBoard() {
             <Stat label="한 화면만 보고 나감" value={pctText(pct(data.bounces, data.visits))} sub={`${fmt(data.bounces)}번`} />
             <Stat label="가입 완료" value={fmt(data.signup.done)} sub={`방문의 ${pctText(pct(data.signup.done, data.signup.visits))}`} />
           </div>
+
+          {data.engagement && <People e={data.engagement} from={data.rawFrom} to={data.to} />}
+          {data.months && <Months rows={data.months} />}
 
           <div className="grid gap-4 lg:grid-cols-2">
             <Card title="많이 나간 화면" hint="그 화면을 마지막으로 보고 사이트를 떠난 방문이에요. 이탈률 = 나간 방문 ÷ 그 화면을 연 수">
