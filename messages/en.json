@@ -2008,6 +2008,15 @@
     "time": "Time",
     "removePhoto": "Remove photo"
   },
+  "datePick": {
+    "year": "Year",
+    "month": "Month",
+    "yearLabel": "{y}",
+    "monthLabel": "{m, select, 1 {Jan} 2 {Feb} 3 {Mar} 4 {Apr} 5 {May} 6 {Jun} 7 {Jul} 8 {Aug} 9 {Sep} 10 {Oct} 11 {Nov} other {Dec}}",
+    "now": "Present",
+    "legacy": "Earlier entry: {text} — please pick it again above",
+    "reversed": "End is before start"
+  },
   "clanForm": {
     "page": {
       "metaTitle": "Register a team · LFTALL",

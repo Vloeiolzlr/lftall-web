@@ -2008,6 +2008,15 @@
     "time": "시각",
     "removePhoto": "사진 빼기"
   },
+  "datePick": {
+    "year": "연도",
+    "month": "월",
+    "yearLabel": "{y}년",
+    "monthLabel": "{m}월",
+    "now": "현재",
+    "legacy": "예전에 쓴 기간: {text} — 위에서 다시 골라 주세요",
+    "reversed": "끝이 시작보다 앞이에요"
+  },
   "clanForm": {
     "page": {
       "metaTitle": "팀 등록 · LFTALL",
