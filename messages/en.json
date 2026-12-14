@@ -1305,6 +1305,7 @@
     "history": "Team history",
     "historyHint": "Sorted newest first",
     "teamPh": "Team name",
+    "period": "Period",
     "periodPh": "Period (e.g. 2025.03 – Present)",
     "notePh": "Duties · results (optional)",
     "current": "Current team",
@@ -1373,6 +1374,8 @@
       "contact": "Contact"
     },
     "err": {
+      "historyPeriod": "Pick a period for each team (start year and end, or Current team)",
+      "historyReversed": "A team period ends before it starts",
       "nickname": "Enter a nickname",
       "roles": "Pick player, staff, or both",
       "game": "Choose a game",

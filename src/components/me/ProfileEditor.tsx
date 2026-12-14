@@ -14,6 +14,8 @@ import { CAREERS, GAMES, POSITIONS, REGIONS, STAFF_POSITIONS, TIERS, TIER_DIVS, 
 import { findErrorAnchor, smoothScrollToEl } from "@/lib/scroll";
 import { RANK_SERVERS, RANK_SERVER_NAME, RANK_UNIT, firstYoutubeThumb, hasRankPoints, rankExtras, splitSubPositions } from "@/lib/players";
 import { Select } from "@/components/ui/Select";
+import { PeriodPicker } from "@/components/ui/YearMonthPicker";
+import { parsePeriod, periodReversed } from "@/lib/date-pick";
 import { Toggle } from "@/components/ui/Toggle";
 import { ProfilePreviewModal } from "./ProfilePreviewModal";
 import { EntityAvatar } from "@/components/EntityAvatar";
@@ -48,7 +50,7 @@ export interface LinkRow {
 }
 
 type Errors = Partial<
-  Record<"nickname" | "roles" | "game" | "position" | "tier" | "tierDiv" | "rankPoints" | `sub-${string}` | "staffPosition" | "region" | "contact" | "link", string>
+  Record<"nickname" | "roles" | "history" | "game" | "position" | "tier" | "tierDiv" | "rankPoints" | `sub-${string}` | "staffPosition" | "region" | "contact" | "link", string>
 >;
 
 let uid = 1000;
@@ -269,6 +271,15 @@ export function ProfileEditor({
     if (USE_MOCK && !proxy && openToOffers && !discord.trim() && !email.trim()) {
       e.contact = t("err.contact");
     }
+    // 소속 이력 — 팀 이름을 썼으면 기간도 골라야 하고, 끝이 시작보다 앞이면 막습니다 (#177)
+    if (history.some((h) => h.teamName.trim() && !h.period.trim())) e.history = t("err.historyPeriod");
+    else if (
+      history.some((h) => {
+        const p = parsePeriod(h.period);
+        return p.ok && periodReversed(p.start, p.end);
+      })
+    )
+      e.history = t("err.historyReversed");
     if (links.some((l) => l.url.trim() && !/^https?:\/\//i.test(l.url.trim()))) {
       e.link = t("err.link");
     }
@@ -967,22 +978,27 @@ export function ProfileEditor({
             <div className="grid gap-3">
               {history.map((h) => (
                 <div key={h.id} className="rounded-control border border-hair bg-bg p-4">
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <input
-                      value={h.teamName}
-                      onChange={(e) =>
-                        setHistory((prev) => prev.map((r) => (r.id === h.id ? { ...r, teamName: e.target.value } : r)))
-                      }
-                      placeholder={t("teamPh")}
-                      className={`${rowInput} font-semibold`}
-                    />
-                    <input
+                  <input
+                    value={h.teamName}
+                    onChange={(e) =>
+                      setHistory((prev) => prev.map((r) => (r.id === h.id ? { ...r, teamName: e.target.value } : r)))
+                    }
+                    placeholder={t("teamPh")}
+                    className={`${rowInput} font-semibold`}
+                  />
+                  {/* 기간은 연 · 월 드롭다운 — 「현 소속」 을 켜면 끝이 「현재」 로 잠겨요 (#177) */}
+                  <div className="mt-3">
+                    <div className="mb-1.5 text-[13px] font-semibold text-dim">{t("period")}</div>
+                    <PeriodPicker
+                      id={`pe-hperiod-${h.id}`}
                       value={h.period}
-                      onChange={(e) =>
-                        setHistory((prev) => prev.map((r) => (r.id === h.id ? { ...r, period: e.target.value } : r)))
-                      }
-                      placeholder={t("periodPh")}
-                      className={rowInput}
+                      current={h.current}
+                      invalid={!!errors.history && !!h.teamName.trim() && !h.period.trim()}
+                      onChange={(v) => {
+                        setHistory((prev) => prev.map((r) => (r.id === h.id ? { ...r, period: v } : r)));
+                        setErrors((x) => ({ ...x, history: undefined }));
+                        touched();
+                      }}
                     />
                   </div>
                   <div className="mt-3 w-[148px]">
@@ -1056,6 +1072,11 @@ export function ProfileEditor({
               >
                 {t("addHistory")}
               </button>
+              {errors.history && (
+                <div data-err="history" className="text-[13px] font-medium text-danger">
+                  {errors.history}
+                </div>
+              )}
             </div>
           </section>
 
