@@ -36,7 +36,7 @@ export const GAMES = ["오버워치 2", "발로란트", "리그 오브 레전드
 
 type Mode = "login" | "signup";
 export type Role = "PLAYER" | "ORG" | "HOST";
-type Errors = Partial<Record<"email" | "pw" | "pw2" | "nickname" | "hostName" | "agree" | "code", string>>;
+type Errors = Partial<Record<"email" | "pw" | "pw2" | "nickname" | "hostName" | "orgName" | "agree" | "code", string>>;
 
 // 역할 이름 · 할 수 있는 것 문구는 messages auth.role · auth.roleDesc · auth.roleCan (L-3a #139)
 
@@ -58,6 +58,7 @@ export function AuthForm({ mode: initialMode = "login" }: { mode?: Mode }) {
   const [pw2, setPw2] = useState("");
   const [nickname, setNickname] = useState("");
   const [hostName, setHostName] = useState("");
+  const [orgName, setOrgName] = useState("");
   // 이메일 가입 전 역할 확인 창 (#121) — 소셜은 /signup/social 에서 고름 (lftall-api #154)
   const [confirmRole, setConfirmRole] = useState<"email" | null>(null);
   const [mainGame, setMainGame] = useState(GAMES[0]);
@@ -172,6 +173,9 @@ export function AuthForm({ mode: initialMode = "login" }: { mode?: Mode }) {
       if (role === "PLAYER" && !nickname.trim()) e.nickname = t("nicknameRequired");
       if (role === "HOST" && !hostName.trim()) e.hostName = t("hostNameRequired");
       else if (role === "HOST" && hostName.trim().length > 50) e.hostName = t("max50");
+      // 구단 이름은 가입 때 직접 — 비우면 서버가 400 ORG_NAME_REQUIRED (#191)
+      if (role === "ORG" && !orgName.trim()) e.orgName = t("orgNameRequired");
+      else if (role === "ORG" && orgName.trim().length > 50) e.orgName = t("max50");
       if (!agree) e.agree = t("required");
     }
     setErrors(e);
@@ -203,7 +207,7 @@ export function AuthForm({ mode: initialMode = "login" }: { mode?: Mode }) {
         user: {
           displayName:
             mockRole === "ORG"
-              ? "T1 Overwatch"
+              ? (isSignup && orgName.trim()) || "T1 Overwatch"
               : mockRole === "HOST"
                 ? (isSignup && hostName.trim()) || "Weekly Cup"
                 : (isSignup && nickname.trim()) || "Haewol",
@@ -226,9 +230,10 @@ export function AuthForm({ mode: initialMode = "login" }: { mode?: Mode }) {
             agreedToTerms: agree,
             emailCode: code.trim(),
             locale, // 알림 · 메일 언어 = 지금 화면 언어 (#147)
-            // ORG 는 계정만 먼저 만들고 구단 정보는 POST /api/orgs 로 따로 보냅니다
+            // ORG 는 계정 + 구단 이름만 먼저, 나머지 구단 정보는 POST /api/orgs 로 따로 보냅니다
             ...(role === "PLAYER" ? { nickname, mainGameTitle: mainGame } : {}),
             ...(role === "HOST" ? { hostName: hostName.trim() } : {}),
+            ...(role === "ORG" ? { orgName: orgName.trim() } : {}),
           })
         : await auth.login(email, pw, needCode ? code.trim() : undefined);
 
@@ -466,7 +471,19 @@ export function AuthForm({ mode: initialMode = "login" }: { mode?: Mode }) {
             />
           )}
 
-          {/* 구단 정보(구단명·종목·연고지)는 가입 다음 단계인 /me/org/new 에서 받습니다 */}
+          {isSignup && role === "ORG" && (
+            <Input
+              id="orgName"
+              label={t("orgName")}
+              placeholder={t("orgNamePlaceholder")}
+              maxLength={50}
+              value={orgName}
+              error={errors.orgName}
+              onChange={(e) => setOrgName(e.target.value)}
+            />
+          )}
+
+          {/* 나머지 구단 정보(종목·지역·연락처)는 가입 다음 단계인 /me/org/new 에서 받습니다 */}
           {isSignup && role === "ORG" && (
             <div className="grid gap-3 rounded-control border border-hair bg-surface-2 p-4">
               <div className="flex items-center gap-2">

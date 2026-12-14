@@ -160,6 +160,7 @@
 - [x] 선수 랭크 점수 · 랭크 서버 (#174, 서버 lftall-api #187) — 타입 `RankServer` (`KR` · `AP` · `OTHER`), `PlayerProfile` · `PlayerSummary` 에 `rankPoints?` · `rankServer?`. `lib/players.ts`: 점수 받는 티어(발로란트 불멸 · 레디언트 = RR, 롤 마스터 · 그랜드마스터 · 챌린저 = LP, 오버워치 없음, 서버 규칙과 같게) `hasRankPoints` · `RANK_UNIT` · 게임별 서버 `RANK_SERVERS` (발로란트 한국 · 아시아, 롤 한국 · 기타) · 화면 값 `RANK_SERVER_NAME` · 표시 도우미 `rankExtras()`. 영어 서버 이름은 `i18n/labels.ts`. 편집기(내 프로필 · 대신 등록 · 관리자 수정): 단계 다음 「랭크 점수 (RR/LP) · 선택」(숫자만 0~9999, 맞는 티어일 때만 보임) · 「랭크 서버 · 선택」(발로란트 · 롤만, 게임 바꾸면 비움), 비우면 `null` 로 보내 지움. 표시: 프로필 상단 칩 · 상세 표 현재 티어 `레디언트 · 812 RR · 한국 서버`, 편집 미리보기 같게, 선수 찾기 카드 「현재 티어」 아래 회색 줄 (선수 줄만). 값 없으면 예전 그대로. 필터 · 정렬 없음 (표시만, 본인 입력). 목업: Miroo 불멸 245 RR 아시아 · Baram 챌린저 1320 LP 한국 · Yeoul 마스터 기타 서버(점수 없음) · Saebyeok(pl-601) 레디언트 812 RR 한국
 - [x] 프로필 날짜 입력을 선택식으로 (#177, 웹만 · 서버 모양 그대로) — `lib/date-pick.ts` (`parsePeriod` · `formatPeriod` · `periodReversed` · `yearList`, 저장 글자는 예전과 같게 `2025.03 – 2026.01` · `2025.03 – 현재`, 영어 화면 Present 는 labels.ts), `components/ui/YearMonthPicker.tsx` (`YearSelect` · `PeriodPicker`, messages `datePick`). 소속 이력 기간 = 시작 연 · 월 ~ 끝 연 · 월 (월은 선택), 「현 소속」 켜면 끝이 「현재」로 잠김. 예전 손글씨 기간(`2024.5 – 2025.2` · `2024-05 ~ 현재` · `2024년 5월 ~ 2025년 2월` · `2023 – 2024` · `present`)은 읽어서 채우고, 못 읽는 글은 안 건드리면 그대로 저장 + 「예전에 쓴 기간」 안내. 팀 이름만 있고 기간 없음 · 끝이 시작보다 앞이면 저장 막음 (`err.historyPeriod` · `err.historyReversed`). 연도 드롭다운: 출생 1970 ~ 올해-10 · 주요 성적 2000 ~ 올해 · 구단 창단 2000 ~ 올해 (범위 밖 예전 값은 목록 맨 위에 남김). 안 쓰는 문구 `periodPh` · `yearPh` · `birthYearPh` · `foundedPh` 지움
 - [x] 세션 시간 · 재방문률 (#180, 서버 lftall-api #189) — `lib/visit.ts`: 익명 방문자 ID localStorage `lftall_vid` (무작위 uuid, 쿠키 아님) 를 화면 열기 · 이벤트와 같이 `vid` 로 보냄, 브라우저 추적 거부(GPC · DNT)면 만들지 않고 있던 ID 도 지움. `trackLeave` = 탭을 숨기거나 닫을 때 `LEAVE` (지금 순서 그대로, 1초 안 중복 막음, VisitBeacon 의 visibilitychange · pagehide). 관리자 「방문 흐름」에 「사람 기준」 카드 6개 (순 방문자 · 페이지뷰 · 사용자당 조회 수 · 사용자당 세션 시간 · 방문당 평균 시간 · 재방문률, rawFrom 부터 · 거르기 적용) + 「월별」 표 (최근 12개월, 거르기 없음). 타입 `VisitEngagement` · `VisitMonthRow`, `VisitFlow.engagement?` · `months?`, `durationText` · `perText`. 처리방침 한/영: 수집 항목 자동 줄 · 이용 목적 · 화면 이동 기록 보관 줄 · 7항 「쿠키 등 자동 수집 장치」(익명 ID · 거부 방법), 시행일 2026-12-15
+- [x] 구단 이름 필수 · 구단 정보 저장 전 공고 막기 (#182, 서버 lftall-api #191) — 이메일 가입 · 소셜 가입에서 구단을 고르면 「구단 이름」 칸 (필수, 50자, `orgName` 으로 보냄, 소셜 이름으로 미리 채우지 않음). 안내 문구에서 구단명 빼고 「구단 정보를 저장해야 공고를 올릴 수 있어요」. `/postings/new`: 구단 정보를 아직 저장 안 한 구단(`region` 빈 값)은 `/me/org/new` 로. `/me/org/new`: 구단 이름이 이메일 @ 앞부분과 같으면(예전 가입) 이름 칸을 비워 둠. `api-errors.ts` 에 `ORG_NAME_REQUIRED` · `ORG_PROFILE_REQUIRED`. 배포 순서: 이 웹 → Vercel Production 확인 → api #191
 ## 진행 중
 - (없음)
 
@@ -171,7 +172,7 @@
 - (없음)
 
 ## 마지막 작업
-- 날짜: 2026-12-14
-- 한 일: #180 세션 시간 · 재방문률 (익명 방문자 ID · LEAVE · 관리자 사람 기준 · 월별)
-- 그 전: #177 프로필 날짜 입력을 연도 · 연월 선택으로
-- 남은 것: 배포 뒤 RSS 제출 · lftall-api IndexNow 알림
+- 날짜: 2026-12-15
+- 한 일: #182 구단 가입 시 구단 이름 칸 · 구단 정보 저장 전 공고 막기
+- 그 전: #180 세션 시간 · 재방문률 (익명 방문자 ID · LEAVE · 관리자 사람 기준 · 월별)
+- 남은 것: 이 웹 배포 확인 뒤 lftall-api #191 배포 · 배포 뒤 RSS 제출

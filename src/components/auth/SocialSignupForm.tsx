@@ -20,7 +20,7 @@ import { trackEvent } from "@/lib/visit";
 
 const PROVIDER_KEY = { GOOGLE: "google", DISCORD: "discord" } as const;
 
-type Errors = Partial<Record<"nickname" | "hostName" | "agree", string>>;
+type Errors = Partial<Record<"nickname" | "hostName" | "orgName" | "agree", string>>;
 
 export function SocialSignupForm() {
   const t = useTranslations("auth");
@@ -33,6 +33,7 @@ export function SocialSignupForm() {
   const [nickname, setNickname] = useState("");
   const [mainGame, setMainGame] = useState(GAMES[0]);
   const [hostName, setHostName] = useState("");
+  const [orgName, setOrgName] = useState(""); // 소셜 이름(사람 이름)으로 채우지 않음 (#191)
   const [agree, setAgree] = useState(false);
   const [errors, setErrors] = useState<Errors>({});
   const [serverError, setServerError] = useState<string | null>(null);
@@ -58,6 +59,7 @@ export function SocialSignupForm() {
     const errs: Errors = {};
     if (role === "PLAYER" && !nickname.trim()) errs.nickname = t("nicknameRequired");
     if (role === "HOST" && !hostName.trim()) errs.hostName = t("hostNameRequired");
+    if (role === "ORG" && !orgName.trim()) errs.orgName = t("orgNameRequired");
     if (!agree) errs.agree = t("agreeRequired");
     setErrors(errs);
     if (Object.keys(errs).length) return;
@@ -71,6 +73,7 @@ export function SocialSignupForm() {
         locale, // 알림 · 메일 언어 = 지금 화면 언어 (#147)
         ...(role === "PLAYER" ? { nickname: nickname.trim(), mainGameTitle: mainGame } : {}),
         ...(role === "HOST" ? { hostName: hostName.trim() } : {}),
+        ...(role === "ORG" ? { orgName: orgName.trim() } : {}),
       });
       saveSession(tokens);
       // 구단은 이어서 구단 정보 입력. 페이지를 새로 열어 로그인한 화면으로 그립니다
@@ -170,7 +173,19 @@ export function SocialSignupForm() {
           />
         )}
 
-        {/* 구단 정보(구단명 · 종목 · 지역)는 이메일 가입과 같이 다음 화면 /me/org/new 에서 받습니다 */}
+        {role === "ORG" && (
+          <Input
+            id="orgName"
+            label={t("orgName")}
+            placeholder={t("orgNamePlaceholder")}
+            maxLength={50}
+            value={orgName}
+            error={errors.orgName}
+            onChange={(e) => setOrgName(e.target.value)}
+          />
+        )}
+
+        {/* 나머지 구단 정보(종목 · 지역 · 연락처)는 이메일 가입과 같이 다음 화면 /me/org/new 에서 받습니다 */}
         {role === "ORG" && (
           <div className="grid gap-3 rounded-control border border-hair bg-surface-2 p-4">
             <div className="flex items-center gap-2">

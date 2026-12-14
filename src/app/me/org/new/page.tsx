@@ -31,10 +31,12 @@ async function prepare(): Promise<{ notOrg: true } | { notOrg: false; initial?: 
   const org = await orgs.me("");
   // 활동 지역은 등록할 때 꼭 넣는 값 — 있으면 이미 등록을 마친 구단
   if (org.region !== "") redirect(localePath("/me/org", locale));
+  // 예전 가입은 구단 이름이 이메일 @ 앞부분으로 들어갔어요 — 그대로 공개되지 않게 비워 두고 직접 적게 함 (#182)
+  const emailId = (who.user.email ?? "").split("@")[0];
   return {
     notOrg: false,
     initial: {
-      name: org.name,
+      name: emailId && org.name === emailId ? "" : org.name,
       level: "PRO",
       // 가입할 때 고른 종목 전부 (#105)
       games: (org.gameTitles as GameTitle[]).filter((g) => GAMES.includes(g)),

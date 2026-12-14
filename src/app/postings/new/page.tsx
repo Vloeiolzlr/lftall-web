@@ -25,7 +25,10 @@ async function myOrg(): Promise<OrgSummary> {
     throw e;
   });
   if (who.role !== "ORG") redirect(localePath("/me/org/new", locale));
-  return orgs.me("");
+  const org = await orgs.me("");
+  // 구단 정보(활동 지역 등)를 아직 저장 안 했으면 공고 대신 구단 정보 작성으로 — 서버도 409 ORG_PROFILE_REQUIRED (#182)
+  if (org.region === "") redirect(localePath("/me/org/new", locale));
+  return org;
 }
 
 /** ?from=<공고 id> — 복제할 원본. 내 구단 공고가 아니거나 못 불러오면 빈 폼으로 */
