@@ -1,4 +1,5 @@
 // 기획서(드래프트보드 스펙 v0.1) 데이터 모델 + 프로/아마추어 카테고리(level).
+import type { Translation } from "./translation";
 export type OrgRole = "ORG";
 export type PlayerRole = "PLAYER";
 /** 대회 주최자 (lftall-api #142) — 선수 프로필 · 구단 없이 대회 게시판에 "주최자 등록" 글을 올림 */
@@ -123,6 +124,8 @@ export interface PlayerProfile {
   managed?: boolean;
   /** managed 만: 운영자가 넣은 연락처 (디스코드 아이디 · 오픈채팅 링크 등). 로그인한 사람에게만 내려와요 (discord 와 같은 규칙) */
   contact?: string;
+  /** ?lang=en 이고 AI 번역이 있을 때만 — bio · staffNote (#194, lftall-api #199) */
+  translation?: Translation;
 }
 
 export interface JobPosting {
@@ -147,6 +150,8 @@ export interface JobPosting {
   status: PostingStatus;
   deadline?: string; // ISO date, 상시모집이면 undefined
   createdAt: string; // ISO date
+  /** ?lang=en 이고 AI 번역이 있을 때만 — 목록은 title · employmentDetail · description, 상세는 sections.* 까지 (#194, lftall-api #199) */
+  translation?: Translation;
 }
 
 /** 상세 설명 블록 — 문단 · 목록 · 이미지 세 가지 */
@@ -205,6 +210,8 @@ export interface JobPostingDetail extends JobPosting {
   sourceUrl?: string;
   /** 대신 올린 공고(org.managed)만 — "지원하러 가기" 주소 (https · mailto). 있으면 사이트 안 지원은 409 EXTERNAL_APPLY_ONLY */
   externalApplyUrl?: string;
+  /** 구단이 영어 번역을 켠 공고 — 켜면 해외 선수가 /en 에서 영어로 봐요 (#194, lftall-api #199) */
+  translateEn?: boolean;
 }
 
 /** 선수 찾기 목록 카드 (GET /api/players) — 프로필 전체가 아니라 목록용 요약입니다 */
@@ -262,6 +269,8 @@ export interface OrgProfile {
   links: { kind: string; label: string; url?: string }[];
   /** 운영자가 대신 만든 미가입 구단 (lftall-api #110) — 아니면 빠짐 */
   managed?: boolean;
+  /** ?lang=en 이고 AI 번역이 있을 때만 — intro · sections.* (번역 켠 공고가 있는 구단만, #194) */
+  translation?: Translation;
 }
 
 /** 구단 소개 블록 — items 가 있으면 목록, 없으면 body 문단 */

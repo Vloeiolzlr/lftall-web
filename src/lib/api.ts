@@ -5,6 +5,7 @@
 import { API_ERROR_EN, FIELD_ERROR_EN, isEnglishPage } from "@/i18n/api-errors";
 import { ApplyAnswer, GameCharacter, GameTitle, JobPosting, JobPostingDetail, OrgProfile, PlayerProfile, PlayerSummary, PostingLevel, UserRole } from "./types";
 import { mockOrgList } from "./mock-org-list";
+import { overlay, withLang } from "./translation";
 import { PostingFilters, toQueryString } from "./postings";
 import { AccountSettings, AlertChannel, mockSettings } from "./settings";
 import { ApplicationItem, mockApplications } from "./applications";
@@ -342,14 +343,19 @@ export function toJobPosting(dto: PostingDto): JobPosting {
 }
 
 export const postings = {
-  /** 목록 — 필터는 화면과 동일한 쿼리스트링 규약(toQueryString)을 그대로 씁니다. */
+  /** 목록 — 필터는 화면과 동일한 쿼리스트링 규약(toQueryString)을 그대로 씁니다.
+   *  영어 화면이면 ?lang=en 으로 AI 번역본을 받아 글자를 바꿔요 (#194) */
   list: async (filters: PostingFilters, page = 0, size = 20): Promise<Page<JobPosting>> => {
     const qs = toQueryString(filters);
     const sep = qs ? "&" : "?";
-    const res = await request<Page<PostingDto>>(`/api/postings${qs}${sep}page=${page}&size=${size}`);
-    return { ...res, content: res.content.map(toJobPosting) };
+    const res = await request<Page<PostingDto>>(await withLang(`/api/postings${qs}${sep}page=${page}&size=${size}`));
+    return { ...res, content: res.content.map((d) => overlay(toJobPosting(d))) };
   },
-  get: (id: string) => request<JobPostingDetail>(`/api/postings/${id}`),
+  /** translate: true = 보는 화면 (영어 화면이면 번역본). 수정 · 복사 · 지원자 화면은 원문 그대로 받도록 빼요 */
+  get: async (id: string, opts?: { translate?: boolean }) =>
+    opts?.translate
+      ? overlay(await request<JobPostingDetail>(await withLang(`/api/postings/${id}`)))
+      : request<JobPostingDetail>(`/api/postings/${id}`),
   create: (body: Omit<PostingDto, "postingId" | "org" | "createdAt" | "status">, token: string) =>
     request<PostingDto>("/api/postings", { method: "POST", body: JSON.stringify(body), token }),
   close: (id: string, token: string) =>
@@ -364,7 +370,11 @@ export const players = {
   /** sort = "popular" 이면 인기순 (#129), 없으면 최신순 */
   list: (sort?: string | null) => request<PlayerSummary[]>(sort ? `/api/players?sort=${sort}` : "/api/players"),
   /** id 자리에 "me" = 내 프로필 (로그인 필요, 없으면 401) */
-  get: (id: string) => request<PlayerProfile>(`/api/players/${id}`),
+  /** translate: true = 보는 화면 (영어 화면이면 bio · staffNote 번역본, #194). 내 프로필 수정은 빼요 */
+  get: async (id: string, opts?: { translate?: boolean }) =>
+    opts?.translate
+      ? overlay(await request<PlayerProfile>(await withLang(`/api/players/${id}`)))
+      : request<PlayerProfile>(`/api/players/${id}`),
   /** 본인 프로필 수정 (PLAYER 토큰) */
   update: (id: string, body: Partial<PlayerProfile>, token: string) =>
     request<PlayerProfile>(`/api/players/${id}`, { method: "PATCH", body: JSON.stringify(body), token }),
@@ -443,9 +453,14 @@ export const orgs = {
   /** 로그인한 구단 정보 — 가입 직후(구단 등록 전)에는 region 이 "". 프로필 전체는 get(orgId) 로 */
   me: (token?: string | null) => request<OrgSummary>("/api/orgs/me", { token }),
   /** 구단 공개 프로필 — {id} 는 진짜 id ("me" 는 서버가 OrgSummary 를 줌 → me() 로 id 를 먼저 받기). 비로그인이면 discord · email 이 빠지고, 숨긴 구단은 본인 말고 404 */
-  get: (id: string, token?: string | null) => request<OrgProfile>(`/api/orgs/${id}`, { token }),
-  /** 구단 공개 프로필의 공고 — 누구나 · 마감 포함 · 최근 등록순 (조회수 없음, 숨긴 공고는 본인만) */
-  postings: (id: string, token?: string | null) => request<JobPosting[]>(`/api/orgs/${id}/postings`, { token }),
+  /** translate: true = 보는 화면 (영어 화면이면 소개 번역본, #194). 구단 정보 수정은 빼요 */
+  get: async (id: string, token?: string | null, opts?: { translate?: boolean }) =>
+    opts?.translate
+      ? overlay(await request<OrgProfile>(await withLang(`/api/orgs/${id}`), { token }))
+      : request<OrgProfile>(`/api/orgs/${id}`, { token }),
+  /** 구단 공개 프로필의 공고 — 누구나 · 마감 포함 · 최근 등록순 (조회수 없음, 숨긴 공고는 본인만). 영어 화면이면 번역본 */
+  postings: async (id: string, token?: string | null) =>
+    (await request<JobPosting[]>(await withLang(`/api/orgs/${id}/postings`), { token })).map(overlay),
   /** 내가 올린 공고 전체 (마감 포함) */
   myPostings: (token: string) => request<JobPosting[]>("/api/orgs/me/postings", { token }),
   /** 마감 처리 / 다시 모집 */
