@@ -7,12 +7,16 @@ import { JobPosting } from "@/lib/types";
 import { ddayLabel, postingPositions } from "@/lib/postings";
 import { Badge } from "./ui/Badge";
 import { EntityAvatar } from "@/components/EntityAvatar";
+import { TranslationBadge } from "@/components/TranslationNote";
+import { overlay } from "@/lib/translation";
 
 const ddayTone = { urgent: "danger", closed: "neutral", neutral: "neutral" } as const;
 
-export function JobCard({ posting }: { posting: JobPosting }) {
+export function JobCard({ posting: raw }: { posting: JobPosting }) {
   const t = useTranslations("postings");
   const locale = useLocale() as Locale;
+  // 영어 화면이면 AI 번역 제목 (#194). 서버 모드는 api 가 이미 바꿔서 오고, 목업은 여기서 바꿔요 (두 번 해도 같음)
+  const posting = locale === "en" ? overlay(raw) : raw;
   const L = useLabel();
   const dday = ddayLabel(posting);
   const pro = posting.level === "PRO";
@@ -32,6 +36,7 @@ export function JobCard({ posting }: { posting: JobPosting }) {
               {t("verified")}
             </span>
           )}
+          <TranslationBadge value={posting} />
         </span>
         <span className="mb-2 block text-[15px] text-dim">{posting.org.name}</span>
         <span className="flex flex-wrap gap-1.5">
