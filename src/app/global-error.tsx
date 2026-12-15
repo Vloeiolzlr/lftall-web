@@ -2,9 +2,11 @@
 
 import "./globals.css";
 import { useErrorPage } from "@/lib/error-page";
+import { ThemeSync } from "@/components/ThemeSync";
 
 // 레이아웃(헤더 · 상단 띠)까지 그리지 못할 때 마지막으로 나오는 화면 (8-6).
-// layout.tsx 를 대신하므로 <html> · <body> 를 직접 그리고, 글꼴 · 다크모드 없이 기본 모양만 씁니다.
+// layout.tsx 를 대신하므로 <html> · <body> 를 직접 그리고, 글꼴 없이 기본 모양만 씁니다.
+// 다크모드는 저장된 테마를 따라요 — 여기선 ThemeScript 가 실행되지 않아 ThemeSync 로 붙여요 (#190).
 // 언어 설정(next-intl)도 layout 에 있어서 여기선 못 써요 — 한국어 아래에 영어를 같이 적어요 (L-3a #139).
 export default function GlobalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   useErrorPage(error, "GLOBAL");
@@ -16,6 +18,7 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
         <meta name="robots" content="noindex" />
       </head>
       <body className="flex min-h-screen items-center justify-center bg-bg px-6 font-sans text-ink">
+        <ThemeSync />
         <main className="w-full max-w-[520px] text-center">
           <div className="text-[22px] font-black tracking-[-0.03em]">
             LFT <span className="text-accent">|</span> <span className="font-light">ALL</span>

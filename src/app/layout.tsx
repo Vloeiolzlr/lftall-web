@@ -4,6 +4,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { getLocale } from "next-intl/server";
 import "./globals.css";
 import { ThemeScript } from "@/components/ThemeScript";
+import { ThemeSync } from "@/components/ThemeSync";
 import { Footer } from "@/components/Footer";
 import { HideOnAdmin } from "@/components/HideOnAdmin";
 import { SiteJsonLd } from "@/components/SiteJsonLd";
@@ -63,6 +64,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <ThemeScript />
       </head>
       <body className="flex min-h-screen flex-col font-sans">
+        {/* React 가 <html> 을 다시 그려 .dark 가 빠져도 저장된 테마로 되살려요 (#190) */}
+        <ThemeSync />
         {/* 번역 문구를 화면 컴포넌트(클라이언트)에도 넘겨 줍니다 — 서버의 번역 파일을 그대로 이어받아요 */}
         <NextIntlClientProvider>
         {/* 사이트 정보 구조화 데이터 — AI 검색 · 구글용 (8-8 AEO) */}

@@ -1,6 +1,5 @@
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
-import { ThemeSync } from "@/components/ThemeSync";
 
 export async function generateMetadata() {
   const t = await getTranslations("errorPage");
@@ -13,8 +12,6 @@ export default async function NotFound() {
   const t = await getTranslations("errorPage");
   return (
     <>
-      {/* notFound() 로 들어오면 다크모드가 풀려서 다시 적용 */}
-      <ThemeSync />
       <main className="relative flex flex-1 items-center overflow-hidden">
         <div
           aria-hidden
