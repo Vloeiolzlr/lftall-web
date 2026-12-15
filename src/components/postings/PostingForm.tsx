@@ -64,6 +64,8 @@ export interface PostingFormValues {
   blocks: Block[];
   /** 지원서 질문 (lftall-api #102) — 비우면 지원 메시지만 받아요 */
   questions: QuestionDraft[];
+  /** 영어 AI 번역 (#194, lftall-api #199) — 켜면 해외 선수가 /en 에서 영어로 봐요. 등록은 게시 때 묻고, 수정은 스위치 */
+  translateEn: boolean;
 }
 
 const DEFAULTS: PostingFormValues = {
@@ -86,6 +88,7 @@ const DEFAULTS: PostingFormValues = {
     { id: 2, kind: "text", heading: "전형 절차", body: "", items: [""] },
   ],
   questions: [],
+  translateEn: false,
 };
 
 const cloneBlocks = (blocks: Block[]) => blocks.map((b) => ({ ...b, items: [...b.items] }));
@@ -93,7 +96,7 @@ const cloneBlocks = (blocks: Block[]) => blocks.map((b) => ({ ...b, items: [...b
 /** 폼에서 실제로 편집되는 스칼라 필드 — 변경 여부 판정에 씁니다 */
 const SCALARS = [
   "title", "level", "game", "kind", "tier", "career",
-  "employmentType", "employmentDetail", "region", "deadline", "always", "discord", "email",
+  "employmentType", "employmentDetail", "region", "deadline", "always", "discord", "email", "translateEn",
 ] as const;
 
 export function PostingForm({
@@ -158,6 +161,9 @@ export function PostingForm({
   const [always, setAlways] = useState(base.always);
   const [discord, setDiscord] = useState(base.discord);
   const [email, setEmail] = useState(base.email);
+  const [translateEn, setTranslateEn] = useState(base.translateEn ?? false);
+  // 등록 때 「해외 선수에게도 보여 줄까요?」 창 (#194)
+  const [askTranslate, setAskTranslate] = useState(false);
   const [warnGame, setWarnGame] = useState(false);
   const [errors, setErrors] = useState<Errors>({});
   const [scrollToErr, setScrollToErr] = useState<string | null>(null);
@@ -192,7 +198,7 @@ export function PostingForm({
 
   const current: PostingFormValues = {
     title, level, game, kind, positions, tier, career,
-    employmentType, employmentDetail, region, deadline, always, discord, email, blocks, questions,
+    employmentType, employmentDetail, region, deadline, always, discord, email, blocks, questions, translateEn,
   };
   // 서버는 positions 를 쓰고, position 은 그 첫 번째 (예전 화면용)
   const payload = { ...current, position: positions[0] ?? "all" };
@@ -230,6 +236,7 @@ export function PostingForm({
     setAlways(values.always);
     setDiscord(values.discord);
     setEmail(values.email);
+    setTranslateEn(values.translateEn ?? false);
     setBlocks(cloneBlocks(values.blocks));
     setQuestions(values.questions);
     setQErrors({});
@@ -326,11 +333,16 @@ export function PostingForm({
       return;
     }
 
+    // 새 공고는 올리기 전에 영어 번역을 물어요 (#194). 대신 올리는 공고(관리자)는 번역하지 않아요
+    if (!isEdit && !managed) {
+      setAskTranslate(true);
+      return;
+    }
     void persist();
   }
 
   // 이미지 블록은 먼저 올려 URL 로 바꾼 뒤 등록(POST) · 수정(PATCH) 합니다
-  async function persist() {
+  async function persist(translate = translateEn) {
     if (busy) return;
     setBusy(true);
     setSaveError(null);
@@ -344,13 +356,13 @@ export function PostingForm({
       const { postingId: id } = managed
         ? await saveManagedPosting(
             token(),
-            { ...payload, status, blocks: withUrls, questions: [] },
+            { ...payload, translateEn: undefined, status, blocks: withUrls, questions: [] },
             extra,
             isEdit && postingId ? { postingId } : { orgId: managed.orgId ?? "" }
           )
         : await savePosting(
             token(),
-            { ...payload, status, blocks: withUrls, questions: toPayload(questions) },
+            { ...payload, translateEn: translate, status, blocks: withUrls, questions: toPayload(questions) },
             isEdit ? postingId : undefined
           );
       // 올린 사진은 서버 주소로 바꿔 둡니다 — 다시 저장해도 또 올리지 않아요
@@ -783,6 +795,22 @@ export function PostingForm({
                 />
               </div>
             </div>
+
+            {/* 영어 번역 (#194) — 수정 화면만. 새 공고는 올릴 때 창으로 물어요 */}
+            {isEdit && !managed && (
+              <div>
+                <div className="mb-2 text-[15px] font-semibold text-ink">{t("translateEn")}</div>
+                <Toggle
+                  checked={translateEn}
+                  onChange={(next) => {
+                    setTranslateEn(next);
+                    touched();
+                  }}
+                  label={t("translateEnLabel")}
+                  hint={t("translateEnHint")}
+                />
+              </div>
+            )}
           </div>
         </section>
 
@@ -1159,6 +1187,50 @@ export function PostingForm({
           </div>
         </div>
       </aside>
+
+      {/* 새 공고 올리기 전 「해외 선수에게도 보여 줄까요?」 (#194) — 고르면 바로 올라가요 */}
+      {askTranslate && (
+        <div
+          role="dialog"
+          aria-modal
+          aria-labelledby="pf-translate-title"
+          className="fixed inset-0 z-[70] flex items-end justify-center bg-black/40 p-4 sm:items-center"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setAskTranslate(false);
+          }}
+        >
+          <div className="w-full max-w-[440px] rounded-card border border-hair bg-surface p-5 shadow-card dark:shadow-card-dark sm:p-6">
+            <h2 id="pf-translate-title" className="text-[17px] font-bold tracking-tight text-ink">{t("translateAsk.title")}</h2>
+            <p className="mt-2 text-[15px] leading-[1.6] text-dim [text-wrap:pretty]">{t("translateAsk.body")}</p>
+            <p className="mt-2 text-[13px] leading-snug text-dim [text-wrap:pretty]">{t("translateAsk.note")}</p>
+            <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  setAskTranslate(false);
+                  void persist(false);
+                }}
+                className="inline-flex h-11 items-center justify-center rounded-control border border-hair bg-bg px-4 text-[15px] font-semibold text-ink"
+              >
+                {t("translateAsk.no")}
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  setAskTranslate(false);
+                  setTranslateEn(true);
+                  void persist(true);
+                }}
+                className="inline-flex h-11 items-center justify-center rounded-control bg-accent-fill px-4 text-[15px] font-bold text-accent-fill-ink hover:brightness-95"
+              >
+                {t("translateAsk.yes")}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* 지원자 화면 미리보기 (#113) — 화면을 덮는 창. 안의 링크는 눌러도 이동하지 않아요 (쓰던 내용을 잃지 않게) */}
       {previewOpen && (
