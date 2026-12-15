@@ -164,6 +164,7 @@
 - [x] 관리자 구단 숨기기 · 다시 보이기 · 구단 비공개 안내 (#184, 서버 lftall-api #193) — 타입 `OrgSummary.hidden?` · `hiddenReason?`, `MemberProfile.orgHidden?` ({ hiddenAt, reason }), api `hideMemberOrg` (POST `/api/admin/members/{id}/org/hide` { reason, memo? }) · `unhideMemberOrg` (`/org/unhide` { memo? }). 관리자 「구단 정보 수정」 화면 위 `OrgHidePanel`: 공개 중이면 「구단 숨기기」(사유 필수 200자 · 자주 쓰는 사유 칩 · 메모 선택 500자, 회원에게 사이트 · DM · 이메일로 사유 알림 안내), 숨김이면 빨간 칸 사유 · 시각 + 「다시 보이기」. 회원 관리 상세 버튼 이름 구단은 「구단 정보 수정 · 숨기기」. 구단 쪽 `/me/org`: 숨김이면 맨 위 빨간 안내(사유 · contact@lftall.com) + 「새 공고」 버튼 숨김, `/postings/new` 는 `/me/org` 로. `api-errors.ts` 에 `ORG_HIDDEN`. 목업: `/me/org?hidden=1` · `/admin/members/{구단 id}/profile?hidden=1`. 배포 순서: api #191 · #193 은 웹과 상관없이 배포 가능 (새 칸은 선택)
 - [x] 관리자 IP 통계 제외 (#186, 서버 lftall-api #195) — `api.ts` 서버 화면에서 api 를 부를 때 `x-lftall-client-ip` (x-real-ip → x-forwarded-for 첫 값) + `x-lftall-proxy-key` 를 붙임 (`serverClientIpHeaders`, `WEB_PROXY_KEY` 있을 때만 → 로그아웃 상태 관리자 IP 의 조회수도 빠짐). 타입 `AdminIp` { ip, firstSeenAt, lastSeenAt } · 목업 `mockAdminIps`, api `getAdminIps` (GET `/api/admin/visits/ips`) · `deleteAdminIp` (DELETE `?ip=`). 「방문 흐름」 맨 아래 「통계에서 빼는 관리자 IP」 칸 (마지막 · 처음 본 때 한국 시각, 지우기 → 「지울까요?」 확인), 위 안내 문구에 「관리자 IP」 추가. 배포 순서: api #195 먼저 (배포됨)
 - [x] 관리자 구단 정보 수정 저장 400 고침 (#187) — `OrgOnboardingForm` 관리자 저장(`saveMemberProfile`)이 종목을 `games` 로만 보내서 서버가 400 「주 종목(game) 을 선택하세요」. 회원 저장처럼 `gamePayload`(`game` · `gameTitles`) 를 같이 보냄 (#105 때 관리자 쪽만 빠짐)
+- [x] 새로고침 뒤 가끔 다크모드가 풀리던 것 고침 (#190, 웹만) — 원인: ThemeScript 가 첫 페인트 전에 `<html>` 에 `.dark` 를 붙여도, React 가 `<html>` 을 다시 그리면(화면 값 불일치로 클라이언트에서 다시 그릴 때 · notFound() · 에러 화면) className 이 서버 값(폰트만)으로 돌아가 `.dark` 가 빠짐. `ThemeSync` 를 루트 layout 에 한 번 두고 `<html>` class · style 이 바뀌면 저장된 테마(`lfall-theme`, 없으면 시스템 설정)로 되돌림 (MutationObserver) + 다른 탭에서 바꾸면 따라감. not-found 의 개별 ThemeSync 는 뺌. `global-error.tsx` 도 ThemeSync 로 저장된 테마를 따름 (전엔 늘 밝게)
 ## 진행 중
 - (없음)
 
@@ -176,6 +177,6 @@
 
 ## 마지막 작업
 - 날짜: 2026-12-15
-- 한 일: #187 관리자 구단 정보 수정 저장 400 고침
-- 그 전: #186 관리자 IP 통계 제외 (서버 화면 IP 전달 · 관리자 IP 칸)
+- 한 일: #190 새로고침 뒤 다크모드 풀림 고침 (ThemeSync 루트 layout · global-error)
+- 그 전: #187 관리자 구단 정보 수정 저장 400 고침
 - 남은 것: #182 웹 Vercel Production 확인 뒤 lftall-api #191 · #193 배포 · 배포 뒤 RSS 제출
