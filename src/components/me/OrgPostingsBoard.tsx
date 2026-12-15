@@ -133,6 +133,7 @@ export function OrgPostingsBoard({ org, postings }: { org: OrgSummary; postings:
           </p>
         </div>
         <div className="ml-auto flex flex-wrap gap-2.5 max-sm:w-full max-sm:[&>a]:flex-1 max-sm:[&>a]:justify-center">
+          {!org.hidden && (
           <Link
             href="/postings/new"
             className="inline-flex h-11 items-center rounded-control bg-accent-fill px-[18px] text-[15px] font-bold text-accent-fill-ink transition-[filter] duration-200 ease-lfall hover:brightness-95"
@@ -140,6 +141,7 @@ export function OrgPostingsBoard({ org, postings }: { org: OrgSummary; postings:
           >
             {t("newPosting")}
           </Link>
+          )}
           <Link
             href="/me/org/edit"
             className="inline-flex h-11 items-center rounded-control border border-hair px-[18px] text-[15px] font-semibold text-ink transition-[border-color] duration-200 ease-lfall hover:border-accent-fill"
@@ -152,6 +154,27 @@ export function OrgPostingsBoard({ org, postings }: { org: OrgSummary; postings:
       </section>
 
       <main className="mx-auto w-full max-w-[1280px] px-4 pb-24 pt-7 sm:px-6">
+
+      {/* 운영팀이 숨긴 구단 — 구단 · 공고가 남에게 안 보이고 새 공고를 못 올려요 (#184, lftall-api #193) */}
+      {org.hidden && (
+        <section role="alert" className="mb-6 rounded-card border border-danger bg-surface p-5 shadow-card dark:shadow-card-dark">
+          <h2 className="text-[17px] font-bold tracking-tight text-danger">{t("hidden.title")}</h2>
+          {org.hiddenReason && (
+            <p className="mt-2 text-[15px] leading-relaxed text-ink">
+              {t("hidden.reason", { reason: org.hiddenReason })}
+            </p>
+          )}
+          <p className="mt-1.5 text-[15px] leading-relaxed text-dim">
+            {t.rich("hidden.body", {
+              link: (chunks) => (
+                <a href="mailto:contact@lftall.com" className="font-semibold text-accent underline underline-offset-2">
+                  {chunks}
+                </a>
+              ),
+            })}
+          </p>
+        </section>
+      )}
 
       <section className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
         {stats.map((s) => (
@@ -350,12 +373,14 @@ export function OrgPostingsBoard({ org, postings }: { org: OrgSummary; postings:
           <p className="mx-auto mt-2 max-w-[44ch] text-[15px] leading-relaxed text-dim">
             {tab === "CLOSED" ? t("empty.closedBody") : t("empty.body")}
           </p>
+          {!org.hidden && (
           <Link
             href="/postings/new"
             className="mt-6 inline-flex h-11 items-center rounded-control bg-accent-fill px-[18px] text-[15px] font-bold text-accent-fill-ink"
           >
             {t("newPosting")}
           </Link>
+          )}
         </div>
       )}
 

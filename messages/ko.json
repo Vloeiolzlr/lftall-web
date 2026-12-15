@@ -1932,6 +1932,11 @@
     "postingCount": "공고 {n}건",
     "newPosting": "공고 등록",
     "editOrg": "구단 정보 수정",
+    "hidden": {
+      "title": "운영팀이 구단을 비공개 처리했어요",
+      "reason": "사유: {reason}",
+      "body": "지금은 구단과 공고가 다른 사람에게 보이지 않고, 새 공고도 올릴 수 없어요. 구단 정보를 고친 뒤 <link>contact@lftall.com</link> 으로 알려 주세요."
+    },
     "closedBadge": "마감",
     "newApplicant": "새 지원",
     "applicants": "지원자",

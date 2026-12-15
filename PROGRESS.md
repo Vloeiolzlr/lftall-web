@@ -161,6 +161,7 @@
 - [x] 프로필 날짜 입력을 선택식으로 (#177, 웹만 · 서버 모양 그대로) — `lib/date-pick.ts` (`parsePeriod` · `formatPeriod` · `periodReversed` · `yearList`, 저장 글자는 예전과 같게 `2025.03 – 2026.01` · `2025.03 – 현재`, 영어 화면 Present 는 labels.ts), `components/ui/YearMonthPicker.tsx` (`YearSelect` · `PeriodPicker`, messages `datePick`). 소속 이력 기간 = 시작 연 · 월 ~ 끝 연 · 월 (월은 선택), 「현 소속」 켜면 끝이 「현재」로 잠김. 예전 손글씨 기간(`2024.5 – 2025.2` · `2024-05 ~ 현재` · `2024년 5월 ~ 2025년 2월` · `2023 – 2024` · `present`)은 읽어서 채우고, 못 읽는 글은 안 건드리면 그대로 저장 + 「예전에 쓴 기간」 안내. 팀 이름만 있고 기간 없음 · 끝이 시작보다 앞이면 저장 막음 (`err.historyPeriod` · `err.historyReversed`). 연도 드롭다운: 출생 1970 ~ 올해-10 · 주요 성적 2000 ~ 올해 · 구단 창단 2000 ~ 올해 (범위 밖 예전 값은 목록 맨 위에 남김). 안 쓰는 문구 `periodPh` · `yearPh` · `birthYearPh` · `foundedPh` 지움
 - [x] 세션 시간 · 재방문률 (#180, 서버 lftall-api #189) — `lib/visit.ts`: 익명 방문자 ID localStorage `lftall_vid` (무작위 uuid, 쿠키 아님) 를 화면 열기 · 이벤트와 같이 `vid` 로 보냄, 브라우저 추적 거부(GPC · DNT)면 만들지 않고 있던 ID 도 지움. `trackLeave` = 탭을 숨기거나 닫을 때 `LEAVE` (지금 순서 그대로, 1초 안 중복 막음, VisitBeacon 의 visibilitychange · pagehide). 관리자 「방문 흐름」에 「사람 기준」 카드 6개 (순 방문자 · 페이지뷰 · 사용자당 조회 수 · 사용자당 세션 시간 · 방문당 평균 시간 · 재방문률, rawFrom 부터 · 거르기 적용) + 「월별」 표 (최근 12개월, 거르기 없음). 타입 `VisitEngagement` · `VisitMonthRow`, `VisitFlow.engagement?` · `months?`, `durationText` · `perText`. 처리방침 한/영: 수집 항목 자동 줄 · 이용 목적 · 화면 이동 기록 보관 줄 · 7항 「쿠키 등 자동 수집 장치」(익명 ID · 거부 방법), 시행일 2026-12-15
 - [x] 구단 이름 필수 · 구단 정보 저장 전 공고 막기 (#182, 서버 lftall-api #191) — 이메일 가입 · 소셜 가입에서 구단을 고르면 「구단 이름」 칸 (필수, 50자, `orgName` 으로 보냄, 소셜 이름으로 미리 채우지 않음). 안내 문구에서 구단명 빼고 「구단 정보를 저장해야 공고를 올릴 수 있어요」. `/postings/new`: 구단 정보를 아직 저장 안 한 구단(`region` 빈 값)은 `/me/org/new` 로. `/me/org/new`: 구단 이름이 이메일 @ 앞부분과 같으면(예전 가입) 이름 칸을 비워 둠. `api-errors.ts` 에 `ORG_NAME_REQUIRED` · `ORG_PROFILE_REQUIRED`. 배포 순서: 이 웹 → Vercel Production 확인 → api #191
+- [x] 관리자 구단 숨기기 · 다시 보이기 · 구단 비공개 안내 (#184, 서버 lftall-api #193) — 타입 `OrgSummary.hidden?` · `hiddenReason?`, `MemberProfile.orgHidden?` ({ hiddenAt, reason }), api `hideMemberOrg` (POST `/api/admin/members/{id}/org/hide` { reason, memo? }) · `unhideMemberOrg` (`/org/unhide` { memo? }). 관리자 「구단 정보 수정」 화면 위 `OrgHidePanel`: 공개 중이면 「구단 숨기기」(사유 필수 200자 · 자주 쓰는 사유 칩 · 메모 선택 500자, 회원에게 사이트 · DM · 이메일로 사유 알림 안내), 숨김이면 빨간 칸 사유 · 시각 + 「다시 보이기」. 회원 관리 상세 버튼 이름 구단은 「구단 정보 수정 · 숨기기」. 구단 쪽 `/me/org`: 숨김이면 맨 위 빨간 안내(사유 · contact@lftall.com) + 「새 공고」 버튼 숨김, `/postings/new` 는 `/me/org` 로. `api-errors.ts` 에 `ORG_HIDDEN`. 목업: `/me/org?hidden=1` · `/admin/members/{구단 id}/profile?hidden=1`. 배포 순서: api #191 · #193 은 웹과 상관없이 배포 가능 (새 칸은 선택)
 ## 진행 중
 - (없음)
 
@@ -173,6 +174,6 @@
 
 ## 마지막 작업
 - 날짜: 2026-12-15
-- 한 일: #182 구단 가입 시 구단 이름 칸 · 구단 정보 저장 전 공고 막기
-- 그 전: #180 세션 시간 · 재방문률 (익명 방문자 ID · LEAVE · 관리자 사람 기준 · 월별)
-- 남은 것: 이 웹 배포 확인 뒤 lftall-api #191 배포 · 배포 뒤 RSS 제출
+- 한 일: #184 관리자 구단 숨기기 · 다시 보이기 · 숨긴 구단 안내
+- 그 전: #182 구단 가입 시 구단 이름 칸 · 구단 정보 저장 전 공고 막기
+- 남은 것: #182 웹 Vercel Production 확인 뒤 lftall-api #191 · #193 배포 · 배포 뒤 RSS 제출
