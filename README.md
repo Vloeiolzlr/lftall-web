@@ -100,3 +100,11 @@ npm run build    # 배포용 빌드 확인
 
 - [lftall-api](https://github.com/Vloeiolzlr/lftall-api) — 백엔드 (Java 25 · Spring Boot 4.1 · PostgreSQL 18)
 - [testcontainers-rustfs](https://github.com/Vloeiolzlr/testcontainers-rustfs) — 백엔드 테스트용 RustFS 컨테이너 모듈
+
+## 라이선스
+
+Copyright (c) 2026 LFT ALL. All rights reserved.
+
+이 저장소의 코드는 포트폴리오로 **보기 용도로만** 공개합니다. 저작권자의 사전 서면 허락 없이 사용 · 복사 · 수정 · 배포 · 판매할 수 없습니다. 자세한 내용은 [`LICENSE`](LICENSE) 를 보세요.
+
+사용한 오픈소스 라이브러리는 각자의 라이선스를 따릅니다.
