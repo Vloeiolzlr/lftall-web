@@ -53,6 +53,28 @@ export const mockPostingDetail: JobPostingDetail = {
       body: "연봉은 경력·직전 시즌 성적을 반영해 협의하며, 숙소·식사·연습 장비 일체를 구단이 제공합니다. 계약 기간은 기본 1년(연장 옵션 포함)입니다.",
     },
   ],
+  // 영어 화면(/en/postings/p1)에서 보일 AI 번역본 목업 (#194). 질문 · 구단 이름은 번역하지 않아요
+  translateEn: true,
+  translation: {
+    lang: "en",
+    machine: true,
+    fields: {
+      title: "Overwatch 2 roster main tank recruitment",
+      description: "We are recruiting a main tank for our first-team roster.",
+      "sections.0.heading": "Who we're looking for",
+      "sections.0.items.0": "Main tank with playoff experience in OWCS Korea or an equivalent tournament",
+      "sections.0.items.1": "Strong at lane-phase decisions and ultimate cycle management",
+      "sections.0.items.2": "Able to live in the team house and keep a 5-day-a-week scrim schedule",
+      "sections.1.heading": "What you'll do",
+      "sections.1.items.0": "Play regular season and playoffs as the first-team main tank",
+      "sections.1.items.1": "Join weekly review sessions with the coaching staff and discuss draft strategy",
+      "sections.1.items.2": "Take part in team content shoots about twice a month",
+      "sections.2.heading": "Selection process",
+      "sections.2.body": "Application (profile link) → 2 scrim tests → coach interview → final contract. We reply within 3 days of receiving your application, and the schedule is adjusted with each applicant.",
+      "sections.3.heading": "Compensation",
+      "sections.3.body": "Salary is negotiated based on experience and last season's results. The team provides housing, meals and all practice equipment. The contract is 1 year by default (with an extension option).",
+    },
+  },
   // 지원서 질문 — 목업 모드에서 지원 창을 열면 이 질문들이 보여요
   questions: [
     { id: "name", type: "SHORT", title: "본명", required: true },

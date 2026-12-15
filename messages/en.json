@@ -6,6 +6,12 @@
     "english": "English",
     "sort": "Sort"
   },
+  "translation": {
+    "ai": "AI translation",
+    "aiShort": "AI translated",
+    "original": "View Korean original",
+    "koOnly": "Korean only"
+  },
   "games": {
     "overwatch": "Overwatch 2",
     "valorant": "VALORANT",
