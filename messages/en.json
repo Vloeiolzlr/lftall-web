@@ -1681,10 +1681,10 @@
     "translateEnHint": "AI translates it into English for the English site",
     "translateAsk": {
       "title": "Show this posting to overseas players too?",
-      "body": "If you turn this on, AI translates this posting into English so overseas players on the English site can read it.",
+      "body": "If you add it, AI translates this posting into English so overseas players on the English site can read it.",
       "note": "Your team name, contacts and application questions aren't translated. You can turn this on or off later when you edit the posting.",
-      "yes": "Post in English too",
-      "no": "Post in Korean only"
+      "yes": "Add English translation",
+      "no": "Post without translation"
     },
     "details": "Description",
     "detailsHint": "Each block can be a paragraph, list or image",

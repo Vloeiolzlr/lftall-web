@@ -2,7 +2,7 @@
 
 import { isRichEmpty } from "@/lib/rich-text";
 import { RichTextEditor } from "@/components/RichTextEditor";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Link, useLocaleRouter } from "@/i18n/navigation";
 import { useLabel } from "@/i18n/labels";
 import { useEffect, useState } from "react";
@@ -193,6 +193,8 @@ export function PostingForm({
     };
   }, [previewOpen]);
   const router = useLocaleRouter();
+  // 영어 화면으로 쓰는 구단은 영어로 쓴다고 보고 번역을 묻지 않아요 (#194, 번역은 한국어 → 영어만)
+  const englishUi = useLocale() === "en";
   const token = () => readSession()?.accessToken ?? null;
   const errText = (e: unknown) => (e instanceof ApiError ? e.message : t("err.saveFailed"));
 
@@ -333,8 +335,8 @@ export function PostingForm({
       return;
     }
 
-    // 새 공고는 올리기 전에 영어 번역을 물어요 (#194). 대신 올리는 공고(관리자)는 번역하지 않아요
-    if (!isEdit && !managed) {
+    // 새 공고는 올리기 전에 영어 번역을 물어요 (#194). 대신 올리는 공고(관리자) · 영어 화면은 묻지 않고 번역 없이
+    if (!isEdit && !managed && !englishUi) {
       setAskTranslate(true);
       return;
     }
