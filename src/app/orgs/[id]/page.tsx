@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const L = (v?: string | null) => labelOf(v, locale);
   if (id === "me") return { title: t("metaMine"), robots: { index: false } };
   // 화면 본문과 같은 요청이라 Next 가 한 번만 부릅니다
-  const o = USE_MOCK ? (id === mockOrgProfile.orgId ? mockOrgProfile : null) : await orgs.get(id).catch(() => null);
+  const o = USE_MOCK ? (id === mockOrgProfile.orgId ? mockOrgProfile : null) : await orgs.get(id, undefined, { translate: true }).catch(() => null);
   if (!o) return { title: t("metaFallback") };
   return pageMeta({
     title: t("metaTitle", { name: o.name }),
@@ -61,7 +61,8 @@ export default async function OrgPage({ params }: { params: Promise<{ id: string
     }
 
     try {
-      [org, postings] = await Promise.all([orgs.get(id), orgs.postings(id)]);
+      // 보는 화면이라 영어 화면이면 AI 번역본 (#194)
+      [org, postings] = await Promise.all([orgs.get(id, undefined, { translate: true }), orgs.postings(id)]);
     } catch (e) {
       // 없는 id · 숨긴 구단 → 404
       if (e instanceof ApiError && e.status === 404) notFound();

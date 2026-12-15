@@ -14,6 +14,8 @@ import { EntityAvatar } from "@/components/EntityAvatar";
 import { ReportButton } from "@/components/ReportButton";
 import { LinkText } from "@/components/LinkText";
 import { RichText } from "@/components/RichText";
+import { TranslationNote } from "@/components/TranslationNote";
+import { overlay } from "@/lib/translation";
 import { CONTACT_EMAIL } from "@/lib/site";
 
 /** 보는 사람 — 비로그인 · 로그인한 다른 사람 · 구단 본인 */
@@ -35,8 +37,8 @@ const plainTag =
   "inline-flex items-center rounded-badge border border-hair bg-surface-2 px-2.5 py-1 text-[13px] font-semibold text-dim";
 
 export function OrgProfileView({
-  org,
-  postings,
+  org: rawOrg,
+  postings: rawPostings,
   isOwner: initialOwner = false,
   viewer,
 }: {
@@ -51,6 +53,9 @@ export function OrgProfileView({
   const t = useTranslations("org");
   const L = useLabel();
   const locale = useLocale() as Locale;
+  // 영어 화면이면 구단 소개 · 공고 제목을 AI 번역본으로 (#194). 서버 모드는 api 가 이미 바꿔서 오고, 목업은 여기서 바꿔요
+  const org = locale === "en" ? overlay(rawOrg) : rawOrg;
+  const postings = locale === "en" ? rawPostings.map(overlay) : rawPostings;
   // 데모 스위치 — 목업에서만. 서버 모드는 viewer 로 고정
   const [demoState, setDemoView] = useState<DemoView>(initialOwner ? "OWNER" : "MEMBER");
   const demoView = viewer ?? demoState;
@@ -281,6 +286,7 @@ export function OrgProfileView({
             {(org.intro?.trim() || org.sections.length > 0) && (
             <section className="rounded-card border border-hair bg-surface p-5 shadow-card dark:shadow-card-dark sm:p-6">
               <h2 className="mb-3.5 text-[17px] font-bold tracking-tight text-ink">{t("introTitle")}</h2>
+              <TranslationNote value={org} className="-mt-1.5 mb-3.5" />
               {org.intro?.trim() && (
                 <RichText
                   text={org.intro}

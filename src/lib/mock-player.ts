@@ -22,6 +22,15 @@ export const mockPlayer: PlayerProfile = {
   region: "한국",
   career: "3년",
   bio: "OWCS Korea 오픈 디비전 본선 2회 진출. 라인전 주도권을 잡는 공격적인 메인탱커이고, 궁극기 사이클을 팀 콜에 맞춰 조정하는 걸 강점으로 생각합니다.",
+  // 영어 화면(/en/players/...)에서 보일 AI 번역본 목업 (#194). 닉네임 · 팀 이름은 번역하지 않아요
+  translation: {
+    lang: "en",
+    machine: true,
+    fields: {
+      bio: "Reached the OWCS Korea Open Division playoffs twice. An aggressive main tank who takes control of the lane phase, and my strength is adjusting the ultimate cycle to the team's calls.",
+      staffNote: "Second-team lane-phase coaching · draft reviews",
+    },
+  },
   discord: "haewol#2041",
   openToOffers: true,
   views: 842,

@@ -20,6 +20,8 @@ import { ROLE_RANKED, tierText } from "@/lib/postings";
 import { RichText } from "@/components/RichText";
 import { isContactLink } from "@/lib/admin-managed";
 import { CharacterChips, charactersOf } from "@/components/CharacterChips";
+import { TranslationNote } from "@/components/TranslationNote";
+import { overlay } from "@/lib/translation";
 
 export interface PlayerMatch {
   postingId: string;
@@ -54,7 +56,7 @@ const DEMO_VIEWS: { value: DemoView; label: string }[] = [
 ];
 
 export function PlayerProfileView({
-  player,
+  player: raw,
   matches = [],
   similar = [],
   viewer,
@@ -70,6 +72,8 @@ export function PlayerProfileView({
   const t = useTranslations("player");
   const L = useLabel();
   const locale = useLocale() as Locale;
+  // 영어 화면이면 소개 · 스태프 업무를 AI 번역본으로 (#194). 서버 모드는 api 가 이미 바꿔서 오고, 목업은 여기서 바꿔요
+  const player = locale === "en" ? overlay(raw) : raw;
   // 목업은 데모 스위치로 바꿔 보고, 서버 모드는 viewer 그대로 (MEMBER = 데모의 "로그인 사용자")
   const [demoView, setDemoView] = useState<DemoView>(viewer ? (viewer === "MEMBER" ? "ORG" : viewer) : "ORG");
   const guest = demoView === "GUEST";
@@ -281,6 +285,8 @@ export function PlayerProfileView({
                   <RichText text={player.bio} className="text-[15px] leading-[1.7] text-dim [text-wrap:pretty]" />
                 </div>
               )}
+              {/* 번역할 글(소개 · 스태프 업무)이 있을 때만 — AI translation / Korean only */}
+              {(player.bio?.trim() || player.staffNote?.trim()) && <TranslationNote value={player} className="mt-2" />}
 
               <div data-enter-group="5" className="mt-4 flex flex-wrap gap-2">
                 {quickFacts.map((q) => (

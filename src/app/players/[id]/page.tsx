@@ -21,7 +21,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const L = (v?: string | null) => labelOf(v, locale);
   if (id === "me") return { title: t("metaMine"), robots: { index: false } };
   // 화면 본문과 같은 요청이라 Next 가 한 번만 부릅니다 (조회수도 한 번)
-  const p = USE_MOCK ? mockFor(id) : await playersApi.get(id).catch(() => null);
+  const p = USE_MOCK ? mockFor(id) : await playersApi.get(id, { translate: true }).catch(() => null);
   if (!p) return { title: t("metaFallback") };
   const isPlayer = (p.roles ?? ["PLAYER"]).includes("PLAYER");
   const role = isPlayer ? joinDot(L(p.position), p.currentTier && L(`${p.currentTier}${p.tierDivision ? ` ${p.tierDivision}` : ""}`)) : L(p.staffPosition);
@@ -68,7 +68,8 @@ export default async function PlayerPage({ params }: { params: Promise<{ id: str
     }
 
     try {
-      player = await playersApi.get(id);
+      // 보는 화면이라 영어 화면이면 AI 번역본 (#194)
+      player = await playersApi.get(id, { translate: true });
     } catch (e) {
       if (e instanceof ApiError && e.status === 404) notFound();
       throw e;
