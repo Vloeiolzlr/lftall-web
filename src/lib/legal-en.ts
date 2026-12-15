@@ -3,7 +3,7 @@
 import type { LegalDoc } from "./legal";
 
 /** 시행일 영어 표기 — 한국어 LEGAL_EFFECTIVE 를 바꾸면 함께 바꿔 주세요 */
-export const LEGAL_EFFECTIVE_EN = "December 15, 2026";
+export const LEGAL_EFFECTIVE_EN = "December 22, 2026";
 
 export const TERMS_EN: LegalDoc = {
   title: "Terms of Service",
@@ -236,12 +236,14 @@ export const PRIVACY_EN: LegalDoc = {
           ["Vercel", "Website hosting", "United States"],
           ["Resend", "Sending sign-up, password reset and notification emails", "United States"],
           ["Discord", "Sending Discord DM notifications, verifying clan servers", "United States"],
+          ["Anthropic", "AI translation for the English site (postings, player and staff profiles, team introductions)", "United States"],
         ],
       },
       p2: [
         "Personal information is transferred abroad to the companies located in the United States. It is transmitted over the network as needed while you use the Service, and the transferred items are as follows.",
-        "Cloudflare: uploaded files (profile photos, verification documents, etc.), access logs · Vercel: access logs (IP address, browser information) · Resend: email address, email content · Discord: Discord user ID, notification content",
-        "Transferred information is kept until the member withdraws or the outsourcing contract ends (or for the period in section 4, if one applies). Discord DM notifications can be turned off in settings; if you do not want any other overseas transfer, you can withdraw.",
+        "Cloudflare: uploaded files (profile photos, verification documents, etc.), access logs · Vercel: access logs (IP address, browser information) · Resend: email address, email content · Discord: Discord user ID, notification content · Anthropic: text to be translated — the title and body of postings (where the team turned on English translation), the bio, staff duties, award event names and results, and team history notes of player and staff profiles, and team introductions. Nicknames, team names, contacts, links, and application questions and answers are not sent",
+        "Text is sent to Anthropic for translation when it is saved or edited, and the translation is kept on our server (AWS Seoul) for as long as the original exists.",
+        "Transferred information is kept until the member withdraws or the outsourcing contract ends (or for the period in section 4, if one applies). Discord DM notifications can be turned off in settings and posting translation can be turned off when editing the posting; if you do not want any other overseas transfer, you can withdraw.",
       ],
     },
     {
