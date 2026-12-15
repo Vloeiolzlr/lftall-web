@@ -12,13 +12,18 @@ export async function generateMetadata() {
 
 // ORG 권한 전용 화면입니다. 로그인 쿠키가 없으면 middleware.ts 가 먼저 /login 으로 보냅니다.
 // 서버 모드: 서버 화면이라 토큰 대신 로그인 쿠키가 넘어갑니다 (api.ts › request)
-export default async function OrgPage() {
+export default async function OrgPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const locale = (await getLocale()) as Locale;
   let org: OrgSummary;
   let postings: MyPosting[];
 
   if (USE_MOCK) {
-    org = mockOrg;
+    // 목업: ?hidden=1 이면 운영팀이 숨긴 구단 화면 (#184)
+    org = (await searchParams).hidden === "1" ? { ...mockOrg, hidden: true, hiddenReason: "구단 이름이 이메일 아이디예요" } : mockOrg;
     postings = mockMyPostings;
   } else {
     // 쿠키가 만료됐으면 로그인으로, 구단 계정이 아니면 구단 계정 만들기로

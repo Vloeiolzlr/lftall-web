@@ -1932,6 +1932,11 @@
     "postingCount": "{n, plural, one {# posting} other {# postings}}",
     "newPosting": "New posting",
     "editOrg": "Edit team info",
+    "hidden": {
+      "title": "Our team has hidden your organization",
+      "reason": "Reason: {reason}",
+      "body": "Your organization and postings are hidden from others, and you can't post for now. Fix your organization info, then let us know at <link>contact@lftall.com</link>."
+    },
     "closedBadge": "Closed",
     "newApplicant": "New application",
     "applicants": "Applicants",

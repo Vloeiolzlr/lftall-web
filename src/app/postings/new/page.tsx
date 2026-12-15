@@ -28,6 +28,8 @@ async function myOrg(): Promise<OrgSummary> {
   const org = await orgs.me("");
   // 구단 정보(활동 지역 등)를 아직 저장 안 했으면 공고 대신 구단 정보 작성으로 — 서버도 409 ORG_PROFILE_REQUIRED (#182)
   if (org.region === "") redirect(localePath("/me/org/new", locale));
+  // 운영팀이 숨긴 구단은 새 공고 409 ORG_HIDDEN — 사유가 보이는 구단 관리로 (#184)
+  if (org.hidden) redirect(localePath("/me/org", locale));
   return org;
 }
 

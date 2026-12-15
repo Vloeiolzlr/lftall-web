@@ -373,6 +373,10 @@ export interface OrgSummary {
   logoUrl?: string;
   /** 인증 상태 — 낸 적 없음 · 심사 중 · 인증 · 반려 (lftall-api #72) */
   verification: OrgVerification;
+  /** 운영팀이 숨긴 구단일 때만 true — 구단 · 공고가 남에게 안 보이고 새 공고는 409 ORG_HIDDEN (lftall-api #193) */
+  hidden?: boolean;
+  /** 숨긴 사유 (숨겼을 때만) */
+  hiddenReason?: string;
 }
 
 export type OrgVerification = "NONE" | "PENDING" | "VERIFIED" | "REJECTED";

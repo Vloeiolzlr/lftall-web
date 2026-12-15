@@ -46,6 +46,7 @@ export const API_ERROR_EN: Record<string, string> = {
   NOT_ORG: "Only organization accounts can do this.",
   ORG_NAME_REQUIRED: "Enter your organization name.",
   ORG_PROFILE_REQUIRED: "Save your organization info before posting.",
+  ORG_HIDDEN: "Our team has hidden your organization, so you can't post right now.",
   NOT_ORG_OWNER: "You can only edit your own organization.",
   ALREADY_VERIFIED: "Your organization is already verified. Contact us if something needs to change.",
   RESUBMIT_NOT_ALLOWED: "This request can't be resubmitted. Please contact us.",
