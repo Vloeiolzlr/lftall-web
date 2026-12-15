@@ -4,8 +4,9 @@
 // 방문 = 같은 브라우저 탭에서 30분 안에 이어진 화면들. 로그인 · 언어는 방문의 첫 화면 기준.
 // 처음에는 비로그인 방문만 보여 줘요 (로그인한 회원은 이미 가입한 사람이라 따로 봐요)
 import { ReactNode, useEffect, useState } from "react";
-import { getVisitFlow } from "@/lib/api";
+import { deleteAdminIp, getAdminIps, getVisitFlow } from "@/lib/api";
 import {
+  AdminIp,
   durationText,
   exitRate,
   kstDate,
@@ -240,6 +241,82 @@ function Funnel({ steps }: { steps: [string, number][] }) {
   );
 }
 
+/** 한국 시각 12.15 09:30 */
+function kstTime(iso: string) {
+  const d = new Date(new Date(iso).getTime() + 9 * 3600_000);
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${p(d.getUTCMonth() + 1)}.${p(d.getUTCDate())} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`;
+}
+
+/** 통계 · 조회수에서 빼는 관리자 IP (lftall-api #195) — 목록 · 지우기 */
+function AdminIps() {
+  const [ips, setIps] = useState<AdminIp[] | null>(null);
+  const [error, setError] = useState(false);
+  const [asking, setAsking] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const load = () => {
+    setError(false);
+    getAdminIps(null)
+      .then(setIps)
+      .catch(() => setError(true));
+  };
+  useEffect(load, []);
+
+  const remove = async (ip: string) => {
+    setBusy(true);
+    try {
+      await deleteAdminIp(null, ip);
+      setAsking(null);
+      load();
+    } catch {
+      setError(true);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Card
+      title="통계에서 빼는 관리자 IP"
+      hint="관리자 계정으로 접속한 IP는 30일 동안 로그아웃 상태여도 방문 통계 · 조회수에서 빠져요. 휴대폰 데이터처럼 여러 사람이 같이 쓰는 IP가 잘못 들어갔으면 지워 주세요. 지금 쓰는 IP는 지워도 다음 접속 때 다시 들어와요."
+    >
+      {error && <p className="m-0 text-[15px] text-danger">불러오지 못했어요. 새로고침해 주세요.</p>}
+      {!ips && !error && <p className="m-0 text-[15px] text-dim">불러오는 중…</p>}
+      {ips && ips.length === 0 && <p className="m-0 text-[15px] text-dim">아직 기억된 IP가 없어요.</p>}
+      {ips && ips.length > 0 && (
+        <ul className="m-0 grid list-none gap-2 p-0">
+          {ips.map((x) => (
+            <li key={x.ip} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[15px]">
+              <span className="tabular font-semibold text-ink">{x.ip}</span>
+              <span className="text-dim">
+                마지막 {kstTime(x.lastSeenAt)} · 처음 {kstTime(x.firstSeenAt)}
+              </span>
+              <span className="ml-auto flex items-center gap-2">
+                {asking === x.ip ? (
+                  <>
+                    <span className="text-dim">지울까요?</span>
+                    <button type="button" disabled={busy} onClick={() => remove(x.ip)} className="rounded-full border border-hair px-3 py-1 font-semibold text-danger disabled:opacity-50">
+                      지우기
+                    </button>
+                    <button type="button" disabled={busy} onClick={() => setAsking(null)} className="rounded-full border border-hair px-3 py-1 text-dim">
+                      취소
+                    </button>
+                  </>
+                ) : (
+                  <button type="button" onClick={() => setAsking(x.ip)} className="rounded-full border border-hair px-3 py-1 text-dim hover:text-ink">
+                    지우기
+                  </button>
+                )}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
 export function VisitFlowBoard() {
   const [range, setRange] = useState<Range>(7);
   const [who, setWho] = useState<Who>("OUT");
@@ -278,7 +355,7 @@ export function VisitFlowBoard() {
       </div>
 
       <p className="m-0 text-[15px] text-dim">
-        방문은 같은 브라우저 탭에서 30분 안에 이어서 본 화면들이에요. 로그인 · 언어는 방문의 첫 화면 기준이고, 관리자 계정 · 검색 로봇은 빠져요.
+        방문은 같은 브라우저 탭에서 30분 안에 이어서 본 화면들이에요. 로그인 · 언어는 방문의 첫 화면 기준이고, 관리자 계정 · 관리자 IP · 검색 로봇은 빠져요.
       </p>
 
       {error && <p className="m-0 text-[15px] text-danger">불러오지 못했어요. 새로고침해 주세요.</p>}
@@ -362,6 +439,8 @@ export function VisitFlowBoard() {
           )}
         </>
       )}
+
+      <AdminIps />
     </div>
   );
 }
