@@ -163,6 +163,7 @@
 - [x] 구단 이름 필수 · 구단 정보 저장 전 공고 막기 (#182, 서버 lftall-api #191) — 이메일 가입 · 소셜 가입에서 구단을 고르면 「구단 이름」 칸 (필수, 50자, `orgName` 으로 보냄, 소셜 이름으로 미리 채우지 않음). 안내 문구에서 구단명 빼고 「구단 정보를 저장해야 공고를 올릴 수 있어요」. `/postings/new`: 구단 정보를 아직 저장 안 한 구단(`region` 빈 값)은 `/me/org/new` 로. `/me/org/new`: 구단 이름이 이메일 @ 앞부분과 같으면(예전 가입) 이름 칸을 비워 둠. `api-errors.ts` 에 `ORG_NAME_REQUIRED` · `ORG_PROFILE_REQUIRED`. 배포 순서: 이 웹 → Vercel Production 확인 → api #191
 - [x] 관리자 구단 숨기기 · 다시 보이기 · 구단 비공개 안내 (#184, 서버 lftall-api #193) — 타입 `OrgSummary.hidden?` · `hiddenReason?`, `MemberProfile.orgHidden?` ({ hiddenAt, reason }), api `hideMemberOrg` (POST `/api/admin/members/{id}/org/hide` { reason, memo? }) · `unhideMemberOrg` (`/org/unhide` { memo? }). 관리자 「구단 정보 수정」 화면 위 `OrgHidePanel`: 공개 중이면 「구단 숨기기」(사유 필수 200자 · 자주 쓰는 사유 칩 · 메모 선택 500자, 회원에게 사이트 · DM · 이메일로 사유 알림 안내), 숨김이면 빨간 칸 사유 · 시각 + 「다시 보이기」. 회원 관리 상세 버튼 이름 구단은 「구단 정보 수정 · 숨기기」. 구단 쪽 `/me/org`: 숨김이면 맨 위 빨간 안내(사유 · contact@lftall.com) + 「새 공고」 버튼 숨김, `/postings/new` 는 `/me/org` 로. `api-errors.ts` 에 `ORG_HIDDEN`. 목업: `/me/org?hidden=1` · `/admin/members/{구단 id}/profile?hidden=1`. 배포 순서: api #191 · #193 은 웹과 상관없이 배포 가능 (새 칸은 선택)
 - [x] 관리자 IP 통계 제외 (#186, 서버 lftall-api #195) — `api.ts` 서버 화면에서 api 를 부를 때 `x-lftall-client-ip` (x-real-ip → x-forwarded-for 첫 값) + `x-lftall-proxy-key` 를 붙임 (`serverClientIpHeaders`, `WEB_PROXY_KEY` 있을 때만 → 로그아웃 상태 관리자 IP 의 조회수도 빠짐). 타입 `AdminIp` { ip, firstSeenAt, lastSeenAt } · 목업 `mockAdminIps`, api `getAdminIps` (GET `/api/admin/visits/ips`) · `deleteAdminIp` (DELETE `?ip=`). 「방문 흐름」 맨 아래 「통계에서 빼는 관리자 IP」 칸 (마지막 · 처음 본 때 한국 시각, 지우기 → 「지울까요?」 확인), 위 안내 문구에 「관리자 IP」 추가. 배포 순서: api #195 먼저 (배포됨)
+- [x] 관리자 구단 정보 수정 저장 400 고침 (#187) — `OrgOnboardingForm` 관리자 저장(`saveMemberProfile`)이 종목을 `games` 로만 보내서 서버가 400 「주 종목(game) 을 선택하세요」. 회원 저장처럼 `gamePayload`(`game` · `gameTitles`) 를 같이 보냄 (#105 때 관리자 쪽만 빠짐)
 ## 진행 중
 - (없음)
 
@@ -175,6 +176,6 @@
 
 ## 마지막 작업
 - 날짜: 2026-12-15
-- 한 일: #186 관리자 IP 통계 제외 (서버 화면 IP 전달 · 관리자 IP 칸)
-- 그 전: #184 관리자 구단 숨기기 · 다시 보이기 · 숨긴 구단 안내
+- 한 일: #187 관리자 구단 정보 수정 저장 400 고침
+- 그 전: #186 관리자 IP 통계 제외 (서버 화면 IP 전달 · 관리자 IP 칸)
 - 남은 것: #182 웹 Vercel Production 확인 뒤 lftall-api #191 · #193 배포 · 배포 뒤 RSS 제출

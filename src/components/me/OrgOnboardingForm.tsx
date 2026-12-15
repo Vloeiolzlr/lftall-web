@@ -310,7 +310,8 @@ export function OrgOnboardingForm({
         const logoUrl = logo ? logo.url : saved.logoUrl ? "" : undefined;
         await saveMemberProfile(readSession()?.accessToken ?? null, adminMemberId, {
           reason: reason.trim(),
-          org: { ...current, links, logoUrl, verify: "LATER" },
+          // 종목은 gamePayload 로 보내야 서버가 받아요 (없으면 400 「주 종목(game)을 선택하세요」)
+          org: { ...current, ...gamePayload, links, logoUrl, verify: "LATER" },
         });
         setSaved({ ...current, links: cloneLinks(links), logoUrl: logoUrl || undefined });
         setSubmitted(true);
