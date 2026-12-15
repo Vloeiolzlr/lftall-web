@@ -6,6 +6,12 @@
     "english": "English",
     "sort": "정렬"
   },
+  "translation": {
+    "ai": "AI 번역",
+    "aiShort": "AI 번역",
+    "original": "한국어 원문 보기",
+    "koOnly": "한국어만"
+  },
   "games": {
     "overwatch": "오버워치 2",
     "valorant": "발로란트",
@@ -1670,6 +1676,16 @@
     "deadline": "마감일",
     "always": "상시모집",
     "alwaysHint": "마감일 없음",
+    "translateEn": "영어 번역",
+    "translateEnLabel": "해외 선수에게도 보여 주기",
+    "translateEnHint": "AI 가 영어로 번역해 영어 화면에 보여요",
+    "translateAsk": {
+      "title": "해외 선수에게도 보여 줄까요?",
+      "body": "켜면 AI 가 이 공고를 영어로 번역해서, 영어 화면으로 들어온 해외 선수도 읽을 수 있어요.",
+      "note": "구단 이름 · 연락처 · 지원서 질문은 번역하지 않아요. 나중에 공고 수정에서 끄고 켤 수 있어요.",
+      "yes": "영어 번역도 올리기",
+      "no": "번역 없이 올리기"
+    },
     "details": "상세 설명",
     "detailsHint": "블록마다 문단 · 목록 · 이미지를 고를 수 있습니다",
     "headingPh": "소제목 (예: 이런 선수를 찾습니다)",

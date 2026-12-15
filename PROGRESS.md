@@ -165,6 +165,7 @@
 - [x] 관리자 IP 통계 제외 (#186, 서버 lftall-api #195) — `api.ts` 서버 화면에서 api 를 부를 때 `x-lftall-client-ip` (x-real-ip → x-forwarded-for 첫 값) + `x-lftall-proxy-key` 를 붙임 (`serverClientIpHeaders`, `WEB_PROXY_KEY` 있을 때만 → 로그아웃 상태 관리자 IP 의 조회수도 빠짐). 타입 `AdminIp` { ip, firstSeenAt, lastSeenAt } · 목업 `mockAdminIps`, api `getAdminIps` (GET `/api/admin/visits/ips`) · `deleteAdminIp` (DELETE `?ip=`). 「방문 흐름」 맨 아래 「통계에서 빼는 관리자 IP」 칸 (마지막 · 처음 본 때 한국 시각, 지우기 → 「지울까요?」 확인), 위 안내 문구에 「관리자 IP」 추가. 배포 순서: api #195 먼저 (배포됨)
 - [x] 관리자 구단 정보 수정 저장 400 고침 (#187) — `OrgOnboardingForm` 관리자 저장(`saveMemberProfile`)이 종목을 `games` 로만 보내서 서버가 400 「주 종목(game) 을 선택하세요」. 회원 저장처럼 `gamePayload`(`game` · `gameTitles`) 를 같이 보냄 (#105 때 관리자 쪽만 빠짐)
 - [x] 새로고침 뒤 가끔 다크모드가 풀리던 것 고침 (#190, 웹만) — 원인: ThemeScript 가 첫 페인트 전에 `<html>` 에 `.dark` 를 붙여도, React 가 `<html>` 을 다시 그리면(화면 값 불일치로 클라이언트에서 다시 그릴 때 · notFound() · 에러 화면) className 이 서버 값(폰트만)으로 돌아가 `.dark` 가 빠짐. `ThemeSync` 를 루트 layout 에 한 번 두고 `<html>` class · style 이 바뀌면 저장된 테마(`lfall-theme`, 없으면 시스템 설정)로 되돌림 (MutationObserver) + 다른 탭에서 바꾸면 따라감. not-found 의 개별 ThemeSync 는 뺌. `global-error.tsx` 도 ThemeSync 로 저장된 테마를 따름 (전엔 늘 밝게)
+- [x] AI 영어 번역 표시 (#194, 서버 lftall-api #199 · #201) — `lib/translation.ts` (`Translation` · `wantsEnglish` · `withLang` · `overlay` 자리별 덮어쓰기 · `badgeOf`). `api.ts`: 영어 화면이면 `?lang=en` — 공고 목록 · 구단 공고는 늘, 공고 상세 · 선수 · 구단은 `{ translate: true }` 인 보는 화면만 (수정 · 복사 · 지원자 화면은 원문). `JobCard` · `PlayerProfileView` · `OrgProfileView` 는 영어 화면이면 스스로 `overlay` (목업도 같은 길). `TranslationNote` (「AI translation · View Korean original」 → 한국어 주소, 번역 없으면 「Korean only」) 공고 상세 제목 아래 · 선수 소개 아래 · 구단 소개 카드, `TranslationBadge` 공고 카드. 공고 등록: 한국어 화면에서 올릴 때 「해외 선수에게도 보여 줄까요?」 창 (번역 없이 / 영어 번역도), 영어 화면 · 대신 올린 공고는 묻지 않음, 수정 화면 「영어 번역」 스위치 (`PostingFormValues.translateEn`). 개인정보처리방침 5번에 Anthropic (미국, AI 번역) 국외 이전 · 보내는 글 · 안 보내는 것, 시행 2026-12-22. 목업 번역: 공고 p1 · 선수 · 구단 o1
 ## 진행 중
 - (없음)
 
@@ -177,6 +178,6 @@
 
 ## 마지막 작업
 - 날짜: 2026-12-15
-- 한 일: #190 새로고침 뒤 다크모드 풀림 고침 (ThemeSync 루트 layout · global-error)
-- 그 전: #187 관리자 구단 정보 수정 저장 400 고침
-- 남은 것: #182 웹 Vercel Production 확인 뒤 lftall-api #191 · #193 배포 · 배포 뒤 RSS 제출
+- 한 일: #194 AI 영어 번역 표시 · 공고 번역 묻기 · 개인정보처리방침 국외 이전
+- 그 전: #190 새로고침 뒤 다크모드 풀림 고침 (ThemeSync 루트 layout · global-error)
+- 남은 것: 개인정보처리방침 시행일(12-22) 뒤 운영 서버 .env.prod 에 ANTHROPIC_API_KEY 넣고 배포 · 배포 뒤 RSS 제출

@@ -1,6 +1,7 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
+import { TranslationNote } from "@/components/TranslationNote";
 import type { Locale } from "@/i18n/config";
 import { formatFullDay } from "@/i18n/format";
 import { useLabel } from "@/i18n/labels";
@@ -304,6 +305,7 @@ export function PostingDetail({
               <h1 data-enter="2" className="text-[24px] font-extrabold leading-[1.3] tracking-tighter sm:text-[32px] sm:leading-[1.25] text-ink [text-wrap:pretty]">
                 {posting.title}
               </h1>
+              {!previewOnly && <TranslationNote value={posting} className="mt-2" />}
               <div data-enter-group="3" className="mt-3.5 flex flex-wrap gap-1.5">
                 <span
                   className={`inline-flex items-center rounded-badge px-2.5 py-1 text-[13px] font-semibold ${

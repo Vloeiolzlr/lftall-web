@@ -12,12 +12,13 @@ import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import type { Locale } from "@/i18n/config";
 import { labelOf } from "@/i18n/labels";
+import { overlay, wantsEnglish } from "@/lib/translation";
 
 /** 검색 · 공유 미리보기 — 공고 제목 · 구단 · 게임 · 포지션 · 고용 형태 · 지역 · 설명 앞부분 */
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
   // 화면 본문과 같은 요청이라 Next 가 한 번만 부릅니다 (조회수도 한 번)
-  const p = USE_MOCK ? mockDetail(id) : await postingsApi.get(id).catch(() => null);
+  const p = USE_MOCK ? await mockShown(id) : await postingsApi.get(id, { translate: true }).catch(() => null);
   const locale = (await getLocale()) as Locale;
   const L = (v: string) => labelOf(v, locale);
   if (!p) return { title: (await getTranslations("posting"))("metaFallback") };
@@ -48,6 +49,12 @@ function mockDetail(id: string): JobPostingDetail | null {
       .filter((o) => o.org.orgId === p.org.orgId && o.postingId !== p.postingId)
       .slice(0, 3),
   } as JobPostingDetail;
+}
+
+/** 목업 화면용 — 영어 화면이면 목업 번역본(p1)으로 글자를 바꿔요 (#194) */
+async function mockShown(id: string): Promise<JobPostingDetail | null> {
+  const p = mockDetail(id);
+  return p && (await wantsEnglish()) ? overlay(p) : p;
 }
 
 /** 지원에 필요한데 비어 있는 프로필 항목 — 서버의 PROFILE_INCOMPLETE 규칙과 같게 (lftall-api ApplicationService.snapshot) */
@@ -113,11 +120,12 @@ export default async function PostingPage({ params }: { params: Promise<{ id: st
   let viewer: PostingViewer | undefined;
 
   if (USE_MOCK) {
-    posting = mockDetail(id);
+    posting = await mockShown(id);
     if (posting) similar = pickSimilar(mockPostings, posting);
   } else {
     try {
-      posting = await postingsApi.get(id);
+      // 보는 화면이라 영어 화면이면 AI 번역본 (#194)
+      posting = await postingsApi.get(id, { translate: true });
     } catch (e) {
       if (e instanceof ApiError && (e.status === 404 || e.status === 400)) notFound();
       throw e;

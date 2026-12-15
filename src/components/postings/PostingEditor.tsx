@@ -54,6 +54,7 @@ export function toFormValues(posting: JobPosting | JobPostingDetail): PostingFor
         { id: 2, kind: "text", heading: "전형 절차", body: "", items: [""] },
       ],
     questions: toDrafts((posting as JobPostingDetail).questions),
+    translateEn: (posting as JobPostingDetail).translateEn ?? false,
   };
 }
 
