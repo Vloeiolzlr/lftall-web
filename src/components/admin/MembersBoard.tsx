@@ -488,7 +488,7 @@ export function MembersBoard({ initial, initialFilter = "ALL" }: { initial: Memb
                 href={`/admin/members/${sel.memberId}/profile`}
                 className="inline-flex h-9 flex-none items-center justify-center rounded-control border border-hair px-3 text-[13px] font-bold text-ink transition-[border-color] duration-200 ease-lfall hover:border-accent-fill max-sm:w-full"
               >
-                프로필 수정
+                {isOrg ? "구단 정보 수정 · 숨기기" : "프로필 수정"}
               </Link>
               )}
             </div>

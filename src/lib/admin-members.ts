@@ -22,6 +22,8 @@ export interface MemberProfile {
   kind: Exclude<MemberRole, "HOST">;
   player?: PlayerProfile;
   org?: OrgProfile;
+  /** 관리자가 숨긴 구단이면 숨긴 시각 · 사유 (lftall-api #193). 숨기지 않았으면 안 와요 */
+  orgHidden?: { hiddenAt: string; reason: string };
 }
 
 /** PATCH 본문 — reason 은 처리 기록 · 회원 알림에 남습니다. player = 선수 PATCH 와 같은 칸, org = 구단 수정 폼 값 */

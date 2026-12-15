@@ -688,12 +688,31 @@ export async function changeMemberRole(token: string | null, id: string, body: {
   await request<void>(`/api/admin/members/${id}/role`, { method: "POST", token, body: JSON.stringify(body) });
 }
 
+/** POST /api/admin/members/{id}/org/hide { reason, memo? } → 204 (lftall-api #193). 구단 · 그 구단 공고가 모두 안 보이고,
+ *  회원에게 사이트 · DM · 이메일로 사유와 함께 알림이 가요. 이미 숨김 409 ALREADY_HIDDEN, 구단 아님 404 */
+export async function hideMemberOrg(token: string | null, id: string, body: { reason: string; memo?: string }): Promise<void> {
+  if (USE_MOCK) return;
+  await request<void>(`/api/admin/members/${id}/org/hide`, { method: "POST", token, body: JSON.stringify(body) });
+}
+
+/** POST /api/admin/members/{id}/org/unhide { memo? } → 204 (lftall-api #193). 회원에게 사이트 알림. 숨김 아님 409 NOT_HIDDEN */
+export async function unhideMemberOrg(token: string | null, id: string, memo?: string): Promise<void> {
+  if (USE_MOCK) return;
+  await request<void>(`/api/admin/members/${id}/org/unhide`, { method: "POST", token, body: JSON.stringify({ memo }) });
+}
+
 /** GET /api/admin/members/{id}/profile — 관리자 프로필 수정 화면 초기값 (lftall-api #100). 목업은 회원 역할에 맞는 목업 프로필 */
-export async function getMemberProfile(token: string | null, id: string): Promise<MemberProfile> {
+export async function getMemberProfile(token: string | null, id: string, mockHidden = false): Promise<MemberProfile> {
   if (USE_MOCK) {
     const m = mockMembers.find((x) => x.memberId === id);
     if (!m) throw new ApiError(404, "찾을 수 없습니다", "NOT_FOUND");
-    return m.role === "ORG" ? { kind: "ORG", org: { ...mockOrgProfile, name: m.name } } : { kind: "PLAYER", player: { ...mockPlayer, nickname: m.name } };
+    if (m.role !== "ORG") return { kind: "PLAYER", player: { ...mockPlayer, nickname: m.name } };
+    // 목업: ?hidden=1 이면 숨긴 구단으로 (관리자 숨기기 화면 확인용)
+    return {
+      kind: "ORG",
+      org: { ...mockOrgProfile, name: m.name },
+      ...(mockHidden ? { orgHidden: { hiddenAt: "2026-12-15T03:00:00Z", reason: "구단 이름이 이메일 아이디예요" } } : {}),
+    };
   }
   return request<MemberProfile>(`/api/admin/members/${id}/profile`, { token });
 }
