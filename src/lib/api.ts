@@ -23,7 +23,7 @@ import { Banner, BannerSlot, DEFAULT_BANNERS, PublicBanner, toBanner } from "./h
 import { AdminNotice, mockNotices, mockReach, NoticeAudience, Reach } from "./admin-notices";
 import { AdminAccount, mockAdminAccounts } from "./admin-admins";
 import { AUDIT_KINDS, AuditEntry, AuditKind, AuditRange, inRange, mockAudit } from "./admin-audit";
-import { mockVisitFlow, VisitFlow, VisitFlowQuery } from "./admin-visits";
+import { AdminIp, mockAdminIps, mockVisitFlow, VisitFlow, VisitFlowQuery } from "./admin-visits";
 import { mockServerStatus, ServerStatus } from "./admin-server-status";
 import { isNewNotice, mockPublicNotices, Notice } from "./notices";
 import { shrinkForUpload, UPLOAD_LIMIT_BYTES } from "./shrink-image";
@@ -99,18 +99,36 @@ async function serverSessionCookie(): Promise<string | undefined> {
   }
 }
 
+/** 서버 화면에서 부를 때: 방문자 IP 와 프록시 비밀 키 (middleware 의 withClientIp 와 같은 헤더).
+ *  서버가 관리자 IP 의 조회수를 빼려면 Vercel 서버 IP 가 아닌 실제 IP 가 필요해요 (lftall-api #195).
+ *  키(WEB_PROXY_KEY)가 없거나 요청 밖(빌드 등)이면 안 붙임 */
+async function serverClientIpHeaders(): Promise<Record<string, string>> {
+  const key = process.env.WEB_PROXY_KEY;
+  if (!key) return {};
+  try {
+    const { headers } = await import("next/headers");
+    const h = headers();
+    const ip = h.get("x-real-ip") ?? h.get("x-forwarded-for")?.split(",")[0]?.trim();
+    return ip ? { "x-lftall-proxy-key": key, "x-lftall-client-ip": ip } : {};
+  } catch {
+    return {};
+  }
+}
+
 async function request<T>(path: string, init: Init = {}): Promise<T> {
   const { token, headers, ...rest } = init;
   // 브라우저: 같은 주소(/api/...) → next.config.mjs 프록시가 서버로 넘김
-  // 서버 화면: 프록시를 거치지 않으니 서버 주소를 직접 붙이고, 쿠키도 직접 넘김
+  // 서버 화면: 프록시를 거치지 않으니 서버 주소를 직접 붙이고, 쿠키 · 방문자 IP 도 직접 넘김
   const onServer = typeof window === "undefined";
   const cookie = onServer ? await serverSessionCookie() : undefined;
+  const clientIp = onServer ? await serverClientIpHeaders() : {};
   const res = await fetch(onServer ? `${API_BASE}${path}` : path, {
     ...rest,
     headers: {
       "Content-Type": "application/json",
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(cookie ? { Cookie: cookie } : {}),
+      ...clientIp,
       ...headers,
     },
     cache: "no-store",
@@ -2104,6 +2122,22 @@ export async function getVisitFlow(token: string | null, q: VisitFlowQuery): Pro
   if (q.locale) p.set("locale", q.locale);
   const qs = p.toString();
   return request<VisitFlow>(`/api/admin/visits/flow${qs ? `?${qs}` : ""}`, { token });
+}
+
+/** GET /api/admin/visits/ips — 통계 · 조회수에서 빼는 관리자 IP (lftall-api #195), 최근 본 순 */
+export async function getAdminIps(token: string | null): Promise<AdminIp[]> {
+  if (USE_MOCK) return [...mockAdminIps];
+  return request<AdminIp[]>("/api/admin/visits/ips", { token });
+}
+
+/** DELETE /api/admin/visits/ips?ip= → 204. 지금 쓰는 IP 면 다음 관리자 요청 때 다시 기억돼요 */
+export async function deleteAdminIp(token: string | null, ip: string): Promise<void> {
+  if (USE_MOCK) {
+    const i = mockAdminIps.findIndex((x) => x.ip === ip);
+    if (i >= 0) mockAdminIps.splice(i, 1);
+    return;
+  }
+  await request<void>(`/api/admin/visits/ips?ip=${encodeURIComponent(ip)}`, { method: "DELETE", token });
 }
 
 /** 관리자 「서버 상태」 (#169, 서버 lftall-api #183) — days = 요청 그래프 기간 1~30 */
