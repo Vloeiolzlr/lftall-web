@@ -170,3 +170,18 @@ export function mockVisitFlow(q: VisitFlowQuery): VisitFlow {
     ],
   };
 }
+
+/** 통계 · 조회수에서 빼는 관리자 IP (lftall-api #195). 관리자 계정으로 쓰면 서버가 자동으로 기억, 30일 안 쓰면 지워짐 */
+export interface AdminIp {
+  ip: string;
+  /** ISO 8601 */
+  firstSeenAt: string;
+  /** ISO 8601 — 이 IP 로 관리자 계정을 마지막으로 쓴 때 (한 시간 단위) */
+  lastSeenAt: string;
+}
+
+/** 목업 — 지우면 이 목록에서 빠져요 (새로고침하면 되살아남) */
+export const mockAdminIps: AdminIp[] = [
+  { ip: "211.36.142.17", firstSeenAt: "2026-12-01T01:20:00Z", lastSeenAt: new Date(Date.now() - 20 * 60_000).toISOString() },
+  { ip: "223.38.90.4", firstSeenAt: "2026-12-10T11:05:00Z", lastSeenAt: "2026-12-12T13:40:00Z" },
+];
