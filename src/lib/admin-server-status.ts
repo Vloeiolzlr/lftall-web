@@ -121,6 +121,30 @@ export interface R2Usage {
   freeClassB: number;
 }
 
+/** AI 번역 (#203) — OFF = 키 없음, CAPPED = 이번 달 상한에 걸려 멈춤 */
+export type TranslateStatus = "OFF" | "ON" | "CAPPED";
+
+export interface TranslateUsage {
+  status: TranslateStatus;
+  model: string;
+  /** 이번 달 YYYY-MM (UTC) */
+  month: string;
+  /** 달러 × 1,000,000 */
+  costMicros: number;
+  capMicros: number;
+  inputTokens: number;
+  outputTokens: number;
+  /** 보낸 원문 글자 수 */
+  chars: number;
+  cappedAt: string | null;
+  /** 번역을 기다리는 줄 수 · 그중 한 번 넘게 실패해 다시 기다리는 수 */
+  queued: number;
+  retrying: number;
+  /** 종류별 번역본 수 */
+  translated: { POSTING: number; PLAYER: number; ORG: number };
+  lastTranslatedAt: string | null;
+}
+
 export type ServerWarning =
   | "DISK_HIGH"
   | "HEAP_HIGH"
@@ -133,7 +157,8 @@ export type ServerWarning =
   | "R2_STORAGE_HIGH"
   | "R2_CLASS_A_HIGH"
   | "R2_CLASS_B_HIGH"
-  | "USAGE_FETCH_FAILED";
+  | "USAGE_FETCH_FAILED"
+  | "TRANSLATE_CAPPED";
 
 export interface ServerStatus {
   at: string;
@@ -144,6 +169,8 @@ export interface ServerStatus {
   jobs: ServerJob[];
   lightsail: LightsailUsage;
   r2: R2Usage;
+  /** api #203 배포 전에는 없음 → 카드 안 보임 */
+  translate?: TranslateUsage;
 }
 
 /** 경고 문구 — 모르는 코드는 코드 그대로 */
@@ -160,6 +187,7 @@ export const WARNING_TEXT: Record<ServerWarning, string> = {
   R2_CLASS_A_HIGH: "R2 쓰기 요청(Class A)이 무료 한도의 80%를 넘었어요",
   R2_CLASS_B_HIGH: "R2 읽기 요청(Class B)이 무료 한도의 80%를 넘었어요",
   USAGE_FETCH_FAILED: "Lightsail · R2 사용량을 가져오지 못했어요",
+  TRANSLATE_CAPPED: "AI 번역이 이번 달 비용 상한에 걸려 멈췄어요",
 };
 
 /** 예약 작업 이름 — 모르는 작업은 id 그대로 */
@@ -181,6 +209,8 @@ export const JOB_NAME: Record<string, string> = {
   "SessionPurgeJob.run": "만료 로그인 정리",
   "TournamentAnnounceJob.run": "대회 디스코드 올리기",
   "TrafficJob.flush": "요청 수 저장",
+  "TranslationJob.run": "AI 번역",
+  "TranslationJob.sweep": "빠진 번역 채우기 · 정리",
   "TrafficJob.purge": "요청 기록 30일 정리",
   "UnusedUploadPurgeJob.run": "안 쓰는 파일 정리",
   "UsageFetcher.fetch": "Lightsail · R2 사용량 가져오기",
@@ -203,6 +233,12 @@ export function bytes(n: number | null | undefined): string {
     i++;
   }
   return `${v >= 100 || i === 0 ? Math.round(v) : v.toFixed(1)} ${u[i]}`;
+}
+
+/** 달러 × 1,000,000 → "$0.0093" (1센트 밑은 소수 넷째 자리까지) */
+export function usd(micros: number): string {
+  const v = micros / 1_000_000;
+  return `$${v > 0 && v < 0.01 ? v.toFixed(4) : v.toFixed(2)}`;
 }
 
 /** 0~1 → "12%" (없으면 -) */
@@ -336,6 +372,21 @@ export function mockServerStatus(days: number, now = new Date()): ServerStatus {
       freeStorageBytes: 10 * GB,
       freeClassA: 1_000_000,
       freeClassB: 10_000_000,
+    },
+    translate: {
+      status: "ON",
+      model: "claude-haiku-5-5",
+      month: now.toISOString().slice(0, 7),
+      costMicros: 9300,
+      capMicros: 5_000_000,
+      inputTokens: 42000,
+      outputTokens: 10000,
+      chars: 31000,
+      cappedAt: null,
+      queued: 3,
+      retrying: 1,
+      translated: { POSTING: 2, PLAYER: 43, ORG: 1 },
+      lastTranslatedAt: ago(4),
     },
   };
 }

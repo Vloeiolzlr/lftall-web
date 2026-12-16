@@ -1,7 +1,7 @@
 "use client";
 
 // 관리자 「서버 상태」 (#169, 서버 lftall-api #183) — 서버 · DB · 요청 수 · 예약 작업 · Lightsail/R2 사용량을 한눈에.
-// 기준을 넘은 항목은 빨간색 (알림은 안 보냄). 1분마다 저절로 새로고침
+// 기준을 넘은 항목은 빨간색 (알림은 안 보냄). 1분마다 저절로 새로고침. AI 번역 카드 #203
 import { ReactNode, useCallback, useEffect, useState } from "react";
 import { getServerStatus } from "@/lib/api";
 import { adminTime } from "@/lib/admin";
@@ -15,7 +15,9 @@ import {
   RouteStat,
   ServerStatus,
   TrafficHour,
+  TranslateUsage,
   UsageStatus,
+  usd,
   uptime,
   WARNING_TEXT,
 } from "@/lib/admin-server-status";
@@ -188,6 +190,45 @@ function TrafficChart({ hours }: { hours: TrafficHour[] }) {
         </span>
       </div>
     </div>
+  );
+}
+
+/** AI 번역 (#203): 켜짐 · 이번 달 비용 / 상한 · 대기열 (다시 시도 중이면 노란색) · 번역된 글 수 · 마지막 번역 */
+function TranslateCard({ t }: { t: TranslateUsage }) {
+  const badge =
+    t.status === "OFF" ? (
+      <span className="text-[13px] text-dim">꺼짐 (키 없음)</span>
+    ) : t.status === "CAPPED" ? (
+      <span className="text-[13px] font-bold text-danger">이번 달 멈춤</span>
+    ) : (
+      <span className="text-[13px] font-semibold text-accent">켜짐</span>
+    );
+  return (
+    <Card title="AI 번역" right={badge} hint={`이번 달 (${t.month}, UTC) · ${t.model}`}>
+      {t.status === "OFF" && (
+        <p className="m-0 mb-3 text-[15px] text-dim">서버 .env.prod 에 ANTHROPIC_API_KEY 가 없어요. /en 에는 한국어 원문이 보여요.</p>
+      )}
+      {t.status === "CAPPED" && (
+        <p className="m-0 mb-3 text-[15px] text-danger">
+          {adminTime(t.cappedAt)}에 상한에 걸려 이번 달 번역을 멈췄어요. 다음 달 1일 (UTC)에 다시 시작해요.
+        </p>
+      )}
+      <Meter label="비용" used={t.costMicros} of={t.capMicros} text={`${usd(t.costMicros)} / ${usd(t.capMicros)}`} warnAt={0.8} />
+      <div className="mt-3">
+        <Row
+          label="기다리는 번역"
+          value={
+            <>
+              {fmt(t.queued)}개
+              {t.retrying > 0 && <span className="ml-1 font-bold text-amber-700 dark:text-amber-400">· 다시 시도 중 {fmt(t.retrying)}</span>}
+            </>
+          }
+        />
+        <Row label="번역된 글 (공고 · 선수 프로필 · 구단 소개)" value={`${fmt(t.translated.POSTING)} · ${fmt(t.translated.PLAYER)} · ${fmt(t.translated.ORG)}`} />
+        <Row label="토큰 (입력 · 출력) · 글자" value={`${fmt(t.inputTokens)} · ${fmt(t.outputTokens)} · ${fmt(t.chars)}자`} />
+        <Row label="마지막 번역" value={adminTime(t.lastTranslatedAt)} />
+      </div>
+    </Card>
   );
 }
 
@@ -482,6 +523,12 @@ export function ServerStatusBoard() {
           {r2.status === "ERROR" && <p className="m-0 mt-2 break-all text-[13px] text-danger">{adminTime(r2.failedAt)} 실패: {r2.error}</p>}
         </Card>
       </div>
+
+      {data.translate && (
+        <div className="grid gap-4 lg:grid-cols-2">
+          <TranslateCard t={data.translate} />
+        </div>
+      )}
     </div>
   );
 }
