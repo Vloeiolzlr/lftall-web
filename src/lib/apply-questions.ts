@@ -44,29 +44,21 @@ export function toDrafts(questions: ApplyQuestion[] | undefined): QuestionDraft[
   return (questions ?? []).map((q) => ({ ...q, help: q.help ?? "", options: q.options ? [...q.options] : undefined, key: ++qid }));
 }
 
-/** 기본 템플릿 — 프로팀 구글 폼 3곳에서 공통으로 묻던 것 (휴대폰 빼고). 구단이 고쳐 써요.
+/** 기본 템플릿 — 디스코드 아이디 · 생년월일 · 게임 아이디만 (2026-12-21, 나머지는 구단이 더해요). 휴대폰은 안 받아요.
  *  영어 화면은 영어 질문으로 넣어요 (글 내용이라 넣은 뒤엔 구단이 쓴 그대로) */
 export function templateQuestions(locale: "ko" | "en" = "ko"): QuestionDraft[] {
   const q = (p: Partial<ApplyQuestion> & Pick<ApplyQuestion, "type" | "title">): QuestionDraft => ({ ...newQuestion(p.type), ...p });
   if (locale === "en")
     return [
-      q({ type: "SHORT", title: "Full name", required: true }),
       q({ type: "SHORT", title: "Discord ID", help: "The team will contact you here", required: true }),
       q({ type: "DATE", title: "Date of birth", required: true }),
       q({ type: "SHORT", title: "BattleTag · in-game ID", help: "e.g. Sora#31245", required: true }),
-      q({ type: "FILE", title: "Rank screenshots", help: "Current · season high · all-time high", maxFiles: 3, required: true }),
-      q({ type: "LONG", title: "Replay codes · gameplay videos", help: "Paste replay codes or YouTube links" }),
-      q({ type: "SHORT", title: "Weekday practice availability", help: "e.g. weekdays 7 PM – midnight (KST)", required: true }),
     ];
   return [
-    q({ type: "SHORT", title: "본명", required: true }),
     // 비회원 지원(#231)은 프로필이 없어서 연락처를 질문으로 받아요
     q({ type: "SHORT", title: "디스코드 아이디", help: "구단이 이걸로 연락해요", required: true }),
     q({ type: "DATE", title: "생년월일", required: true }),
     q({ type: "SHORT", title: "배틀태그 · 게임 아이디", help: "예: Sora#31245", required: true }),
-    q({ type: "FILE", title: "티어 캡처", help: "현재 · 시즌 최고 · 역대 최고", maxFiles: 3, required: true }),
-    q({ type: "LONG", title: "리플레이 코드 · 플레이 영상", help: "리플레이 코드나 유튜브 링크를 적어 주세요" }),
-    q({ type: "SHORT", title: "평일 연습 가능 시간", help: "예: 평일 19시 ~ 24시", required: true }),
   ];
 }
 
