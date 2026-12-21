@@ -168,6 +168,7 @@
 - [x] AI 영어 번역 표시 (#194, 서버 lftall-api #199 · #201) — `lib/translation.ts` (`Translation` · `wantsEnglish` · `withLang` · `overlay` 자리별 덮어쓰기 · `badgeOf`). `api.ts`: 영어 화면이면 `?lang=en` — 공고 목록 · 구단 공고는 늘, 공고 상세 · 선수 · 구단은 `{ translate: true }` 인 보는 화면만 (수정 · 복사 · 지원자 화면은 원문). `JobCard` · `PlayerProfileView` · `OrgProfileView` 는 영어 화면이면 스스로 `overlay` (목업도 같은 길). `TranslationNote` (「AI translation · View Korean original」 → 한국어 주소, 번역 없으면 「Korean only」) 공고 상세 제목 아래 · 선수 소개 아래 · 구단 소개 카드, `TranslationBadge` 공고 카드. 공고 등록: 한국어 화면에서 올릴 때 「해외 선수에게도 보여 줄까요?」 창 (번역 없이 / 영어 번역도), 영어 화면 · 대신 올린 공고는 묻지 않음, 수정 화면 「영어 번역」 스위치 (`PostingFormValues.translateEn`). 개인정보처리방침 5번에 Anthropic (미국, AI 번역) 국외 이전 · 보내는 글 · 안 보내는 것, 시행 2026-12-22. 목업 번역: 공고 p1 · 선수 · 구단 o1
 - [x] 서버 상태에 AI 번역 카드 (#196, 서버 lftall-api #203) — `lib/admin-server-status.ts` 에 `TranslateUsage` (`ServerStatus.translate?`, 서버가 안 주면 카드 숨김) · `usd()` (달러 × 1,000,000 → `$0.0093`) · 경고 `TRANSLATE_CAPPED` · 작업 이름 `TranslationJob.run` 「AI 번역」 · `sweep` 「빠진 번역 채우기 · 정리」 · 목업. `ServerStatusBoard` 의 `TranslateCard`: 켜짐 · 꺼짐 (키 없음) · 이번 달 멈춤 (빨강, 다음 달 1일 UTC 다시 시작), 비용 / 상한 막대 (80% 넘으면 빨강), 기다리는 번역 (다시 시도 중이면 노랑), 번역된 글 (공고 · 선수 프로필 · 구단 소개), 토큰 · 글자, 마지막 번역
 - [x] README · 서버 구조 그림 최신화 (#198, 서버 lftall-api #229) — 서버 구조 그림 "JPA · 세션 인증" → "JdbcTemplate · 세션 인증", 외부 서비스에 Claude API (api 와 같은 그림), 화면 수 76, 기능 표에 AI 영어 번역. 코드 그대로
+- [x] 비회원 지원 · 공고 지원 링크 (#200, 서버 lftall-api #231) — 지원 링크 `/postings/{id}/apply` (+ `/en`, 공고 화면 그대로 · 들어오자마자 지원 창: 선수 = 지원 창, 비로그인 = 비회원 지원 창, 질문 없는 공고 = 지원 카드로 스크롤, 미리보기 · canonical 은 공고와 같음). 비로그인 지원 카드에 「비회원으로 지원하기」 (질문 있는 공고만), `GuestApplyDialog` (구단 질문 · 지원 포지션 · 동의 → `applyAsGuest`, 파일은 `uploadGuestFile`, 끝 화면은 접수 완료만). 「지원 링크 복사」 = 내 공고 ⋯ 메뉴 · 공고 상세(작성 구단) (`lib/apply-link.ts`). 지원자 목록 비회원 줄 = 「비회원으로 지원한 지원자입니다」 + 답 펼침, 프로필 · 연락처 · 메시지 없음, 상태 바꿔도 알림 확인 창 없음 (`guestView`). 관리자 지원 관리 「비회원」. 질문 만들기: 연락처 질문이 없으면 경고 (막지 않음), 기본 템플릿에 「디스코드 아이디」. 에러 영어 `GUEST_APPLY_UNAVAILABLE` · `TOO_MANY_REQUESTS`. 개인정보처리방침 ko · en: 비회원 지원 수집 · 제공 · 보관(90일 · IP 섞은 값 2일)
 ## 진행 중
 - (없음)
 
@@ -179,7 +180,7 @@
 - (없음)
 
 ## 마지막 작업
-- 날짜: 2026-12-18
-- 한 일: #198 README · 서버 구조 그림 최신화
-- 그 전: #196 서버 상태에 AI 번역 카드
+- 날짜: 2026-12-21
+- 한 일: #200 비회원 지원 · 공고 지원 링크
+- 그 전: #198 README · 서버 구조 그림 최신화
 - 남은 것: 배포 뒤 RSS 제출

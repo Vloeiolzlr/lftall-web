@@ -158,6 +158,11 @@ export const PRIVACY_EN: LegalDoc = {
           ],
           [
             "Optional",
+            "Applying without an account: application answers and attached images (only the team's questions, no member information), and a scrambled value of your IP address to limit repeated applications (the IP address itself is not stored)",
+            "Applying through a listing's apply link without logging in (with consent)",
+          ],
+          [
+            "Optional",
             "Nickname, profile photo, position and tier per game, career and awards, region, bio, one contact (Discord ID, open chat link, etc.), permission record (visible only to the Operator)",
             "When the Operator registers a profile on behalf of a non-member player with their consent (age 14 and over only)",
           ],
@@ -186,7 +191,7 @@ export const PRIVACY_EN: LegalDoc = {
       list: [
         "Public profile: nickname, profile photo, position and tier, career, region, clan (contact details are hidden from users who are not logged in)",
         "When you send a request: your Discord username and request message are shown to the member who receives it (your email too when you apply to a team listing)",
-        "When you submit an application to a team listing: your answers and attached images are shown to that team (other members cannot see them; the Operator may view them to handle reports or check for misuse, and each view is kept in the admin action records)",
+        "When you submit an application to a team listing (including without an account): your answers and attached images are shown to that team (other members cannot see them; the Operator may view them to handle reports or check for misuse, and each view is kept in the admin action records)",
         "When you accept a request: your Discord username is shown to the requester",
         "If you are a clan member: the roster on the clan page (nickname, position, tier)",
         "Player profiles registered by the Operator on someone's behalf: the same items as a public profile (contact details only to logged-in users)",
@@ -204,6 +209,8 @@ export const PRIVACY_EN: LegalDoc = {
           ["Admin action records", "3 years", "Handling disputes (internal policy)"],
           ["Team verification documents", "30 days after the review is completed", "Handling review objections (internal policy)"],
           ["Application answers and attached images", "90 days after the listing closes (immediately if the application is canceled)", "Handling inquiries about application results (internal policy)"],
+          ["Applications without an account (answers and attached images)", "90 days after the listing closes", "Handling inquiries about application results (internal policy)"],
+          ["Repeat-application limit value (scrambled IP address)", "2 days", "Preventing spam applications (internal policy; scrambled with a value that changes daily, so it can't be reversed)"],
           [
             "Player profiles registered by the Operator on someone's behalf",
             "Immediately when the person asks for deletion (same as member information once the person signs up and takes it over)",
