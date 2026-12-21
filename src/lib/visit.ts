@@ -40,8 +40,11 @@ function optedOut(): boolean {
   return n.globalPrivacyControl === true || n.doNotTrack === "1" || w.doNotTrack === "1" || n.msDoNotTrack === "1";
 }
 
-/** 익명 방문자 ID. 추적 거부 · localStorage 를 못 쓰면 null (방문 · 조회 수에만 들어감) */
-function visitorId(): string | null {
+/**
+ * 익명 방문자 ID. 추적 거부 · localStorage 를 못 쓰면 null.
+ * 방문 · 조회 수, 그리고 비회원 에러 보고(error-page.ts — 같은 사람이 겪은 에러인지 구분, lftall-api #233)에 씀
+ */
+export function visitorId(): string | null {
   try {
     if (optedOut()) {
       localStorage.removeItem(VID_KEY);

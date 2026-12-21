@@ -3,7 +3,7 @@
 import type { LegalDoc } from "./legal";
 
 /** 시행일 영어 표기 — 한국어 LEGAL_EFFECTIVE 를 바꾸면 함께 바꿔 주세요 */
-export const LEGAL_EFFECTIVE_EN = "December 22, 2026";
+export const LEGAL_EFFECTIVE_EN = "December 23, 2026";
 
 export const TERMS_EN: LegalDoc = {
   title: "Terms of Service",
@@ -182,6 +182,7 @@ export const PRIVACY_EN: LegalDoc = {
         "Service notices and notices of changes to the terms",
         "Visitor statistics (IP addresses and browser information are not stored; only an anonymous value mixed with a value that changes every day is kept, so from the next day it cannot identify anyone)",
         "Service improvement statistics (page navigation, time spent and whether you have visited before, based on an anonymous visitor ID that is not linked to member information)",
+        "Finding and fixing service errors (the nickname of the member who hit the error; for non-members, the first 4 characters of a scrambled value of the anonymous visitor ID)",
       ],
     },
     {
@@ -268,7 +269,7 @@ export const PRIVACY_EN: LegalDoc = {
       title: "7. Cookies and Similar Technologies",
       p: [
         "We use cookies and browser storage to keep you logged in, check permissions and remember display settings (theme, dismissed notices). You can block cookies in your browser settings, but features that require login will then not work.",
-        "For visit statistics (unique visitors, time spent, return visits) we keep one random anonymous visitor ID in your browser storage (localStorage). It is not a cookie, so it is not sent automatically, and it is not linked to member information such as your name or email. The server never stores the ID itself, only a scrambled value, for 90 days.",
+        "For visit statistics (unique visitors, time spent, return visits) we keep one random anonymous visitor ID in your browser storage (localStorage). It is not a cookie, so it is not sent automatically, and it is not linked to member information such as your name or email. The server never stores the ID itself, only a scrambled value, for 90 days. We also use it to tell whether site errors were hit by the same person.",
         "How to opt out: if you turn on your browser's tracking opt-out (Global Privacy Control or Do Not Track), no ID is created and any existing ID is deleted. Clearing this site's data in your browser settings also removes the ID. Opting out does not limit your use of the Service.",
       ],
     },
