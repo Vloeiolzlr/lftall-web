@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { useLabel } from "@/i18n/labels";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { APPLICATION_STATUS, ApplicationItem, ApplicationStatus, noticeFor } from "@/lib/applications";
+import { APPLICATION_STATUS, ApplicationItem, ApplicationStatus, guestView, noticeFor } from "@/lib/applications";
 import { saveApplicationMemo, setApplicationStatus } from "@/lib/api";
 import { readSession } from "@/lib/session";
 import { Dialog } from "@/components/ui/Dialog";
@@ -30,7 +30,7 @@ type Sort = "LATEST" | "TIER";
 const md = (at: string) => (/^\d{2}\.\d{2}$/.test(at) ? at : dayOf(at).slice(5).replace("-", "."));
 /** 서버 응답의 시각을 화면 모양으로 — appliedAt 은 "YYYY-MM-DD", 알림 시각은 "MM.DD" */
 const toView = (a: ApplicationItem): ApplicationItem => ({
-  ...a,
+  ...guestView(a), // 비회원 지원 (#231) — 빠진 칸을 빈 값으로
   appliedAt: dayOf(a.appliedAt),
   notices: a.notices?.map((n) => ({ ...n, at: md(n.at) })),
 });
@@ -92,6 +92,8 @@ export function ApplicantsBoard({ posting, applications: initial }: { posting: J
     return { ok, text: ok ? L(a.position) : t("posNotWanted", { pos: L(a.position), wanted: wanted.map(L).join(" · ") }) };
   };
   const checks = (a: ApplicationItem) => {
+    // 비회원 (#231) — 프로필이 없어서 지원 포지션만
+    if (a.guest) return a.appliedPosition ? [{ ok: wanted.includes(a.appliedPosition), text: t("appliedAs", { pos: L(a.appliedPosition) }) }] : [];
     const tierOk = !posting.requiredTier || tiers.indexOf(a.currentTier) >= tiers.indexOf(posting.requiredTier);
     return [
       { ok: a.gameTitle === posting.gameTitle, text: L(a.gameTitle) },
@@ -123,7 +125,8 @@ export function ApplicantsBoard({ posting, applications: initial }: { posting: J
 
   async function applyStatus(a: ApplicationItem, to: ApplicationStatus) {
     if (busy) return;
-    const kind = noticeFor(to, a.notices);
+    // 비회원은 알림 받을 곳이 없어요 (#231) — 상태만 바꿔요
+    const kind = a.guest ? "none" : noticeFor(to, a.notices);
     setBusy(true);
     try {
       const res = await setApplicationStatus(token(), posting.postingId, a.applicationId, to);
@@ -132,7 +135,9 @@ export function ApplicantsBoard({ posting, applications: initial }: { posting: J
       patch(a.applicationId, { status: to, notices: sent ? [...(a.notices ?? []), sent] : a.notices });
       const last = a.notices?.[a.notices.length - 1];
       say(
-        kind === "already"
+        a.guest
+          ? t("toastGuest")
+          : kind === "already"
           ? t("toastAlready", { kind: to })
           : kind === "flip"
             ? t("toastFlip")
@@ -156,6 +161,7 @@ export function ApplicantsBoard({ posting, applications: initial }: { posting: J
   const pickStatus = (a: ApplicationItem, to: ApplicationStatus) => {
     const cur = a.status ?? "REVIEW";
     const next = cur === to ? "REVIEW" : to;
+    if (a.guest) return void applyStatus(a, next);
     const kind = noticeFor(next, a.notices);
     if (kind === "first" || kind === "flip") return setConfirm({ a, to: next, flip: kind === "flip" });
     void applyStatus(a, next);
@@ -320,8 +326,22 @@ export function ApplicantsBoard({ posting, applications: initial }: { posting: J
               >
                 <div className="flex items-center gap-3">
                   <span className="tabular flex h-10 w-10 flex-none items-center justify-center rounded-full bg-accent-soft text-[17px] sm:h-12 sm:w-12 font-extrabold text-accent">
-                    {a.nickname.slice(0, 1).toUpperCase()}
+                    {a.guest ? "?" : a.nickname.slice(0, 1).toUpperCase()}
                   </span>
+                  {a.guest ? (
+                  // 비회원 지원 (#231) — 프로필 자리에 안내 한 줄
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-[15px] font-extrabold tracking-[-0.02em] text-ink">{t("guestName")}</span>
+                      {isNew(a.appliedAt) && (
+                        <span className="inline-flex items-center gap-[5px] rounded-badge bg-accent-soft px-[7px] py-0.5 text-[13px] font-bold text-accent">
+                          <span className="block h-1.5 w-1.5 rounded-full bg-accent-fill" />{t("new")}
+                        </span>
+                      )}
+                    </div>
+                    <div className="mt-0.5 text-[13px] text-dim">{t("guestSub")}</div>
+                  </div>
+                  ) : (
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className="text-[17px] font-extrabold tracking-[-0.02em] text-ink">{a.nickname}</span>
@@ -342,6 +362,7 @@ export function ApplicantsBoard({ posting, applications: initial }: { posting: J
                       {L(a.gameTitle)} · {L(a.position)} · {L(a.currentTier)} · {L(a.region)}
                     </div>
                   </div>
+                  )}
                   <div className="grid flex-none justify-items-end gap-1.5 self-start">
                     <span className={`rounded-badge px-2 py-0.5 text-[13px] font-extrabold ${st.cls}`}>{t(`status.${cur}`)}</span>
                     <span className="tabular text-[13px] text-dim">{t("appliedOn", { date: a.appliedAt.replaceAll("-", ".") })}</span>
@@ -362,6 +383,7 @@ export function ApplicantsBoard({ posting, applications: initial }: { posting: J
                   ))}
                 </div>
 
+                {!a.guest && (
                 <div className="mt-3.5 flex-1 rounded-control border border-hair bg-bg px-3.5 py-3">
                   {a.message ? (
                     <>
@@ -382,19 +404,21 @@ export function ApplicantsBoard({ posting, applications: initial }: { posting: J
                     <p className="text-[13px] text-dim">{t("noMessage")}</p>
                   )}
                 </div>
+                )}
 
                 {a.answers && a.answers.length > 0 && (
                   <div className="mt-2.5 rounded-control border border-hair bg-bg px-3.5 py-3">
+                    {/* 비회원은 답이 전부라 처음부터 펼쳐요 (#231) */}
                     <button
                       type="button"
-                      aria-expanded={!!answersOpen[a.applicationId]}
-                      onClick={() => setAnswersOpen((o) => ({ ...o, [a.applicationId]: !o[a.applicationId] }))}
+                      aria-expanded={answersOpen[a.applicationId] ?? !!a.guest}
+                      onClick={() => setAnswersOpen((o) => ({ ...o, [a.applicationId]: !(o[a.applicationId] ?? !!a.guest) }))}
                       className="flex w-full items-center gap-2 text-left text-[15px] font-bold text-ink"
                     >
                       {t("answers", { n: a.answers.length })}
-                      <span className="ml-auto text-[13px] font-bold text-accent">{answersOpen[a.applicationId] ? t("less") : t("show")}</span>
+                      <span className="ml-auto text-[13px] font-bold text-accent">{answersOpen[a.applicationId] ?? a.guest ? t("less") : t("show")}</span>
                     </button>
-                    {answersOpen[a.applicationId] && (
+                    {(answersOpen[a.applicationId] ?? !!a.guest) && (
                       <div className="mt-3 border-t border-hair pt-3">
                         <AnswersView answers={a.answers} />
                       </div>
@@ -405,6 +429,7 @@ export function ApplicantsBoard({ posting, applications: initial }: { posting: J
                   <p className="mt-2.5 text-[13px] text-dim">{t("purged")}</p>
                 )}
 
+                {!a.guest && (
                 <div className="mt-3.5 flex flex-wrap items-center gap-2">
                   <Link
                     href={`/players/${a.playerId}`}
@@ -440,6 +465,7 @@ export function ApplicantsBoard({ posting, applications: initial }: { posting: J
                     <span className="truncate">{copied === `${a.applicationId}:email` ? t("copied") : a.email}</span>
                   </button>
                 </div>
+                )}
 
                 <div className="mt-3.5 grid gap-2.5 border-t border-hair pt-3.5">
                   <div className="flex flex-wrap items-center gap-2">

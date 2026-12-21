@@ -12,6 +12,8 @@ import { OrgSummary, setPostingClosed } from "@/lib/api";
 import { Toast } from "@/components/ui/Dialog";
 import { EntityAvatar } from "@/components/EntityAvatar";
 import { readSession } from "@/lib/session";
+import { copyApplyLink } from "@/lib/apply-link";
+import type { Locale } from "@/i18n/config";
 
 type Tab = "OPEN" | "CLOSED" | "ALL";
 /** GET /api/orgs/me/postings — 조회수 · 지원 집계(취소 제외 수 · 24시간 안 새 지원)가 붙어 옵니다. 목업은 집계가 없어 mockApplications 로 셉니다 */
@@ -29,7 +31,8 @@ const ddayClass = {
 export function OrgPostingsBoard({ org, postings }: { org: OrgSummary; postings: MyPosting[] }) {
   const t = useTranslations("orgPostings");
   const L = useLabel();
-  const num = useLocale() === "en" ? "en-US" : "ko-KR";
+  const locale = useLocale() as Locale;
+  const num = locale === "en" ? "en-US" : "ko-KR";
   const [tab, setTab] = useState<Tab>("OPEN");
   const [menu, setMenu] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<string | null>(null);
@@ -331,6 +334,16 @@ export function OrgPostingsBoard({ org, postings }: { org: OrgSummary; postings:
                         dropUp ? "bottom-[calc(100%+6px)]" : "top-[calc(100%+6px)]"
                       }`}
                     >
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          setMenu(null);
+                          say((await copyApplyLink(p.postingId, locale)) ? t("toast.linkCopied") : t("toast.linkFailed"));
+                        }}
+                        className="flex h-9 w-full items-center rounded-control px-2.5 text-left text-[15px] font-medium text-ink hover:bg-surface-2"
+                      >
+                        {t("menu.applyLink")}
+                      </button>
                       <Link
                         href={`/postings/${p.postingId}/edit`}
                         className="flex h-9 items-center rounded-control px-2.5 text-[15px] font-medium text-ink hover:bg-surface-2"
