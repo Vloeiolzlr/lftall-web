@@ -14,6 +14,9 @@ import {
 import { ApplyQuestionType } from "@/lib/types";
 import { useLocale, useTranslations } from "next-intl";
 
+/** 연락처를 묻는 질문 같아 보이는 말 — 비회원 지원(#231)은 이 답 말고는 연락할 길이 없어요 */
+const CONTACT = /디스코드|discord|이메일|메일|e-?mail|연락|contact|카카오|카톡|kakao|오픈\s*채팅/i;
+
 /** 공고 쓰기의 "지원서 질문" 칸 — 질문 추가 · 삭제 · 순서 · 종류 · 필수 · 설명 · 선택지 · 파일 개수 + 기본 템플릿 */
 export function QuestionsEditor({
   value,
@@ -67,6 +70,13 @@ export function QuestionsEditor({
       <p className="mb-4 text-[13px] leading-relaxed text-dim">
         {t("intro")}
       </p>
+      {/* 질문이 있으면 비회원도 지원 링크로 지원해요 (#231) — 연락처 질문이 없으면 경고만 (막지는 않아요) */}
+      {value.length > 0 && !value.some((q) => CONTACT.test(`${q.title} ${q.help ?? ""}`)) && (
+        <div role="note" className="mb-4 rounded-control bg-accent-soft px-3.5 py-3">
+          <div className="text-[15px] font-bold text-accent">{t("noContactTitle")}</div>
+          <p className="mt-1 text-[13px] leading-normal text-ink">{t("noContactBody")}</p>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 gap-3.5">
         {value.map((q, i) => {

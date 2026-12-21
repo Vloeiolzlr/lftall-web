@@ -51,6 +51,7 @@ export function templateQuestions(locale: "ko" | "en" = "ko"): QuestionDraft[] {
   if (locale === "en")
     return [
       q({ type: "SHORT", title: "Full name", required: true }),
+      q({ type: "SHORT", title: "Discord ID", help: "The team will contact you here", required: true }),
       q({ type: "DATE", title: "Date of birth", required: true }),
       q({ type: "SHORT", title: "BattleTag · in-game ID", help: "e.g. Sora#31245", required: true }),
       q({ type: "FILE", title: "Rank screenshots", help: "Current · season high · all-time high", maxFiles: 3, required: true }),
@@ -59,6 +60,8 @@ export function templateQuestions(locale: "ko" | "en" = "ko"): QuestionDraft[] {
     ];
   return [
     q({ type: "SHORT", title: "본명", required: true }),
+    // 비회원 지원(#231)은 프로필이 없어서 연락처를 질문으로 받아요
+    q({ type: "SHORT", title: "디스코드 아이디", help: "구단이 이걸로 연락해요", required: true }),
     q({ type: "DATE", title: "생년월일", required: true }),
     q({ type: "SHORT", title: "배틀태그 · 게임 아이디", help: "예: Sora#31245", required: true }),
     q({ type: "FILE", title: "티어 캡처", help: "현재 · 시즌 최고 · 역대 최고", maxFiles: 3, required: true }),

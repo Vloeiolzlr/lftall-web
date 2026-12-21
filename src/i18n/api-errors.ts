@@ -55,6 +55,8 @@ export const API_ERROR_EN: Record<string, string> = {
   NOT_POSTING_OWNER: "You can only manage your own organization's postings.",
   DEADLINE_PASSED: "The deadline has already passed. Please change it.",
   EXTERNAL_APPLY_ONLY: "Please apply through the team's own application link.",
+  GUEST_APPLY_UNAVAILABLE: "This posting takes applications from logged-in members only.",
+  TOO_MANY_REQUESTS: "Too many attempts. Please try again in a moment.",
   POSTING_CLOSED: "This posting is closed.",
   INVALID_POSITION: "Choose one of the posting's positions to apply for.",
   CONSENT_REQUIRED: "Please agree to send your answers to the organization.",
