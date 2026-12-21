@@ -31,6 +31,8 @@ export function ApplyCard({
   orgName,
   applicantContact,
   onCancel,
+  onGuestApply,
+  returnTo,
 }: {
   postingId: string;
   postingTitle: string;
@@ -49,6 +51,10 @@ export function ApplyCard({
   applicantContact: { email: string; discord?: string; discordLinked: boolean };
   /** 지원 취소 (확인 창은 이 카드가 띄웁니다) */
   onCancel: () => void;
+  /** 비회원 지원 창을 여는 자리 (#231) — 질문 있는 공고만 넘겨요. 없으면 로그인 버튼만 */
+  onGuestApply?: () => void;
+  /** 로그인 뒤 돌아올 주소 (지원 링크로 왔으면 /postings/{id}/apply) */
+  returnTo?: string;
 }) {
   // 문구는 messages/*.json 의 "apply" (L-2a 영어 버전, #135)
   const t = useTranslations("apply");
@@ -57,7 +63,7 @@ export function ApplyCard({
   const [cancelOpen, setCancelOpen] = useState(false);
   const [loginOpen, setLoginOpen] = useState(false);
   // 로그인 · 프로필 완성 뒤 돌아올 주소 — 지금 언어 그대로
-  const next = localePath(`/postings/${postingId}`, locale);
+  const next = localePath(returnTo ?? `/postings/${postingId}`, locale);
   const isApplied = viewer === "PLAYER" && !!applied;
   const viewKey = ["GUEST", "PLAYER", "PLAYER_INCOMPLETE", "OTHER_ORG"].indexOf(viewer) + (isApplied ? 1 : 0);
 
@@ -147,7 +153,20 @@ export function ApplyCard({
             <button type="button" onClick={() => setLoginOpen(true)} className={primary} style={primaryShadow}>
               {t("loginToApply")}
             </button>
-            <p className="mt-2.5 text-[13px] leading-snug text-dim">{t("loginReturn")}</p>
+            {onGuestApply ? (
+              <>
+                <button
+                  type="button"
+                  onClick={onGuestApply}
+                  className="mt-2 flex h-12 w-full items-center justify-center rounded-control border border-hair bg-bg text-[15px] font-bold text-ink transition-[border-color,background-color] duration-200 ease-lfall hover:border-accent-fill hover:bg-surface-2"
+                >
+                  {t("guestApply")}
+                </button>
+                <p className="mt-2.5 text-[13px] leading-snug text-dim">{t("guestHint")}</p>
+              </>
+            ) : (
+              <p className="mt-2.5 text-[13px] leading-snug text-dim">{t("loginReturn")}</p>
+            )}
           </>
         ) : viewer === "PLAYER_INCOMPLETE" ? (
           <>

@@ -17,6 +17,8 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { ApplyCard, ExternalApplyCard } from "./ApplyCard";
 import { Applicant, ApplyDialog } from "./ApplyDialog";
+import { GuestApplyDialog } from "./GuestApplyDialog";
+import { copyApplyLink } from "@/lib/apply-link";
 import { mockPlayer } from "@/lib/mock-player";
 import { ReportButton } from "@/components/ReportButton";
 import { EntityAvatar } from "@/components/EntityAvatar";
@@ -88,6 +90,7 @@ export function PostingDetail({
   isOwner: initialOwner = false,
   viewer,
   previewOnly,
+  autoApply = false,
 }: {
   posting: JobPostingDetail;
   /** 같은 게임·포지션의 다른 구단 공고 (page.tsx 에서 pickSimilar 로 고름) */
@@ -98,6 +101,8 @@ export function PostingDetail({
   viewer?: PostingViewer;
   /** 작성 폼의 「지원자 화면 미리보기」 창 — 처음부터 미리보기로 열고, 띠의 닫기 버튼이 onClose 를 불러요 */
   previewOnly?: { onClose: () => void };
+  /** 지원 링크(/postings/{id}/apply, #231)로 왔으면 true — 들어오자마자 지원 창을 열어요 */
+  autoApply?: boolean;
 }) {
   // 문구는 messages/*.json 의 "posting" (L-2a 영어 버전, #135). 데모 스위치 문구는 목업 전용이라 한국어 그대로
   const t = useTranslations("posting");
@@ -116,6 +121,9 @@ export function PostingDetail({
   const [discordLinked, setDiscordLinked] = useState(viewer ? !!viewer.applicant?.discordLinked : true);
   const [toast, setToast] = useState<string | null>(null);
   const [applied, setApplied] = useState<MyApplication | null>(null);
+  const [guestOpen, setGuestOpen] = useState(false);
+  // 비회원 지원은 질문 있는 공고만 (#231)
+  const guestOk = (posting.questions?.length ?? 0) > 0;
 
   // 이미 지원한 공고인지 — 선수로 볼 때만 묻습니다
   useEffect(() => {
@@ -126,6 +134,18 @@ export function PostingDetail({
   }, [demoView, posting.postingId]);
   // 미리보기에선 "지원 완료" 를 보이지 않아요
   const myApplied = preview ? null : applied;
+
+  // 지원 링크로 왔으면 바로 지원 창 — 선수는 지원 창, 비로그인은 비회원 지원 창 (질문 없는 공고는 지원 카드로 스크롤)
+  useEffect(() => {
+    if (!autoApply) return;
+    const isClosed = posting.status === "CLOSED" || ddayLabel(posting as JobPosting).tone === "closed";
+    const isExternal = posting.org.managed && !!posting.externalApplyUrl;
+    if (!isClosed && !isExternal && demoView === "PLAYER") setApplyOpen(true);
+    else if (!isClosed && !isExternal && demoView === "GUEST" && guestOk) setGuestOpen(true);
+    else document.getElementById("apply")?.scrollIntoView({ block: "start" });
+    // 처음 한 번만
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const say = (t: string) => {
     setToast(t);
     window.setTimeout(() => setToast((cur) => (cur === t ? null : cur)), 1800);
@@ -457,6 +477,8 @@ export function PostingDetail({
                     say(t("cancelFailed"));
                   }
                 }}
+                onGuestApply={guestOk && !preview ? () => setGuestOpen(true) : undefined}
+                returnTo={autoApply ? `/postings/${posting.postingId}/apply` : undefined}
               />
               </div>
             )}
@@ -470,6 +492,14 @@ export function PostingDetail({
                   <span className="text-sm text-dim">{closed ? t("closedState") : t("openState")}</span>
                 </div>
                 <div className="mt-3.5 grid gap-2.5">
+                  {/* 지원 링크 (#231) — 커뮤니티 · 디스코드에 붙이면 열자마자 지원 창이 떠요 */}
+                  <Button
+                    variant="ghost"
+                    onClick={async () => say((await copyApplyLink(posting.postingId, locale)) ? t("linkCopied") : t("linkFailed"))}
+                    className="h-10 justify-start"
+                  >
+                    {t("copyApplyLink")}
+                  </Button>
                   <Link
                     href={`/postings/${posting.postingId}/edit`}
                     className="inline-flex h-10 items-center rounded-control bg-accent-fill px-3.5 text-[15px] font-bold text-accent-fill-ink"
@@ -673,6 +703,8 @@ export function PostingDetail({
           }}
         />
       )}
+
+      {guestOpen && <GuestApplyDialog posting={posting} onClose={() => setGuestOpen(false)} />}
 
       {toast && (
         <div role="status" className="fixed bottom-24 left-1/2 z-[70] -translate-x-1/2 lg:bottom-7">

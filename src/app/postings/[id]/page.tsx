@@ -45,6 +45,8 @@ function mockDetail(id: string): JobPostingDetail | null {
     org: { ...p.org, gameTitles: [p.gameTitle], region: p.region },
     sections: p.description ? [{ heading: "상세 설명", body: p.description }] : [],
     views: 0,
+    // 상시 모집 p4 는 지원서 질문이 있는 공고로 — 비회원 지원 · 지원 링크 확인용 (#231)
+    ...(p.postingId === "p4" ? { questions: mockPostingDetail.questions } : {}),
     otherPostings: mockPostings
       .filter((o) => o.org.orgId === p.org.orgId && o.postingId !== p.postingId)
       .slice(0, 3),
@@ -111,8 +113,16 @@ async function resolveViewer(posting: JobPostingDetail): Promise<PostingViewer> 
   };
 }
 
-export default async function PostingPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function PostingPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams?: Promise<{ apply?: string }>;
+}) {
   const { id } = await params;
+  // 지원 링크 /postings/{id}/apply (#231) 가 apply=1 로 불러요 — 들어오자마자 지원 창
+  const autoApply = (await searchParams)?.apply === "1";
 
   let posting: JobPostingDetail | null;
   let similar: JobPosting[] = [];
@@ -148,7 +158,7 @@ export default async function PostingPage({ params }: { params: Promise<{ id: st
 
   return (
     <>
-      <PostingDetail posting={posting} similar={similar} viewer={viewer} />
+      <PostingDetail posting={posting} similar={similar} viewer={viewer} autoApply={autoApply} />
       <PostingJsonLd posting={posting} />
     </>
   );

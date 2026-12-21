@@ -71,7 +71,7 @@ export function AdminApplications({ by, id }: { by: "member" | "posting"; id: st
                       <span className={`rounded-badge px-[7px] py-px text-[13px] font-bold ${st.cls}`}>{st.label}</span>
                     )}
                     <span className={`truncate text-[15px] font-semibold ${a.canceledAt ? "text-dim line-through" : "text-ink"}`}>
-                      {by === "member" ? a.postingTitle : a.nickname}
+                      {by === "member" ? a.postingTitle : who(a)}
                     </span>
                   </span>
                   <span className="mt-[3px] block truncate text-[13px] text-dim">
@@ -181,7 +181,7 @@ export function AdminApplicationsBoard() {
                   <StatusBadge a={a} />
                   <OrgViewed a={a} />
                   <span className={`truncate text-[15px] font-semibold ${a.canceledAt ? "text-dim line-through" : "text-ink"}`}>
-                    {a.nickname} <span className="text-dim">→</span> {a.postingTitle}
+                    {who(a)} <span className="text-dim">→</span> {a.postingTitle}
                   </span>
                 </span>
                 <span className="mt-[3px] block truncate text-[13px] text-dim">
@@ -199,6 +199,9 @@ export function AdminApplicationsBoard() {
 }
 
 /** 구단 확인 (lftall-api #181) — 구단이 지원자 화면을 처음 연 시각. 취소한 지원은 안 보여 줌 */
+/** 지원한 사람 이름 — 비회원 지원(lftall-api #231)은 이름이 없어서 「비회원」 */
+const who = (a: AdminApplication) => (a.guest ? "비회원" : a.nickname ?? "");
+
 function OrgViewed({ a, withTime = false }: { a: AdminApplication; withTime?: boolean }) {
   if (a.canceledAt) return null;
   if (!a.orgViewedAt) return <span className="rounded-badge bg-danger-soft px-[7px] py-px text-[13px] font-bold text-danger">구단 아직 안 봄</span>;
@@ -254,7 +257,7 @@ function ApplicationDialog({ id, onClose }: { id: string; onClose: () => void })
                   {a.nickname}
                 </Link>
               ) : (
-                a.nickname
+                who(a)
               )}
               <span className="text-dim"> → </span>
               <Link href={`/postings/${a.postingId}`} target="_blank" className="hover:underline">
