@@ -539,6 +539,25 @@ export async function applyToPosting(
   });
 }
 
+/** POST /api/postings/{id}/applications/guest — 비회원 지원 (lftall-api #231). 로그인 없이 구단 질문 답만.
+ *  질문 없는 공고 400 GUEST_APPLY_UNAVAILABLE · 같은 IP 로 너무 자주 429 TOO_MANY_REQUESTS */
+export async function applyAsGuest(
+  postingId: string,
+  answers: ApplyAnswerInput[],
+  consent: boolean,
+  position?: string,
+): Promise<{ applicationId: string; appliedAt: string }> {
+  if (USE_MOCK) {
+    await new Promise((r) => setTimeout(r, 700));
+    return { applicationId: `guest-${postingId}-mock`, appliedAt: new Date().toISOString() };
+  }
+  return request("/api/postings/" + postingId + "/applications/guest", {
+    method: "POST",
+    token: null,
+    body: JSON.stringify({ answers, consent, ...(position ? { position } : {}) }),
+  });
+}
+
 /** GET /api/postings/{id}/applications/me — 내가 이 공고에 지원했는지 (없으면 404 → null) */
 export async function getMyApplication(token: string | null, postingId: string): Promise<MyApplication | null> {
   if (USE_MOCK) return null;
@@ -777,7 +796,7 @@ export async function getAdminApplications(
     const q = f.q?.trim().toLowerCase();
     return mockAdminApplications.filter(
       (a) =>
-        (!q || [a.nickname, a.postingTitle, a.orgName].some((v) => v.toLowerCase().includes(q))) &&
+        (!q || [a.nickname, a.postingTitle, a.orgName].some((v) => !!v && v.toLowerCase().includes(q))) &&
         (!f.status || (f.status === "CANCELED" ? !!a.canceledAt : !a.canceledAt && a.status === f.status)),
     );
   }
@@ -1769,6 +1788,23 @@ export async function uploadFile(token: string | null, original: File, purpose: 
   if (!res.ok) {
     if (res.status === 413) throw new ApiError(413, TOO_LARGE_TEXT(file), "FILE_TOO_LARGE");
     // 서버 에러 { code, message } — 예: FILE_TOO_LARGE, UNSUPPORTED_FILE_TYPE
+    const err = await res.json().catch(() => ({}) as Record<string, unknown>);
+    throw new ApiError(res.status, (err.message as string) ?? "파일을 올리지 못했어요", (err.code as string) ?? "UPLOAD_FAILED");
+  }
+  return ((await res.json()) as { url: string }).url;
+}
+
+/** POST /api/uploads/guest — 비회원 지원서 파일 (lftall-api #231, purpose=APPLY_FILE 만, 로그인 없이) */
+export async function uploadGuestFile(original: File): Promise<string> {
+  if (USE_MOCK) return URL.createObjectURL(original);
+  const file = await shrinkForUpload(original);
+  if (file.size > UPLOAD_LIMIT_BYTES) throw new ApiError(413, TOO_LARGE_TEXT(file), "FILE_TOO_LARGE");
+  const body = new FormData();
+  body.append("file", file);
+  body.append("purpose", "APPLY_FILE");
+  const res = await fetch("/api/uploads/guest", { method: "POST", body });
+  if (!res.ok) {
+    if (res.status === 413) throw new ApiError(413, TOO_LARGE_TEXT(file), "FILE_TOO_LARGE");
     const err = await res.json().catch(() => ({}) as Record<string, unknown>);
     throw new ApiError(res.status, (err.message as string) ?? "파일을 올리지 못했어요", (err.code as string) ?? "UPLOAD_FAILED");
   }

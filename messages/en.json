@@ -218,7 +218,10 @@
     "orgInfo": "About the team",
     "similar": "Similar postings",
     "similarDesc": "Other teams recruiting {game} · {positions}.",
-    "metaFallback": "Job posting · LFTALL"
+    "metaFallback": "Job posting · LFTALL",
+    "copyApplyLink": "Copy apply link",
+    "linkCopied": "Apply link copied",
+    "linkFailed": "Couldn't copy. Add /apply to the end of this address"
   },
   "apply": {
     "appliedAt": "Applied {date} · {org} has been notified",
@@ -264,7 +267,9 @@
     "loginNeeded": "Login required",
     "loginDesc": "Log in with a player account and you'll come right back to <b>{title}</b>.",
     "loginReturn": "After logging in, you'll come back to this posting.",
-    "applied": "Applied"
+    "applied": "Applied",
+    "guestApply": "Apply without an account",
+    "guestHint": "Log in to send your profile and get result alerts. Without an account, you only answer the team's questions."
   },
   "players": {
     "metaTitle": "Find Players — Overwatch 2 · VALORANT · LoL Players · LFTALL",
@@ -1793,7 +1798,9 @@
     "answerPreview": "Player answers with",
     "answerSHORT": "One line of text (up to 300 chars)",
     "answerLONG": "Multiple lines of text (up to 3000 chars)",
-    "answerDATE": "A date picker · e.g. 2004.05.17"
+    "answerDATE": "A date picker · e.g. 2004.05.17",
+    "noContactTitle": "Add a contact question",
+    "noContactBody": "Postings with questions also take applications from people without an account through the apply link. They have no profile, so ask for a Discord ID or email to be able to reach them."
   },
   "applyDialog": {
     "game": "Game",
@@ -1844,6 +1851,15 @@
       "uploading": "Uploading…",
       "addPhoto": "+ Photo"
     }
+  },
+  "guestApply": {
+    "applyTo": "Apply to {org} without an account",
+    "memberNote": "Apply as a member to send your profile and get an alert when the result is in.",
+    "loginInstead": "Log in to apply →",
+    "consent": "<b>I agree to send my answers and attached photos to {org}.</b> Only this team, and LFTALL admins when they need to handle a report or check for misuse, can see them. They're deleted 90 days after the post closes. (Required)",
+    "foot": "{org} will contact you using the details in your answers.",
+    "doneTitle": "Application sent",
+    "doneBody": "{org} will review it and contact you using the details in your answers."
   },
   "applicants": {
     "status": {
@@ -1923,7 +1939,10 @@
       "tierMin": "{tier}+",
       "viewPosting": "View post",
       "editPosting": "Edit post"
-    }
+    },
+    "guestName": "Applied without an account",
+    "guestSub": "Answered your questions only, with no profile · find contact details in the answers",
+    "toastGuest": "Status updated · applicants without an account don't get alerts"
   },
   "orgPostings": {
     "metaTitle": "Manage team · LFTALL",
@@ -1942,7 +1961,9 @@
       "reopenFailed": "Couldn't reopen. Please try again shortly",
       "closeFailed": "Couldn't close. Please try again shortly",
       "reopened": "Recruiting again",
-      "closed": "Posting closed · no new applications"
+      "closed": "Posting closed · no new applications",
+      "linkCopied": "Apply link copied · paste it in communities or Discord",
+      "linkFailed": "Couldn't copy. Add /apply to the end of the posting address"
     },
     "verified": "Verified team",
     "postingCount": "{n, plural, one {# posting} other {# postings}}",
@@ -1963,7 +1984,8 @@
       "edit": "Edit posting",
       "reopen": "Reopen",
       "close": "Close posting",
-      "copy": "Copy as new posting"
+      "copy": "Copy as new posting",
+      "applyLink": "Copy apply link"
     },
     "empty": {
       "closedTitle": "No closed postings",

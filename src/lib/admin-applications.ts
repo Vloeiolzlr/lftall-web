@@ -12,11 +12,12 @@ export interface AdminApplication {
   postingTitle: string;
   orgId: string;
   orgName: string;
-  /** 지원한 회원 (회원 관리의 memberId) */
-  memberId: string;
+  /** 지원한 회원 (회원 관리의 memberId). 비회원 지원이면 없어요 */
+  memberId?: string;
   /** 선수 프로필 id (/players/{id}) */
   playerId?: string;
-  nickname: string;
+  /** 비회원 지원이면 없어요 */
+  nickname?: string;
   gameTitle?: string;
   appliedPosition?: string;
   /** ISO UTC */
@@ -27,6 +28,8 @@ export interface AdminApplication {
   message: string;
   /** 구단이 지원자 화면에서 처음 본 시각 (ISO UTC, lftall-api #181). 없으면 아직 안 봄 (그 전 지원은 기록 없음) */
   orgViewedAt?: string;
+  /** 비회원 지원이면 true (lftall-api #231) — memberId · playerId · nickname · gameTitle 이 없어요 */
+  guest?: boolean;
 }
 
 /** 지원서 상세 — 답의 파일 주소는 관리자용(/api/admin/applications/files/{id}), 열면 처리 기록 「지원서 첨부 열람」 */
@@ -65,6 +68,10 @@ export const mockAdminApplications: AdminApplication[] = [
     memberId: "m2", playerId: "pl-112", nickname: "Faker_real", gameTitle: "발로란트", appliedPosition: "감시자",
     appliedAt: "2026-10-01T08:30:00Z", status: "PASS", message: "작년 대학리그 출전 경험 있습니다.",
     orgViewedAt: "2026-10-01T11:05:00Z",
+  },
+  {
+    applicationId: "aa4", postingId: "p91", postingTitle: "연봉 1억 보장 발로란트 프로팀 모집", orgId: "o91", orgName: "Phoenix Rising",
+    guest: true, appliedPosition: "감시자", appliedAt: "2026-10-02T09:00:00Z", status: "REVIEW", message: "",
   },
 ];
 
