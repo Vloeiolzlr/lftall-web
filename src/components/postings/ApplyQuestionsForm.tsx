@@ -2,7 +2,7 @@
 
 import { RichText } from "@/components/RichText";
 import { useState } from "react";
-import { ApiError, ApplyAnswerInput, uploadFile } from "@/lib/api";
+import { ApiError, ApplyAnswerInput, uploadFile, uploadGuestFile } from "@/lib/api";
 import { PHONE_NUMBER } from "@/lib/apply-questions";
 import { readSession } from "@/lib/session";
 import { DatePicker, toIso } from "@/components/ui/DatePicker";
@@ -79,6 +79,7 @@ export function ApplyQuestionsForm({
   errors,
   onBusy,
   preview = false,
+  guest = false,
 }: {
   questions: ApplyQuestion[];
   value: Record<string, AnswerDraft>;
@@ -88,6 +89,8 @@ export function ApplyQuestionsForm({
   onBusy: (busy: boolean) => void;
   /** 구단의 지원자 시점 미리보기 — 사진을 서버에 올리지 않고 브라우저 안에서만 보여 줘요 */
   preview?: boolean;
+  /** 비회원 지원 (#231) — 로그인 없이 /api/uploads/guest 로 올려요 */
+  guest?: boolean;
 }) {
   const t = useTranslations("applyDialog.q");
   const [uploading, setUploading] = useState<string | null>(null);
@@ -106,7 +109,7 @@ export function ApplyQuestionsForm({
     try {
       for (const f of picked) {
         const local = URL.createObjectURL(f);
-        const url = preview ? local : await uploadFile(readSession()?.accessToken ?? null, f, "APPLY_FILE");
+        const url = preview ? local : guest ? await uploadGuestFile(f) : await uploadFile(readSession()?.accessToken ?? null, f, "APPLY_FILE");
         added.push({ url, preview: local });
       }
     } catch (e) {
