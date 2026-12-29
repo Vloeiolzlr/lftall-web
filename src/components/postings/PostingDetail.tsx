@@ -364,7 +364,7 @@ export function PostingDetail({
 
       <main className="mx-auto w-full max-w-[1280px] px-4 pb-24 pt-5 sm:px-6 sm:pt-7">
         <div className="grid items-start gap-6 sm:gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,336px)]">
-          <div className="grid min-w-0 gap-5">
+          <div className="grid min-w-0 grid-cols-1 gap-5">
             <section className="rounded-card border border-hair bg-surface p-5 shadow-card dark:shadow-card-dark sm:p-6">
               <h2 className="mb-4 text-[17px] font-bold tracking-tight text-ink">{t("specsTitle")}</h2>
               <dl className="grid border-t border-hair sm:grid-cols-2">
