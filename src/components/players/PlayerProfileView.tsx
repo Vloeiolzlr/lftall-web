@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { localePath, type Locale } from "@/i18n/config";
 import { formatFullDay } from "@/i18n/format";
@@ -82,6 +82,86 @@ export function PlayerProfileView({
   const selfView = demoView === "SELF" && !managed;
   const [openToOffers, setOpenToOffers] = useState(player.openToOffers);
   const [offersError, setOffersError] = useState<string | null>(null);
+  const [discordCopied, setDiscordCopied] = useState(false);
+  // 누를 때마다 +1 → 빛 · 체크 · 문구의 key 로 써서 애니메이션을 처음부터 다시 재생 (0 이면 첫 화면이라 움직이지 않음)
+  const [copyRun, setCopyRun] = useState(0);
+  const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // 이스터에그: 10번째 뒤로는 마우스가 다가오면 버튼이 피하고, 잡아서 누르면 터짐 (새로고침하면 처음부터)
+  const [dodge, setDodge] = useState({ x: 0, y: 0 });
+  const [boom, setBoom] = useState<"no" | "boom" | "gone">("no");
+  const touchMiss = useRef(false); // 터치: 도망간 탭은 대개 빗나간 걸로 (손가락은 버튼을 계속 잡고 있어서 클릭이 그대로 들어오므로)
+
+  /** 디스코드 아이디 복사 — 버튼이 체크 · 「복사했습니다」로 바뀜. 2~10번째는 이스터에그 문구, 그 뒤로 잡히면 펑 (#204) */
+  const copyDiscord = (e?: { clientX: number; clientY: number }) => {
+    if (!player.discord || boom !== "no") return;
+    if (e) lastPointer.current = { x: e.clientX, y: e.clientY };
+    if (touchMiss.current) {
+      touchMiss.current = false;
+      return;
+    }
+    navigator.clipboard?.writeText(player.discord).catch(() => {});
+    if (copyTimer.current) clearTimeout(copyTimer.current);
+    setDodge({ x: 0, y: 0 });
+    if (copyRun >= 10) {
+      // 도망가던 버튼을 잡음 → 흔들리다 터지고, 0.65초 뒤 안내 문구로 바뀜 (복사는 됨)
+      setBoom("boom");
+      copyTimer.current = setTimeout(() => setBoom("gone"), 650);
+      return;
+    }
+    setDiscordCopied(true);
+    setCopyRun((n) => n + 1);
+    // 문구는 원래대로 돌아가지 않음 — 다음에 누를 때까지 그대로
+    if (copyRun === 9) setTimeout(jumpAway, 0); // 「마지막 경고입니다.」와 함께 바로 도망 — 마우스를 가만히 두고 연타해도 못 누르게
+  };
+  const copyLabel = !discordCopied ? t("discordCopy") : copyRun <= 1 ? t("discordCopied") : t(`discordEgg${copyRun}`);
+  const lastDodge = useRef(0);
+  const copyBtn = useRef<HTMLButtonElement>(null);
+  const lastPointer = useRef<{ x: number; y: number } | null>(null);
+  /**
+   * 버튼을 멀리 옮김 — 좌우 ±320px(화면 밖으로는 안 나감) · 위아래 ±160px 안에서,
+   * 지금 자리에서 150px 넘게 떨어지고 포인터가 새 자리 버튼 위(여유 24px)에 놓이지 않는 곳으로
+   */
+  const jumpAway = () => {
+    const el = copyBtn.current;
+    const p = lastPointer.current;
+    setDodge((cur) => {
+      const r = el?.getBoundingClientRect();
+      if (!r) return cur;
+      const baseLeft = r.left - cur.x;
+      const baseTop = r.top - cur.y;
+      const minX = Math.max(-320, 8 - baseLeft);
+      const maxX = Math.min(320, window.innerWidth - 8 - (baseLeft + r.width));
+      const pick = (lo: number, hi: number) => Math.round(lo + Math.random() * Math.max(0, hi - lo));
+      const clear = (n: { x: number; y: number }) =>
+        !p ||
+        p.x < baseLeft + n.x - 24 ||
+        p.x > baseLeft + n.x + r.width + 24 ||
+        p.y < baseTop + n.y - 24 ||
+        p.y > baseTop + n.y + r.height + 24;
+      let fallback = cur;
+      for (let i = 0; i < 40; i++) {
+        const next = { x: pick(minX, maxX), y: pick(-160, 160) };
+        if (!clear(next)) continue;
+        fallback = next;
+        if (Math.hypot(next.x - cur.x, next.y - cur.y) > 150) return next;
+      }
+      // 버튼이 길어서 좌우로 못 비키면 위아래로 크게
+      return fallback !== cur ? fallback : { x: cur.x, y: p && p.y > baseTop + r.height / 2 + cur.y ? -160 : 160 };
+    });
+  };
+  const runAway = (e: ReactPointerEvent) => {
+    if (copyRun < 10 || boom !== "no") return;
+    lastPointer.current = { x: e.clientX, y: e.clientY };
+    // 마우스는 버튼 위에서 움직여도 도망 (0.3초에 한 번 — 그 틈에 누르면 잡힘)
+    if (e.pointerType === "mouse") {
+      if (e.timeStamp - lastDodge.current < 300) return;
+      lastDodge.current = e.timeStamp;
+    }
+    if (e.pointerType !== "mouse") touchMiss.current = Math.random() < 0.7; // 터치는 누르는 순간 도망, 열에 셋쯤 잡힘
+    jumpAway();
+  };
+  useEffect(() => () => { if (copyTimer.current) clearTimeout(copyTimer.current); }, []);
   // 본인 카드의 "영입 제안 받기" — 서버 모드는 PATCH /api/players/me/offers, 실패하면 되돌림
   const changeOffers = async (next: boolean) => {
     setOpenToOffers(next);
@@ -504,21 +584,63 @@ export function PlayerProfileView({
                       {t("noContact")}
                     </div>
                   )
-                ) : openToOffers ? (
+                ) : openToOffers && player.discord ? (
                   <div className="grid gap-2.5">
-                    <a
-                      href="#"
-                      className="flex items-center gap-2.5 rounded-control bg-accent-fill px-3.5 py-3 text-accent-fill-ink transition-[filter] duration-200 ease-lfall hover:brightness-95"
-                    >
-                      <DiscordMark />
-                      <span className="flex-1 text-[15px] font-bold">{t("discordContact")}</span>
-                    </a>
-                    {player.discord && (
-                      <div className="rounded-control border border-hair px-3.5 py-3">
-                        <div className="text-[13px] text-dim">{t("discord")}</div>
-                        <div className="tabular mt-1 text-[15px] font-semibold text-ink">{player.discord}</div>
+                    {boom === "gone" ? (
+                      <div
+                        className="rounded-control border border-dashed border-hair px-3.5 py-3 text-[15px] font-bold text-dim"
+                        aria-live="polite"
+                        style={{ animation: "lf-in-a .3s cubic-bezier(0.4,0,0.2,1) both" }}
+                      >
+                        {t("discordBoom")}
                       </div>
+                    ) : (
+                    <div className="relative">
+                    {boom === "boom" && <BoomBits />}
+                    <button
+                      ref={copyBtn}
+                      type="button"
+                      onClick={copyDiscord}
+                      onPointerEnter={(e) => e.pointerType === "mouse" && runAway(e)}
+                      onPointerMove={(e) => e.pointerType === "mouse" && runAway(e)}
+                      onPointerDown={(e) => e.pointerType !== "mouse" && runAway(e)}
+                      className="relative flex w-full items-center gap-2.5 overflow-hidden rounded-control bg-accent-fill px-3.5 py-3 text-left text-accent-fill-ink transition-[filter,transform] duration-200 ease-lfall hover:brightness-95 active:scale-[0.97]"
+                      style={
+                        boom === "boom"
+                          ? { animation: "lf-boom-shake .26s linear, lf-boom-blast .3s .26s cubic-bezier(0.4,0,0.2,1) both" }
+                          : copyRun >= 10
+                            ? { transform: `translate(${dodge.x}px, ${dodge.y}px)`, transition: "transform .18s cubic-bezier(0.34,1.56,0.64,1)", zIndex: 20 }
+                            : undefined
+                      }
+                    >
+                      {copyRun > 0 && (
+                        <span
+                          key={`shine-${copyRun}`}
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-white/35"
+                          style={{ animation: "lf-copy-shine .6s cubic-bezier(0.4,0,0.2,1) both" }}
+                        />
+                      )}
+                      {discordCopied ? <CopiedMark key={`check-${copyRun}`} /> : <DiscordMark />}
+                      <span
+                        key={discordCopied ? `copied-${copyRun}` : "copy"}
+                        className="flex-1 text-[15px] font-bold"
+                        aria-live="polite"
+                        style={copyRun ? { animation: "lf-in-a .25s cubic-bezier(0.4,0,0.2,1) both" } : undefined}
+                      >
+                        {copyLabel}
+                      </span>
+                    </button>
+                    </div>
                     )}
+                    <div className="rounded-control border border-hair px-3.5 py-3">
+                      <div className="text-[13px] text-dim">{t("discord")}</div>
+                      <div className="tabular mt-1 text-[15px] font-semibold text-ink [overflow-wrap:anywhere]">{player.discord}</div>
+                    </div>
+                  </div>
+                ) : openToOffers ? (
+                  <div className="rounded-control border border-hair bg-surface-2 p-3.5 text-[13px] leading-snug text-dim">
+                    {t("noContact")}
                   </div>
                 ) : (
                   <div className="rounded-control border border-hair bg-surface-2 p-3.5">
@@ -664,6 +786,55 @@ export function PlayerProfileView({
         )}
       </main>
     </>
+  );
+}
+
+/** 버튼이 터질 때 사방으로 튀는 조각 14개 — 버튼 가운데에서 바깥으로 (#204 이스터에그) */
+function BoomBits() {
+  return (
+    <span aria-hidden="true" className="pointer-events-none absolute inset-0 z-10">
+      {Array.from({ length: 14 }, (_, i) => {
+        const a = (i / 14) * Math.PI * 2;
+        const d = i % 2 ? 70 : 110;
+        const style = {
+          "--dx": `${Math.round(Math.cos(a) * d)}px`,
+          "--dy": `${Math.round(Math.sin(a) * d * 0.6)}px`,
+          animation: `lf-boom-bit .55s ${0.26 + (i % 3) * 0.02}s cubic-bezier(0.2,0.7,0.3,1) both`,
+        } as CSSProperties;
+        return (
+          <span
+            key={i}
+            className={`absolute left-1/2 top-1/2 rounded-sm ${i % 3 === 0 ? "h-2 w-2 bg-ink" : "h-2.5 w-2.5 bg-accent-fill"}`}
+            style={style}
+          />
+        );
+      })}
+    </span>
+  );
+}
+
+/** 복사 뒤 체크 — 튀어나오며 선이 그려짐 (#204) */
+function CopiedMark() {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      className="flex-none"
+      style={{ animation: "lf-copy-pop .38s cubic-bezier(0.34,1.56,0.64,1) both" }}
+    >
+      <path
+        d="M5 12.5l4.5 4.5L19 7.5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeDasharray="24"
+        style={{ animation: "lf-copy-check .3s .12s cubic-bezier(0.4,0,0.2,1) both" }}
+      />
+    </svg>
   );
 }
 
