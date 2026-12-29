@@ -173,6 +173,7 @@
 - [x] 선수 프로필 디스코드 버튼 → 아이디 복사 (#204, 웹만) — `PlayerProfileView` 연락 카드의 「디스코드로 연락」(`href="#"`, 눌러도 동작 없음)을 `<button>` 「디스코드 아이디 복사하기」로 바꿈: 누르면 `player.discord` 클립보드 복사 + 「디스코드 아이디를 복사했습니다」. 애니메이션: 디스코드 마크 → 체크가 튀어나오며 그려짐 (`lf-copy-pop` · `lf-copy-check`), 빛 한 줄이 버튼을 훑음 (`lf-copy-shine`, globals.css), 문구는 아래에서 올라옴 (`lf-in-a`), 누를 때 살짝 눌림. 다시 누르면 처음부터 재생 (`copyRun` key). 이스터에그: 2~10번째 누르면 문구가 바뀜 (`discordEgg2`~`10`, 「더 복사하시게요?」 · 「클립보드가 남아나질 않습니다!」 … 「마지막 경고입니다.」), 10번째(「마지막 경고입니다.」)에 바로 한 번 도망 (문구는 원래대로 돌아가지 않고 다음에 누를 때까지 그대로), 그 뒤로는 마우스가 다가오거나 위에서 움직이면 버튼이 좌우 ±320px(화면 안) · 위아래 ±160px 안, 150px 넘게 떨어지고 포인터가 새 자리 버튼 위(여유 24px)에 안 놓이는 곳으로 도망 (0.3초에 한 번, 터치는 탭할 때 도망 · 열에 셋쯤 잡힘). 잡아서 누르면 복사되고 버튼이 부르르 떨다 터지며 조각 14개가 튐 (`lf-boom-*`, `BoomBits`) → 「펑! 버튼이 터졌습니다. 아이디는 아래에 있어요」(`discordBoom`). 새로고침하면 처음부터 (화면 상태만, 저장 없음). 아이디 칸은 그대로 (복사가 안 되는 브라우저용). 제안 받는데 아이디가 없으면 버튼 대신 `noContact` 안내. 문구 `discordContact` → `discordCopy` · `discordCopied` (ko · en)
 - [x] 선수 프로필 오른쪽 칸 너비 · 모바일 가로 스크롤 고침 (#206, 웹만) — 원인: 「맞는 공고」 제목(`truncate` = 줄바꿈 없음)의 전체 길이가 칸의 최소 너비가 됨. PC 는 오른쪽 열이 `minmax(0,336px)` 라 공고 제목이 길면 336px, 짧거나 없으면 좁아짐 → `336px` 고정. 모바일은 한 칸(auto) 그리드라 긴 제목만큼 칸이 넓어져 가로 스크롤 → 바깥 · 왼쪽 · aside · 맞는 공고 그리드에 `grid-cols-1` (minmax(0,1fr)) 로 제목이 줄임표로 잘림
 - [x] 사이트 둘러보며 찾은 버그 2개 (#208, 웹만) — ① 모바일 가로 스크롤이 남은 곳 3곳 (#206 과 같은 원인: auto 그리드 칸 안 `truncate` 제목): 게임별 페이지 공고 · 클랜 묶음, 공고 상세 왼쪽 칸(다른 공고 목록), 선수 프로필 하이라이트 → `grid-cols-1`. ② 날짜 · 시간이 서버(Vercel, UTC)에서 UTC 로 그려졌다가 브라우저에서 한국 시간으로 바뀜 (대회 마감 14:59 → 23:59, 등록일 하루 차이, React #425 · #418) → `src/instrumentation.ts` 에서 서버 `process.env.TZ = "Asia/Seoul"` + `experimental.instrumentationHook`. Vercel 은 TZ 환경변수를 예약해 둬서 직접 못 넣음. 브라우저 시간대가 한국이 아닌 방문자는 여전히 다시 그려짐 (모든 날짜 포맷에 timeZone 을 넣는 건 130곳이라 안 함)
+- [x] Meta AI 로봇 막기 (#210, 웹만) — Vercel Fluid Active CPU 무료 한도(4시간/30일) 초과 원인이 meta-webindexer (12시간 7천 번 중 5천1백 번). `robots.ts` 에 `meta-webindexer` · `meta-externalagent` 전체 disallow, Vercel 방화벽 규칙 「Block meta-webindexer」(User Agent contains → Deny). 링크 미리보기 `facebookexternalhit` 는 허용 그대로
 ## 진행 중
 - (없음)
 
@@ -185,6 +186,6 @@
 
 ## 마지막 작업
 - 날짜: 2026-12-29
-- 한 일: #208 모바일 가로 스크롤 남은 곳 · 서버 날짜 한국 시간
-- 그 전: #206 선수 프로필 오른쪽 칸 너비 · 모바일 가로 스크롤
+- 한 일: #210 Meta AI 로봇(meta-webindexer · meta-externalagent) robots.txt 차단 — Vercel CPU 한도 초과 원인 (12시간 7천 번 중 5천1백 번). Vercel 방화벽 규칙 「Block meta-webindexer」도 켜 둠. Pro 한 달(1월 28일까지) 뒤 무료로 되돌리기
+- 그 전: #208 모바일 가로 스크롤 남은 곳 · 서버 날짜 한국 시간
 - 남은 것: 배포 뒤 RSS 제출
