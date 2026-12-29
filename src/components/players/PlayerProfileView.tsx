@@ -478,7 +478,7 @@ export function PlayerProfileView({
             <section className="rounded-card border border-hair bg-surface p-5 shadow-card dark:shadow-card-dark sm:p-6">
               <h2 className="text-[17px] font-bold tracking-tight text-ink">{t("highlightTitle")}</h2>
               <p className="mb-4 mt-1 text-[13px] text-dim">{t("highlightSub")}</p>
-              <div className="grid gap-3">
+              <div className="grid grid-cols-1 gap-3">
                 <div className="aspect-video w-full overflow-hidden rounded-control border border-hair bg-surface-2">
                   {highlightThumb ? (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -489,7 +489,7 @@ export function PlayerProfileView({
                     </span>
                   )}
                 </div>
-                <div className="grid gap-2">
+                <div className="grid grid-cols-1 gap-2">
                   {player.links.map((l) => (
                     <a
                       key={l.label}

@@ -93,7 +93,8 @@ export default async function GamePage({ params }: Props) {
         </div>
       </section>
 
-      <section className="mx-auto grid w-full max-w-[1280px] gap-8 px-4 pb-24 pt-8 sm:px-6 lg:grid-cols-2">
+      {/* grid-cols-1: 긴 공고 제목(truncate)이 칸을 넓혀 모바일 가로 스크롤이 생기던 것 막기 (#208) */}
+      <section className="mx-auto grid w-full max-w-[1280px] grid-cols-1 gap-8 px-4 pb-24 pt-8 sm:px-6 lg:grid-cols-2">
         <div>
           <h2 className="mb-3 text-[20px] font-extrabold tracking-tight text-ink">{t("recruitsTitle", { game })}</h2>
           <div className="overflow-hidden rounded-card border border-hair bg-surface shadow-card dark:shadow-card-dark">
