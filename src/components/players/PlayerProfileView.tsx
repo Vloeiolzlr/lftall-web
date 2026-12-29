@@ -386,8 +386,9 @@ export function PlayerProfileView({
       </section>
 
       <main className="mx-auto w-full max-w-[1280px] px-4 pb-24 pt-5 sm:px-6 sm:pt-7">
-        <div className="grid items-start gap-6 sm:gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,336px)]">
-          <div className="grid min-w-0 gap-5">
+        {/* 열 너비를 내용과 상관없이 고정 — 오른쪽 칸 336px, 모바일은 한 칸(minmax(0,1fr)) 안에서 긴 공고 제목이 줄임표로 잘림 */}
+        <div className="grid grid-cols-1 items-start gap-6 sm:gap-8 lg:grid-cols-[minmax(0,1fr)_336px]">
+          <div className="grid min-w-0 grid-cols-1 gap-5">
             <section className="rounded-card border border-hair bg-surface p-5 shadow-card dark:shadow-card-dark sm:p-6">
               <h2 className="mb-4 text-[17px] font-bold tracking-tight text-ink">{specsHeading}</h2>
               <dl className="grid border-t border-hair sm:grid-cols-2">
@@ -511,7 +512,7 @@ export function PlayerProfileView({
             </section>
           </div>
 
-          <aside data-enter-rise="7" className="grid min-w-0 gap-4 lg:sticky lg:top-[88px]">
+          <aside data-enter-rise="7" className="grid min-w-0 grid-cols-1 gap-4 lg:sticky lg:top-[88px]">
             {guest && (
               <section className="rounded-card border border-hair bg-surface p-5 shadow-card dark:shadow-card-dark">
                 <h2 className="text-[17px] font-bold text-ink">{t("contactTitle")}</h2>
@@ -698,7 +699,7 @@ export function PlayerProfileView({
             {matches.length > 0 && (
               <section className="rounded-card border border-hair bg-surface p-5 shadow-card dark:shadow-card-dark">
                 <h2 className="mb-3 text-[17px] font-bold text-ink">{t("matchesTitle")}</h2>
-                <div className="grid gap-2">
+                <div className="grid grid-cols-1 gap-2">
                   {matches.map((m) => {
                     const d = dday(m.deadline);
                     return (
