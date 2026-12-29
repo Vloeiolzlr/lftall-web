@@ -14,6 +14,8 @@ const nextConfig = {
   // 공고 · 프로필을 고친 뒤 새로고침 없이 바로 바뀐 내용이 보입니다. 뒤로 가기는 그대로 빠릅니다.
   experimental: {
     staleTimes: { dynamic: 0 },
+    // 서버를 한국 시간으로 맞추는 src/instrumentation.ts 를 켭니다 (#208, Next 14 는 이 옵션이 필요)
+    instrumentationHook: true,
   },
   // 화면(3000)으로 온 /api · /oauth2 요청을 서버로 넘깁니다.
   // 브라우저 입장에서는 같은 주소라 로그인 쿠키가 그대로 오가고, CORS 설정도 필요 없어요.
